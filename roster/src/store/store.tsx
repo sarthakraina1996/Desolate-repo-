@@ -13,6 +13,14 @@ import React, {
 
 import { DAY_MS, firstName, fmtDue, normaliseEmail, normalisePhone } from '../lib/format';
 import { createSeed, EMAIL_SCRIPT, SEED_VERSION, WHATSAPP_SCRIPT } from './seed';
+import {
+  balanceOf,
+  earnFor,
+  findCustomerByPhone,
+  formatBalance,
+  maxCreditFor,
+  welcomeBonus,
+} from './loyalty';
 import { activeCollabsForCreator, conversationById, findDraft, matchCreator } from './selectors';
 import type {
   AppState,
@@ -25,6 +33,10 @@ import type {
   DemoState,
   Draft,
   GiftKit,
+  LoyaltyCustomer,
+  LoyaltyProgram,
+  LoyaltyState,
+  LoyaltyTxn,
   Message,
   MessageStatus,
   Session,
@@ -85,7 +97,8 @@ type Action =
   | { type: 'subscription'; patch: Partial<Subscription> }
   | { type: 'channel'; channel: Channel; patch: Partial<ChannelAccount> }
   | { type: 'demo'; patch: Partial<DemoState> }
-  | { type: 'session'; session?: Session };
+  | { type: 'session'; session?: Session }
+  | { type: 'loyalty'; loyalty: LoyaltyState };
 
 function mapConv(s: AppState, id: string, fn: (c: Conversation) => Conversation): AppState {
   return { ...s, conversations: s.conversations.map((c) => (c.id === id ? fn(c) : c)) };
@@ -265,6 +278,9 @@ function reducer(s: AppState, a: Action): AppState {
 
     case 'session':
       return { ...s, session: a.session };
+
+    case 'loyalty':
+      return { ...s, loyalty: a.loyalty };
   }
 }
 
@@ -417,6 +433,164 @@ function useActions(
 
       signOut() {
         dispatch({ type: 'session', session: undefined });
+      },
+
+      /** Starts editing the loyalty program; changes stay in a draft until saved. */
+      startLoyaltyEdit() {
+        const l = get().loyalty;
+        if (!l.draft) {
+          dispatch({
+            type: 'loyalty',
+            loyalty: { ...l, draft: JSON.parse(JSON.stringify(l.program)) },
+          });
+        }
+      },
+
+      updateLoyaltyDraft(change: (d: LoyaltyProgram) => LoyaltyProgram) {
+        const l = get().loyalty;
+        dispatch({ type: 'loyalty', loyalty: { ...l, draft: change(l.draft ?? l.program) } });
+      },
+
+      discardLoyaltyDraft() {
+        const l = get().loyalty;
+        dispatch({ type: 'loyalty', loyalty: { ...l, draft: undefined } });
+      },
+
+      saveLoyaltyDraft() {
+        const l = get().loyalty;
+        if (!l.draft) return;
+        const at = now();
+        const program: LoyaltyProgram = {
+          ...l.draft,
+          rewards: [...l.draft.rewards].sort((a, b) => a.cost - b.cost),
+          status: 'live',
+          launchedAt: l.program.launchedAt ?? at,
+          updatedAt: at,
+        };
+        dispatch({ type: 'loyalty', loyalty: { ...l, program, draft: undefined } });
+      },
+
+      setLoyaltyStatus(status: 'live' | 'paused') {
+        const l = get().loyalty;
+        dispatch({ type: 'loyalty', loyalty: { ...l, program: { ...l.program, status } } });
+      },
+
+      /**
+       * Records a bill at the counter: finds the customer by phone (or enrols them),
+       * applies any reward or wallet credit, then adds what the bill earns.
+       */
+      recordBill(input: {
+        phone: string;
+        name?: string;
+        bill: number;
+        rewardId?: string;
+        credit?: number;
+      }) {
+        const l = get().loyalty;
+        const p = l.program;
+        const at = now();
+        const digits = input.phone.replace(/\D/g, '').slice(-10);
+        const existing = findCustomerByPhone(l, input.phone);
+        const c: LoyaltyCustomer = existing
+          ? { ...existing }
+          : {
+              id: uid('lc'),
+              name: input.name?.trim() || 'Customer',
+              phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`,
+              joinedAt: at,
+              balance: 0,
+              wallet: 0,
+              visits: 0,
+              totalSpend: 0,
+              lastVisitAt: at,
+            };
+        const added: LoyaltyTxn[] = [];
+        const unit: LoyaltyTxn['unit'] = p.type === 'cashback' ? 'rupees' : 'points';
+        const txn = (
+          kind: LoyaltyTxn['kind'],
+          amount: number,
+          note: string,
+          bill?: number,
+          u: LoyaltyTxn['unit'] = unit,
+        ) => added.push({ id: uid('lt'), customerId: c.id, at, kind, amount, note, bill, unit: u });
+
+        if (!existing && welcomeBonus(p)) {
+          c.balance += welcomeBonus(p);
+          txn('bonus', welcomeBonus(p), 'Welcome bonus', undefined, 'points');
+        }
+        let redeemed: string | undefined;
+        const reward = input.rewardId ? p.rewards.find((r) => r.id === input.rewardId) : undefined;
+        if (reward && c.balance >= reward.cost) {
+          c.balance -= reward.cost;
+          redeemed = reward.title;
+          txn('redeem', reward.cost, `Redeemed ${reward.title}`, undefined, 'points');
+        }
+        let paid = input.bill;
+        if (p.type === 'cashback' && input.credit) {
+          const use = Math.min(input.credit, maxCreditFor(p, c, input.bill));
+          if (use > 0) {
+            c.wallet -= use;
+            paid -= use;
+            redeemed = `₹${use} cashback`;
+            txn('redeem', use, `Paid ₹${use} with cashback`);
+          }
+        }
+        const earned = earnFor(p, paid);
+        if (earned) {
+          if (p.type === 'cashback') c.wallet += earned;
+          else c.balance += earned;
+          txn('earn', earned, `Bill ₹${input.bill}`, input.bill);
+        }
+        c.visits += 1;
+        c.totalSpend += input.bill;
+        c.lastVisitAt = at;
+        const customers = existing
+          ? l.customers.map((x) => (x.id === c.id ? c : x))
+          : [c, ...l.customers];
+        dispatch({
+          type: 'loyalty',
+          loyalty: { ...l, customers, txns: [...added.reverse(), ...l.txns] },
+        });
+        showToast({
+          icon: 'check',
+          title: `${earned ? `+${formatBalance(p, earned)}` : 'Bill saved'} · ${c.name}`,
+          body: `${redeemed ? `Redeemed ${redeemed}. ` : ''}Balance ${formatBalance(p, balanceOf(p, c))}. WhatsApp update simulated.`,
+        });
+        return { customerId: c.id, earned, isNew: !existing, redeemed };
+      },
+
+      redeemReward(customerId: string, rewardId: string): boolean {
+        const l = get().loyalty;
+        const c = l.customers.find((x) => x.id === customerId);
+        const r = l.program.rewards.find((x) => x.id === rewardId);
+        if (!c || !r || c.balance < r.cost) return false;
+        const at = now();
+        const updated = { ...c, balance: c.balance - r.cost };
+        dispatch({
+          type: 'loyalty',
+          loyalty: {
+            ...l,
+            customers: l.customers.map((x) => (x.id === c.id ? updated : x)),
+            txns: [
+              {
+                id: uid('lt'),
+                customerId,
+                at,
+                kind: 'redeem',
+                amount: r.cost,
+                unit: 'points',
+                note: `Redeemed ${r.title}`,
+              },
+              ...l.txns,
+            ],
+          },
+        });
+        showToast({
+          icon: 'check',
+          title: `${r.title} redeemed`,
+          body: `${c.name} has ${formatBalance(l.program, updated.balance)} left.`,
+        });
+        return true;
       },
 
       advanceDay() {

@@ -64,6 +64,10 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
 5. **Live arrivals.**
    - Go to Account → Demo controls and tap **Simulate incoming WhatsApp**, then **Simulate incoming email**.
    - Each one shows a banner and raises the unread badge. Tap the banner to open the message and reply on the same channel.
+6. **Customer loyalty (Reelo-style).** Tap the **Customer loyalty** card on Today.
+   - **Record a bill:** type `9811120456` (Rohan Gupta) and ₹560. The screen shows "This bill earns 560 pts"; save it to open Rohan's page, then **Redeem** a reward.
+   - **New customer:** a new mobile number joins with 100 welcome points. A bill under ₹100 earns nothing.
+   - **Edit program:** the same four steps as Reelo (type → earning → rewards → review). Switch to **Visit based** or **Cashback**, add a reward level, and save. Points and the cashback wallet are kept apart, so switching never turns points into rupees.
 
 ### Demo controls (Account tab)
 
@@ -105,7 +109,8 @@ src/app/            screens (Expo Router: one file per screen)
     collab/         one creator in one campaign: workflow, agreement, kit tracking
     channels.tsx    connected channels
     subscribe.tsx   simulated checkout
-src/store/          data types, seed walkthrough, selectors, state and simulated delivery
+    loyalty/        customer loyalty: home, setup steps (edit/types…), record a bill, customers
+src/store/          data types, seed walkthrough, selectors, loyalty rules, state and simulated delivery
 src/components/     shared UI (header, tab bar, buttons, dialogs)
 src/lib/            Indian number and date formatting, images
 ```

@@ -5,6 +5,7 @@ import React from 'react';
 import {
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleProp,
@@ -456,7 +457,7 @@ export function Field({
           error ? { borderColor: colors.danger } : null,
         ]}
       >
-        {prefix ? <Text style={[type.body, { marginRight: 2 }]}>{prefix}</Text> : null}
+        {prefix ? <Text style={[type.body, { marginRight: 6 }]}>{prefix}</Text> : null}
         <TextInput
           placeholderTextColor={colors.textFaint}
           accessibilityLabel={label}
@@ -868,7 +869,14 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     minHeight: 50,
   },
-  input: { flex: 1, fontSize: 17, color: colors.text, paddingVertical: 12 },
+  input: {
+    flex: 1,
+    fontSize: 17,
+    color: colors.text,
+    paddingVertical: 12,
+    // The field's own border shows focus; drop the browser's extra outline on web.
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+  },
   select: { paddingVertical: 12 },
   inlineField: { flexDirection: 'row', alignItems: 'center', marginBottom: space.md },
   toggleRow: {

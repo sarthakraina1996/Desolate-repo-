@@ -12,7 +12,9 @@ This plan turns the Roster demo into a production app for iOS and Android. It ke
 |---|---|
 | Core production MVP (development) | **₹70,000** |
 | Live WhatsApp and Gmail add-on, itemised below, approved separately | ₹19,000 |
-| **Proposed development scope, if both add-ons are approved** | **₹89,000**, under the ₹90,000 ceiling |
+| Customer loyalty module (Reelo-style), added at the client's request, itemised below | ₹22,000 |
+| Everything together | **₹1,11,000**, above the ₹90,000 ceiling |
+| **To stay under ₹90,000** | Choose one of the two phasings in [Fitting the ceiling](#fitting-the-₹90000-ceiling) |
 | Recurring operating costs | Separate; see [Operating costs](#operating-costs-recurring) |
 | Suggested client price | ₹2,499 per brand workspace per month (illustrative, configurable) |
 
@@ -66,7 +68,31 @@ Before committing to A2, choose one of these:
 
 Confirm the requirements against Google's current policy at that point. Options (b) and (c) may change the A2 estimate.
 
-## Separate cost and dependency items (not in the ₹89,000)
+## Add-on: customer loyalty, ₹22,000 (added at the client's request)
+
+The client asked for loyalty like Reelo's: the brand picks **points based**, **visit based** or **cashback**, sets earning rules and reward levels, then rewards its own customers at the counter. The demo includes all of this under Today → Customer loyalty, at the same `/loyalty/edit/types` path Reelo uses.
+
+| # | Work | ₹ |
+|---|---|---|
+| L1 | Program setup: type, earning rules, reward levels, review, pause and resume | 5,000 |
+| L2 | Customer records and the counter flow: find by mobile number, enrol, record a bill, redeem a reward or cashback, history | 7,000 |
+| L3 | Loyalty dashboard: members, points or cashback issued, rewards redeemed, repeat-visit rate | 3,000 |
+| L4 | WhatsApp updates to customers (welcome, points earned, reward unlocked) through approved templates. Needs A1. | 3,000 |
+| L5 | Customer-facing balance page on the web (mobile number and OTP) | 4,000 |
+| | **Total** | **22,000** |
+
+In the demo the café types each bill into the app. Importing bills automatically from the billing software (POS) is a separate integration, quoted per POS provider; see the dependency table.
+
+## Fitting the ₹90,000 ceiling
+
+| Phasing | Phase 1 (development) | Moves to phase 2 |
+|---|---|---|
+| **A. Loyalty first** | Core ₹70,000 + loyalty L1–L3 ₹15,000 = **₹85,000** | Live WhatsApp and Gmail (₹19,000), then loyalty L4–L5 (₹7,000) |
+| **B. Live inbox first** | Core ₹70,000 + live WhatsApp and Gmail ₹19,000 = **₹89,000** | Customer loyalty (₹22,000) |
+
+Phasing A gives the client the Reelo-style loyalty they asked for straight away. The inbox stays on the simulated provider until phase 2. Phasing B makes the influencer PR inbox fully live first. L4 needs live WhatsApp, so under A it moves with A1.
+
+## Separate cost and dependency items (not in the development totals)
 
 | Item | Type | Notes |
 |---|---|---|
@@ -76,6 +102,8 @@ Confirm the requirements against Google's current policy at that point. Options 
 | Messaging fees | Operating cost | Meta charges per template message at its India rates. Replies inside the 24-hour customer service window are currently free under Meta's pricing; confirm the rate card at onboarding. Some providers add their own fee. |
 | Subscription billing | Development, quoted separately | The MVP tracks plan state (item 8). Taking payments is a choice to make first: (1) sell on the web with Razorpay subscriptions and have the app sign in to a paid workspace, about ₹8,000 extra; or (2) sell inside the apps with Apple and Google in-app subscriptions, where the stores take 15–30%. Check current App Store and Play rules before choosing. |
 | App store accounts | Operating cost | Apple Developer Program, USD 99 a year. Google Play, USD 25 once. |
+| POS bill import (loyalty) | Development, quoted per POS provider | Depends on the café's billing software and whether its provider offers API access. Without it, staff enter bills in the app, as in the demo. |
+| Customer consent (loyalty) | Dependency | Customer mobile numbers are personal data. Show a consent notice at enrolment under India's Digital Personal Data Protection Act, and collect WhatsApp opt-in before sending updates. |
 
 ## Operating costs (recurring)
 
@@ -84,7 +112,7 @@ These are indicative and should be confirmed with each provider at the time.
 | Cost | Typical range |
 |---|---|
 | Backend hosting (managed Postgres and functions) | Free tier for a pilot, then about ₹2,000–4,000 a month |
-| WhatsApp messaging | Pay per template message; free-form replies within 24 hours are currently free |
+| WhatsApp messaging | Pay per template message; free-form replies within 24 hours are currently free. Loyalty updates to customers (L4) are template messages, so each one costs. |
 | WhatsApp provider fee, if using a provider instead of Meta directly | Varies by provider, often a monthly fee |
 | Google Workspace mailbox | Brand's existing plan, per user per month |
 | Gmail security assessment, if option (a) | Annual, priced by the assessor |
@@ -112,6 +140,7 @@ These are indicative and should be confirmed with each provider at the time.
 | 5 | PR kits, report, subscription state |
 | 6 | Device testing, store submission |
 | 7–8 (add-on) | Live WhatsApp and Gmail, once verification is through |
+| +2 weeks (loyalty) | Customer loyalty, in phase 1 under phasing A or phase 2 under phasing B |
 
 ## Demo acceptance checklist
 
@@ -129,3 +158,6 @@ These checks were run automatically against the demo's browser build, at iPhone 
 | Failed reply offers Retry without a duplicate | Passed |
 | Subscription activation and cancellation, with the effective date shown | Passed |
 | Demo data persists between launches; Reset demo restores it | Passed |
+| Sign-in: field checks, unknown email error, demo account, Google sign-in, sign out, app unreachable when signed out | Passed |
+| Loyalty: record a bill by mobile number (Rohan +560 points), redeem a reward, enrol a new number with welcome bonus, minimum bill enforced | Passed |
+| Loyalty setup: switch to visit based (150 points a visit), add a reward, switch to cashback (separate ₹ wallet), cancel discards changes, pause and resume | Passed |

@@ -22,6 +22,7 @@ import {
   todayQueue,
   type QueueItem,
 } from '../../../store/selectors';
+import { loyaltyStats, TYPE_INFO } from '../../../store/loyalty';
 import { useNow, useStore } from '../../../store/store';
 import { colors, radius, space, type } from '../../../theme';
 
@@ -48,6 +49,32 @@ function QueueIcon({ item }: { item: QueueItem }) {
       size={23}
       color={item.kind === 'followup' && item.overdue ? colors.danger : colors.text}
     />
+  );
+}
+
+function LoyaltyCard() {
+  const { state } = useStore();
+  const { program } = state.loyalty;
+  const stats = loyaltyStats(state.loyalty);
+  const live = program.status === 'live';
+  return (
+    <Pressable
+      testID="loyalty-card"
+      onPress={() => router.push('/loyalty' as Href)}
+      style={({ pressed }) => [s.loyalty, pressed && { opacity: 0.9 }]}
+    >
+      <View style={s.loyaltyIcon}>
+        <Ionicons name="gift" size={22} color={colors.white} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[type.h3, { fontWeight: '800' }]}>Customer loyalty</Text>
+        <Text style={type.small} numberOfLines={1}>
+          {live ? TYPE_INFO[program.type].title : 'Paused'} · {stats.members} members ·{' '}
+          {stats.ready} can redeem
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={colors.text} />
+    </Pressable>
   );
 }
 
@@ -99,6 +126,8 @@ export default function TodayScreen() {
           </ImageBackground>
         </Pressable>
       ) : null}
+
+      <LoyaltyCard />
 
       <SectionHeader
         title="Your work queue"
@@ -196,6 +225,24 @@ export default function TodayScreen() {
 }
 
 const s = StyleSheet.create({
+  loyalty: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.saffronSoft,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: space.sm,
+  },
+  loyaltyIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.saffron,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   underline: {
     width: 100,
     height: 5,

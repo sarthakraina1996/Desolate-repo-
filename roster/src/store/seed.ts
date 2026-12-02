@@ -1,8 +1,17 @@
 // The client walkthrough: June Street Café running "Winter Coffee Edit" with four creators.
 // Everything here is fictional. The demo clock starts on Wed, 9 Dec 2026 at 10:24 am.
-import type { AppState, Collab, Conversation, Creator } from './types';
+import type {
+  AppState,
+  Collab,
+  Conversation,
+  Creator,
+  LoyaltyCustomer,
+  LoyaltyReward,
+  LoyaltyState,
+  LoyaltyTxn,
+} from './types';
 
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 /** The demo account shown on the sign-in screen. Any password of six or more characters works. */
 export const DEMO_LOGIN = 'priya@junestreetcafe.in';
 
@@ -382,12 +391,143 @@ export function createSeed(): AppState {
       trialEndsAt: at(16, 23, 59),
       invoices: [],
     },
+    loyalty: seedLoyalty(),
     demo: {
       clockOffset: DEMO_START - Date.now(),
       failNextReply: false,
       whatsappScript: 0,
       emailScript: 0,
     },
+  };
+}
+
+const REWARDS: LoyaltyReward[] = [
+  { id: 'rw-cookie', kind: 'free_item', title: 'Free butter cookie', cost: 1500 },
+  { id: 'rw-latte', kind: 'free_item', title: 'Free Winter Spice latte', cost: 3000 },
+  { id: 'rw-500', kind: 'flat_off', title: '₹500 off', value: 500, cost: 6000 },
+];
+
+/** Café customers: join date, bills (₹) and any rewards they redeemed. */
+const LOYALTY_PEOPLE: {
+  name: string;
+  phone: string;
+  joined: [number, number];
+  bills: number[];
+  redeemed?: { reward: string; after: number }[];
+}[] = [
+  {
+    name: 'Kunal Bhatia',
+    phone: '+91 98730 11294',
+    joined: [2, 10],
+    bills: [620, 480, 750, 560, 840, 690, 710, 940, 520, 610, 480, 560],
+    redeemed: [{ reward: 'rw-latte', after: 6 }],
+  },
+  {
+    name: 'Rohan Gupta',
+    phone: '+91 98111 20456',
+    joined: [4, 10],
+    bills: [540, 720, 480, 650, 590, 830, 610, 700, 720],
+    redeemed: [{ reward: 'rw-cookie', after: 5 }],
+  },
+  {
+    name: 'Aditya Rao',
+    phone: '+91 98186 90311',
+    joined: [8, 10],
+    bills: [620, 710, 580, 690, 740, 650, 720],
+  },
+  {
+    name: 'Ishita Arora',
+    phone: '+91 97170 22568',
+    joined: [12, 10],
+    bills: [540, 610, 560, 620, 530, 560],
+    redeemed: [{ reward: 'rw-cookie', after: 4 }],
+  },
+  { name: 'Ananya Iyer', phone: '+91 99100 33871', joined: [20, 10], bills: [480, 590, 520, 560] },
+  { name: 'Tanvi Malhotra', phone: '+91 99536 18402', joined: [25, 10], bills: [520, 600, 520] },
+  { name: 'Meera Nair', phone: '+91 98990 45617', joined: [1, 11], bills: [460, 520] },
+  { name: 'Farhan Qureshi', phone: '+91 98100 77340', joined: [7, 11], bills: [520] },
+];
+
+function seedLoyalty(): LoyaltyState {
+  const customers: LoyaltyCustomer[] = [];
+  const txns: LoyaltyTxn[] = [];
+  const end = at(9, 9, 15);
+  LOYALTY_PEOPLE.forEach((person, i) => {
+    const id = `lc-${i + 1}`;
+    const joinedAt = at(person.joined[0], 13, 10 + i, person.joined[1]);
+    let balance = 100;
+    txns.push({
+      id: `lt-${id}-w`,
+      customerId: id,
+      at: joinedAt,
+      kind: 'bonus',
+      amount: 100,
+      unit: 'points',
+      note: 'Welcome bonus',
+    });
+    const step = (end - joinedAt) / Math.max(1, person.bills.length - 1 || 1);
+    let lastVisitAt = joinedAt;
+    person.bills.forEach((bill, n) => {
+      const when = person.bills.length === 1 ? joinedAt : Math.round(joinedAt + step * n);
+      balance += bill;
+      lastVisitAt = when;
+      txns.push({
+        id: `lt-${id}-b${n}`,
+        customerId: id,
+        at: when,
+        kind: 'earn',
+        bill,
+        amount: bill,
+        unit: 'points',
+        note: `Bill ₹${bill}`,
+      });
+      for (const r of person.redeemed ?? []) {
+        if (r.after !== n) continue;
+        const reward = REWARDS.find((x) => x.id === r.reward)!;
+        balance -= reward.cost;
+        txns.push({
+          id: `lt-${id}-r${n}`,
+          customerId: id,
+          at: when + 60000,
+          kind: 'redeem',
+          amount: reward.cost,
+          unit: 'points',
+          note: `Redeemed ${reward.title}`,
+        });
+      }
+    });
+    customers.push({
+      id,
+      name: person.name,
+      phone: person.phone,
+      joinedAt,
+      balance,
+      wallet: 0,
+      visits: person.bills.length,
+      totalSpend: person.bills.reduce((a, b) => a + b, 0),
+      lastVisitAt,
+    });
+  });
+  return {
+    program: {
+      status: 'live',
+      type: 'points',
+      points: { rupeesPerPoint: 1, minBill: 100, expiryMonths: 12, welcomeBonus: 100 },
+      visits: { pointsPerVisit: 100, minBill: 200, expiryMonths: 12, welcomeBonus: 100 },
+      cashback: {
+        percent: 5,
+        maxPerBill: 200,
+        minBill: 200,
+        expiryMonths: 6,
+        maxRedeemPercent: 50,
+        minRedeem: 50,
+      },
+      rewards: REWARDS,
+      launchedAt: at(1, 10, 0, 10),
+      updatedAt: at(1, 10, 0, 10),
+    },
+    customers,
+    txns: txns.sort((a, b) => b.at - a.at),
   };
 }
 

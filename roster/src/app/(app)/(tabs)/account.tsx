@@ -16,6 +16,7 @@ import {
   ToggleRow,
 } from '../../../components/ui';
 import { fmtDate, fmtDay, fmtTime, inr } from '../../../lib/format';
+import { earnRule, loyaltyStats, TYPE_INFO } from '../../../store/loyalty';
 import { unreadCount } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import type { Subscription } from '../../../store/types';
@@ -171,6 +172,23 @@ export default function AccountScreen() {
               }
             />
           ) : null}
+        </View>
+      </Card>
+
+      <SectionHeader title="Customer loyalty" />
+      <Card testID="account-loyalty" onPress={() => router.push('/loyalty' as Href)}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Ionicons name="gift-outline" size={24} color={colors.saffron} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { fontWeight: '700' }]}>
+              {TYPE_INFO[state.loyalty.program.type].title} ·{' '}
+              {state.loyalty.program.status === 'live' ? 'Live' : 'Paused'}
+            </Text>
+            <Text style={type.small}>
+              {earnRule(state.loyalty.program)} · {loyaltyStats(state.loyalty).members} members
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.text} />
         </View>
       </Card>
 

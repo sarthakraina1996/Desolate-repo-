@@ -45,6 +45,7 @@ const STEPS = [
   'Inbox: open Kabir Mehta’s email, reply by email, then “Set follow-up”.',
   'Today: the follow-up under “Coming up” reopens Kabir’s email thread.',
   'Account: “Simulate incoming WhatsApp” or “Simulate incoming email”.',
+  'Today → Customer loyalty: “Record a bill” for 9811120456, or “Edit program” to switch type.',
 ];
 
 const html = `<title>Roster Demo</title>

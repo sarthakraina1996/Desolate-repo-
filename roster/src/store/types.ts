@@ -174,6 +174,71 @@ export interface Session {
   signedInAt: number;
 }
 
+/** Customer loyalty, set up the way Reelo does: one program type, earning rules, reward levels. */
+export type LoyaltyType = 'points' | 'visits' | 'cashback';
+
+export interface LoyaltyReward {
+  id: string;
+  kind: 'free_item' | 'flat_off' | 'percent_off';
+  title: string;
+  /** ₹ off for flat_off, % off for percent_off. */
+  value?: number;
+  /** Points needed (points and visit programs). */
+  cost: number;
+}
+
+export interface LoyaltyProgram {
+  status: 'draft' | 'live' | 'paused';
+  type: LoyaltyType;
+  points: { rupeesPerPoint: number; minBill: number; expiryMonths: number; welcomeBonus: number };
+  visits: { pointsPerVisit: number; minBill: number; expiryMonths: number; welcomeBonus: number };
+  cashback: {
+    percent: number;
+    maxPerBill: number;
+    minBill: number;
+    expiryMonths: number;
+    /** Most of one bill that wallet credit may pay, in %. */
+    maxRedeemPercent: number;
+    minRedeem: number;
+  };
+  rewards: LoyaltyReward[];
+  launchedAt?: number;
+  updatedAt?: number;
+}
+
+export interface LoyaltyCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  joinedAt: number;
+  /** Points, used by points and visit programs. */
+  balance: number;
+  /** Cashback wallet in ₹, used by cashback programs. Kept apart so switching type never turns points into rupees. */
+  wallet: number;
+  visits: number;
+  totalSpend: number;
+  lastVisitAt: number;
+}
+
+export interface LoyaltyTxn {
+  id: string;
+  customerId: string;
+  at: number;
+  kind: 'earn' | 'redeem' | 'bonus';
+  bill?: number;
+  amount: number;
+  unit: 'points' | 'rupees';
+  note: string;
+}
+
+export interface LoyaltyState {
+  program: LoyaltyProgram;
+  /** Unsaved changes from the setup steps. */
+  draft?: LoyaltyProgram;
+  customers: LoyaltyCustomer[];
+  txns: LoyaltyTxn[];
+}
+
 export interface AppState {
   version: number;
   workspace: { name: string; city: string; team: TeamMember[] };
@@ -186,6 +251,7 @@ export interface AppState {
   tasks: Task[];
   channels: { whatsapp: ChannelAccount; email: ChannelAccount };
   subscription: Subscription;
+  loyalty: LoyaltyState;
   demo: DemoState;
 }
 
