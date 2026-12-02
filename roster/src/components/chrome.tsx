@@ -225,12 +225,15 @@ export function BackRow({
  */
 export function Screen({
   tab,
+  header = true,
   children,
   scroll = true,
   footer,
   scrollRef,
 }: {
   tab?: TabName;
+  /** Hide the Roster header on screens that need the height, like a conversation. */
+  header?: boolean;
   children: React.ReactNode;
   scroll?: boolean;
   footer?: React.ReactNode;
@@ -239,7 +242,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.screen, { paddingTop: insets.top }]}>
-      <AppHeader />
+      {header ? <AppHeader /> : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {scroll ? (
           <ScrollView

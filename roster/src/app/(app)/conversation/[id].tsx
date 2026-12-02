@@ -4,13 +4,14 @@ import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-rout
 import { useEffect, useRef, useState } from 'react';
 import {
   Image,
+  Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
   View,
-  type ScrollViewInstance,
 } from 'react-native';
 
 import { BackRow, Screen } from '../../../components/chrome';
@@ -18,10 +19,7 @@ import { showDialog } from '../../../components/dialog';
 import {
   Avatar,
   Button,
-  CampaignLinkBar,
-  ChannelLabel,
   EmptyState,
-  Notice,
   OptionSheet,
   type IconName,
 } from '../../../components/ui';
@@ -171,7 +169,12 @@ export default function ConversationScreen() {
           ],
         });
 
-  const prActions: { label: string; icon: IconName; onPress: () => void; testID: string }[] = [
+  const prActions: {
+    label: string;
+    icon: IconName;
+    onPress: () => void;
+    testID: string;
+  }[] = [
     {
       label: 'Add to draft review',
       icon: 'film-outline',
@@ -192,65 +195,62 @@ export default function ConversationScreen() {
     },
   ];
 
+  const name = creator?.name ?? conv.contact.name;
   const header = (
     <View>
-      {isEmail ? (
-        <>
-          <BackRow
-            label="Email"
-            icon={<Ionicons name="mail-outline" size={20} color={colors.text} />}
-            right={<MenuButton onPress={() => setMenu(true)} />}
-          />
-          <Text style={s.subject} numberOfLines={2}>
-            {conv.subject ?? '(no subject)'}
+      <View style={s.topRow}>
+        <Pressable
+          testID="back"
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={12}
+          onPress={() => (router.canGoBack() ? router.back() : router.navigate('/inbox' as Href))}
+        >
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
+        </Pressable>
+        {isEmail ? (
+          <View style={s.mailIcon}>
+            <Ionicons name="mail-outline" size={19} color={colors.text} />
+          </View>
+        ) : (
+          <Avatar name={name} avatar={creator?.avatar} size={38} />
+        )}
+        <Pressable onPress={openProfile} style={{ flex: 1 }} accessibilityRole="button">
+          <Text style={s.topTitle} numberOfLines={1}>
+            {isEmail ? (conv.subject ?? '(no subject)') : name}
           </Text>
-        </>
-      ) : (
-        <View style={s.chatHead}>
-          <BackRow />
-          <Pressable
-            onPress={openProfile}
-            style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginLeft: 6 }}
-          >
-            <Avatar name={creator?.name ?? conv.contact.name} avatar={creator?.avatar} size={60} />
-            <View style={{ marginLeft: 12, flex: 1 }}>
-              <Text style={[type.h2, { fontSize: 20 }]} numberOfLines={1}>
-                {creator?.name ?? conv.contact.name}
-              </Text>
-              <Text style={type.small} numberOfLines={1}>
-                {creator?.handle ?? conv.contact.phone}
-              </Text>
-              <ChannelLabel channel="whatsapp" business />
-            </View>
-          </Pressable>
-          <MenuButton onPress={() => setMenu(true)} />
-        </View>
-      )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            {isEmail ? null : <Ionicons name="logo-whatsapp" size={13} color={colors.whatsapp} />}
+            <Text style={type.tiny} numberOfLines={1}>
+              {isEmail
+                ? `Email · ${name}`
+                : `WhatsApp Business · ${creator?.handle || conv.contact.phone}`}
+            </Text>
+          </View>
+        </Pressable>
+        <MenuButton onPress={() => setMenu(true)} />
+      </View>
 
       {channelAccount.status !== 'connected' ? (
-        <Notice
-          tone="red"
-          icon="cloud-offline-outline"
-          title={isEmail ? 'PR mailbox disconnected' : 'WhatsApp number disconnected'}
-          body="Replies will fail until it is reconnected."
-        >
-          <Button
-            label="Reconnect"
-            small
-            variant="secondary"
-            style={{ alignSelf: 'flex-start', marginTop: 8 }}
-            onPress={() => router.push('/channels' as Href)}
-          />
-        </Notice>
+        <Pressable onPress={() => router.push('/channels' as Href)} style={s.alert}>
+          <Ionicons name="cloud-offline-outline" size={16} color={colors.danger} />
+          <Text style={[type.small, { color: colors.danger, flex: 1 }]} numberOfLines={1}>
+            {isEmail ? 'PR mailbox disconnected' : 'WhatsApp number disconnected'}. Replies will
+            fail.
+          </Text>
+          <Text style={{ color: colors.danger, fontWeight: '800', fontSize: 13 }}>Reconnect</Text>
+        </Pressable>
       ) : null}
 
       {!creator ? (
-        <Notice
-          icon="person-add-outline"
-          title={`No creator matches ${conv.contact.phone ?? conv.contact.email}`}
-          body={`Saved as “${conv.contact.name}”. Link it to an existing creator or create a new profile.`}
-        >
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        <View style={s.unmatched}>
+          <Text style={[type.small, { color: colors.text }]} numberOfLines={2}>
+            <Text style={{ fontWeight: '800' }}>
+              No creator matches {conv.contact.phone ?? conv.contact.email}.
+            </Text>{' '}
+            Saved as “{conv.contact.name}”.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             <Button
               testID="link-creator"
               label="Link to creator"
@@ -275,40 +275,50 @@ export default function ConversationScreen() {
               }
             />
           </View>
-        </Notice>
-      ) : campaign && collab ? (
-        <CampaignLinkBar
-          testID="campaign-bar"
-          name={campaign.name}
-          onPress={() => router.push(`/collab/${collab.id}` as Href)}
-        />
-      ) : (
-        <CampaignLinkBar
-          testID="campaign-bar"
-          muted
-          name={
-            activeCollabs.length > 1
-              ? `Choose campaign · ${activeCollabs.length} active collaborations`
-              : 'Not linked to a campaign · Link'
-          }
-          onPress={() => router.push(`/link/${conv.id}` as Href)}
-        />
-      )}
+        </View>
+      ) : null}
 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginTop: 10, flexGrow: 0 }}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ gap: 6, paddingRight: space.xl }}
       >
+        {creator ? (
+          <Pressable
+            testID="campaign-bar"
+            onPress={() =>
+              router.push(
+                (campaign && collab ? `/collab/${collab.id}` : `/link/${conv.id}`) as Href,
+              )
+            }
+            style={[s.chip, s.campaignChip, !campaign && { backgroundColor: colors.saffronSoft }]}
+          >
+            <Ionicons
+              name="link-outline"
+              size={15}
+              color={colors.saffron}
+              style={{ transform: [{ rotate: '-45deg' }] }}
+            />
+            <Text style={[s.chipText, { color: campaign ? colors.text : colors.saffronText }]}>
+              {campaign
+                ? campaign.name
+                : activeCollabs.length > 1
+                  ? `Choose campaign (${activeCollabs.length})`
+                  : 'Not linked to a campaign'}
+            </Text>
+          </Pressable>
+        ) : null}
         {prActions.map((a) => (
           <Pressable
             key={a.label}
             testID={a.testID}
             onPress={a.onPress}
-            style={({ pressed }) => [s.prAction, pressed && { backgroundColor: colors.surfaceAlt }]}
+            accessibilityLabel={a.label}
+            style={({ pressed }) => [s.chip, pressed && { backgroundColor: colors.surfaceAlt }]}
           >
-            <Ionicons name={a.icon} size={16} color={colors.green} />
-            <Text style={s.prActionText}>{a.label}</Text>
+            <Ionicons name={a.icon} size={15} color={colors.green} />
+            <Text style={s.chipText}>{a.label}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -333,14 +343,12 @@ export default function ConversationScreen() {
           onPress={() => setMode('note')}
           testID="mode-note"
         />
+        <Text style={[type.tiny, { flex: 1 }]} numberOfLines={1}>
+          {mode === 'note'
+            ? 'Team only'
+            : `to ${isEmail ? conv.contact.email : conv.contact.phone}`}
+        </Text>
       </View>
-      <Text style={[type.tiny, { marginBottom: 6 }]} numberOfLines={1}>
-        {mode === 'note'
-          ? 'Only your team sees notes. Nothing is sent to the creator.'
-          : isEmail
-            ? `Sends from ${channelAccount.address} to ${conv.contact.email}`
-            : `Sends from ${channelAccount.address} to ${conv.contact.phone}`}
-      </Text>
       <View style={s.composer}>
         <Pressable
           hitSlop={8}
@@ -348,12 +356,12 @@ export default function ConversationScreen() {
             showDialog({
               title: isEmail ? 'Reply' : 'Attachments',
               body: isEmail
-                ? 'Replies stay in this email thread, with the same subject.'
+                ? `Replies go from ${channelAccount.address} and stay in this email thread, with the same subject.`
                 : 'Attachments are switched off in the demo.',
             })
           }
         >
-          <Ionicons name={isEmail ? 'return-up-back' : 'attach'} size={26} color={colors.text} />
+          <Ionicons name={isEmail ? 'return-up-back' : 'attach'} size={24} color={colors.text} />
         </Pressable>
         <TextInput
           testID="composer-input"
@@ -368,6 +376,7 @@ export default function ConversationScreen() {
           }
           placeholderTextColor={colors.textMuted}
           multiline
+          {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
           style={[
             s.input,
             mode === 'note' && {
@@ -391,14 +400,14 @@ export default function ConversationScreen() {
             },
           ]}
         >
-          <Ionicons name={mode === 'note' ? 'checkmark' : 'send'} size={20} color={colors.white} />
+          <Ionicons name={mode === 'note' ? 'checkmark' : 'send'} size={18} color={colors.white} />
         </Pressable>
       </View>
     </View>
   );
 
   return (
-    <Screen tab="inbox" scroll={false} footer={composer}>
+    <Screen tab="inbox" scroll={false} header={false} footer={composer}>
       <View style={s.headerWrap}>{header}</View>
       <ScrollView
         ref={scrollRef}
@@ -725,8 +734,9 @@ function EmailCard({
           label="Set follow-up"
           icon="calendar-outline"
           variant="secondary"
+          small
           onPress={onFollowUp}
-          style={{ marginTop: 12, borderRadius: 26 }}
+          style={{ marginTop: 10, alignSelf: 'flex-start' }}
         />
       ) : null}
     </View>
@@ -735,32 +745,45 @@ function EmailCard({
 
 const s = StyleSheet.create({
   headerWrap: {
-    paddingHorizontal: space.xl,
-    paddingBottom: 10,
+    paddingHorizontal: space.lg,
+    paddingTop: 6,
+    paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.borderStrong,
+    gap: 8,
   },
-  chatHead: { flexDirection: 'row', alignItems: 'center', paddingTop: 4, paddingBottom: 10 },
-  subject: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: colors.text,
-    letterSpacing: -0.4,
-    marginTop: 6,
-    marginBottom: 12,
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  topTitle: { fontSize: 17, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
+  mailIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  prAction: {
+  alert: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    backgroundColor: colors.dangerSoft,
+    borderRadius: radius.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  unmatched: { backgroundColor: colors.saffronSoft, borderRadius: radius.md, padding: 10 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     borderWidth: 1,
     borderColor: colors.green,
     borderRadius: radius.pill,
-    paddingHorizontal: 12,
-    height: 34,
-    marginRight: 8,
+    paddingHorizontal: 11,
+    height: 32,
   },
-  prActionText: { fontSize: 14, fontWeight: '700', color: colors.green },
+  campaignChip: { borderColor: colors.surfaceAlt, backgroundColor: colors.surfaceAlt },
+  chipText: { fontSize: 13.5, fontWeight: '700', color: colors.green },
   dayDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: 10 },
   dayLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
   dayLabel: {
@@ -853,22 +876,22 @@ const s = StyleSheet.create({
     borderColor: colors.border,
     padding: 16,
   },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: {
     flex: 1,
-    minHeight: 48,
-    maxHeight: 120,
+    minHeight: 42,
+    maxHeight: 110,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    borderRadius: 24,
-    paddingHorizontal: 18,
-    paddingTop: 13,
-    paddingBottom: 12,
-    fontSize: 17,
+    borderRadius: 21,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 9,
+    fontSize: 16,
     color: colors.text,
     backgroundColor: colors.surface,
   },
-  send: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   modeTab: {
     flexDirection: 'row',
     alignItems: 'center',
