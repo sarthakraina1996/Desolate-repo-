@@ -412,11 +412,8 @@ export function KeyValueRow({
       <View style={{ width: 30 }}>
         {customIcon ?? (icon ? <Ionicons name={icon} size={20} color={colors.text} /> : null)}
       </View>
-      <Text style={[type.body, { color: colors.textMuted, width: 112 }]}>{label}</Text>
-      <Text
-        style={[type.body, { fontWeight: '700', flex: 1, textAlign: 'right' }]}
-        numberOfLines={2}
-      >
+      <Text style={[type.body, styles.kvLabel]}>{label}</Text>
+      <Text style={[type.body, styles.kvValue]} numberOfLines={2}>
         {value}
       </Text>
       {onPress ? (
@@ -903,6 +900,19 @@ export const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderStrong,
+  },
+  // The label keeps its width and a gap; the value takes the rest and wraps if it must.
+  kvLabel: { color: colors.textMuted, width: 104, flexShrink: 0, marginRight: 12 },
+  kvValue: {
+    fontWeight: '700',
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    textAlign: 'right',
+    // A long email is one unbroken word; let the browser break it instead of overflowing.
+    ...(Platform.OS === 'web'
+      ? ({ overflowWrap: 'anywhere', wordBreak: 'break-word' } as object)
+      : null),
   },
   inputWrap: {
     flexDirection: 'row',
