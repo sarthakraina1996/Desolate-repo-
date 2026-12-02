@@ -1,5 +1,5 @@
 // Set follow-up: an internal PR task that appears in Today on its due date and reopens this conversation.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';

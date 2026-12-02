@@ -1,5 +1,5 @@
 // New campaign: name, budget, brief and dates, then choose creators.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Text, View } from 'react-native';

@@ -1,5 +1,5 @@
 // Add a creator, optionally straight from an unmatched WhatsApp number or email address.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';

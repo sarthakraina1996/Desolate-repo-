@@ -1,5 +1,5 @@
 // One conversation, kept on its original channel: WhatsApp opens as a chat, email as a thread.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {

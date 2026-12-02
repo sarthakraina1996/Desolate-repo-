@@ -1,5 +1,5 @@
 // Connected channels: one WhatsApp Business number and one PR mailbox per brand workspace.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, View } from 'react-native';
 
 import { BackRow, Screen, WorkspaceSwitcher } from '../components/chrome';

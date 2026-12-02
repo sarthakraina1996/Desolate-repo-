@@ -23,6 +23,8 @@ The phone and the computer must be on the same Wi-Fi network. If they are not, r
 
 To try it in a browser, run `npx expo start --web`.
 
+To make one shareable file that opens in any browser, run `npm run preview:web`. It writes `dist-preview/roster-demo.html`, with everything inlined. On a laptop the app sits in a phone frame, with the presenter steps alongside.
+
 ## Install it without Expo Go
 
 Use EAS Build, Expo's cloud build service. It needs a free Expo account.

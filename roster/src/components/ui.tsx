@@ -1,5 +1,6 @@
 // Shared building blocks that keep every Roster screen consistent with the design.
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React from 'react';
 import {
   Image,
@@ -879,6 +880,9 @@ export const styles = StyleSheet.create({
   notice: { borderRadius: radius.md, padding: 14, marginBottom: space.md },
   sheetBackdrop: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     backgroundColor: colors.bg,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,

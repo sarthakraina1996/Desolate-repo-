@@ -1,5 +1,5 @@
 // Creator agreement: deal type, deliverable, fee, gift and deadline, specific to this campaign.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';

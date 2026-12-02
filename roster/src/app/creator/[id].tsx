@@ -1,5 +1,5 @@
 // Creator profile: contact details, private notes, campaign history and every linked conversation.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 

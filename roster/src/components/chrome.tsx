@@ -1,5 +1,5 @@
 // Screen chrome shared by every screen: Roster header, back row, five-tab bar and toasts.
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
