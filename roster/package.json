@@ -31,7 +31,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "preview:web": "node scripts/build-web-preview.mjs"
+    "preview:web": "node scripts/build-web-preview.mjs",
+    "video": "node scripts/record-demo-video.cjs"
   },
   "private": true
 }

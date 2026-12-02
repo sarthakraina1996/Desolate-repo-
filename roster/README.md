@@ -23,7 +23,9 @@ The phone and the computer must be on the same Wi-Fi network. If they are not, r
 
 To try it in a browser, run `npx expo start --web`.
 
-To make one shareable file that opens in any browser, run `npm run preview:web`. It writes `dist-preview/roster-demo.html`, with everything inlined. On a laptop the app sits in a phone frame, with the presenter steps alongside.
+To make one shareable file that opens in any browser, run `npm run preview:web`.
+
+To record the captioned walkthrough video (1080p MP4), serve that file and run `npm run video -- <url> <out.mp4>`. This needs Playwright with Chromium, and ffmpeg. The steps and captions are in `scripts/record-demo-video.cjs`. It writes `dist-preview/roster-demo.html`, with everything inlined. On a laptop the app sits in a phone frame, with the presenter steps alongside.
 
 ## Install it without Expo Go
 
