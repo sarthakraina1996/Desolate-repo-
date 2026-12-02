@@ -190,6 +190,16 @@ export default function ConversationScreen() {
   ];
 
   const name = creator?.name ?? conv.contact.name;
+  // The actions row is hidden until opened; the choice is remembered on this device.
+  const toolsOpen = !!state.prefs?.conversationActions;
+  // Shown under the name, so the campaign stays visible while the actions row is hidden.
+  const campaignLabel = campaign
+    ? campaign.name
+    : creator
+      ? activeCollabs.length > 1
+        ? `Choose campaign (${activeCollabs.length})`
+        : 'Not linked to a campaign'
+      : '';
   const header = (
     <View>
       <View style={s.topRow}>
@@ -214,13 +224,38 @@ export default function ConversationScreen() {
             {isEmail ? (conv.subject ?? '(no subject)') : name}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            {isEmail ? null : <Ionicons name="logo-whatsapp" size={13} color={colors.whatsapp} />}
+            {isEmail ? (
+              <Ionicons name="mail-outline" size={13} color={colors.textMuted} />
+            ) : (
+              <Ionicons name="logo-whatsapp" size={13} color={colors.whatsapp} />
+            )}
             <Text style={type.tiny} numberOfLines={1}>
               {isEmail
-                ? `Email · ${name}`
-                : `WhatsApp Business · ${creator?.handle || conv.contact.phone}`}
+                ? `${name}${campaignLabel ? ` · ${campaignLabel}` : ''}`
+                : campaignLabel || 'WhatsApp Business'}
             </Text>
           </View>
+        </Pressable>
+        <Pressable
+          testID="toggle-actions"
+          accessibilityRole="button"
+          accessibilityLabel={toolsOpen ? 'Hide actions' : 'Show actions'}
+          accessibilityState={{ expanded: toolsOpen }}
+          hitSlop={6}
+          onPress={() => actions.setPrefs({ conversationActions: !toolsOpen })}
+          style={[s.toggle, toolsOpen && s.toggleOn]}
+        >
+          <Ionicons
+            name="flash-outline"
+            size={14}
+            color={toolsOpen ? colors.white : colors.green}
+          />
+          <Text style={[s.toggleText, toolsOpen && { color: colors.white }]}>Actions</Text>
+          <Ionicons
+            name={toolsOpen ? 'chevron-up' : 'chevron-down'}
+            size={13}
+            color={toolsOpen ? colors.white : colors.green}
+          />
         </Pressable>
         <MenuButton onPress={() => setMenu(true)} />
       </View>
@@ -272,50 +307,53 @@ export default function ConversationScreen() {
         </View>
       ) : null}
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={{ gap: 6, paddingRight: space.xl }}
-      >
-        {creator ? (
-          <Pressable
-            testID="campaign-bar"
-            onPress={() =>
-              router.push(
-                (campaign && collab ? `/collab/${collab.id}` : `/link/${conv.id}`) as Href,
-              )
-            }
-            style={[s.chip, s.campaignChip, !campaign && { backgroundColor: colors.saffronSoft }]}
-          >
-            <Ionicons
-              name="link-outline"
-              size={15}
-              color={colors.saffron}
-              style={{ transform: [{ rotate: '-45deg' }] }}
-            />
-            <Text style={[s.chipText, { color: campaign ? colors.text : colors.saffronText }]}>
-              {campaign
-                ? campaign.name
-                : activeCollabs.length > 1
-                  ? `Choose campaign (${activeCollabs.length})`
-                  : 'Not linked to a campaign'}
-            </Text>
-          </Pressable>
-        ) : null}
-        {prActions.map((a) => (
-          <Pressable
-            key={a.label}
-            testID={a.testID}
-            onPress={a.onPress}
-            accessibilityLabel={a.label}
-            style={({ pressed }) => [s.chip, pressed && { backgroundColor: colors.surfaceAlt }]}
-          >
-            <Ionicons name={a.icon} size={15} color={colors.green} />
-            <Text style={s.chipText}>{a.label}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      {toolsOpen ? (
+        <ScrollView
+          testID="actions-row"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{ gap: 6, paddingRight: space.xl }}
+        >
+          {creator ? (
+            <Pressable
+              testID="campaign-bar"
+              onPress={() =>
+                router.push(
+                  (campaign && collab ? `/collab/${collab.id}` : `/link/${conv.id}`) as Href,
+                )
+              }
+              style={[s.chip, s.campaignChip, !campaign && { backgroundColor: colors.saffronSoft }]}
+            >
+              <Ionicons
+                name="link-outline"
+                size={15}
+                color={colors.saffron}
+                style={{ transform: [{ rotate: '-45deg' }] }}
+              />
+              <Text style={[s.chipText, { color: campaign ? colors.text : colors.saffronText }]}>
+                {campaign
+                  ? campaign.name
+                  : activeCollabs.length > 1
+                    ? `Choose campaign (${activeCollabs.length})`
+                    : 'Not linked to a campaign'}
+              </Text>
+            </Pressable>
+          ) : null}
+          {prActions.map((a) => (
+            <Pressable
+              key={a.label}
+              testID={a.testID}
+              onPress={a.onPress}
+              accessibilityLabel={a.label}
+              style={({ pressed }) => [s.chip, pressed && { backgroundColor: colors.surfaceAlt }]}
+            >
+              <Ionicons name={a.icon} size={15} color={colors.green} />
+              <Text style={s.chipText}>{a.label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
     </View>
   );
 
@@ -452,6 +490,16 @@ export default function ConversationScreen() {
         onClose={() => setMenu(false)}
         options={[
           {
+            value: 'draft',
+            label: 'Add to draft review',
+            left: <Ionicons name="film-outline" size={20} color={colors.text} />,
+          },
+          {
+            value: 'followup',
+            label: 'Set follow-up',
+            left: <Ionicons name="calendar-outline" size={20} color={colors.text} />,
+          },
+          {
             value: 'unread',
             label: 'Mark as unread',
             left: <Ionicons name="mail-unread-outline" size={20} color={colors.text} />,
@@ -477,6 +525,9 @@ export default function ConversationScreen() {
           },
         ]}
         onSelect={(v) => {
+          // Let the menu close before opening the next screen or dialog.
+          if (v === 'draft') setTimeout(() => addToDraftReview(), 250);
+          if (v === 'followup') router.push(`/followup/${conv.id}` as Href);
           if (v === 'unread') {
             actions.setUnread(conv.id, true);
             router.back();
@@ -778,6 +829,18 @@ const s = StyleSheet.create({
   },
   campaignChip: { borderColor: colors.surfaceAlt, backgroundColor: colors.surfaceAlt },
   chipText: { fontSize: 13.5, fontWeight: '700', color: colors.green },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    borderWidth: 1,
+    borderColor: colors.green,
+    borderRadius: radius.pill,
+    paddingHorizontal: 9,
+    height: 30,
+  },
+  toggleOn: { backgroundColor: colors.green },
+  toggleText: { fontSize: 13, fontWeight: '700', color: colors.green },
   dayDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: 10 },
   dayLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
   dayLabel: {

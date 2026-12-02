@@ -99,7 +99,8 @@ type Action =
   | { type: 'channel'; channel: Channel; patch: Partial<ChannelAccount> }
   | { type: 'demo'; patch: Partial<DemoState> }
   | { type: 'session'; session?: Session }
-  | { type: 'loyalty'; loyalty: LoyaltyState };
+  | { type: 'loyalty'; loyalty: LoyaltyState }
+  | { type: 'prefs'; patch: NonNullable<AppState['prefs']> };
 
 function mapConv(s: AppState, id: string, fn: (c: Conversation) => Conversation): AppState {
   return { ...s, conversations: s.conversations.map((c) => (c.id === id ? fn(c) : c)) };
@@ -288,6 +289,9 @@ function reducer(s: AppState, a: Action): AppState {
 
     case 'loyalty':
       return { ...s, loyalty: a.loyalty };
+
+    case 'prefs':
+      return { ...s, prefs: { ...s.prefs, ...a.patch } };
   }
 }
 
@@ -420,7 +424,10 @@ function useActions(
 
       /** Restores the walkthrough data but keeps the presenter signed in. */
       reset() {
-        dispatch({ type: 'replace', state: { ...createSeed(), session: get().session } });
+        dispatch({
+          type: 'replace',
+          state: { ...createSeed(), session: get().session, prefs: get().prefs },
+        });
       },
 
       /** Simulated sign-in: succeeds for any team member of the workspace. */
@@ -436,6 +443,10 @@ function useActions(
         }
         dispatch({ type: 'session', session: { ...member, method, signedInAt: now() } });
         return { ok: true };
+      },
+
+      setPrefs(patch: NonNullable<AppState['prefs']>) {
+        dispatch({ type: 'prefs', patch });
       },
 
       signOut() {

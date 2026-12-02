@@ -246,6 +246,8 @@ export interface AppState {
   workspace: { name: string; city: string; team: TeamMember[] };
   /** Who is signed in on this device; empty means the sign-in screen shows. */
   session?: Session;
+  /** Small display choices remembered on this device. */
+  prefs?: { conversationActions?: boolean };
   creators: Creator[];
   campaigns: Campaign[];
   collabs: Collab[];
