@@ -15,7 +15,9 @@ const URL = process.argv[2];
 const OUT = path.resolve(process.argv[3] || 'roster-demo.mp4');
 const WORK = path.join(path.dirname(OUT), 'video-frames');
 // Optional third argument: a folder from scripts/make-voiceover.py (one WAV per scene + durations.json).
-const VOICE_DIR = process.argv[4] ? path.resolve(process.argv[4]) : null;
+const VOICE_DIR = process.argv[4] && process.argv[4] !== '-' ? path.resolve(process.argv[4]) : null;
+const MUSIC = process.argv[5] ? path.resolve(process.argv[5]) : null;
+// Optional fourth argument: background music (scripts/make-music.py). Pass '-' as the voice folder for music only.
 const VOICE = VOICE_DIR
   ? {
       dir: VOICE_DIR,
@@ -104,8 +106,8 @@ const WHY_CARD =
 
 const END_CARD =
   '<h1>Roster</h1><div class="u"></div>' +
-  '<p>WhatsApp and email in one inbox, campaigns, PR kits, reports and customer loyalty</p>' +
-  '<p style="font-size:24px;opacity:.9">One app for iPhone and Android · Studio Monthly subscription per brand</p>' +
+  '<p>One app for influencer PR and customer loyalty</p>' +
+  '<p style="font-size:24px;opacity:.9">WhatsApp and email in one inbox, campaigns, PR kits, reports and rewards</p>' +
   '<small>Demo build: fictional accounts, simulated WhatsApp, email and payments.</small>';
 
 (async () => {
@@ -400,7 +402,7 @@ const END_CARD =
   start = Date.now();
   await wait(500);
   mark('end');
-  await holdUntil(start, 'end', 4500, 2000);
+  await holdUntil(start, 'end', 5000, 3200);
   const stopAt = Date.now() / 1000;
   await cdp.send('Page.stopScreencast');
   await browser.close();
@@ -436,22 +438,55 @@ const END_CARD =
       '18',
       '-movflags',
       '+faststart',
-      VOICE ? path.join(WORK, 'silent.mp4') : OUT,
+      VOICE || MUSIC ? path.join(WORK, 'silent.mp4') : OUT,
     ],
     { stdio: 'inherit' },
   );
 
-  if (VOICE) {
-    // Place each spoken line where its scene starts, then level the mix for phones and laptops.
-    const clips = markers.filter((m) => fs.existsSync(path.join(VOICE.dir, `${m.key}.wav`)));
-    const inputs = clips.flatMap((m) => ['-i', path.join(VOICE.dir, `${m.key}.wav`)]);
-    const delays = clips.map((m, i) => {
-      const ms = Math.max(0, Math.round((m.t - frames[0].t + 0.3) * 1000));
-      return `[${i + 1}:a]aresample=48000,adelay=${ms}:all=1[v${i}]`;
-    });
-    const mix =
-      `${clips.map((_, i) => `[v${i}]`).join('')}amix=inputs=${clips.length}:normalize=0:dropout_transition=0,` +
-      'highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[voice]';
+  if (VOICE || MUSIC) {
+    // Voice: each spoken line placed where its scene starts. Music: faded in and out,
+    // and ducked under the voice. Then the whole mix is levelled for phones and laptops.
+    const dur = stopAt - frames[0].t;
+    const inputs = [];
+    const graph = [];
+    let idx = 1;
+    if (VOICE) {
+      const clips = markers.filter((m) => fs.existsSync(path.join(VOICE.dir, `${m.key}.wav`)));
+      const labels = [];
+      for (const m of clips) {
+        const ms = Math.max(0, Math.round((m.t - frames[0].t + 0.3) * 1000));
+        inputs.push('-i', path.join(VOICE.dir, `${m.key}.wav`));
+        graph.push(
+          `[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms}:all=1[v${idx}]`,
+        );
+        labels.push(`[v${idx}]`);
+        idx += 1;
+      }
+      graph.push(
+        `${labels.join('')}amix=inputs=${labels.length}:normalize=0:dropout_transition=0,` +
+          'highpass=f=70,loudnorm=I=-17:TP=-2:LRA=11,aresample=48000,' +
+          `apad=whole_dur=${dur.toFixed(2)}[voice]`,
+      );
+    }
+    if (MUSIC) {
+      inputs.push('-i', MUSIC);
+      graph.push(
+        `[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${dur.toFixed(2)},asetpts=N/SR/TB,` +
+          `afade=t=in:st=0:d=1.5,afade=t=out:st=${Math.max(0, dur - 4).toFixed(2)}:d=4,volume=${VOICE ? -10 : -4}dB[mus]`,
+      );
+    }
+    if (VOICE && MUSIC) {
+      graph.push('[voice]asplit=2[vmain][vkey]');
+      graph.push('[mus][vkey]sidechaincompress=threshold=0.03:ratio=3:attack=40:release=600[duck]');
+      graph.push(
+        '[vmain][duck]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,' +
+          `afade=t=out:st=${Math.max(0, dur - 2.5).toFixed(2)}:d=2.5[out]`,
+      );
+    } else {
+      graph.push(
+        `[${VOICE ? 'voice' : 'mus'}]afade=t=out:st=${Math.max(0, dur - 2.5).toFixed(2)}:d=2.5[out]`,
+      );
+    }
     execFileSync(
       'ffmpeg',
       [
@@ -462,11 +497,11 @@ const END_CARD =
         path.join(WORK, 'silent.mp4'),
         ...inputs,
         '-filter_complex',
-        [...delays, mix].join(';'),
+        graph.join(';'),
         '-map',
         '0:v',
         '-map',
-        '[voice]',
+        '[out]',
         '-c:v',
         'copy',
         '-c:a',

@@ -25,9 +25,9 @@ To try it in a browser, run `npx expo start --web`.
 
 To make one shareable file that opens in any browser, run `npm run preview:web`. It writes `dist-preview/roster-demo.html`, with everything inlined. On a laptop the app sits in a phone frame, with the presenter steps alongside.
 
-## Demo video with voiceover
+## Demo video with voiceover and music
 
-The walkthrough video (1080p MP4, about 3 minutes) is recorded from that preview file. It has captions, a dot on every tap, and an optional British English voiceover.
+The walkthrough video (1080p MP4, about 3 minutes) is recorded from that preview file. It has captions, a dot on every tap, and an optional British English voiceover and background music.
 
 1. **Voice (optional).** The narration lines are in `scripts/demo-narration.json`. Generate one clip per scene with the Kokoro neural voice:
    ```bash
@@ -37,11 +37,21 @@ The walkthrough video (1080p MP4, about 3 minutes) is recorded from that preview
    python scripts/make-voiceover.py <model-dir> <voice-dir>
    ```
    `<model-dir>` holds `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the Hugging Face repository `fastrtc/kokoro-onnx`. The voice is `bf_emma`; `bm_george` is a male British alternative.
-2. **Record.** Serve `dist-preview/roster-demo.html`, then:
+2. **Music (optional).** `scripts/make-music.py` composes an original, upbeat launch-style track (112 BPM, D major) entirely in code, so there's nothing to license:
    ```bash
-   npm run video -- <url> <out.mp4> <voice-dir>
+   pip install numpy scipy soundfile
    ```
-   Leave out `<voice-dir>` for a captions-only video. Each scene lasts as long as its spoken line. This needs Playwright with Chromium, and ffmpeg.
+   ```bash
+   python scripts/make-music.py <music.wav> 200
+   ```
+3. **Record.** Serve `dist-preview/roster-demo.html`, then:
+   ```bash
+   npm run video -- <url> <out.mp4> <voice-dir> <music.wav>
+   ```
+   - Leave out the last two arguments for a captions-only video, or pass `-` as `<voice-dir>` for music without a voice.
+   - Each scene lasts as long as its spoken line.
+   - The music fades in, dips under the voice and fades out at the end, and the mix is levelled to about −16 LUFS.
+   - This needs Playwright with Chromium, and ffmpeg.
 
 ## Install it without Expo Go
 
