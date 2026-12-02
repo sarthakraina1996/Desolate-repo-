@@ -27,6 +27,7 @@ import type {
   GiftKit,
   Message,
   MessageStatus,
+  Session,
   Stage,
   Subscription,
   Task,
@@ -83,7 +84,8 @@ type Action =
   | { type: 'updateGift'; id: string; patch: Partial<GiftKit>; history?: string; at: number }
   | { type: 'subscription'; patch: Partial<Subscription> }
   | { type: 'channel'; channel: Channel; patch: Partial<ChannelAccount> }
-  | { type: 'demo'; patch: Partial<DemoState> };
+  | { type: 'demo'; patch: Partial<DemoState> }
+  | { type: 'session'; session?: Session };
 
 function mapConv(s: AppState, id: string, fn: (c: Conversation) => Conversation): AppState {
   return { ...s, conversations: s.conversations.map((c) => (c.id === id ? fn(c) : c)) };
@@ -260,6 +262,9 @@ function reducer(s: AppState, a: Action): AppState {
 
     case 'demo':
       return { ...s, demo: { ...s.demo, ...a.patch } };
+
+    case 'session':
+      return { ...s, session: a.session };
   }
 }
 
@@ -390,8 +395,28 @@ function useActions(
     return {
       now,
 
+      /** Restores the walkthrough data but keeps the presenter signed in. */
       reset() {
-        dispatch({ type: 'replace', state: createSeed() });
+        dispatch({ type: 'replace', state: { ...createSeed(), session: get().session } });
+      },
+
+      /** Simulated sign-in: succeeds for any team member of the workspace. */
+      signIn(email: string, method: Session['method']): { ok: boolean; error?: string } {
+        const member = get().workspace.team.find(
+          (m) => normaliseEmail(m.email) === normaliseEmail(email),
+        );
+        if (!member) {
+          return {
+            ok: false,
+            error: 'No Roster workspace uses this email. Ask your admin for an invite.',
+          };
+        }
+        dispatch({ type: 'session', session: { ...member, method, signedInAt: now() } });
+        return { ok: true };
+      },
+
+      signOut() {
+        dispatch({ type: 'session', session: undefined });
       },
 
       advanceDay() {

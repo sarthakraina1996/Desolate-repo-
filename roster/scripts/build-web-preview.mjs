@@ -38,6 +38,7 @@ if (/<!--/.test(js)) throw new Error('Bundle contains "<!--", which cannot be in
 js = js.replace(/<\/script/gi, '<\\/script');
 
 const STEPS = [
+  'Sign in: tap “Fill in” on the demo line, then “Sign in” (or Continue with Google).',
   'Inbox: open Aanya Shah and tap “Add to draft review”.',
   'Approve the draft, then “Reply to Aanya on WhatsApp” and send.',
   'Today: “Add live link for Aanya”, paste any https:// link. The campaign report updates.',

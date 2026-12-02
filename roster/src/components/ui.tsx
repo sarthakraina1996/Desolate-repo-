@@ -436,15 +436,30 @@ export function Field({
   hint,
   style,
   prefix,
+  right,
+  error,
   ...input
-}: TextInputProps & { label?: string; hint?: string; prefix?: string }) {
+}: TextInputProps & {
+  label?: string;
+  hint?: string;
+  prefix?: string;
+  right?: React.ReactNode;
+  error?: string;
+}) {
   return (
     <View style={{ marginBottom: space.md }}>
       {label ? <Text style={[type.label, { marginBottom: 6 }]}>{label}</Text> : null}
-      <View style={[styles.inputWrap, input.multiline && { alignItems: 'flex-start' }]}>
+      <View
+        style={[
+          styles.inputWrap,
+          input.multiline && { alignItems: 'flex-start' },
+          error ? { borderColor: colors.danger } : null,
+        ]}
+      >
         {prefix ? <Text style={[type.body, { marginRight: 2 }]}>{prefix}</Text> : null}
         <TextInput
           placeholderTextColor={colors.textFaint}
+          accessibilityLabel={label}
           {...input}
           style={[
             styles.input,
@@ -452,8 +467,18 @@ export function Field({
             style,
           ]}
         />
+        {right}
       </View>
-      {hint ? <Text style={[type.tiny, { marginTop: 4 }]}>{hint}</Text> : null}
+      {error ? (
+        <Text
+          style={[type.small, { color: colors.danger, marginTop: 4 }]}
+          accessibilityRole="alert"
+        >
+          {error}
+        </Text>
+      ) : hint ? (
+        <Text style={[type.tiny, { marginTop: 4 }]}>{hint}</Text>
+      ) : null}
     </View>
   );
 }

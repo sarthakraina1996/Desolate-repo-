@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 
 import { ToastHost } from '../components/chrome';
 import { DialogHost } from '../components/dialog';
-import { StoreProvider } from '../store/store';
+import { StoreProvider, useStore } from '../store/store';
 import { colors, type } from '../theme';
 
 function Splash() {
@@ -22,13 +22,27 @@ function Splash() {
   );
 }
 
+/** Signed out: only the sign-in screen. Signed in: the app, and sign-in is out of reach. */
+function RootStack() {
+  const { state } = useStore();
+  const signedIn = !!state.session;
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StoreProvider fallback={<Splash />}>
-        <Stack
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
-        />
+        <RootStack />
         <ToastHost />
         <DialogHost />
       </StoreProvider>

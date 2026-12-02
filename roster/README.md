@@ -43,7 +43,9 @@ For iPhone you need an Apple Developer account (USD 99 a year), with each test i
 
 ## Five-minute presenter script
 
-The demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clock, so the story always lines up). **Inbox** shows a badge with 2 unread.
+The app opens on the **sign-in** screen. Tap **Fill in** on the demo line, then **Sign in**. The demo account is `priya@junestreetcafe.in`, and any password with 6 or more characters works. **Continue with Google** offers the workspace's two team members. An email that isn't on the team shows an error. Account → **Sign out** returns to sign-in; your demo data stays on the device.
+
+After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clock, so the story always lines up). **Inbox** shows a badge with 2 unread.
 
 1. **Aanya's draft (WhatsApp).**
    - Go to Inbox and open **Aanya Shah**. Her message reads "My reel draft is ready." and includes a draft card.
@@ -83,6 +85,7 @@ Under **Connected channels** you can also disconnect and reconnect the WhatsApp 
 | Matching a message to a creator by saved phone number or email | Payment at checkout (nothing is charged) |
 | One review task per draft, follow-ups by due date, campaign spend | Sign-in to Google and Meta when you reconnect a channel |
 | Data saved on the device between launches | Creator draft and post links (fictional) |
+| Sign-in screen, field checks, staying signed in, sign out | Password check and Google sign-in (any team member's email works) |
 
 The creator portraits and café photos are placeholders taken from the design mockups. Replace them with licensed images before any public release.
 
@@ -90,16 +93,18 @@ The creator portraits and café photos are placeholders taken from the design mo
 
 ```
 src/app/            screens (Expo Router: one file per screen)
-  (tabs)/           Today, Creators, Campaigns, Inbox, Account
-  conversation/     WhatsApp chat or email thread
-  review/           draft review
-  followup/         set follow-up
-  link/             link a conversation to a creator and campaign
-  creator/          creator profile, add creator
-  campaign/         new campaign, campaign detail, choose creators, PR kits, report
-  collab/           one creator in one campaign: workflow, agreement, kit tracking
-  channels.tsx      connected channels
-  subscribe.tsx     simulated checkout
+  login.tsx         sign-in (shown until someone signs in)
+  (app)/            everything behind sign-in
+    (tabs)/         Today, Creators, Campaigns, Inbox, Account
+    conversation/   WhatsApp chat or email thread
+    review/         draft review
+    followup/       set follow-up
+    link/           link a conversation to a creator and campaign
+    creator/        creator profile, add creator
+    campaign/       new campaign, campaign detail, choose creators, PR kits, report
+    collab/         one creator in one campaign: workflow, agreement, kit tracking
+    channels.tsx    connected channels
+    subscribe.tsx   simulated checkout
 src/store/          data types, seed walkthrough, selectors, state and simulated delivery
 src/components/     shared UI (header, tab bar, buttons, dialogs)
 src/lib/            Indian number and date formatting, images

@@ -160,9 +160,25 @@ export interface DemoState {
   emailScript: number;
 }
 
+export interface TeamMember {
+  name: string;
+  email: string;
+  role: string;
+}
+
+export interface Session {
+  name: string;
+  email: string;
+  role: string;
+  method: 'password' | 'google';
+  signedInAt: number;
+}
+
 export interface AppState {
   version: number;
-  workspace: { name: string; city: string };
+  workspace: { name: string; city: string; team: TeamMember[] };
+  /** Who is signed in on this device; empty means the sign-in screen shows. */
+  session?: Session;
   creators: Creator[];
   campaigns: Campaign[];
   collabs: Collab[];

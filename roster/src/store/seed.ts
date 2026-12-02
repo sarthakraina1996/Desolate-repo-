@@ -2,7 +2,10 @@
 // Everything here is fictional. The demo clock starts on Wed, 9 Dec 2026 at 10:24 am.
 import type { AppState, Collab, Conversation, Creator } from './types';
 
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
+/** The demo account shown on the sign-in screen. Any password of six or more characters works. */
+export const DEMO_LOGIN = 'priya@junestreetcafe.in';
+
 export const DEMO_START = new Date(2026, 11, 9, 10, 24).getTime();
 
 /** A moment in December 2026 (or another month) in device local time. */
@@ -321,7 +324,14 @@ const conversations: Conversation[] = [
 export function createSeed(): AppState {
   return {
     version: SEED_VERSION,
-    workspace: { name: 'June Street Café', city: 'New Delhi' },
+    workspace: {
+      name: 'June Street Café',
+      city: 'New Delhi',
+      team: [
+        { name: 'Priya Kapoor', email: 'priya@junestreetcafe.in', role: 'PR manager' },
+        { name: 'Arjun Mehra', email: 'arjun@junestreetcafe.in', role: 'Marketing lead' },
+      ],
+    },
     creators: structuredCloneSafe(creators),
     campaigns: [
       {
