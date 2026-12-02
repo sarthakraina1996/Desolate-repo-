@@ -1,0 +1,824 @@
+// App state for the demo: one reducer, persisted on the device, with simulated message delivery.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
+
+import { DAY_MS, firstName, fmtDue, normaliseEmail, normalisePhone } from '../lib/format';
+import { createSeed, EMAIL_SCRIPT, SEED_VERSION, WHATSAPP_SCRIPT } from './seed';
+import { activeCollabsForCreator, conversationById, findDraft, matchCreator } from './selectors';
+import type {
+  AppState,
+  Campaign,
+  Channel,
+  ChannelAccount,
+  Collab,
+  Conversation,
+  Creator,
+  DemoState,
+  Draft,
+  GiftKit,
+  Message,
+  MessageStatus,
+  Stage,
+  Subscription,
+  Task,
+} from './types';
+import { STAGE_LABEL } from './types';
+
+const STORAGE_KEY = 'roster-demo-state';
+export const BRAND_EMAIL = 'June Street Café PR <pr@junestreetcafe.in>';
+
+type Action =
+  | { type: 'replace'; state: AppState }
+  | {
+      type: 'receive';
+      id: string;
+      convId: string;
+      at: number;
+      channel: Channel;
+      contact: { name: string; phone?: string; email?: string };
+      body: string;
+      subject?: string;
+    }
+  | { type: 'append'; conversationId: string; message: Message; markRead?: boolean }
+  | {
+      type: 'status';
+      conversationId: string;
+      messageId: string;
+      status: MessageStatus;
+      error?: string;
+    }
+  | { type: 'unread'; conversationId: string; unread: boolean }
+  | { type: 'link'; conversationId: string; creatorId: string; collabId?: string }
+  | { type: 'addCreator'; creator: Creator }
+  | { type: 'updateCreator'; id: string; patch: Partial<Creator> }
+  | {
+      type: 'addDraft';
+      collabId: string;
+      draft: Draft;
+      task: Task;
+      at: number;
+      channelLabel: string;
+    }
+  | {
+      type: 'reviewDraft';
+      draftId: string;
+      decision: 'approved' | 'changes_requested';
+      feedback?: string;
+      at: number;
+    }
+  | { type: 'addTask'; task: Task }
+  | { type: 'completeTask'; taskId: string; at: number }
+  | { type: 'createCampaign'; campaign: Campaign }
+  | { type: 'addCollabs'; collabs: Collab[] }
+  | { type: 'updateCollab'; id: string; patch: Partial<Collab>; history?: string; at: number }
+  | { type: 'updateGift'; id: string; patch: Partial<GiftKit>; history?: string; at: number }
+  | { type: 'subscription'; patch: Partial<Subscription> }
+  | { type: 'channel'; channel: Channel; patch: Partial<ChannelAccount> }
+  | { type: 'demo'; patch: Partial<DemoState> };
+
+function mapConv(s: AppState, id: string, fn: (c: Conversation) => Conversation): AppState {
+  return { ...s, conversations: s.conversations.map((c) => (c.id === id ? fn(c) : c)) };
+}
+
+function mapCollab(s: AppState, id: string, fn: (c: Collab) => Collab): AppState {
+  return { ...s, collabs: s.collabs.map((c) => (c.id === id ? fn(c) : c)) };
+}
+
+const stripRe = (subject = '') =>
+  subject
+    .replace(/^(re|fwd?):\s*/i, '')
+    .trim()
+    .toLowerCase();
+
+function reducer(s: AppState, a: Action): AppState {
+  switch (a.type) {
+    case 'replace':
+      return a.state;
+
+    case 'receive': {
+      const creator = matchCreator(s, a.contact, { phone: normalisePhone, email: normaliseEmail });
+      const existing = s.conversations.find((c) => {
+        if (c.channel !== a.channel) return false;
+        if (a.channel === 'whatsapp')
+          return normalisePhone(c.contact.phone) === normalisePhone(a.contact.phone);
+        return (
+          normaliseEmail(c.contact.email) === normaliseEmail(a.contact.email) &&
+          stripRe(c.subject) === stripRe(a.subject)
+        );
+      });
+      const message: Message = {
+        id: a.id,
+        direction: 'in',
+        body: a.body,
+        at: a.at,
+        ...(a.channel === 'email'
+          ? {
+              subject: a.subject,
+              from: `${a.contact.name} <${a.contact.email}>`,
+              to: [BRAND_EMAIL],
+            }
+          : {}),
+      };
+      if (existing) {
+        return mapConv(s, existing.id, (c) => ({
+          ...c,
+          messages: [...c.messages, message],
+          unread: true,
+          updatedAt: a.at,
+        }));
+      }
+      const active = creator ? activeCollabsForCreator(s, creator.id, a.at) : [];
+      const conv: Conversation = {
+        id: a.convId,
+        channel: a.channel,
+        creatorId: creator?.id,
+        collabId: active.length === 1 ? active[0].id : undefined,
+        contact: a.contact,
+        subject: a.subject,
+        messages: [message],
+        unread: true,
+        updatedAt: a.at,
+      };
+      return { ...s, conversations: [conv, ...s.conversations] };
+    }
+
+    case 'append':
+      return mapConv(s, a.conversationId, (c) => ({
+        ...c,
+        messages: [...c.messages, a.message],
+        updatedAt: a.message.direction === 'event' ? c.updatedAt : a.message.at,
+        unread: a.markRead ? false : c.unread,
+      }));
+
+    case 'status':
+      return mapConv(s, a.conversationId, (c) => ({
+        ...c,
+        messages: c.messages.map((m) =>
+          m.id === a.messageId
+            ? { ...m, status: a.status, error: a.status === 'failed' ? a.error : undefined }
+            : m,
+        ),
+      }));
+
+    case 'unread':
+      return mapConv(s, a.conversationId, (c) => ({ ...c, unread: a.unread }));
+
+    case 'link':
+      return mapConv(s, a.conversationId, (c) => ({
+        ...c,
+        creatorId: a.creatorId,
+        collabId: a.collabId,
+      }));
+
+    case 'addCreator':
+      return { ...s, creators: [a.creator, ...s.creators] };
+
+    case 'updateCreator':
+      return { ...s, creators: s.creators.map((c) => (c.id === a.id ? { ...c, ...a.patch } : c)) };
+
+    case 'addDraft': {
+      const next = mapCollab(s, a.collabId, (c) => ({
+        ...c,
+        drafts: [...c.drafts, a.draft],
+        stage: 'draft_received',
+        history: [
+          ...c.history,
+          { at: a.at, text: `${a.draft.title} received on ${a.channelLabel}` },
+        ],
+      }));
+      return { ...next, tasks: [a.task, ...next.tasks] };
+    }
+
+    case 'reviewDraft': {
+      const found = findDraft(s, a.draftId);
+      if (!found) return s;
+      const text =
+        a.decision === 'approved'
+          ? `${found.draft.title} approved`
+          : `Changes requested on ${found.draft.title}${a.feedback ? `: “${a.feedback}”` : ''}`;
+      const next = mapCollab(s, found.collab.id, (c) => ({
+        ...c,
+        stage: a.decision,
+        drafts: c.drafts.map((d) =>
+          d.id === a.draftId
+            ? { ...d, status: a.decision, feedback: a.feedback, reviewedAt: a.at }
+            : d,
+        ),
+        history: [...c.history, { at: a.at, text }],
+      }));
+      return {
+        ...next,
+        tasks: next.tasks.map((t) =>
+          t.draftId === a.draftId && !t.doneAt ? { ...t, doneAt: a.at } : t,
+        ),
+      };
+    }
+
+    case 'addTask':
+      return { ...s, tasks: [a.task, ...s.tasks] };
+
+    case 'completeTask':
+      return { ...s, tasks: s.tasks.map((t) => (t.id === a.taskId ? { ...t, doneAt: a.at } : t)) };
+
+    case 'createCampaign':
+      return { ...s, campaigns: [a.campaign, ...s.campaigns] };
+
+    case 'addCollabs':
+      return { ...s, collabs: [...s.collabs, ...a.collabs] };
+
+    case 'updateCollab':
+      return mapCollab(s, a.id, (c) => ({
+        ...c,
+        ...a.patch,
+        history: a.history ? [...c.history, { at: a.at, text: a.history }] : c.history,
+      }));
+
+    case 'updateGift':
+      return mapCollab(s, a.id, (c) => ({
+        ...c,
+        gift: { ...(c.gift ?? { item: 'Gift', cost: 0, courierCost: 0, notes: [] }), ...a.patch },
+        history: a.history ? [...c.history, { at: a.at, text: a.history }] : c.history,
+      }));
+
+    case 'subscription':
+      return { ...s, subscription: { ...s.subscription, ...a.patch } };
+
+    case 'channel':
+      return {
+        ...s,
+        channels: { ...s.channels, [a.channel]: { ...s.channels[a.channel], ...a.patch } },
+      };
+
+    case 'demo':
+      return { ...s, demo: { ...s.demo, ...a.patch } };
+  }
+}
+
+let counter = 0;
+export function uid(prefix: string) {
+  counter += 1;
+  return `${prefix}-${Date.now().toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export interface Toast {
+  id: string;
+  title: string;
+  body?: string;
+  href?: string;
+  icon?: 'whatsapp' | 'email' | 'check' | 'alert';
+}
+
+function useActions(
+  stateRef: React.RefObject<AppState>,
+  dispatch: React.Dispatch<Action>,
+  showToast: (t: Omit<Toast, 'id'>) => void,
+) {
+  return useMemo(() => {
+    const get = () => stateRef.current as AppState;
+    const now = () => Date.now() + get().demo.clockOffset;
+
+    /** Simulated provider delivery: sending → sent (→ delivered on WhatsApp), or failed. */
+    function deliver(conversationId: string, messageId: string) {
+      const conv = conversationById(get(), conversationId);
+      if (!conv) return;
+      const account = get().channels[conv.channel];
+      const shouldFail = account.status !== 'connected' || get().demo.failNextReply;
+      const error =
+        account.status !== 'connected'
+          ? conv.channel === 'email'
+            ? 'PR mailbox is disconnected. Reconnect it in Account.'
+            : 'WhatsApp number is disconnected. Reconnect it in Account.'
+          : 'Not delivered. The provider did not accept the message.';
+      if (get().demo.failNextReply) dispatch({ type: 'demo', patch: { failNextReply: false } });
+      setTimeout(() => {
+        if (shouldFail) {
+          dispatch({ type: 'status', conversationId, messageId, status: 'failed', error });
+          return;
+        }
+        dispatch({ type: 'status', conversationId, messageId, status: 'sent' });
+        if (conv.channel === 'whatsapp') {
+          setTimeout(
+            () => dispatch({ type: 'status', conversationId, messageId, status: 'delivered' }),
+            1100,
+          );
+        }
+      }, 900);
+    }
+
+    function addEvent(conversationId: string, body: string) {
+      dispatch({
+        type: 'append',
+        conversationId,
+        message: { id: uid('ev'), direction: 'event', body, at: now() },
+      });
+    }
+
+    /**
+     * Turns a creator's draft link into one review task, attached to the source message.
+     * Calling it again for the same message opens the existing review instead of duplicating it.
+     */
+    function addToDraftReview(
+      conversationId: string,
+      opts: { messageId?: string; url?: string } = {},
+    ): { draftId?: string; needsLink?: boolean; needsUrl?: boolean } {
+      const s = get();
+      const conv = conversationById(s, conversationId);
+      if (!conv) return {};
+      if (!conv.creatorId || !conv.collabId) return { needsLink: true };
+      const collab = s.collabs.find((c) => c.id === conv.collabId);
+      if (!collab) return { needsLink: true };
+
+      const linkMsg = opts.messageId
+        ? conv.messages.find((m) => m.id === opts.messageId)
+        : [...conv.messages].reverse().find((m) => m.direction === 'in' && m.link);
+      const source = linkMsg ?? [...conv.messages].reverse().find((m) => m.direction === 'in');
+      const url = opts.url ?? linkMsg?.link?.url;
+      if (!url) return { needsUrl: true };
+
+      const existing = collab.drafts.find(
+        (d) => (source && d.messageId === source.id && !opts.url) || d.url === url,
+      );
+      if (existing) return { draftId: existing.id };
+
+      const at = now();
+      const version = collab.drafts.length + 1;
+      const creator = s.creators.find((c) => c.id === collab.creatorId);
+      const draft: Draft = {
+        id: uid('dr'),
+        version,
+        title: linkMsg?.link?.title ?? `Draft ${version}`,
+        url,
+        thumb: linkMsg?.link?.thumb,
+        receivedAt: source?.at ?? at,
+        conversationId,
+        messageId: source?.id,
+        status: 'pending',
+      };
+      const task: Task = {
+        id: uid('task'),
+        kind: 'review',
+        title: `Review ${creator ? `${firstName(creator.name)}’s` : 'the'} ${collab.deliverable.replace(/^1 /, '')}`,
+        private: false,
+        conversationId,
+        collabId: collab.id,
+        draftId: draft.id,
+        messageId: source?.id,
+        createdAt: at,
+      };
+      dispatch({
+        type: 'addDraft',
+        collabId: collab.id,
+        draft,
+        task,
+        at,
+        channelLabel: conv.channel === 'email' ? 'email' : 'WhatsApp',
+      });
+      dispatch({ type: 'unread', conversationId, unread: false });
+      addEvent(conversationId, `${draft.title} added to draft review`);
+      return { draftId: draft.id };
+    }
+
+    return {
+      now,
+
+      reset() {
+        dispatch({ type: 'replace', state: createSeed() });
+      },
+
+      advanceDay() {
+        dispatch({ type: 'demo', patch: { clockOffset: get().demo.clockOffset + DAY_MS } });
+      },
+
+      setFailNextReply(v: boolean) {
+        dispatch({ type: 'demo', patch: { failNextReply: v } });
+      },
+
+      simulateIncoming(channel: Channel): {
+        ok: boolean;
+        conversationId?: string;
+        reason?: string;
+      } {
+        const s = get();
+        if (s.channels[channel].status !== 'connected') {
+          return {
+            ok: false,
+            reason:
+              channel === 'email'
+                ? 'The PR mailbox is disconnected, so no email can arrive. Reconnect it under Connected channels.'
+                : 'The WhatsApp number is disconnected, so no message can arrive. Reconnect it under Connected channels.',
+          };
+        }
+        const at = now();
+        const id = uid('in');
+        const convId = uid('cv');
+        let contact: { name: string; phone?: string; email?: string };
+        let body: string;
+        let subject: string | undefined;
+        if (channel === 'whatsapp') {
+          const item = WHATSAPP_SCRIPT[s.demo.whatsappScript % WHATSAPP_SCRIPT.length];
+          contact = { name: item.name, phone: item.phone };
+          body = item.body;
+          dispatch({ type: 'demo', patch: { whatsappScript: s.demo.whatsappScript + 1 } });
+        } else {
+          const item = EMAIL_SCRIPT[s.demo.emailScript % EMAIL_SCRIPT.length];
+          contact = { name: item.name, email: item.email };
+          body = item.body;
+          subject = item.subject;
+          dispatch({ type: 'demo', patch: { emailScript: s.demo.emailScript + 1 } });
+        }
+        dispatch({ type: 'receive', id, convId, at, channel, contact, body, subject });
+        dispatch({ type: 'channel', channel, patch: { lastSyncAt: at } });
+        // The reducer either appended to an existing thread or created convId; find which.
+        const after = reducer(s, {
+          type: 'receive',
+          id,
+          convId,
+          at,
+          channel,
+          contact,
+          body,
+          subject,
+        });
+        const target = after.conversations.find((c) => c.messages.some((m) => m.id === id));
+        showToast({
+          icon: channel,
+          title:
+            channel === 'email' ? `New email · ${contact.name}` : `New WhatsApp · ${contact.name}`,
+          body: channel === 'email' ? subject : body,
+          href: target ? `/conversation/${target.id}` : '/inbox',
+        });
+        return { ok: true, conversationId: target?.id };
+      },
+
+      sendReply(conversationId: string, body: string) {
+        const conv = conversationById(get(), conversationId);
+        if (!conv || !body.trim()) return;
+        const id = uid('out');
+        const base: Message = {
+          id,
+          direction: 'out',
+          body: body.trim(),
+          at: now(),
+          status: 'sending',
+        };
+        const message: Message =
+          conv.channel === 'email'
+            ? {
+                ...base,
+                subject: conv.subject ? `Re: ${conv.subject.replace(/^re:\s*/i, '')}` : undefined,
+                from: BRAND_EMAIL,
+                to: [`${conv.contact.name} <${conv.contact.email}>`],
+              }
+            : base;
+        dispatch({ type: 'append', conversationId, message, markRead: true });
+        deliver(conversationId, id);
+      },
+
+      /** Retries the same message in place, so the creator never receives a duplicate. */
+      retry(conversationId: string, messageId: string) {
+        dispatch({ type: 'status', conversationId, messageId, status: 'sending' });
+        deliver(conversationId, messageId);
+      },
+
+      addNote(conversationId: string, body: string) {
+        if (!body.trim()) return;
+        dispatch({
+          type: 'append',
+          conversationId,
+          message: {
+            id: uid('note'),
+            direction: 'note',
+            body: body.trim(),
+            at: now(),
+            from: 'You',
+          },
+        });
+      },
+
+      setUnread(conversationId: string, unread: boolean) {
+        dispatch({ type: 'unread', conversationId, unread });
+      },
+
+      linkConversation(conversationId: string, creatorId: string, collabId?: string) {
+        dispatch({ type: 'link', conversationId, creatorId, collabId });
+        const s = get();
+        const creator = s.creators.find((c) => c.id === creatorId);
+        const collab = s.collabs.find((c) => c.id === collabId);
+        const camp = collab ? s.campaigns.find((c) => c.id === collab.campaignId) : undefined;
+        addEvent(
+          conversationId,
+          `Linked to ${creator?.name ?? 'creator'}${camp ? ` · ${camp.name}` : ''}`,
+        );
+      },
+
+      addCreator(data: Omit<Creator, 'id' | 'createdAt'>): string {
+        const id = uid('cr');
+        dispatch({ type: 'addCreator', creator: { ...data, id, createdAt: now() } });
+        return id;
+      },
+
+      updateCreator(id: string, patch: Partial<Creator>) {
+        dispatch({ type: 'updateCreator', id, patch });
+      },
+
+      addToDraftReview,
+
+      /** Adds a draft link by hand from the deliverable screen, using its latest conversation as the source. */
+      addDraftLink(collabId: string, url: string): string | undefined {
+        const s = get();
+        const collab = s.collabs.find((c) => c.id === collabId);
+        if (!collab) return undefined;
+        const conv = s.conversations
+          .filter((c) => c.collabId === collabId)
+          .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+        if (conv) return addToDraftReview(conv.id, { url }).draftId;
+        const at = now();
+        const version = collab.drafts.length + 1;
+        const creator = s.creators.find((c) => c.id === collab.creatorId);
+        const draft: Draft = {
+          id: uid('dr'),
+          version,
+          title: `Draft ${version}`,
+          url,
+          receivedAt: at,
+          status: 'pending',
+        };
+        const task: Task = {
+          id: uid('task'),
+          kind: 'review',
+          title: `Review ${creator ? `${firstName(creator.name)}’s` : 'the'} draft`,
+          private: false,
+          collabId,
+          draftId: draft.id,
+          createdAt: at,
+        };
+        dispatch({ type: 'addDraft', collabId, draft, task, at, channelLabel: 'manual entry' });
+        return draft.id;
+      },
+
+      reviewDraft(draftId: string, decision: 'approved' | 'changes_requested', feedback?: string) {
+        const found = findDraft(get(), draftId);
+        dispatch({ type: 'reviewDraft', draftId, decision, feedback, at: now() });
+        if (found?.draft.conversationId) {
+          addEvent(
+            found.draft.conversationId,
+            decision === 'approved'
+              ? `${found.draft.title} approved`
+              : `Changes requested on ${found.draft.title}`,
+          );
+        }
+      },
+
+      addFollowUp(
+        conversationId: string,
+        title: string,
+        dueAt: number,
+        isPrivate: boolean,
+      ): string {
+        const conv = conversationById(get(), conversationId);
+        const id = uid('task');
+        dispatch({
+          type: 'addTask',
+          task: {
+            id,
+            kind: 'followup',
+            title,
+            dueAt,
+            private: isPrivate,
+            conversationId,
+            collabId: conv?.collabId,
+            messageId: conv
+              ? [...conv.messages].reverse().find((m) => m.direction === 'in')?.id
+              : undefined,
+            createdAt: now(),
+          },
+        });
+        addEvent(
+          conversationId,
+          `Follow-up set for ${fmtDue(dueAt, now())}${isPrivate ? ' · private task' : ''}`,
+        );
+        return id;
+      },
+
+      completeTask(taskId: string) {
+        dispatch({ type: 'completeTask', taskId, at: now() });
+      },
+
+      createCampaign(data: Omit<Campaign, 'id' | 'createdAt'>): string {
+        const id = uid('cmp');
+        dispatch({ type: 'createCampaign', campaign: { ...data, id, createdAt: now() } });
+        return id;
+      },
+
+      addCreatorsToCampaign(campaignId: string, creatorIds: string[]): string[] {
+        const campaign = get().campaigns.find((c) => c.id === campaignId);
+        const at = now();
+        const collabs: Collab[] = creatorIds.map((creatorId) => ({
+          id: uid('col'),
+          campaignId,
+          creatorId,
+          stage: 'shortlisted',
+          dealType: 'paid',
+          deliverable: '1 Instagram reel',
+          fee: 0,
+          deadline: campaign ? campaign.endDate - 2 * DAY_MS : at + 10 * DAY_MS,
+          drafts: [],
+          history: [{ at, text: 'Shortlisted' }],
+        }));
+        dispatch({ type: 'addCollabs', collabs });
+        return collabs.map((c) => c.id);
+      },
+
+      updateCollab(id: string, patch: Partial<Collab>, history?: string) {
+        dispatch({ type: 'updateCollab', id, patch, history, at: now() });
+      },
+
+      setStage(id: string, stage: Stage) {
+        dispatch({
+          type: 'updateCollab',
+          id,
+          patch: { stage },
+          history: `Moved to ${STAGE_LABEL[stage]}`,
+          at: now(),
+        });
+      },
+
+      publish(id: string, url: string) {
+        dispatch({
+          type: 'updateCollab',
+          id,
+          patch: { stage: 'published', publishedUrl: url.trim(), publishedAt: now() },
+          history: 'Published link saved',
+          at: now(),
+        });
+      },
+
+      setMetrics(id: string, reach?: number, engagements?: number) {
+        dispatch({
+          type: 'updateCollab',
+          id,
+          patch: { reach, engagements },
+          history: 'Reach and engagements entered manually',
+          at: now(),
+        });
+      },
+
+      updateGift(id: string, patch: Partial<GiftKit>, history?: string) {
+        dispatch({ type: 'updateGift', id, patch, history, at: now() });
+      },
+
+      activateSubscription() {
+        const at = now();
+        const sub = get().subscription;
+        const renewsAt = new Date(at);
+        renewsAt.setMonth(renewsAt.getMonth() + 1);
+        dispatch({
+          type: 'subscription',
+          patch: {
+            status: 'active',
+            renewsAt: renewsAt.getTime(),
+            cancelEffectiveAt: undefined,
+            trialEndsAt: undefined,
+            invoices: [{ id: uid('inv'), at, amount: sub.pricePerMonth }, ...sub.invoices],
+          },
+        });
+      },
+
+      cancelSubscription() {
+        const sub = get().subscription;
+        const effective = sub.status === 'trial' ? sub.trialEndsAt : sub.renewsAt;
+        dispatch({
+          type: 'subscription',
+          patch: { status: 'cancelling', cancelEffectiveAt: effective },
+        });
+      },
+
+      resumeSubscription() {
+        const sub = get().subscription;
+        dispatch({
+          type: 'subscription',
+          patch: { status: sub.renewsAt ? 'active' : 'trial', cancelEffectiveAt: undefined },
+        });
+      },
+
+      setChannel(channel: Channel, status: ChannelAccount['status']) {
+        const at = now();
+        dispatch({
+          type: 'channel',
+          channel,
+          patch: status === 'connected' ? { status, connectedAt: at, lastSyncAt: at } : { status },
+        });
+      },
+
+      syncChannel(channel: Channel) {
+        dispatch({ type: 'channel', channel, patch: { lastSyncAt: now() } });
+      },
+    };
+  }, [dispatch, showToast, stateRef]);
+}
+
+export type Actions = ReturnType<typeof useActions>;
+
+interface Ctx {
+  state: AppState;
+  actions: Actions;
+  toast: Toast | null;
+  dismissToast: () => void;
+  showToast: (t: Omit<Toast, 'id'>) => void;
+}
+
+const StoreContext = createContext<Ctx | null>(null);
+
+/** Messages persisted mid-send are marked failed on the next launch so they can be retried. */
+function sanitise(s: AppState): AppState {
+  return {
+    ...s,
+    conversations: s.conversations.map((c) => ({
+      ...c,
+      messages: c.messages.map((m) =>
+        m.status === 'sending'
+          ? { ...m, status: 'failed', error: 'Sending was interrupted. Tap Retry.' }
+          : m,
+      ),
+    })),
+  };
+}
+
+export function StoreProvider({
+  children,
+  fallback,
+}: {
+  children: React.ReactNode;
+  fallback: React.ReactNode;
+}) {
+  const [state, dispatch] = useReducer(reducer, undefined, createSeed);
+  const [ready, setReady] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const stateRef = useRef<AppState>(state);
+  stateRef.current = state;
+
+  const showToast = useCallback((t: Omit<Toast, 'id'>) => setToast({ ...t, id: uid('toast') }), []);
+  const dismissToast = useCallback(() => setToast(null), []);
+  const actions = useActions(stateRef, dispatch, showToast);
+
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((raw) => {
+        if (!alive || !raw) return;
+        const saved = JSON.parse(raw) as AppState;
+        if (saved?.version === SEED_VERSION) dispatch({ type: 'replace', state: sanitise(saved) });
+      })
+      .catch(() => {})
+      .finally(() => alive && setReady(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Save on every change, so closing the app straight after an action never loses it.
+  useEffect(() => {
+    if (!ready) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
+  }, [state, ready]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const value = useMemo(
+    () => ({ state, actions, toast, dismissToast, showToast }),
+    [state, actions, toast, dismissToast, showToast],
+  );
+
+  if (!ready) return <>{fallback}</>;
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+}
+
+/** The demo clock, ticking every 30 seconds so "Today" and due times stay current. */
+export function useNow(): number {
+  const { state } = useStore();
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
+  return useMemo(() => Date.now() + state.demo.clockOffset, [state.demo.clockOffset, tick]);
+}

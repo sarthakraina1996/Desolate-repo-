@@ -1,0 +1,106 @@
+# Roster: influencer PR demo for BrainADZ
+
+Roster is a monthly-subscription app for a brand's PR manager. A creator's WhatsApp message or email arrives in one inbox. The manager links it to a campaign, reviews the creator's draft, follows up, and records the published result.
+
+This folder is a **working demo app for iOS and Android**, built with React Native, Expo SDK 58 and TypeScript, so both platforms share one codebase. It opens in the fictional **June Street Café** workspace with the **Winter Coffee Edit** campaign and four creators. All accounts are fictional and message delivery is simulated.
+
+The production scope and budget are in [PRODUCTION-PLAN.md](PRODUCTION-PLAN.md).
+
+## Run it on a phone
+
+You need Node.js 22 or newer.
+
+```bash
+cd roster
+npm install
+npx expo start
+```
+
+- **iPhone:** install **Expo Go** from the App Store, then scan the QR code with the Camera app.
+- **Android:** install **Expo Go** from Google Play, then scan the QR code from inside Expo Go.
+
+The phone and the computer must be on the same Wi-Fi network. If they are not, run `npx expo start --tunnel` instead. The Expo Go version must support Expo SDK 58.
+
+To try it in a browser, run `npx expo start --web`.
+
+## Install it without Expo Go
+
+Use EAS Build, Expo's cloud build service. It needs a free Expo account.
+
+```bash
+npx eas-cli@latest build --profile preview --platform android
+```
+
+This produces an `.apk` link that installs on any Android phone.
+
+```bash
+npx eas-cli@latest build --profile preview --platform ios
+```
+
+For iPhone you need an Apple Developer account (USD 99 a year), with each test iPhone registered for internal distribution. Alternatively, use the `production` profile and share the build through TestFlight.
+
+## Five-minute presenter script
+
+The demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clock, so the story always lines up). **Inbox** shows a badge with 2 unread.
+
+1. **Aanya's draft (WhatsApp).**
+   - Go to Inbox and open **Aanya Shah**. Her message reads "My reel draft is ready." and includes a draft card.
+   - Tap **Add to draft review**. One review task is created, attached to that message, and shown in Today.
+   - Approve the draft, then tap **Reply to Aanya on WhatsApp**. The approval reply is pre-filled. Send it and watch it go from sending to sent to delivered.
+2. **Published result.**
+   - Today now shows **Add live link for Aanya**. Open it and paste any `https://` link.
+   - Optionally type in reach and engagements. They are labelled as entered manually.
+   - Open **Campaigns → Winter Coffee Edit → Report**. It now shows 1/4 published, with spend and results.
+3. **Kabir's email.**
+   - Go to Inbox and open **Kabir Mehta**. It opens as an email thread, with the subject, sender and recipients.
+   - Reply in the **Reply by email** composer.
+   - Tap **Set follow-up**. It defaults to Fri, 11 Dec, 10:00 AM. Tap **Add to Today**.
+   - Go to Today. Under **Coming up**, tap the follow-up. Kabir's original email thread opens.
+4. **Reopen from the campaign.** Campaign → **Conversations** lists both original conversations.
+5. **Live arrivals.**
+   - Go to Account → Demo controls and tap **Simulate incoming WhatsApp**, then **Simulate incoming email**.
+   - Each one shows a banner and raises the unread badge. Tap the banner to open the message and reply on the same channel.
+
+### Demo controls (Account tab)
+
+| Control | What it shows |
+|---|---|
+| Simulate incoming WhatsApp | Arrivals in this order: Dev Khanna (a known creator, auto-linked to his campaign), then an unknown number (offers **Link to creator** or **Create creator**), then Sara Ali. |
+| Simulate incoming email | Arrivals in this order: Sara Ali, then an unknown sender, then a reply in Kabir's existing thread. |
+| Make the next reply fail | The next reply shows **Not delivered · Retry**. Retry sends the same message without duplicating it. |
+| Demo date · Next day | Moves the demo clock forward, so a follow-up becomes due in Today's work queue. |
+| Reset demo | Restores the walkthrough. Demo data otherwise persists between launches. |
+
+Under **Connected channels** you can also disconnect and reconnect the WhatsApp number or the PR mailbox. While a channel is disconnected, replies on it fail with a clear message.
+
+## What is real and what is simulated
+
+| Real in the demo | Simulated |
+|---|---|
+| All screens and flows, on iOS and Android | WhatsApp and Gmail delivery (no provider is called) |
+| Matching a message to a creator by saved phone number or email | Payment at checkout (nothing is charged) |
+| One review task per draft, follow-ups by due date, campaign spend | Sign-in to Google and Meta when you reconnect a channel |
+| Data saved on the device between launches | Creator draft and post links (fictional) |
+
+The creator portraits and café photos are placeholders taken from the design mockups. Replace them with licensed images before any public release.
+
+## Project layout
+
+```
+src/app/            screens (Expo Router: one file per screen)
+  (tabs)/           Today, Creators, Campaigns, Inbox, Account
+  conversation/     WhatsApp chat or email thread
+  review/           draft review
+  followup/         set follow-up
+  link/             link a conversation to a creator and campaign
+  creator/          creator profile, add creator
+  campaign/         new campaign, campaign detail, choose creators, PR kits, report
+  collab/           one creator in one campaign: workflow, agreement, kit tracking
+  channels.tsx      connected channels
+  subscribe.tsx     simulated checkout
+src/store/          data types, seed walkthrough, selectors, state and simulated delivery
+src/components/     shared UI (header, tab bar, buttons, dialogs)
+src/lib/            Indian number and date formatting, images
+```
+
+Check types with `npm run typecheck`.

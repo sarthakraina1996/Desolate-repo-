@@ -1,0 +1,904 @@
+// Shared building blocks that keep every Roster screen consistent with the design.
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import React from 'react';
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TextInputProps,
+  TextStyle,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { initials } from '../lib/format';
+import { avatars, type AvatarKey } from '../lib/images';
+import { STAGE_LABEL, type Channel, type Stage } from '../store/types';
+import { colors, radius, space, type } from '../theme';
+
+export type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+export function Icon({
+  name,
+  size = 20,
+  color = colors.text,
+}: {
+  name: IconName;
+  size?: number;
+  color?: string;
+}) {
+  return <Ionicons name={name} size={size} color={color} />;
+}
+
+export function TruckIcon({ size = 20, color = colors.text }: { size?: number; color?: string }) {
+  return <MaterialCommunityIcons name="truck-outline" size={size} color={color} />;
+}
+
+export function Title({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<TextStyle>;
+}) {
+  return (
+    <Text
+      style={[type.title, { marginTop: space.sm, marginBottom: space.md }, style]}
+      accessibilityRole="header"
+    >
+      {children}
+    </Text>
+  );
+}
+
+export function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={type.h2}>{title}</Text>
+      {action}
+    </View>
+  );
+}
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'saffron';
+
+export function Button({
+  label,
+  onPress,
+  icon,
+  variant = 'primary',
+  disabled,
+  small,
+  style,
+  testID,
+}: {
+  label: string;
+  onPress?: () => void;
+  icon?: IconName;
+  variant?: ButtonVariant;
+  disabled?: boolean;
+  small?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const palette: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
+    primary: { bg: colors.green, fg: colors.white, border: colors.green },
+    secondary: { bg: 'transparent', fg: colors.green, border: colors.green },
+    ghost: { bg: colors.surfaceAlt, fg: colors.text, border: colors.surfaceAlt },
+    danger: { bg: 'transparent', fg: colors.danger, border: colors.danger },
+    saffron: { bg: colors.saffron, fg: colors.white, border: colors.saffron },
+  };
+  const p = palette[variant];
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        small && styles.buttonSmall,
+        {
+          backgroundColor: p.bg,
+          borderColor: p.border,
+          opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+        },
+        style,
+      ]}
+    >
+      {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={p.fg} /> : null}
+      <Text style={[styles.buttonText, small && styles.buttonTextSmall, { color: p.fg }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function Chip({
+  label,
+  active,
+  onPress,
+  icon,
+  tone = 'saffron',
+}: {
+  label: string;
+  active?: boolean;
+  onPress?: () => void;
+  icon?: React.ReactNode;
+  tone?: 'saffron' | 'green';
+}) {
+  const activeBg = tone === 'green' ? colors.green : colors.saffron;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
+      onPress={onPress}
+      style={[styles.chip, active && { backgroundColor: activeBg, borderColor: activeBg }]}
+    >
+      {icon}
+      <Text style={[styles.chipText, active && { color: colors.white, fontWeight: '700' }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export type PillTone = 'green' | 'saffron' | 'grey' | 'red' | 'beige' | 'solidGreen';
+
+export function Pill({
+  label,
+  tone = 'beige',
+  icon,
+}: {
+  label: string;
+  tone?: PillTone;
+  icon?: IconName;
+}) {
+  const map: Record<PillTone, { bg: string; fg: string }> = {
+    green: { bg: colors.greenSoft, fg: colors.greenText },
+    saffron: { bg: colors.saffronSoft, fg: colors.saffronText },
+    grey: { bg: '#EEEAE2', fg: colors.textMuted },
+    red: { bg: colors.dangerSoft, fg: colors.danger },
+    beige: { bg: colors.surfaceAlt, fg: colors.text },
+    solidGreen: { bg: colors.green, fg: colors.white },
+  };
+  const c = map[tone];
+  return (
+    <View style={[styles.pill, { backgroundColor: c.bg }]}>
+      {icon ? <Ionicons name={icon} size={14} color={c.fg} /> : null}
+      <Text style={[styles.pillText, { color: c.fg }]}>{label}</Text>
+    </View>
+  );
+}
+
+const STAGE_TONE: Record<Stage, PillTone> = {
+  shortlisted: 'grey',
+  contacted: 'beige',
+  confirmed: 'green',
+  draft_received: 'saffron',
+  changes_requested: 'red',
+  approved: 'green',
+  published: 'solidGreen',
+};
+
+export function StagePill({ stage }: { stage: Stage }) {
+  return <Pill label={STAGE_LABEL[stage]} tone={STAGE_TONE[stage]} />;
+}
+
+export function Card({
+  children,
+  style,
+  onPress,
+  testID,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  onPress?: () => void;
+  testID?: string;
+}) {
+  if (onPress) {
+    return (
+      <Pressable
+        testID={testID}
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.card,
+          pressed && { backgroundColor: colors.surfaceAlt },
+          style,
+        ]}
+      >
+        {children}
+      </Pressable>
+    );
+  }
+  return (
+    <View testID={testID} style={[styles.card, style]}>
+      {children}
+    </View>
+  );
+}
+
+export function Avatar({
+  name,
+  avatar,
+  size = 48,
+}: {
+  name: string;
+  avatar?: AvatarKey;
+  size?: number;
+}) {
+  if (avatar && avatars[avatar]) {
+    return (
+      <Image
+        source={avatars[avatar]}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: colors.surfaceAlt,
+        }}
+        accessibilityLabel={name}
+      />
+    );
+  }
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: colors.saffronSoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ color: colors.saffronText, fontWeight: '800', fontSize: size * 0.36 }}>
+        {initials(name)}
+      </Text>
+    </View>
+  );
+}
+
+export function ChannelIcon({ channel, size = 18 }: { channel: Channel; size?: number }) {
+  return channel === 'whatsapp' ? (
+    <Ionicons name="logo-whatsapp" size={size} color={colors.whatsapp} />
+  ) : (
+    <Ionicons name="mail-outline" size={size} color={colors.text} />
+  );
+}
+
+export function ChannelLabel({ channel, business }: { channel: Channel; business?: boolean }) {
+  return (
+    <View style={styles.row}>
+      <ChannelIcon channel={channel} size={17} />
+      <Text style={[type.small, { color: colors.text, marginLeft: 6 }]}>
+        {channel === 'whatsapp' ? (business ? 'WhatsApp Business' : 'WhatsApp') : 'Email'}
+      </Text>
+    </View>
+  );
+}
+
+export function CampaignLinkBar({
+  name,
+  onPress,
+  muted,
+  compact,
+  testID,
+}: {
+  name: string;
+  onPress?: () => void;
+  muted?: boolean;
+  compact?: boolean;
+  testID?: string;
+}) {
+  const content = (
+    <>
+      <Ionicons
+        name="link-outline"
+        size={compact ? 15 : 18}
+        color={colors.saffron}
+        style={{ transform: [{ rotate: '-45deg' }] }}
+      />
+      <Text
+        style={[
+          {
+            marginLeft: 8,
+            fontWeight: '700',
+            color: muted ? colors.saffronText : colors.text,
+            fontSize: compact ? 14 : 16,
+          },
+          !compact && { flex: 1 },
+        ]}
+        numberOfLines={1}
+      >
+        {name}
+      </Text>
+      {onPress && !compact ? (
+        <Ionicons name="chevron-forward" size={18} color={colors.text} />
+      ) : null}
+    </>
+  );
+  const style = [
+    styles.campaignBar,
+    compact && styles.campaignBarCompact,
+    muted && { backgroundColor: colors.saffronSoft },
+  ];
+  return onPress ? (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      style={({ pressed }) => [style, pressed && { opacity: 0.8 }]}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    <View style={style}>{content}</View>
+  );
+}
+
+export function ListRow({
+  left,
+  title,
+  subtitle,
+  right,
+  onPress,
+  chevron = true,
+  testID,
+  children,
+}: {
+  left?: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+  onPress?: () => void;
+  chevron?: boolean;
+  testID?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.surfaceAlt }]}
+    >
+      {left ? <View style={{ marginRight: space.md }}>{left}</View> : null}
+      <View style={{ flex: 1 }}>
+        <Text style={type.h3} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={[type.small, { marginTop: 2 }]} numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : null}
+        {children}
+      </View>
+      {right}
+      {onPress && chevron ? (
+        <Ionicons name="chevron-forward" size={18} color={colors.text} style={{ marginLeft: 6 }} />
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function KeyValueRow({
+  icon,
+  label,
+  value,
+  onPress,
+  customIcon,
+}: {
+  icon?: IconName;
+  customIcon?: React.ReactNode;
+  label: string;
+  value: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable disabled={!onPress} onPress={onPress} style={styles.kvRow}>
+      <View style={{ width: 30 }}>
+        {customIcon ?? (icon ? <Ionicons name={icon} size={20} color={colors.text} /> : null)}
+      </View>
+      <Text style={[type.body, { color: colors.textMuted, width: 112 }]}>{label}</Text>
+      <Text
+        style={[type.body, { fontWeight: '700', flex: 1, textAlign: 'right' }]}
+        numberOfLines={2}
+      >
+        {value}
+      </Text>
+      {onPress ? (
+        <Ionicons name="chevron-forward" size={16} color={colors.text} style={{ marginLeft: 6 }} />
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    <View
+      style={[{ height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong }, style]}
+    />
+  );
+}
+
+export function Field({
+  label,
+  hint,
+  style,
+  prefix,
+  ...input
+}: TextInputProps & { label?: string; hint?: string; prefix?: string }) {
+  return (
+    <View style={{ marginBottom: space.md }}>
+      {label ? <Text style={[type.label, { marginBottom: 6 }]}>{label}</Text> : null}
+      <View style={[styles.inputWrap, input.multiline && { alignItems: 'flex-start' }]}>
+        {prefix ? <Text style={[type.body, { marginRight: 2 }]}>{prefix}</Text> : null}
+        <TextInput
+          placeholderTextColor={colors.textFaint}
+          {...input}
+          style={[
+            styles.input,
+            input.multiline && { minHeight: 84, textAlignVertical: 'top' },
+            style,
+          ]}
+        />
+      </View>
+      {hint ? <Text style={[type.tiny, { marginTop: 4 }]}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+export interface Option<T extends string = string> {
+  value: T;
+  label: string;
+  description?: string;
+  left?: React.ReactNode;
+}
+
+export function OptionSheet<T extends string>({
+  visible,
+  title,
+  options,
+  selected,
+  onSelect,
+  onClose,
+}: {
+  visible: boolean;
+  title: string;
+  options: Option<T>[];
+  selected?: T;
+  onSelect: (v: T) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.sheetBackdrop} onPress={onClose} accessibilityLabel="Close" />
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
+        <View style={styles.sheetHandle} />
+        <Text style={[type.h2, { marginBottom: space.md }]}>{title}</Text>
+        <ScrollView style={{ maxHeight: 420 }}>
+          {options.map((o) => (
+            <Pressable
+              key={o.value}
+              onPress={() => {
+                onSelect(o.value);
+                onClose();
+              }}
+              style={({ pressed }) => [
+                styles.sheetOption,
+                pressed && { backgroundColor: colors.surfaceAlt },
+              ]}
+            >
+              {o.left ? <View style={{ marginRight: space.md }}>{o.left}</View> : null}
+              <View style={{ flex: 1 }}>
+                <Text style={[type.body, { fontWeight: selected === o.value ? '800' : '500' }]}>
+                  {o.label}
+                </Text>
+                {o.description ? <Text style={type.small}>{o.description}</Text> : null}
+              </View>
+              {selected === o.value ? (
+                <Ionicons name="checkmark" size={22} color={colors.green} />
+              ) : null}
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  icon,
+  placeholder = 'Choose',
+  inline,
+  testID,
+}: {
+  label?: string;
+  value?: T;
+  options: Option<T>[];
+  onChange: (v: T) => void;
+  icon?: React.ReactNode;
+  placeholder?: string;
+  inline?: boolean;
+  testID?: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const current = options.find((o) => o.value === value);
+  const control = (
+    <Pressable
+      testID={testID}
+      onPress={() => setOpen(true)}
+      style={[styles.inputWrap, styles.select, inline && { flex: 1 }]}
+    >
+      {icon ?? current?.left ?? null}
+      <Text
+        style={[
+          type.body,
+          { flex: 1, marginLeft: icon || current?.left ? 10 : 0 },
+          !current && { color: colors.textFaint },
+        ]}
+        numberOfLines={1}
+      >
+        {current?.label ?? placeholder}
+      </Text>
+      <Ionicons name="chevron-down" size={18} color={colors.text} />
+    </Pressable>
+  );
+  return (
+    <View style={inline ? styles.inlineField : { marginBottom: space.md }}>
+      {label ? (
+        <Text style={[type.label, inline ? { width: 104 } : { marginBottom: 6 }]}>{label}</Text>
+      ) : null}
+      {control}
+      <OptionSheet
+        visible={open}
+        title={label ?? placeholder}
+        options={options}
+        selected={value}
+        onSelect={onChange}
+        onClose={() => setOpen(false)}
+      />
+    </View>
+  );
+}
+
+export function ToggleRow({
+  label,
+  value,
+  onChange,
+  icon,
+  description,
+  testID,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  icon?: IconName;
+  description?: string;
+  testID?: string;
+}) {
+  return (
+    <View style={styles.toggleRow}>
+      {icon ? (
+        <Ionicons name={icon} size={20} color={colors.text} style={{ marginRight: 10 }} />
+      ) : null}
+      <View style={{ flex: 1 }}>
+        <Text style={type.body}>{label}</Text>
+        {description ? <Text style={type.tiny}>{description}</Text> : null}
+      </View>
+      <Switch
+        testID={testID}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: colors.borderStrong, true: colors.saffron }}
+        thumbColor={colors.white}
+        accessibilityLabel={label}
+      />
+    </View>
+  );
+}
+
+export function ProgressBar({ value, max }: { value: number; max: number }) {
+  const pct = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  return (
+    <View style={styles.progressTrack}>
+      <View style={[styles.progressFill, { width: `${pct * 100}%` }]} />
+    </View>
+  );
+}
+
+export interface TimelineItem {
+  label: string;
+  meta?: string;
+  done: boolean;
+}
+
+export function Timeline({ items, large }: { items: TimelineItem[]; large?: boolean }) {
+  return (
+    <View>
+      {items.map((item, i) => (
+        <View key={`${item.label}-${i}`} style={{ flexDirection: 'row' }}>
+          <View style={{ alignItems: 'center', width: 36 }}>
+            <View
+              style={[styles.tlDot, large && styles.tlDotLarge, !item.done && styles.tlDotTodo]}
+            >
+              {item.done ? (
+                <Ionicons name="checkmark" size={large ? 20 : 15} color={colors.white} />
+              ) : null}
+            </View>
+            {i < items.length - 1 ? (
+              <View
+                style={[styles.tlLine, !items[i + 1].done && { backgroundColor: colors.border }]}
+              />
+            ) : null}
+          </View>
+          <View
+            style={{
+              flex: 1,
+              paddingLeft: 10,
+              paddingBottom: large ? 26 : 18,
+              paddingTop: large ? 4 : 1,
+            }}
+          >
+            <Text
+              style={[
+                large ? type.h2 : type.body,
+                { fontWeight: large ? '800' : '600' },
+                !item.done && { color: colors.textMuted },
+              ]}
+            >
+              {item.label}
+              {item.meta ? (
+                <Text
+                  style={[
+                    large ? type.h3 : type.small,
+                    { fontWeight: '400', color: colors.textMuted },
+                  ]}
+                >{`  ·  ${item.meta}`}</Text>
+              ) : null}
+            </Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function StatTile({
+  value,
+  label,
+  onPress,
+}: {
+  value: string;
+  label: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [styles.statTile, pressed && { backgroundColor: colors.surfaceAlt }]}
+    >
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={[type.body, { marginTop: 2 }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function EmptyState({
+  icon,
+  title,
+  body,
+}: {
+  icon: IconName;
+  title: string;
+  body?: string;
+}) {
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: space.xxl, paddingHorizontal: space.xl }}>
+      <Ionicons name={icon} size={34} color={colors.textFaint} />
+      <Text style={[type.h3, { marginTop: space.sm, textAlign: 'center' }]}>{title}</Text>
+      {body ? (
+        <Text style={[type.small, { textAlign: 'center', marginTop: 4 }]}>{body}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function Notice({
+  icon = 'information-circle-outline',
+  title,
+  body,
+  tone = 'saffron',
+  children,
+}: {
+  icon?: IconName;
+  title: string;
+  body?: string;
+  tone?: 'saffron' | 'green' | 'red';
+  children?: React.ReactNode;
+}) {
+  const bg =
+    tone === 'green' ? colors.greenSoft : tone === 'red' ? colors.dangerSoft : colors.saffronSoft;
+  const fg = tone === 'green' ? colors.greenText : tone === 'red' ? colors.danger : colors.saffron;
+  return (
+    <View style={[styles.notice, { backgroundColor: bg }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        <Ionicons name={icon} size={22} color={fg} style={{ marginRight: 10, marginTop: 1 }} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.body, { fontWeight: '700' }]}>{title}</Text>
+          {body ? (
+            <Text style={[type.small, { marginTop: 2, color: colors.text }]}>{body}</Text>
+          ) : null}
+        </View>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: space.xl,
+    marginBottom: space.sm,
+  },
+  button: {
+    minHeight: 52,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    paddingHorizontal: space.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  buttonSmall: { minHeight: 38, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1 },
+  buttonText: { fontSize: 18, fontWeight: '700' },
+  buttonTextSmall: { fontSize: 14 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    height: 38,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+    marginRight: 7,
+  },
+  chipText: { fontSize: 15, color: colors.text },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+  },
+  pillText: { fontSize: 13, fontWeight: '700' },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.lg,
+  },
+  campaignBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  campaignBarCompact: {
+    alignSelf: 'flex-start',
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: radius.sm,
+  },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
+  },
+  kvRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
+  },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    minHeight: 50,
+  },
+  input: { flex: 1, fontSize: 17, color: colors.text, paddingVertical: 12 },
+  select: { paddingVertical: 12 },
+  inlineField: { flexDirection: 'row', alignItems: 'center', marginBottom: space.md },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: space.md,
+  },
+  progressTrack: { height: 14, borderRadius: 7, backgroundColor: '#E3D9C6', overflow: 'hidden' },
+  progressFill: { height: 14, borderRadius: 7, backgroundColor: colors.green },
+  tlDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.greenText,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tlDotLarge: { width: 34, height: 34, borderRadius: 17 },
+  tlDotTodo: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.borderStrong },
+  tlLine: { width: 2, flex: 1, backgroundColor: colors.greenText, minHeight: 14 },
+  statTile: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: space.lg,
+  },
+  statValue: { fontSize: 40, fontWeight: '800', color: colors.green, letterSpacing: -1 },
+  notice: { borderRadius: radius.md, padding: 14, marginBottom: space.md },
+  sheetBackdrop: { flex: 1, backgroundColor: colors.overlay },
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    paddingHorizontal: space.xl,
+    paddingTop: space.md,
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 44,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.borderStrong,
+    marginBottom: space.lg,
+  },
+  sheetOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+});

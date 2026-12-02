@@ -1,0 +1,426 @@
+// The client walkthrough: June Street Café running "Winter Coffee Edit" with four creators.
+// Everything here is fictional. The demo clock starts on Wed, 9 Dec 2026 at 10:24 am.
+import type { AppState, Collab, Conversation, Creator } from './types';
+
+export const SEED_VERSION = 3;
+export const DEMO_START = new Date(2026, 11, 9, 10, 24).getTime();
+
+/** A moment in December 2026 (or another month) in device local time. */
+function at(day: number, h: number, m = 0, month = 11): number {
+  return new Date(2026, month, day, h, m).getTime();
+}
+
+const creators: Creator[] = [
+  {
+    id: 'cr-aanya',
+    name: 'Aanya Shah',
+    handle: '@aanyaeats',
+    avatar: 'aanya',
+    city: 'Delhi',
+    niche: 'Food',
+    platforms: ['Instagram'],
+    phone: '+91 98100 45213',
+    email: 'aanya.shah.creates@gmail.com',
+    followers: 84200,
+    notes: 'Prefers WhatsApp. Shoots on weekends, so allow four days for a reel draft.',
+    createdAt: at(28, 11, 0, 10),
+  },
+  {
+    id: 'cr-kabir',
+    name: 'Kabir Mehta',
+    handle: '@kabirwanders',
+    avatar: 'kabir',
+    city: 'Gurugram',
+    niche: 'Lifestyle',
+    platforms: ['Instagram', 'YouTube'],
+    phone: '+91 98711 30876',
+    email: 'kabir.mehta.media@gmail.com',
+    followers: 126000,
+    notes: 'Replies faster on email. Invoices go through his manager.',
+    createdAt: at(28, 11, 5, 10),
+  },
+  {
+    id: 'cr-sara',
+    name: 'Sara Ali',
+    handle: '@saraeatsnoida',
+    avatar: 'sara',
+    city: 'Noida',
+    niche: 'Food',
+    platforms: ['Instagram'],
+    phone: '+91 99580 77124',
+    email: 'sara.ali.eats@gmail.com',
+    followers: 52300,
+    notes: 'Happy with barter for café launches. Story-first creator.',
+    createdAt: at(2, 10, 0, 7),
+  },
+  {
+    id: 'cr-dev',
+    name: 'Dev Khanna',
+    handle: '@devcafediaries',
+    avatar: 'dev',
+    city: 'Delhi',
+    niche: 'Café culture',
+    platforms: ['Instagram', 'YouTube'],
+    phone: '+91 98183 66502',
+    email: 'dev.khanna.films@gmail.com',
+    followers: 61800,
+    notes: 'Strong YouTube Shorts numbers. Ask for raw footage rights.',
+    createdAt: at(30, 12, 0, 10),
+  },
+  {
+    id: 'cr-ishaan',
+    name: 'Ishaan Verma',
+    handle: '@ishaanontheroad',
+    city: 'Mumbai',
+    niche: 'Travel',
+    platforms: ['YouTube', 'Instagram'],
+    phone: '+91 98200 51439',
+    email: 'ishaan.verma.travels@gmail.com',
+    followers: 210000,
+    notes: 'Travelling for most of December.',
+    createdAt: at(1, 9, 0, 7),
+  },
+];
+
+const collabs: Collab[] = [
+  {
+    id: 'col-aanya',
+    campaignId: 'cmp-winter',
+    creatorId: 'cr-aanya',
+    stage: 'confirmed',
+    dealType: 'paid_gifting',
+    deliverable: '1 Instagram reel',
+    fee: 6000,
+    deadline: at(12, 18),
+    gift: {
+      item: 'Winter tasting kit',
+      cost: 750,
+      courierCost: 120,
+      courier: 'Local courier',
+      preparedAt: at(3, 11),
+      dispatchedAt: at(4, 12),
+      deliveredAt: at(6, 13, 10),
+      notes: [{ at: at(6, 13, 20), text: 'Aanya confirmed on WhatsApp that the kit arrived.' }],
+    },
+    drafts: [],
+    history: [
+      { at: at(3, 16, 10), text: 'Brief shared on WhatsApp' },
+      { at: at(3, 16, 40), text: 'Agreement saved · ₹6,000 · 1 Instagram reel' },
+      { at: at(4, 12), text: 'Tasting kit dispatched' },
+      { at: at(6, 13, 10), text: 'Tasting kit delivered' },
+    ],
+  },
+  {
+    id: 'col-kabir',
+    campaignId: 'cmp-winter',
+    creatorId: 'cr-kabir',
+    stage: 'confirmed',
+    dealType: 'paid_gifting',
+    deliverable: '1 Instagram reel + 2 stories',
+    fee: 7500,
+    deadline: at(14, 18),
+    gift: {
+      item: 'Winter tasting kit',
+      cost: 750,
+      courierCost: 120,
+      courier: 'Local courier',
+      preparedAt: at(6, 11),
+      dispatchedAt: at(7, 17),
+      notes: [],
+    },
+    drafts: [],
+    history: [
+      { at: at(5, 15), text: 'Contacted by email' },
+      { at: at(6, 10, 30), text: 'Agreement saved · ₹7,500 · 1 Instagram reel + 2 stories' },
+      { at: at(7, 17), text: 'Tasting kit dispatched' },
+    ],
+  },
+  {
+    id: 'col-sara',
+    campaignId: 'cmp-winter',
+    creatorId: 'cr-sara',
+    stage: 'confirmed',
+    dealType: 'barter',
+    deliverable: '3 Instagram stories',
+    fee: 0,
+    deadline: at(13, 20),
+    gift: {
+      item: 'Winter tasting kit',
+      cost: 750,
+      courierCost: 120,
+      courier: 'Local courier',
+      preparedAt: at(6, 11),
+      dispatchedAt: at(7, 11),
+      deliveredAt: at(8, 18, 12),
+      notes: [],
+    },
+    drafts: [],
+    history: [
+      { at: at(5, 12), text: 'Contacted on WhatsApp' },
+      { at: at(5, 18), text: 'Agreement saved · Barter · 3 Instagram stories' },
+      { at: at(7, 11), text: 'Tasting kit dispatched' },
+      { at: at(8, 18, 12), text: 'Tasting kit delivered' },
+    ],
+  },
+  {
+    id: 'col-dev',
+    campaignId: 'cmp-winter',
+    creatorId: 'cr-dev',
+    stage: 'contacted',
+    dealType: 'paid',
+    deliverable: '1 YouTube Short',
+    fee: 4500,
+    deadline: at(15, 18),
+    drafts: [],
+    history: [
+      { at: at(8, 11), text: 'Shortlisted' },
+      { at: at(8, 16), text: 'Contacted on Instagram' },
+    ],
+  },
+  {
+    id: 'col-monsoon-sara',
+    campaignId: 'cmp-monsoon',
+    creatorId: 'cr-sara',
+    stage: 'published',
+    dealType: 'barter',
+    deliverable: '2 Instagram stories',
+    fee: 0,
+    deadline: at(14, 20, 0, 7),
+    gift: {
+      item: 'Chai hamper',
+      cost: 600,
+      courierCost: 100,
+      preparedAt: at(5, 11, 0, 7),
+      dispatchedAt: at(6, 11, 0, 7),
+      deliveredAt: at(7, 15, 0, 7),
+      notes: [],
+    },
+    drafts: [],
+    publishedUrl: 'https://www.instagram.com/stories/saraeatsnoida/',
+    publishedAt: at(14, 19, 0, 7),
+    reach: 18400,
+    engagements: 1320,
+    history: [{ at: at(14, 19, 0, 7), text: 'Published' }],
+  },
+  {
+    id: 'col-monsoon-ishaan',
+    campaignId: 'cmp-monsoon',
+    creatorId: 'cr-ishaan',
+    stage: 'published',
+    dealType: 'paid',
+    deliverable: '1 YouTube Short',
+    fee: 5000,
+    deadline: at(16, 18, 0, 7),
+    drafts: [],
+    publishedUrl: 'https://www.youtube.com/shorts/monsoonchaiweek',
+    publishedAt: at(16, 12, 0, 7),
+    reach: 42000,
+    engagements: 3100,
+    history: [{ at: at(16, 12, 0, 7), text: 'Published' }],
+  },
+];
+
+const BRAND_EMAIL = 'June Street Café PR <pr@junestreetcafe.in>';
+
+const conversations: Conversation[] = [
+  {
+    id: 'cv-aanya',
+    channel: 'whatsapp',
+    creatorId: 'cr-aanya',
+    collabId: 'col-aanya',
+    contact: { name: 'Aanya Shah', phone: '+91 98100 45213' },
+    unread: true,
+    updatedAt: at(9, 10, 24),
+    messages: [
+      {
+        id: 'm-a1',
+        direction: 'out',
+        body: 'Hi Aanya! Sharing the Winter Coffee Edit brief: one reel on our winter menu, live by 12 Dec. ₹6,000 plus a tasting kit.',
+        at: at(3, 16, 10),
+        status: 'read',
+      },
+      { id: 'm-a2', direction: 'in', body: "Sounds lovely, I'm in! 😊", at: at(3, 16, 32) },
+      {
+        id: 'm-a3',
+        direction: 'in',
+        body: 'The tasting kit arrived! The Winter Spice is gorgeous.',
+        at: at(6, 13, 15),
+      },
+      {
+        id: 'm-a4',
+        direction: 'out',
+        body: "So glad you like it. Can't wait to see the reel!",
+        at: at(6, 13, 20),
+        status: 'read',
+      },
+      {
+        id: 'm-a5',
+        direction: 'in',
+        body: 'My reel draft is ready.',
+        at: at(9, 10, 24),
+        link: {
+          url: 'https://media.roster.demo/aanyaeats/coffee-reel-draft-1',
+          title: 'Coffee reel · Draft 1',
+          thumb: 'cover',
+        },
+      },
+    ],
+  },
+  {
+    id: 'cv-kabir',
+    channel: 'email',
+    creatorId: 'cr-kabir',
+    collabId: 'col-kabir',
+    contact: { name: 'Kabir Mehta', email: 'kabir.mehta.media@gmail.com' },
+    subject: 'Winter Coffee Edit brief',
+    unread: true,
+    updatedAt: at(9, 9, 40),
+    messages: [
+      {
+        id: 'm-k1',
+        direction: 'out',
+        subject: 'Winter Coffee Edit brief',
+        from: BRAND_EMAIL,
+        to: ['Kabir Mehta <kabir.mehta.media@gmail.com>'],
+        body: 'Hi Kabir,\n\nThanks for confirming the Winter Coffee Edit. Your tasting kit left the café today and should reach Gurugram by Thursday.\n\nWarm regards,\nJune Street Café PR',
+        at: at(7, 17, 5),
+        status: 'sent',
+      },
+      {
+        id: 'm-k2',
+        direction: 'in',
+        subject: 'Re: Winter Coffee Edit brief',
+        from: 'Kabir Mehta <kabir.mehta.media@gmail.com>',
+        to: [BRAND_EMAIL],
+        body: 'Hi team,\n\nCould you share the tasting brief before Friday?\n\nThanks,\nKabir',
+        at: at(9, 9, 40),
+      },
+    ],
+  },
+  {
+    id: 'cv-sara',
+    channel: 'whatsapp',
+    creatorId: 'cr-sara',
+    collabId: 'col-sara',
+    contact: { name: 'Sara Ali', phone: '+91 99580 77124' },
+    unread: false,
+    updatedAt: at(8, 18, 12),
+    messages: [
+      {
+        id: 'm-s1',
+        direction: 'out',
+        body: 'Hi Sara, your winter tasting kit is out for delivery today!',
+        at: at(7, 11, 5),
+        status: 'read',
+      },
+      { id: 'm-s2', direction: 'in', body: 'The tasting kit arrived.', at: at(8, 18, 12) },
+    ],
+  },
+];
+
+export function createSeed(): AppState {
+  return {
+    version: SEED_VERSION,
+    workspace: { name: 'June Street Café', city: 'New Delhi' },
+    creators: structuredCloneSafe(creators),
+    campaigns: [
+      {
+        id: 'cmp-winter',
+        name: 'Winter Coffee Edit',
+        brief:
+          'Introduce the winter coffee menu: Winter Spice latte, Delhi Blend cold brew and the single-origin pour-over. Show the café, the tasting kit and one honest first sip. Tag @junestreetcafe and use #WinterCoffeeEdit.',
+        budget: 24000,
+        startDate: at(1, 9),
+        endDate: at(20, 21),
+        cover: 'cover',
+        createdAt: at(1, 9),
+      },
+      {
+        id: 'cmp-monsoon',
+        name: 'Monsoon Chai Week',
+        brief: 'Launch the monsoon chai menu with two creators.',
+        budget: 15000,
+        startDate: at(4, 9, 0, 7),
+        endDate: at(18, 21, 0, 7),
+        cover: 'latte',
+        createdAt: at(1, 9, 0, 7),
+      },
+    ],
+    collabs: structuredCloneSafe(collabs),
+    conversations: structuredCloneSafe(conversations),
+    tasks: [],
+    channels: {
+      whatsapp: {
+        status: 'connected',
+        address: '+91 98765 43210',
+        provider: 'WhatsApp Business Platform',
+        connectedAt: at(1, 10),
+        lastSyncAt: DEMO_START,
+      },
+      email: {
+        status: 'connected',
+        address: 'pr@junestreetcafe.in',
+        provider: 'Google Workspace',
+        connectedAt: at(1, 10, 5),
+        lastSyncAt: DEMO_START,
+      },
+    },
+    subscription: {
+      plan: 'Studio Monthly',
+      pricePerMonth: 2499,
+      status: 'trial',
+      trialEndsAt: at(16, 23, 59),
+      invoices: [],
+    },
+    demo: {
+      clockOffset: DEMO_START - Date.now(),
+      failNextReply: false,
+      whatsappScript: 0,
+      emailScript: 0,
+    },
+  };
+}
+
+function structuredCloneSafe<T>(v: T): T {
+  return JSON.parse(JSON.stringify(v)) as T;
+}
+
+/** Messages the presenter can make arrive on demand from Account → Demo controls. */
+export const WHATSAPP_SCRIPT: { name: string; phone: string; body: string }[] = [
+  {
+    name: 'Dev Khanna',
+    phone: '+91 98183 66502',
+    body: 'Hi! Got the brief. Can I post the Short on 14 Dec instead of the 12th? Weekend reach is better for me.',
+  },
+  {
+    name: 'Riya Malhotra',
+    phone: '+91 98113 27740',
+    body: "Hi, I'm Riya from @riyasips in Delhi. Loved your winter menu. Open to a collab?",
+  },
+  {
+    name: 'Sara Ali',
+    phone: '+91 99580 77124',
+    body: 'Posting my stories tomorrow evening. Any hashtag you want me to use?',
+  },
+];
+
+export const EMAIL_SCRIPT: { name: string; email: string; subject: string; body: string }[] = [
+  {
+    name: 'Sara Ali',
+    email: 'sara.ali.eats@gmail.com',
+    subject: 'Story plan for Winter Coffee Edit',
+    body: 'Hi team,\n\nSharing my story plan for 12 Dec: kit unboxing, first sip of the Winter Spice latte, then a café visit. Does that work?\n\nSara',
+  },
+  {
+    name: 'Neha Arora',
+    email: 'neha@delhifoodwalks.in',
+    subject: 'Collaboration enquiry: Delhi Food Walks',
+    body: 'Hello,\n\nI curate Delhi Food Walks and would love to feature June Street Café in our winter trail. Could we talk this week?\n\nBest,\nNeha',
+  },
+  {
+    name: 'Kabir Mehta',
+    email: 'kabir.mehta.media@gmail.com',
+    subject: 'Re: Winter Coffee Edit brief',
+    body: 'Got it, thank you! The kit just arrived as well.\n\nKabir',
+  },
+];

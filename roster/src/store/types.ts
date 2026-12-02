@@ -1,0 +1,200 @@
+import type { AvatarKey, PhotoKey } from '../lib/images';
+
+export type Channel = 'whatsapp' | 'email';
+
+export type Platform = 'Instagram' | 'YouTube' | 'Facebook' | 'LinkedIn';
+
+/** Shortlisted → Contacted → Confirmed → Draft received → Changes requested or Approved → Published */
+export type Stage =
+  | 'shortlisted'
+  | 'contacted'
+  | 'confirmed'
+  | 'draft_received'
+  | 'changes_requested'
+  | 'approved'
+  | 'published';
+
+export type DealType = 'paid' | 'barter' | 'paid_gifting';
+
+export interface Creator {
+  id: string;
+  name: string;
+  handle: string;
+  avatar?: AvatarKey;
+  city: string;
+  niche: string;
+  platforms: Platform[];
+  phone?: string;
+  email?: string;
+  followers?: number;
+  notes: string;
+  createdAt: number;
+}
+
+export interface Campaign {
+  id: string;
+  name: string;
+  brief: string;
+  budget: number;
+  startDate: number;
+  endDate: number;
+  cover?: PhotoKey;
+  createdAt: number;
+}
+
+export interface GiftKit {
+  item: string;
+  cost: number;
+  courierCost: number;
+  courier?: string;
+  preparedAt?: number;
+  dispatchedAt?: number;
+  deliveredAt?: number;
+  notes: { at: number; text: string }[];
+}
+
+export interface Draft {
+  id: string;
+  version: number;
+  title: string;
+  url: string;
+  thumb?: PhotoKey;
+  receivedAt: number;
+  conversationId?: string;
+  messageId?: string;
+  status: 'pending' | 'approved' | 'changes_requested';
+  feedback?: string;
+  reviewedAt?: number;
+}
+
+export interface HistoryItem {
+  at: number;
+  text: string;
+}
+
+/** One creator inside one campaign. Fee, deliverable and deal are specific to this campaign. */
+export interface Collab {
+  id: string;
+  campaignId: string;
+  creatorId: string;
+  stage: Stage;
+  dealType: DealType;
+  deliverable: string;
+  fee: number;
+  deadline: number;
+  gift?: GiftKit;
+  drafts: Draft[];
+  publishedUrl?: string;
+  publishedAt?: number;
+  /** Entered by hand by the manager; labelled as such everywhere it shows. */
+  reach?: number;
+  engagements?: number;
+  history: HistoryItem[];
+}
+
+export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+
+export interface Message {
+  id: string;
+  /** in = from the creator, out = reply sent on the original channel, note = private team note, event = system line */
+  direction: 'in' | 'out' | 'note' | 'event';
+  body: string;
+  at: number;
+  status?: MessageStatus;
+  error?: string;
+  link?: { url: string; title: string; thumb?: PhotoKey };
+  from?: string;
+  to?: string[];
+  subject?: string;
+}
+
+export interface Conversation {
+  id: string;
+  channel: Channel;
+  creatorId?: string;
+  collabId?: string;
+  contact: { name: string; phone?: string; email?: string };
+  subject?: string;
+  messages: Message[];
+  unread: boolean;
+  updatedAt: number;
+}
+
+export interface Task {
+  id: string;
+  kind: 'review' | 'followup';
+  title: string;
+  dueAt?: number;
+  private: boolean;
+  conversationId?: string;
+  collabId?: string;
+  draftId?: string;
+  messageId?: string;
+  createdAt: number;
+  doneAt?: number;
+}
+
+export interface ChannelAccount {
+  status: 'connected' | 'disconnected';
+  address: string;
+  provider: string;
+  connectedAt?: number;
+  lastSyncAt?: number;
+}
+
+export interface Subscription {
+  plan: 'Studio Monthly';
+  pricePerMonth: number;
+  status: 'trial' | 'active' | 'cancelling' | 'lapsed';
+  trialEndsAt?: number;
+  renewsAt?: number;
+  cancelEffectiveAt?: number;
+  invoices: { id: string; at: number; amount: number }[];
+}
+
+export interface DemoState {
+  /** Milliseconds added to the device clock so the walkthrough always starts on Wed, 9 Dec 2026. */
+  clockOffset: number;
+  failNextReply: boolean;
+  whatsappScript: number;
+  emailScript: number;
+}
+
+export interface AppState {
+  version: number;
+  workspace: { name: string; city: string };
+  creators: Creator[];
+  campaigns: Campaign[];
+  collabs: Collab[];
+  conversations: Conversation[];
+  tasks: Task[];
+  channels: { whatsapp: ChannelAccount; email: ChannelAccount };
+  subscription: Subscription;
+  demo: DemoState;
+}
+
+export const STAGES: Stage[] = [
+  'shortlisted',
+  'contacted',
+  'confirmed',
+  'draft_received',
+  'changes_requested',
+  'approved',
+  'published',
+];
+
+export const STAGE_LABEL: Record<Stage, string> = {
+  shortlisted: 'Shortlisted',
+  contacted: 'Contacted',
+  confirmed: 'Confirmed',
+  draft_received: 'Draft received',
+  changes_requested: 'Changes requested',
+  approved: 'Approved',
+  published: 'Published',
+};
+
+export const DEAL_LABEL: Record<DealType, string> = {
+  paid: 'Paid',
+  barter: 'Barter (gift only)',
+  paid_gifting: 'Paid + gifting',
+};

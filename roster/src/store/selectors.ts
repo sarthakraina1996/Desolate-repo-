@@ -1,0 +1,238 @@
+import { endOfDay, firstName } from '../lib/format';
+import type {
+  AppState,
+  Campaign,
+  Collab,
+  Conversation,
+  Creator,
+  Draft,
+  Stage,
+  Task,
+} from './types';
+
+export const creatorById = (s: AppState, id?: string): Creator | undefined =>
+  id ? s.creators.find((c) => c.id === id) : undefined;
+
+export const campaignById = (s: AppState, id?: string): Campaign | undefined =>
+  id ? s.campaigns.find((c) => c.id === id) : undefined;
+
+export const collabById = (s: AppState, id?: string): Collab | undefined =>
+  id ? s.collabs.find((c) => c.id === id) : undefined;
+
+export const conversationById = (s: AppState, id?: string): Conversation | undefined =>
+  id ? s.conversations.find((c) => c.id === id) : undefined;
+
+export const collabsForCampaign = (s: AppState, campaignId: string) =>
+  s.collabs.filter((c) => c.campaignId === campaignId);
+
+export const collabsForCreator = (s: AppState, creatorId: string) =>
+  s.collabs.filter((c) => c.creatorId === creatorId);
+
+export const conversationsForCreator = (s: AppState, creatorId: string) =>
+  s.conversations
+    .filter((c) => c.creatorId === creatorId)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+export const conversationsForCollab = (s: AppState, collab: Collab) =>
+  s.conversations.filter((c) => c.collabId === collab.id).sort((a, b) => b.updatedAt - a.updatedAt);
+
+export function isCampaignActive(c: Campaign, now: number) {
+  return c.endDate >= now;
+}
+
+/** Collaborations a new message could belong to: campaign still running and post not yet live. */
+export function activeCollabsForCreator(s: AppState, creatorId: string, now: number): Collab[] {
+  return s.collabs.filter((col) => {
+    if (col.creatorId !== creatorId || col.stage === 'published') return false;
+    const camp = campaignById(s, col.campaignId);
+    return !!camp && isCampaignActive(camp, now);
+  });
+}
+
+export function findDraft(
+  s: AppState,
+  draftId?: string,
+): { collab: Collab; draft: Draft } | undefined {
+  if (!draftId) return undefined;
+  for (const collab of s.collabs) {
+    const draft = collab.drafts.find((d) => d.id === draftId);
+    if (draft) return { collab, draft };
+  }
+  return undefined;
+}
+
+export const unreadCount = (s: AppState) => s.conversations.filter((c) => c.unread).length;
+
+export const openTasks = (s: AppState) => s.tasks.filter((t) => !t.doneAt);
+
+const STAGE_RANK: Record<Stage, number> = {
+  shortlisted: 0,
+  contacted: 1,
+  confirmed: 2,
+  draft_received: 3,
+  changes_requested: 3,
+  approved: 4,
+  published: 5,
+};
+
+export const stageAtLeast = (stage: Stage, min: Stage) => STAGE_RANK[stage] >= STAGE_RANK[min];
+
+export interface Spend {
+  fees: number;
+  gifts: number;
+  courier: number;
+  committed: number;
+  budget: number;
+  remaining: number;
+  published: number;
+  deliverables: number;
+  reach: number;
+  engagements: number;
+  hasMetrics: boolean;
+}
+
+/** Fees count once a creator is confirmed; gift and courier costs count once the kit is dispatched. */
+export function campaignSpend(s: AppState, campaign: Campaign): Spend {
+  const cols = collabsForCampaign(s, campaign.id);
+  let fees = 0;
+  let gifts = 0;
+  let courier = 0;
+  let reach = 0;
+  let engagements = 0;
+  let hasMetrics = false;
+  for (const c of cols) {
+    if (stageAtLeast(c.stage, 'confirmed') && c.dealType !== 'barter') fees += c.fee;
+    if (c.gift?.dispatchedAt) {
+      gifts += c.gift.cost;
+      courier += c.gift.courierCost;
+    }
+    if (c.reach != null || c.engagements != null) hasMetrics = true;
+    reach += c.reach ?? 0;
+    engagements += c.engagements ?? 0;
+  }
+  const committed = fees + gifts + courier;
+  return {
+    fees,
+    gifts,
+    courier,
+    committed,
+    budget: campaign.budget,
+    remaining: campaign.budget - committed,
+    published: cols.filter((c) => c.stage === 'published').length,
+    deliverables: cols.filter((c) => stageAtLeast(c.stage, 'confirmed')).length,
+    reach,
+    engagements,
+    hasMetrics,
+  };
+}
+
+export type QueueKind = 'message' | 'followup' | 'review' | 'live_link';
+
+export interface QueueItem {
+  key: string;
+  kind: QueueKind;
+  title: string;
+  subtitle: string;
+  href: string;
+  at: number;
+  creatorId?: string;
+  overdue?: boolean;
+}
+
+/** The Today work queue: each item opens the exact conversation or deliverable that needs attention. */
+export function todayQueue(
+  s: AppState,
+  now: number,
+): { queue: QueueItem[]; upcoming: (Task & { href: string })[] } {
+  const queue: QueueItem[] = [];
+  const eod = endOfDay(now);
+
+  for (const t of openTasks(s)) {
+    if (t.kind === 'review' && t.draftId) {
+      const found = findDraft(s, t.draftId);
+      if (!found) continue;
+      const creator = creatorById(s, found.collab.creatorId);
+      queue.push({
+        key: t.id,
+        kind: 'review',
+        title: t.title,
+        subtitle: `${found.draft.title} · ${creator ? firstName(creator.name) : 'Creator'}`,
+        href: `/review/${t.draftId}`,
+        at: t.createdAt,
+        creatorId: creator?.id,
+      });
+    }
+    if (t.kind === 'followup' && t.dueAt != null && t.dueAt <= eod) {
+      const conv = conversationById(s, t.conversationId);
+      queue.push({
+        key: t.id,
+        kind: 'followup',
+        title: t.title,
+        subtitle: `${conv?.channel === 'email' ? 'Email' : 'WhatsApp'} · ${conv?.contact.name ?? ''}`,
+        href: conv ? `/conversation/${conv.id}` : '/inbox',
+        at: t.dueAt,
+        creatorId: conv?.creatorId,
+        overdue: t.dueAt < now,
+      });
+    }
+  }
+
+  for (const c of s.conversations) {
+    if (!c.unread) continue;
+    const last = [...c.messages].reverse().find((m) => m.direction === 'in');
+    queue.push({
+      key: `msg-${c.id}`,
+      kind: 'message',
+      title: `Reply to ${c.contact.name}`,
+      subtitle: `${c.channel === 'email' ? 'Email' : 'WhatsApp'} · ${
+        c.channel === 'email' ? (c.subject ?? '') : (last?.body ?? '')
+      }`,
+      href: `/conversation/${c.id}`,
+      at: c.updatedAt,
+      creatorId: c.creatorId,
+    });
+  }
+
+  for (const col of s.collabs) {
+    if (col.stage !== 'approved' || col.publishedUrl) continue;
+    const creator = creatorById(s, col.creatorId);
+    queue.push({
+      key: `live-${col.id}`,
+      kind: 'live_link',
+      title: `Add live link for ${creator ? firstName(creator.name) : 'creator'}`,
+      subtitle: `${col.deliverable} · approved`,
+      href: `/collab/${col.id}`,
+      at: col.history[col.history.length - 1]?.at ?? now,
+      creatorId: col.creatorId,
+    });
+  }
+
+  const order: Record<QueueKind, number> = { followup: 0, review: 1, message: 2, live_link: 3 };
+  queue.sort((a, b) => order[a.kind] - order[b.kind] || b.at - a.at);
+
+  const upcoming = openTasks(s)
+    .filter((t) => t.kind === 'followup' && t.dueAt != null && t.dueAt > eod)
+    .sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0))
+    .map((t) => ({
+      ...t,
+      href: t.conversationId ? `/conversation/${t.conversationId}` : '/inbox',
+    }));
+
+  return { queue, upcoming };
+}
+
+/** Finds the one creator who owns a phone number or email; no match when zero or several do. */
+export function matchCreator(
+  s: AppState,
+  contact: { phone?: string; email?: string },
+  normalise: { phone: (p?: string) => string; email: (e?: string) => string },
+): Creator | undefined {
+  const matches = s.creators.filter((c) =>
+    contact.phone
+      ? normalise.phone(c.phone) !== '' &&
+        normalise.phone(c.phone) === normalise.phone(contact.phone)
+      : normalise.email(c.email) !== '' &&
+        normalise.email(c.email) === normalise.email(contact.email),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}

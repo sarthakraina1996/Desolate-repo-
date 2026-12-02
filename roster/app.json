@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Roster",
+    "slug": "roster",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "roster",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FBF7EF",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FBF7EF"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.brainadz.roster"
+    },
+    "android": {
+      "package": "com.brainadz.roster",
+      "adaptiveIcon": {
+        "backgroundColor": "#174A33",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": ["expo-router"]
+  }
+}
