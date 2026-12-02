@@ -14,6 +14,14 @@ const path = require('node:path');
 const URL = process.argv[2];
 const OUT = path.resolve(process.argv[3] || 'roster-demo.mp4');
 const WORK = path.join(path.dirname(OUT), 'video-frames');
+// Optional third argument: a folder from scripts/make-voiceover.py (one WAV per scene + durations.json).
+const VOICE_DIR = process.argv[4] ? path.resolve(process.argv[4]) : null;
+const VOICE = VOICE_DIR
+  ? {
+      dir: VOICE_DIR,
+      durations: JSON.parse(fs.readFileSync(path.join(VOICE_DIR, 'durations.json'), 'utf8')),
+    }
+  : null;
 
 // Injected before the app loads: caption panel, title cards and a dot on every tap.
 const INIT = `(() => {
@@ -345,6 +353,16 @@ const END_CARD =
     ],
   ];
 
+  // With a voiceover, each scene lasts at least as long as its spoken line.
+  const markers = [];
+  const mark = (key) => markers.push({ key, t: Date.now() / 1000 });
+  const spoken = (key) => (VOICE ? (VOICE.durations[key] ?? 0) * 1000 : 0);
+  const holdUntil = async (start, key, min, tail = 700) => {
+    const need = Math.max(min, spoken(key) ? spoken(key) + tail : 0);
+    const left = need - (Date.now() - start);
+    if (left > 0) await wait(left);
+  };
+
   await page.goto(URL, { waitUntil: 'networkidle' });
   await cdp.send('Page.startScreencast', {
     format: 'jpeg',
@@ -352,7 +370,10 @@ const END_CARD =
     maxWidth: 1920,
     maxHeight: 1080,
   });
-  await wait(3800);
+  let start = Date.now();
+  await wait(500);
+  mark('intro');
+  await holdUntil(start, 'intro', 3800, 1000);
   await page.evaluate(() => window.__demo.hideCard());
   await wait(700);
 
@@ -362,15 +383,24 @@ const END_CARD =
       ([s, t, ti, b]) => window.__demo.caption(s, t, ti, b),
       [i + 1, STEPS.length, title, body],
     );
-    await wait(1700);
+    start = Date.now();
+    mark(`s${i + 1}`);
+    await wait(VOICE ? 1100 : 1700);
     await run();
+    await holdUntil(start, `s${i + 1}`, 0);
     console.log(`step ${i + 1}/${STEPS.length} done: ${title}`);
   }
 
   await page.evaluate((html) => window.__demo.card(html), WHY_CARD);
-  await wait(9000);
+  start = Date.now();
+  await wait(700);
+  mark('why');
+  await holdUntil(start, 'why', 9000, 1500);
   await page.evaluate((html) => window.__demo.card(html), END_CARD);
-  await wait(4500);
+  start = Date.now();
+  await wait(500);
+  mark('end');
+  await holdUntil(start, 'end', 4500, 2000);
   const stopAt = Date.now() / 1000;
   await cdp.send('Page.stopScreencast');
   await browser.close();
@@ -406,10 +436,50 @@ const END_CARD =
       '18',
       '-movflags',
       '+faststart',
-      OUT,
+      VOICE ? path.join(WORK, 'silent.mp4') : OUT,
     ],
     { stdio: 'inherit' },
   );
+
+  if (VOICE) {
+    // Place each spoken line where its scene starts, then level the mix for phones and laptops.
+    const clips = markers.filter((m) => fs.existsSync(path.join(VOICE.dir, `${m.key}.wav`)));
+    const inputs = clips.flatMap((m) => ['-i', path.join(VOICE.dir, `${m.key}.wav`)]);
+    const delays = clips.map((m, i) => {
+      const ms = Math.max(0, Math.round((m.t - frames[0].t + 0.3) * 1000));
+      return `[${i + 1}:a]aresample=48000,adelay=${ms}:all=1[v${i}]`;
+    });
+    const mix =
+      `${clips.map((_, i) => `[v${i}]`).join('')}amix=inputs=${clips.length}:normalize=0:dropout_transition=0,` +
+      'highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[voice]';
+    execFileSync(
+      'ffmpeg',
+      [
+        '-y',
+        '-loglevel',
+        'error',
+        '-i',
+        path.join(WORK, 'silent.mp4'),
+        ...inputs,
+        '-filter_complex',
+        [...delays, mix].join(';'),
+        '-map',
+        '0:v',
+        '-map',
+        '[voice]',
+        '-c:v',
+        'copy',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '192k',
+        '-movflags',
+        '+faststart',
+        OUT,
+      ],
+      { stdio: 'inherit' },
+    );
+  }
   fs.rmSync(WORK, { recursive: true, force: true });
   console.log(`Saved ${OUT} (${frames.length} frames, ${(stopAt - frames[0].t).toFixed(1)} s)`);
 })().catch((e) => {

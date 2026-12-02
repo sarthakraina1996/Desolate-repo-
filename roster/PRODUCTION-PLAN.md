@@ -15,6 +15,7 @@ This plan turns the Roster demo into a production app for iOS and Android. It ke
 | Customer loyalty module (Reelo-style), added at the client's request, itemised below | ₹22,000 |
 | Everything together | **₹1,11,000**, above the ₹90,000 ceiling |
 | **To stay under ₹90,000** | Choose one of the two phasings in [Fitting the ceiling](#fitting-the-₹90000-ceiling) |
+| **Client offer, budget under ₹1 lakh** | **₹99,000 Complete Roster** bundle: everything except the customer balance page (L5, ₹4,000, later). That is a ₹1,07,000 list price, less ₹5,000 of shared work and a ₹3,000 discount for the full scope. Also offered: ₹89,000 (PR app only) and ₹85,000 (loyalty first). |
 | Recurring operating costs | Separate; see [Operating costs](#operating-costs-recurring) |
 | Suggested client price | ₹2,499 per brand workspace per month (illustrative, configurable) |
 

@@ -23,9 +23,25 @@ The phone and the computer must be on the same Wi-Fi network. If they are not, r
 
 To try it in a browser, run `npx expo start --web`.
 
-To make one shareable file that opens in any browser, run `npm run preview:web`.
+To make one shareable file that opens in any browser, run `npm run preview:web`. It writes `dist-preview/roster-demo.html`, with everything inlined. On a laptop the app sits in a phone frame, with the presenter steps alongside.
 
-To record the captioned walkthrough video (1080p MP4), serve that file and run `npm run video -- <url> <out.mp4>`. This needs Playwright with Chromium, and ffmpeg. The steps and captions are in `scripts/record-demo-video.cjs`. It writes `dist-preview/roster-demo.html`, with everything inlined. On a laptop the app sits in a phone frame, with the presenter steps alongside.
+## Demo video with voiceover
+
+The walkthrough video (1080p MP4, about 3 minutes) is recorded from that preview file. It has captions, a dot on every tap, and an optional British English voiceover.
+
+1. **Voice (optional).** The narration lines are in `scripts/demo-narration.json`. Generate one clip per scene with the Kokoro neural voice:
+   ```bash
+   pip install kokoro-onnx soundfile
+   ```
+   ```bash
+   python scripts/make-voiceover.py <model-dir> <voice-dir>
+   ```
+   `<model-dir>` holds `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the Hugging Face repository `fastrtc/kokoro-onnx`. The voice is `bf_emma`; `bm_george` is a male British alternative.
+2. **Record.** Serve `dist-preview/roster-demo.html`, then:
+   ```bash
+   npm run video -- <url> <out.mp4> <voice-dir>
+   ```
+   Leave out `<voice-dir>` for a captions-only video. Each scene lasts as long as its spoken line. This needs Playwright with Chromium, and ffmpeg.
 
 ## Install it without Expo Go
 
