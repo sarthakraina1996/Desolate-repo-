@@ -2,14 +2,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { BackRow, Screen, WorkspaceSwitcher } from '../../../components/chrome';
+import { CoverPicker, type CoverValue } from '../../../components/cover';
 import { Button, Field, SelectField, Title } from '../../../components/ui';
 import { DAY_MS, fmtDay, parseAmount, startOfDay } from '../../../lib/format';
-import { photos } from '../../../lib/images';
 import { useNow, useStore } from '../../../store/store';
-import { colors, radius, space, type } from '../../../theme';
+import { colors, type } from '../../../theme';
 
 export default function NewCampaign() {
   const { actions } = useStore();
@@ -20,6 +20,7 @@ export default function NewCampaign() {
   const [start, setStart] = useState(`${startOfDay(now)}`);
   const [end, setEnd] = useState(`${startOfDay(now) + 14 * DAY_MS}`);
   const [error, setError] = useState('');
+  const [cover, setCover] = useState<CoverValue>({ cover: 'cover' });
 
   const dates = useMemo(
     () =>
@@ -40,7 +41,8 @@ export default function NewCampaign() {
       budget: parseAmount(budget),
       startDate: Number(start) + 9 * 60 * 60 * 1000,
       endDate: Number(end) + 21 * 60 * 60 * 1000,
-      cover: 'cover',
+      cover: cover.cover ?? 'cover',
+      coverUri: cover.coverUri,
     });
     router.replace(`/campaign/${id}/choose` as Href);
   }
@@ -56,11 +58,7 @@ export default function NewCampaign() {
       />
       <WorkspaceSwitcher />
       <Title>New campaign</Title>
-      <Image
-        source={photos.cover}
-        style={{ width: '100%', height: 130, borderRadius: radius.lg, marginBottom: space.lg }}
-        resizeMode="cover"
-      />
+      <CoverPicker testID="change-cover" value={cover} onChange={setCover} height={130} />
       <Field
         testID="campaign-name"
         label="Campaign name"

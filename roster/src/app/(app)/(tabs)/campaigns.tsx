@@ -12,7 +12,7 @@ import {
   Title,
 } from '../../../components/ui';
 import { fmtShort, inr } from '../../../lib/format';
-import { photos } from '../../../lib/images';
+import { coverSource } from '../../../lib/images';
 import {
   campaignSpend,
   collabsForCampaign,
@@ -33,7 +33,7 @@ function CampaignCard({ campaign, active }: { campaign: Campaign; active: boolea
       onPress={() => router.push(`/campaign/${campaign.id}` as Href)}
       style={{ padding: 0, overflow: 'hidden', marginBottom: space.lg }}
     >
-      <Image source={photos[campaign.cover ?? 'cover']} style={s.cover} resizeMode="cover" />
+      <Image source={coverSource(campaign)} style={s.cover} resizeMode="cover" />
       <View style={{ padding: space.lg }}>
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}

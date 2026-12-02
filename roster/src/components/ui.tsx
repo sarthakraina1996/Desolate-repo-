@@ -4,7 +4,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React from 'react';
 import {
   Image,
-  Modal,
+  Animated,
+  BackHandler,
   Platform,
   Pressable,
   ScrollView,
@@ -21,6 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { initials } from '../lib/format';
+import { Portal } from './portal';
 import { avatars, type AvatarKey } from '../lib/images';
 import { STAGE_LABEL, type Channel, type Stage } from '../store/types';
 import { colors, radius, space, type } from '../theme';
@@ -491,14 +493,7 @@ export interface Option<T extends string = string> {
   left?: React.ReactNode;
 }
 
-export function OptionSheet<T extends string>({
-  visible,
-  title,
-  options,
-  selected,
-  onSelect,
-  onClose,
-}: {
+export function OptionSheet<T extends string>(props: {
   visible: boolean;
   title: string;
   options: Option<T>[];
@@ -506,41 +501,91 @@ export function OptionSheet<T extends string>({
   onSelect: (v: T) => void;
   onClose: () => void;
 }) {
-  const insets = useSafeAreaInsets();
+  if (!props.visible) return null;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.sheetBackdrop} onPress={onClose} accessibilityLabel="Close" />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
-        <View style={styles.sheetHandle} />
-        <Text style={[type.h2, { marginBottom: space.md }]}>{title}</Text>
-        <ScrollView style={{ maxHeight: 420 }}>
-          {options.map((o) => (
-            <Pressable
-              key={o.value}
-              onPress={() => {
-                onSelect(o.value);
-                onClose();
-              }}
-              style={({ pressed }) => [
-                styles.sheetOption,
-                pressed && { backgroundColor: colors.surfaceAlt },
-              ]}
-            >
-              {o.left ? <View style={{ marginRight: space.md }}>{o.left}</View> : null}
-              <View style={{ flex: 1 }}>
-                <Text style={[type.body, { fontWeight: selected === o.value ? '800' : '500' }]}>
-                  {o.label}
-                </Text>
-                {o.description ? <Text style={type.small}>{o.description}</Text> : null}
-              </View>
-              {selected === o.value ? (
-                <Ionicons name="checkmark" size={22} color={colors.green} />
-              ) : null}
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
-    </Modal>
+    <Portal>
+      <Sheet {...props} />
+    </Portal>
+  );
+}
+
+/** Bottom sheet drawn inside the app (not a system modal), sliding up over a dimmed screen. */
+function Sheet<T extends string>({
+  title,
+  options,
+  selected,
+  onSelect,
+  onClose,
+}: {
+  title: string;
+  options: Option<T>[];
+  selected?: T;
+  onSelect: (v: T) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [progress] = React.useState(() => new Animated.Value(0));
+  React.useEffect(() => {
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: 220,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+    // Runs once when the sheet opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.sheetBackdrop, { opacity: progress }]}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
+      </Animated.View>
+      <Animated.View
+        style={[
+          styles.sheetWrap,
+          {
+            transform: [
+              { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) },
+            ],
+          },
+        ]}
+      >
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
+          <View style={styles.sheetHandle} />
+          <Text style={[type.h2, { marginBottom: space.md }]}>{title}</Text>
+          <ScrollView style={{ maxHeight: 420 }}>
+            {options.map((o) => (
+              <Pressable
+                key={o.value}
+                onPress={() => {
+                  onSelect(o.value);
+                  onClose();
+                }}
+                style={({ pressed }) => [
+                  styles.sheetOption,
+                  pressed && { backgroundColor: colors.surfaceAlt },
+                ]}
+              >
+                {o.left ? <View style={{ marginRight: space.md }}>{o.left}</View> : null}
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.body, { fontWeight: selected === o.value ? '800' : '500' }]}>
+                    {o.label}
+                  </Text>
+                  {o.description ? <Text style={type.small}>{o.description}</Text> : null}
+                </View>
+                {selected === o.value ? (
+                  <Ionicons name="checkmark" size={22} color={colors.green} />
+                ) : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -911,7 +956,8 @@ export const styles = StyleSheet.create({
   },
   statValue: { fontSize: 40, fontWeight: '800', color: colors.green, letterSpacing: -1 },
   notice: { borderRadius: radius.md, padding: 14, marginBottom: space.md },
-  sheetBackdrop: { flex: 1, backgroundColor: colors.overlay },
+  sheetBackdrop: { backgroundColor: colors.overlay },
+  sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   sheet: {
     width: '100%',
     maxWidth: 520,

@@ -39,6 +39,13 @@
             "web": false
           }
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Roster uses your photos so you can add images to campaigns.",
+          "cameraPermission": false
+        }
       ]
     ]
   }

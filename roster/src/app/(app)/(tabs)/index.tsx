@@ -14,7 +14,7 @@ import {
   Title,
 } from '../../../components/ui';
 import { firstName, fmtDay, fmtDue, fmtShort } from '../../../lib/format';
-import { photos } from '../../../lib/images';
+import { coverSource } from '../../../lib/images';
 import {
   collabsForCampaign,
   conversationById,
@@ -104,7 +104,7 @@ export default function TodayScreen() {
           onPress={() => router.push(`/campaign/${active.id}` as Href)}
         >
           <ImageBackground
-            source={photos[active.cover ?? 'cover']}
+            source={coverSource(active)}
             style={s.hero}
             imageStyle={{ borderRadius: radius.lg }}
             resizeMode="cover"

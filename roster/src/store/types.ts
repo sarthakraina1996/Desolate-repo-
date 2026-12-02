@@ -39,6 +39,8 @@ export interface Campaign {
   startDate: number;
   endDate: number;
   cover?: PhotoKey;
+  /** A photo the manager picked from their phone; shown instead of `cover`. */
+  coverUri?: string;
   createdAt: number;
 }
 

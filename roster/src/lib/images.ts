@@ -16,5 +16,10 @@ export const photos = {
   latte: require('../../assets/images/photo-latte.jpg'),
 } satisfies Record<string, ImageSourcePropType>;
 
+/** A campaign's cover: the manager's own photo if they picked one, else a built-in photo. */
+export function coverSource(c: { cover?: PhotoKey; coverUri?: string }): ImageSourcePropType {
+  return c.coverUri ? { uri: c.coverUri } : photos[c.cover ?? 'cover'];
+}
+
 export type AvatarKey = keyof typeof avatars;
 export type PhotoKey = keyof typeof photos;

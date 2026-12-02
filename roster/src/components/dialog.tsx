@@ -1,7 +1,15 @@
 // A small cross-platform dialog. React Native's Alert does nothing on web, and the
 // demo also runs in a browser preview, so Roster uses its own.
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { colors, radius, space, type } from '../theme';
 
@@ -38,14 +46,23 @@ export function DialogHost() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!dialog) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setDialog(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [dialog]);
+
   if (!dialog) return null;
   const actions = dialog.actions?.length
     ? dialog.actions
     : [{ label: 'OK', style: 'primary' as const }];
 
   return (
-    <Modal transparent visible animationType="fade" onRequestClose={() => setDialog(null)}>
-      <View style={s.backdrop}>
+    <View style={[StyleSheet.absoluteFill, s.layer]}>
+      <KeyboardAvoidingView behavior="padding" style={s.backdrop}>
         <View style={s.box} accessibilityRole="alert">
           <Text style={type.h2}>{dialog.title}</Text>
           {dialog.body ? (
@@ -100,12 +117,13 @@ export function DialogHost() {
             })}
           </View>
         </View>
-      </View>
-    </Modal>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
+  layer: { zIndex: 200, elevation: 200 },
   backdrop: {
     flex: 1,
     backgroundColor: colors.overlay,

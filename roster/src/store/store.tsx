@@ -91,6 +91,7 @@ type Action =
   | { type: 'addTask'; task: Task }
   | { type: 'completeTask'; taskId: string; at: number }
   | { type: 'createCampaign'; campaign: Campaign }
+  | { type: 'updateCampaign'; id: string; patch: Partial<Campaign> }
   | { type: 'addCollabs'; collabs: Collab[] }
   | { type: 'updateCollab'; id: string; patch: Partial<Collab>; history?: string; at: number }
   | { type: 'updateGift'; id: string; patch: Partial<GiftKit>; history?: string; at: number }
@@ -246,6 +247,12 @@ function reducer(s: AppState, a: Action): AppState {
 
     case 'createCampaign':
       return { ...s, campaigns: [a.campaign, ...s.campaigns] };
+
+    case 'updateCampaign':
+      return {
+        ...s,
+        campaigns: s.campaigns.map((c) => (c.id === a.id ? { ...c, ...a.patch } : c)),
+      };
 
     case 'addCollabs':
       return { ...s, collabs: [...s.collabs, ...a.collabs] };
@@ -816,6 +823,10 @@ function useActions(
         const id = uid('cmp');
         dispatch({ type: 'createCampaign', campaign: { ...data, id, createdAt: now() } });
         return id;
+      },
+
+      updateCampaign(id: string, patch: Partial<Campaign>) {
+        dispatch({ type: 'updateCampaign', id, patch });
       },
 
       addCreatorsToCampaign(campaignId: string, creatorIds: string[]): string[] {

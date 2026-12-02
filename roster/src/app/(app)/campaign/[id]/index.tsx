@@ -2,9 +2,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../../components/chrome';
+import { CoverPicker } from '../../../../components/cover';
 import {
   Avatar,
   Button,
@@ -18,7 +19,6 @@ import {
   Title,
 } from '../../../../components/ui';
 import { fmtListTime, fmtShort, inr } from '../../../../lib/format';
-import { photos } from '../../../../lib/images';
 import {
   campaignSpend,
   collabsForCampaign,
@@ -31,7 +31,7 @@ import { colors, radius, space, type } from '../../../../theme';
 
 export default function CampaignScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state } = useStore();
+  const { state, actions } = useStore();
   const now = useNow();
   const [briefOpen, setBriefOpen] = useState(false);
   const campaign = state.campaigns.find((c) => c.id === id);
@@ -67,7 +67,11 @@ export default function CampaignScreen() {
         {fmtShort(campaign.startDate)} – {fmtShort(campaign.endDate)} ·{' '}
         {isCampaignActive(campaign, now) ? 'Active' : 'Completed'}
       </Text>
-      <Image source={photos[campaign.cover ?? 'cover']} style={s.cover} resizeMode="cover" />
+      <CoverPicker
+        testID="change-cover"
+        value={campaign}
+        onChange={(next) => actions.updateCampaign(campaign.id, next)}
+      />
 
       {campaign.brief ? (
         <Pressable onPress={() => setBriefOpen((o) => !o)} style={{ marginTop: space.md }}>

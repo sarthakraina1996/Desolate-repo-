@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { ToastHost } from '../components/chrome';
 import { DialogHost } from '../components/dialog';
+import { PortalHost } from '../components/portal';
 import { StoreProvider, useStore } from '../store/store';
 import { colors, type } from '../theme';
 
@@ -42,9 +43,11 @@ export default function RootLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StoreProvider fallback={<Splash />}>
-        <RootStack />
-        <ToastHost />
-        <DialogHost />
+        <PortalHost>
+          <RootStack />
+          <ToastHost />
+          <DialogHost />
+        </PortalHost>
       </StoreProvider>
       <StatusBar style="dark" />
     </View>

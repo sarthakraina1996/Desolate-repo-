@@ -16,13 +16,7 @@ import {
 
 import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
-import {
-  Avatar,
-  Button,
-  EmptyState,
-  OptionSheet,
-  type IconName,
-} from '../../../components/ui';
+import { Avatar, Button, EmptyState, OptionSheet, type IconName } from '../../../components/ui';
 import { domainOf, fmtDayLabel, fmtTime, sameDay } from '../../../lib/format';
 import { photos } from '../../../lib/images';
 import {

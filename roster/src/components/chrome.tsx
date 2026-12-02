@@ -389,7 +389,7 @@ const s = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
+    elevation: 60,
     zIndex: 100,
   },
   toastIcon: {
