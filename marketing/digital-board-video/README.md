@@ -1,19 +1,18 @@
 # BrainADZ Live – Interactive Digital Board demo video
 
 An 89-second, 1920×1080 product demo of the Interactive Digital Board for the landing page and ads, branded with
-the BrainADZ Live logo. It has a female voiceover in two versions (British English and Indian English),
-original music, and sound effects on every tap and pen stroke.
+the BrainADZ Live logo. It has a British English female voiceover, original music, and sound effects on every
+tap and pen stroke.
 
 | File | What it is |
 |---|---|
 | `brainadz-digital-board-demo-british.mp4` | Finished video, British English female voice (H.264, 30 fps, AAC stereo) |
-| `brainadz-digital-board-demo-indian.mp4` | Finished video, Indian English female voice |
-| `brainadz-digital-board-demo-british-720p.mp4`, `…-indian-720p.mp4` | Smaller copies for faster page loads |
+| `brainadz-digital-board-demo-british-720p.mp4` | Smaller copy for faster page loads |
 | `poster.jpg` | Still frame to show before the video starts |
 | `index.html` | The video's source: every scene, caption and animation, plus the sound cue for each tap, stroke and pop-up |
 | `render.cjs` | Turns `index.html` into the silent MP4 and exports the sound cues |
 | `make_voice.py` | Records the voiceover from the `VO` script in `index.html`, best take per line |
-| `voices/` | The two reference clips the British and Indian voices are cloned from (synthetic) |
+| `voices/` | Reference clips the voices are cloned from (synthetic): `british.wav`, and `indian.wav` for an Indian English version |
 | `make_audio.py` | Makes the music and sound effects, and mixes them with the voiceover |
 | `mux.sh` | Sets loudness to -14 LUFS and puts the soundtrack on the video |
 | `assets/` | Logo (taken from the quotation PDF), fonts, and `hand-font.js` (handwriting strokes) |
@@ -52,9 +51,9 @@ single-line handwriting font (EMS Tech, SIL Open Font License, based on Architec
   is kept: Whisper speech recognition must hear exactly the scripted words, the take must fit before the next
   line, and of those the most natural one (UTMOS score) wins. Then it is processed like a broadcast voiceover
   (EQ, de-esser, gentle compressor) so it sits clearly on top of the music.
-  - **British English** – female voice cloned from `voices/british.wav`.
-  - **Indian English** – female voice cloned from `voices/indian.wav`.
-  The two reference clips are synthetic (made with the Kokoro-82M model, Apache-2.0), not recordings of a real
+  The voice is a British English female voice cloned from `voices/british.wav`. An Indian English female voice is
+  set up too (`voices/indian.wav`): record it with `indian` in place of `british` in the commands below.
+  The reference clips are synthetic (made with the Kokoro-82M model, Apache-2.0), not recordings of a real
   person. Chatterbox adds Resemble AI's inaudible watermark, which marks the audio as AI-generated.
 - **Music** – an original, upbeat corporate track made in code (`make_audio.py`), so there is nothing to license.
   It drops under the voice and builds into a hit on the closing screen.
@@ -68,7 +67,7 @@ the script and its timings are the `VO` table in `index.html`.
 ## Use it on the landing page
 
 ```html
-<video src="brainadz-digital-board-demo-indian-720p.mp4" poster="poster.jpg"
+<video src="brainadz-digital-board-demo-british-720p.mp4" poster="poster.jpg"
        autoplay muted loop playsinline controls style="width:100%;height:auto"></video>
 ```
 
@@ -104,20 +103,20 @@ node render.cjs cues cues.json
 ```
 
 ```bash
-python3 make_voice.py cues.json indian .
+python3 make_voice.py cues.json british .
 ```
 
 ```bash
-python3 make_audio.py cues.json vo_indian.wav vo_indian.json mix_indian.wav
+python3 make_audio.py cues.json vo_british.wav vo_british.json mix_british.wav
 ```
 
 ```bash
-./mux.sh silent.mp4 mix_indian.wav brainadz-digital-board-demo-indian.mp4
+./mux.sh silent.mp4 mix_british.wav brainadz-digital-board-demo-british.mp4
 ```
 
 ```bash
-./mux.sh silent.mp4 mix_indian.wav brainadz-digital-board-demo-indian-720p.mp4 1280
+./mux.sh silent.mp4 mix_british.wav brainadz-digital-board-demo-british-720p.mp4 1280
 ```
 
-Use `british` in place of `indian` for the British version. `vo_<accent>.json` lists the take chosen for each
+Use `indian` in place of `british` for an Indian English version. `vo_<accent>.json` lists the take chosen for each
 line and what Whisper heard. To check frames: `node render.cjs stills ./stills 9.5,52,78`.
