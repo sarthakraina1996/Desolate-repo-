@@ -167,7 +167,8 @@ class Judge:
     def __init__(self):
         from faster_whisper import WhisperModel
         from transformers import AutoModel
-        self.asr = WhisperModel(os.environ.get("WHISPER_MODEL", "small"), device="cpu", compute_type="int8")
+        self.asr = WhisperModel(os.environ.get("WHISPER_MODEL", "small"), device="cpu", compute_type="int8",
+                                  cpu_threads=torch.get_num_threads())
         self.mos = AutoModel.from_pretrained("prj-beatrice/utmos22-torch-native", trust_remote_code=True).eval()
 
     def __call__(self, a, sr, text):
@@ -221,7 +222,7 @@ class Takes:
 
 
 def main(cues_path, accent, out_dir, takes=4):
-    torch.set_num_threads(os.cpu_count() or 4)
+    torch.set_num_threads(len(os.sched_getaffinity(0)))   # all the CPUs this process may use
     cfg = ACCENTS[accent]
     cues = json.load(open(cues_path))
     plan, total = cues["vo"], cues["total"]
@@ -244,16 +245,15 @@ def main(cues_path, accent, out_dir, takes=4):
         fix = ""
         if good:
             best = max(good, key=lambda c: c["mos"])
-            a = best["a"]
         else:   # nothing fits as recorded: take the clearest take and tighten it
             best = min(cands, key=lambda c: (c["wer"], -c["mos"]))
-            a = best["a"]
+        a, sr = best["a"], best["sr"]
+        if not good:
             if len(a) / sr > room:
                 a, fix = tighten(a, sr), "pauses tightened"
             if len(a) / sr > room:
                 f = min(1.12, len(a) / sr / room)
                 a, fix = tempo(a.astype(np.float32), sr, f).astype(np.float64), f"pauses tightened, {f:.2f}x speed"
-        sr = best["sr"]
         a = resample_poly(a, SR, sr)
         a *= 10 ** (-20 / 20) / active_rms(a, SR)
         i = int(start * SR)

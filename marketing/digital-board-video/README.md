@@ -92,7 +92,7 @@ Preview in Chrome by opening `index.html?play`, or jump to a moment with `index.
 Needs Node.js, Playwright with Chromium, ffmpeg, and Python 3 with
 `torch chatterbox-tts faster-whisper transformers scipy soundfile` (plus `setuptools<81`, which Chatterbox's
 watermarker needs). The first run downloads the Chatterbox, Whisper and UTMOS models from Hugging Face.
-Recording takes about half an hour per voice on a 4-core CPU: every line is recorded at least four times. Every
+Recording takes about 45 minutes per voice on a 4-core CPU: every line is recorded at least four times. Every
 take is kept in `takes/`, so after you change the script or its timing only new or changed lines are recorded.
 
 ```bash
