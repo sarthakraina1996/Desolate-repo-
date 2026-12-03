@@ -295,6 +295,8 @@ svg{display:block}
 .full{position:absolute;inset:0;z-index:12}
 #ctaH{position:absolute;left:0;right:0;top:462px;text-align:center;font:800 76px/1.08 Poppins;color:var(--navy2);letter-spacing:-.02em}
 #ctaH em{font-style:normal;color:var(--red)}
+#ctaH0{position:absolute;left:0;right:0;top:500px;text-align:center;font:800 76px/1.08 Poppins;color:var(--navy2);letter-spacing:-.02em}
+#ctaH0 em{font-style:normal;color:var(--red)}
 #ctaS{position:absolute;left:0;right:0;top:658px;text-align:center;font:500 28px Inter;color:var(--muted)}
 #ctaS b{color:var(--red);margin:0 10px}
 #ctaB{position:absolute;left:50%;top:728px;width:400px;margin-left:-200px;height:84px;border-radius:999px;background:var(--red);color:#fff;
@@ -596,6 +598,7 @@ svg{display:block}
   <!-- ================= S10 CLOSING SCREEN ================= -->
   <div class="full" id="s12">
     <div id="ctaGlow"></div>
+    <div id="ctaH0">Book your demo <em>now.</em></div>
     <div id="ctaH">Interactive learning for<br><em>tomorrow's young minds.</em></div>
     <div id="ctaS">Interactive Digital Board<b>•</b>4K Ultra HD<b>•</b>48 MP Camera<b>•</b>Android 16</div>
     <div id="ctaB">Book a demo<span data-ic="arrow" style="width:30px;height:30px"></span><div id="ctaShine"></div></div>
@@ -980,7 +983,7 @@ const VO=[
   [9,3.0,"Scan the code, and it's on your phone!","b2"],
   [9,5.3,null,"b3"],
   [10,.8,"Brain Ads Live."],
-  [10,2.7,"Book your demo now, at brain ads live dot com."],
+  [10,2.7,"Book your demo now, at brain ads live dot com.","#ctaH0"],
   [10,5.7,"Interactive learning, for tomorrow's young minds.","#ctaH"],
 ];
 const voAt=(scene,show)=>{const v=VO.find(v=>v[0]===scene&&v[3]===show);return v?ST[scene]+v[1]:null};
@@ -1208,6 +1211,9 @@ function setup(){
   {const t=ST[10],L=x=>t+x;
    K('#ctaGlow',[[L(.3),{o:0,s:.8}],[L(1.4),{o:1,s:1},'out']]);
    {const a=voAt(10,'#ctaH');K('#ctaH',[[a-.1,{o:0,y:36,b:8}],[a+.6,{o:1,y:0,b:0},'out']]);}
+   // "Book your demo now" holds the space until the closing line, and the web address pulses as it is said
+   {const a=voAt(10,'#ctaH0'),b=voAt(10,'#ctaH');K('#ctaH0',[[a-.1,{o:0,y:30,b:6}],[a+.5,{o:1,y:0,b:0},'out'],[b-.45,{o:1,y:0,b:0}],[b-.1,{o:0,y:-24,b:4},'in']]);
+    K('#ctaC>div:first-child',[[a+1.35,{s:1}],[a+1.6,{s:1.08},'out'],[a+2.2,{s:1}]]);}
    K('#ctaS',[[L(1.0),{o:0,y:30}],[L(1.6),{o:1,y:0},'out']]);
    K('#ctaB',[[L(1.25),{o:0,s:.8}],[L(1.7),{o:1,s:1},'back'],[L(3.4),{s:1}],[L(3.6),{s:1.05}],[L(3.85),{s:1}]]);
    K('#ctaShine',[[L(2.2),{x:-120,r:15}],[L(3.0),{x:460,r:15},'sine'],[L(4.6),{x:-120,r:15},'step'],[L(5.4),{x:460,r:15},'sine']]);
