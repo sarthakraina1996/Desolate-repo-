@@ -302,7 +302,7 @@ export default function CollabScreen() {
               onPress={() => showDialog({ title: 'Published post', body: collab.publishedUrl })}
             >
               <Text
-                style={[type.body, { color: colors.green, fontWeight: '700', marginTop: 4 }]}
+                style={[type.body, { color: colors.primary, fontWeight: '700', marginTop: 4 }]}
                 numberOfLines={1}
               >
                 {collab.publishedUrl}
@@ -321,7 +321,7 @@ export default function CollabScreen() {
             {collab.metricsSource === 'instagram' ? (
               <Pill label="From Instagram" tone="green" icon="logo-instagram" />
             ) : (
-              <Pill label="Entered manually" tone="saffron" icon="create-outline" />
+              <Pill label="Entered manually" tone="accent" icon="create-outline" />
             )}
           </View>
           {pro ? (
@@ -440,7 +440,7 @@ export default function CollabScreen() {
         />
       ) : (
         <KeyValueRow
-          customIcon={<Ionicons name="lock-closed-outline" size={20} color={colors.saffronText} />}
+          customIcon={<Ionicons name="lock-closed-outline" size={20} color={colors.accentText} />}
           label="Creator code"
           value="Studio Pro"
           onPress={() => askForPro('creator codes')}
@@ -525,7 +525,7 @@ export default function CollabScreen() {
                         : 'Changes requested'
                   }
                   tone={
-                    d.status === 'pending' ? 'saffron' : d.status === 'approved' ? 'green' : 'red'
+                    d.status === 'pending' ? 'accent' : d.status === 'approved' ? 'green' : 'red'
                   }
                 />
               </View>
@@ -577,7 +577,7 @@ export default function CollabScreen() {
       />
       {collab.gift?.dispatchedAt && !collab.gift.deliveredAt ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <TruckIcon size={18} color={colors.saffronText} />
+          <TruckIcon size={18} color={colors.accentText} />
           <Text style={type.small}>Kit in transit since {fmtShort(collab.gift.dispatchedAt)}</Text>
         </View>
       ) : null}

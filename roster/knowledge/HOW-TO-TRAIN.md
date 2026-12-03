@@ -1,0 +1,68 @@
+# How to train Roster Guide
+
+Roster Guide is the help assistant inside the Roster app. It answers brand teams and the creators they work with. It knows only what is in this folder: one Google Doc per guide note.
+
+"Training" means editing these notes. The AI model itself is not retrained. When someone asks a question, Roster Guide finds the closest notes and answers from them. If AI is available, it writes the answer from those notes. If it is not, it shows the note itself.
+
+## What each note looks like
+
+Every note starts with a short block between two `---` lines, then the answer.
+
+```
+---
+id: pricing-and-barter
+title: Paying creators: barter or a fee
+audience: both
+topic: Money
+keywords: price, pricing, pay, fee, rate, barter, kitna, charge
+questions: How much should I pay an influencer? | Barter or paid collaboration?
+actions: Open Winter Coffee Edit -> /campaign/cmp-winter
+---
+Smaller creators often work for barter; bigger ones charge a fee.
+
+- Barter suits nano creators and first collaborations.
+- **A simple check:** fee ÷ average reel views × 1,000.
+```
+
+- **id**: a short name with no spaces. It must be unique and must not change once used.
+- **title**: what people see in "Browse guide notes" and on source chips.
+- **audience**: `brand` (café or brand team), `creator` (tips to pass on to creators), or `both`.
+- **topic**: the group in "Browse guide notes", for example Basics, Creators, Money, Rules, Content, Results, Working with creators, For creators, Using Roster.
+- **keywords**: words people might type, separated by commas. Include Hinglish words people really use (kitna, paisa, likhna).
+- **questions**: two to five real ways people ask this, separated by `|`. These matter most for finding the right note.
+- **actions** (optional): buttons shown under the answer, as `Label -> /app/route`, separated by `;`.
+
+The answer:
+
+- The first paragraph is the short answer. Keep it to one or two sentences.
+- Lines starting with `- ` become bullets. `**bold**` works.
+- Aim for 6 to 10 bullets. Shorter notes give sharper answers.
+
+## Editing a note
+
+1. Open the doc and change the text. Keep the `---` block at the top.
+2. If people ask the same thing in a new way, add that wording to **questions**.
+3. For rules, tax and numbers, name the source and the date checked, and re-check them before each campaign season.
+
+## Adding a note
+
+1. Copy any note's doc and rename it "Topic · Title".
+2. Give it a new **id**, then write the title, audience, topic, keywords, questions and answer.
+3. One note per question area. If a note covers two things, split it.
+
+## How changes reach the app
+
+- **Demo build (now):** download the edited docs as plain text (.txt), save them into the app's `knowledge/` folder as `.md` files, and run `npm run knowledge`. This rebuilds the notes file the app ships with.
+- **Production (planned):** the Roster backend reads this folder on a schedule and re-indexes it, so edits go live without an app update.
+
+## What not to put here
+
+- Private details about customers or creators, phone numbers, or anything from real chats.
+- Promises the team can't keep, for example guaranteed reach or sales.
+- Legal or tax advice. Notes are general guidance. Point people to ASCI, the official rules and their accountant.
+
+## Files in this folder
+
+- **How to train Roster Guide**: this doc.
+- **Topic · Title** docs: the 27 guide notes.
+- **articles.json**: the notes in the exact form the app reads. It is rebuilt from the notes, so don't edit it by hand.

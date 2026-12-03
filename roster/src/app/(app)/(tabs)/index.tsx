@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GradientBar, GuideOrb } from '../../../components/brand';
 import { Screen, WorkspaceSwitcher } from '../../../components/chrome';
 import {
   Card,
@@ -78,6 +79,44 @@ function LoyaltyCard() {
   );
 }
 
+const TODAY_QUESTIONS = ['How much should I pay a micro creator?', 'Do creators need to say #ad?'];
+
+function GuideCard() {
+  return (
+    <View testID="today-guide" style={s.guide}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/guide' as Href)}
+        style={({ pressed }) => [s.guideHead, pressed && { opacity: 0.8 }]}
+      >
+        <GuideOrb size={40} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.h3, { fontWeight: '800' }]}>Ask Roster Guide</Text>
+          <Text style={type.small} numberOfLines={2}>
+            Help with creators, pricing, India’s ad rules and the app
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.text} />
+      </Pressable>
+      <View style={s.guideQs}>
+        {TODAY_QUESTIONS.map((q, i) => (
+          <Pressable
+            key={q}
+            testID={`today-guide-q${i}`}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/guide', params: { q } } as unknown as Href)}
+            style={({ pressed }) => [s.guideQ, pressed && { opacity: 0.75 }]}
+          >
+            <Text style={s.guideQText} numberOfLines={1}>
+              {q}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export default function TodayScreen() {
   const { state } = useStore();
   const now = useNow();
@@ -95,7 +134,7 @@ export default function TodayScreen() {
         {greeting(now)}
         {state.session ? `, ${firstName(state.session.name)}` : ''}
       </Title>
-      <View style={s.underline} />
+      <GradientBar width={100} style={{ marginBottom: 6 }} />
       <Text style={[type.small, { marginBottom: space.md }]}>{fmtDay(now)}</Text>
 
       {active ? (
@@ -110,14 +149,14 @@ export default function TodayScreen() {
             resizeMode="cover"
           >
             <LinearGradient
-              colors={['rgba(20,18,14,0.78)', 'rgba(20,18,14,0.15)']}
+              colors={['rgba(30,12,48,0.82)', 'rgba(30,12,48,0.12)']}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={s.heroShade}
             >
               <Text style={s.heroKicker}>Active campaign</Text>
               <Text style={s.heroTitle}>{active.name}</Text>
-              <View style={[s.underline, { marginTop: 6 }]} />
+              <GradientBar width={100} style={{ marginTop: 6, marginBottom: 6 }} />
               <Text style={s.heroMeta}>
                 {fmtShort(active.startDate)} – {fmtShort(active.endDate)} · {activeCollabs.length}{' '}
                 creators
@@ -128,10 +167,11 @@ export default function TodayScreen() {
       ) : null}
 
       <LoyaltyCard />
+      <GuideCard />
 
       <SectionHeader
         title="Your work queue"
-        action={queue.length ? <Pill label={`${queue.length}`} tone="saffron" /> : undefined}
+        action={queue.length ? <Pill label={`${queue.length}`} tone="accent" /> : undefined}
       />
       {queue.length === 0 ? (
         <Card>
@@ -195,7 +235,7 @@ export default function TodayScreen() {
                 ]}
               >
                 <View style={s.queueIcon}>
-                  <Ionicons name="calendar-outline" size={22} color={colors.saffron} />
+                  <Ionicons name="calendar-outline" size={22} color={colors.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[type.body, { fontWeight: '700' }]} numberOfLines={1}>
@@ -225,11 +265,30 @@ export default function TodayScreen() {
 }
 
 const s = StyleSheet.create({
+  guide: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: space.sm,
+  },
+  guideHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  guideQs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  guideQ: {
+    maxWidth: '100%',
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.pill,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  guideQText: { color: colors.primaryText, fontSize: 13.5, fontWeight: '700' },
   loyalty: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -239,21 +298,14 @@ const s = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  underline: {
-    width: 100,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.saffron,
-    marginBottom: 6,
   },
   hero: { height: 176, borderRadius: radius.lg, overflow: 'hidden', marginBottom: space.sm },
   heroShade: { flex: 1, padding: space.xl, justifyContent: 'flex-end', borderRadius: radius.lg },
   heroKicker: {
-    color: '#F6E7CF',
+    color: 'rgba(255,255,255,0.85)',
     fontSize: 13,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -266,7 +318,7 @@ const s = StyleSheet.create({
     letterSpacing: -0.6,
     maxWidth: 230,
   },
-  heroMeta: { color: '#F3EDE2', fontSize: 14, marginTop: 2 },
+  heroMeta: { color: 'rgba(255,255,255,0.9)', fontSize: 14, marginTop: 2 },
   queueRow: {
     flexDirection: 'row',
     alignItems: 'center',

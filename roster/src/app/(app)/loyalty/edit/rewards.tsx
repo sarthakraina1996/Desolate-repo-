@@ -115,7 +115,7 @@ export default function LoyaltyRewards() {
           {rewards.map((r, i) => (
             <View key={r.id} style={s.reward} testID={`reward-row-${i}`}>
               <View style={s.rewardIcon}>
-                <Ionicons name={rewardIcon(r.kind)} size={22} color={colors.saffron} />
+                <Ionicons name={rewardIcon(r.kind)} size={22} color={colors.accent} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={type.h3}>{rewardLabel(r)}</Text>
@@ -250,7 +250,7 @@ const s = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

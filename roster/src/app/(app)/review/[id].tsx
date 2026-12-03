@@ -6,6 +6,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
+import { GuideLink } from '../../../components/guide';
 import {
   Avatar,
   Button,
@@ -162,7 +163,10 @@ export default function ReviewScreen() {
                 {conv.channel === 'email' ? 'Email' : 'WhatsApp'} · {fmtDue(source.at, now)}
               </Text>
               <Text
-                style={[type.small, { marginLeft: 'auto', color: colors.green, fontWeight: '700' }]}
+                style={[
+                  type.small,
+                  { marginLeft: 'auto', color: colors.primary, fontWeight: '700' },
+                ]}
               >
                 Open
               </Text>
@@ -177,6 +181,7 @@ export default function ReviewScreen() {
       <SectionHeader title="Decision" />
       {draft.status === 'pending' ? (
         <>
+          <GuideLink testID="guide-link-draft" question="What should I check in a draft?" />
           <Field
             testID="feedback"
             label="Feedback for a revision"

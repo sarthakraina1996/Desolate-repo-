@@ -112,9 +112,9 @@ export default function ReportScreen() {
           source === 'instagram' ? (
             <Pill label="From Instagram" tone="green" icon="logo-instagram" />
           ) : source === 'mixed' ? (
-            <Pill label="Instagram + manual" tone="saffron" icon="git-merge-outline" />
+            <Pill label="Instagram + manual" tone="accent" icon="git-merge-outline" />
           ) : (
-            <Pill label="Entered manually" tone="saffron" icon="create-outline" />
+            <Pill label="Entered manually" tone="accent" icon="create-outline" />
           )
         }
       />
@@ -172,7 +172,7 @@ export default function ReportScreen() {
               </Text>
               {/* A ratio from a handful of visits says little, so it waits for more data. */}
               {footfall.visits >= MIN_VISITS ? (
-                <Text style={[type.h3, { fontWeight: '800', color: colors.green }]}>
+                <Text style={[type.h3, { fontWeight: '800', color: colors.primary }]}>
                   {(footfall.return ?? 0).toFixed(1)}×
                 </Text>
               ) : (
@@ -253,7 +253,7 @@ export default function ReportScreen() {
                     {col.deliverable} · {col.publishedAt ? fmtShort(col.publishedAt) : ''}
                   </Text>
                   <Text
-                    style={[type.small, { color: colors.green, fontWeight: '700' }]}
+                    style={[type.small, { color: colors.primary, fontWeight: '700' }]}
                     numberOfLines={1}
                     onPress={() => showDialog({ title: 'Published post', body: col.publishedUrl })}
                   >
@@ -302,7 +302,7 @@ export default function ReportScreen() {
 
 const s = StyleSheet.create({
   committed: {
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.successSoft,
     borderRadius: radius.lg,
     padding: space.xl,
     marginBottom: space.md,
@@ -310,7 +310,7 @@ const s = StyleSheet.create({
   big: {
     fontSize: 46,
     fontWeight: '800',
-    color: colors.green,
+    color: colors.primary,
     letterSpacing: -1.2,
     marginVertical: 6,
   },
@@ -318,12 +318,12 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.successSoft,
     borderRadius: radius.md,
     padding: 16,
     marginVertical: space.md,
   },
-  metric: { fontSize: 21, fontWeight: '800', color: colors.green },
+  metric: { fontSize: 21, fontWeight: '800', color: colors.primary },
   tile: { flex: 1, paddingHorizontal: 10, paddingVertical: 14 },
   tileLabel: { fontSize: 13, color: colors.textMuted },
   ffRow: {
@@ -339,8 +339,8 @@ const s = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.6,
-    color: colors.saffronText,
-    backgroundColor: colors.saffronSoft,
+    color: colors.accentText,
+    backgroundColor: colors.accentSoft,
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 1,

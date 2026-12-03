@@ -133,7 +133,7 @@ export default function LoyaltyHome() {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={s.rewardIcon}>
-              <Ionicons name="diamond-outline" size={20} color={colors.saffron} />
+              <Ionicons name="diamond-outline" size={20} color={colors.accent} />
             </View>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -170,13 +170,13 @@ export default function LoyaltyHome() {
             return (
               <View key={r.id} style={s.reward}>
                 <View style={s.rewardIcon}>
-                  <Ionicons name={rewardIcon(r.kind)} size={20} color={colors.saffron} />
+                  <Ionicons name={rewardIcon(r.kind)} size={20} color={colors.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={type.h3}>{rewardLabel(r)}</Text>
                   <Text style={type.small}>{can} can redeem now</Text>
                 </View>
-                <Text style={[type.body, { fontWeight: '800', color: colors.green }]}>
+                <Text style={[type.body, { fontWeight: '800', color: colors.primary }]}>
                   {groupIndian(r.cost)} pts
                 </Text>
               </View>
@@ -228,7 +228,7 @@ export default function LoyaltyHome() {
                 minus ? 'gift-outline' : t.kind === 'bonus' ? 'sparkles-outline' : 'receipt-outline'
               }
               size={20}
-              color={minus ? colors.saffron : colors.greenText}
+              color={minus ? colors.accent : colors.successText}
             />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={[type.body, { fontWeight: '600' }]} numberOfLines={1}>
@@ -237,7 +237,7 @@ export default function LoyaltyHome() {
               <Text style={type.tiny}>{fmtListTime(t.at, now)}</Text>
             </View>
             <Text
-              style={{ fontWeight: '800', color: minus ? colors.saffronText : colors.greenText }}
+              style={{ fontWeight: '800', color: minus ? colors.accentText : colors.successText }}
             >
               {minus ? '−' : '+'}
               {formatAmount(t.unit, t.amount)}
@@ -277,7 +277,7 @@ const s = StyleSheet.create({
     borderRadius: radius.lg,
     padding: 14,
   },
-  tileValue: { fontSize: 28, fontWeight: '800', color: colors.green, letterSpacing: -0.6 },
+  tileValue: { fontSize: 28, fontWeight: '800', color: colors.primary, letterSpacing: -0.6 },
   reward: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -290,7 +290,7 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -301,5 +301,5 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderStrong,
   },
-  link: { color: colors.green, fontWeight: '700', fontSize: 15 },
+  link: { color: colors.primary, fontWeight: '700', fontSize: 15 },
 });

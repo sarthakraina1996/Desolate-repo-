@@ -35,7 +35,7 @@ export function TypeIcon({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: active ? colors.green : colors.saffronSoft,
+        backgroundColor: active ? colors.primary : colors.accentSoft,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -43,7 +43,7 @@ export function TypeIcon({
       <Ionicons
         name={ICONS[TYPE_INFO[type].icon]}
         size={size * 0.48}
-        color={active ? colors.white : colors.saffron}
+        color={active ? colors.white : colors.accent}
       />
     </View>
   );
@@ -68,11 +68,11 @@ export function LoyaltySteps({ step }: { step: number }) {
             <View
               style={[
                 s.bar,
-                (done || current) && { backgroundColor: current ? colors.saffron : colors.green },
+                (done || current) && { backgroundColor: current ? colors.accent : colors.primary },
               ]}
             />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              {done ? <Ionicons name="checkmark-circle" size={14} color={colors.green} /> : null}
+              {done ? <Ionicons name="checkmark-circle" size={14} color={colors.primary} /> : null}
               <Text style={[s.stepLabel, current && { color: colors.text, fontWeight: '800' }]}>
                 {st.label}
               </Text>

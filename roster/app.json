@@ -7,11 +7,11 @@
     "icon": "./assets/icon.png",
     "scheme": "roster",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FBF7EF",
+    "backgroundColor": "#F8F6FC",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FBF7EF"
+      "backgroundColor": "#F8F6FC"
     },
     "ios": {
       "supportsTablet": false,
@@ -20,7 +20,7 @@
     "android": {
       "package": "com.brainadz.roster",
       "adaptiveIcon": {
-        "backgroundColor": "#174A33",
+        "backgroundColor": "#6D28D9",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

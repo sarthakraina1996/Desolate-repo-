@@ -196,7 +196,7 @@ export default function LoyaltyEarning() {
 
       <View
         style={{
-          backgroundColor: colors.greenSoft,
+          backgroundColor: colors.successSoft,
           borderRadius: radius.lg,
           padding: space.lg,
           marginTop: space.sm,
@@ -216,7 +216,7 @@ export default function LoyaltyEarning() {
         </View>
         <Text
           testID="earn-preview"
-          style={{ fontSize: 22, fontWeight: '800', color: colors.green }}
+          style={{ fontSize: 22, fontWeight: '800', color: colors.primary }}
         >
           {earned
             ? `A ₹${groupIndian(sample)} bill earns ${formatBalance(draft, earned)}`

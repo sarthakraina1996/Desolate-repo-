@@ -75,8 +75,8 @@ export default function LoyaltyTypes() {
             </View>
             <Text style={[type.body, { marginTop: 10 }]}>{info.description}</Text>
             <View style={s.example}>
-              <Ionicons name="sparkles-outline" size={14} color={colors.saffronText} />
-              <Text style={{ color: colors.saffronText, fontWeight: '700', fontSize: 14 }}>
+              <Ionicons name="sparkles-outline" size={14} color={colors.accentText} />
+              <Text style={{ color: colors.accentText, fontWeight: '700', fontSize: 14 }}>
                 {info.example}
               </Text>
             </View>
@@ -108,7 +108,7 @@ const s = StyleSheet.create({
     padding: space.lg,
     marginBottom: space.md,
   },
-  cardOn: { borderColor: colors.green, backgroundColor: '#F6FAF3' },
+  cardOn: { borderColor: colors.primary, backgroundColor: '#F8F4FF' },
   radio: {
     width: 26,
     height: 26,
@@ -118,13 +118,13 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioOn: { backgroundColor: colors.green, borderColor: colors.green },
+  radioOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   example: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 4,

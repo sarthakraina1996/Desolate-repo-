@@ -83,7 +83,7 @@ export default function InboxScreen() {
           testID="unread-toggle"
           value={unreadOnly}
           onValueChange={setUnreadOnly}
-          trackColor={{ false: colors.borderStrong, true: colors.saffron }}
+          trackColor={{ false: colors.borderStrong, true: colors.accent }}
           thumbColor={colors.white}
           accessibilityLabel="Unread only"
         />
@@ -150,11 +150,11 @@ export default function InboxScreen() {
                   {campaign ? (
                     <CampaignLinkBar name={campaign.name} compact />
                   ) : creator ? (
-                    <Pill label="Choose campaign" tone="saffron" icon="link-outline" />
+                    <Pill label="Choose campaign" tone="accent" icon="link-outline" />
                   ) : (
                     <Pill
                       label="New contact · not linked"
-                      tone="saffron"
+                      tone="accent"
                       icon="person-add-outline"
                     />
                   )}
@@ -196,5 +196,5 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderStrong,
   },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.saffron },
+  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.accent },
 });

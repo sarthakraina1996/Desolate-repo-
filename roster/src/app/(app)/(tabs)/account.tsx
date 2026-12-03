@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GuideOrb } from '../../../components/brand';
 import { Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
 import { goToPro, ProBadge } from '../../../components/pro';
@@ -17,6 +18,7 @@ import {
   ToggleRow,
 } from '../../../components/ui';
 import { fmtDate, fmtDay, fmtTime, inr } from '../../../lib/format';
+import { ARTICLES, KNOWLEDGE_FOLDER, KNOWLEDGE_UPDATED } from '../../../store/guide';
 import { earnRule, loyaltyStats, TYPE_INFO } from '../../../store/loyalty';
 import { PLANS } from '../../../store/plans';
 import { isPro, unreadCount } from '../../../store/selectors';
@@ -26,13 +28,13 @@ import { colors, radius, space, type } from '../../../theme';
 
 function subscriptionStatus(sub: Subscription): {
   label: string;
-  tone: 'green' | 'saffron' | 'red';
+  tone: 'green' | 'accent' | 'red';
 } {
   switch (sub.status) {
     case 'active':
       return { label: 'Active', tone: 'green' };
     case 'trial':
-      return { label: 'Free trial', tone: 'saffron' };
+      return { label: 'Free trial', tone: 'accent' };
     case 'cancelling':
       return { label: 'Cancels at period end', tone: 'red' };
     default:
@@ -59,7 +61,7 @@ export default function AccountScreen() {
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={s.wsIcon}>
-          <Ionicons name="storefront-outline" size={26} color={colors.green} />
+          <Ionicons name="storefront-outline" size={26} color={colors.primary} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={type.h2}>{state.workspace.name}</Text>
@@ -115,7 +117,7 @@ export default function AccountScreen() {
           <Pill label={status.label} tone={status.tone} />
         </View>
         <Text style={[type.body, { marginTop: 6 }]}>
-          <Text style={{ fontWeight: '800', fontSize: 22, color: colors.green }}>
+          <Text style={{ fontWeight: '800', fontSize: 22, color: colors.primary }}>
             {inr(sub.pricePerMonth)}
           </Text>
           <Text style={{ color: colors.textMuted }}> per brand workspace / month</Text>
@@ -157,7 +159,7 @@ export default function AccountScreen() {
               testID="upgrade-pro"
               label="Upgrade to Studio Pro"
               icon="diamond-outline"
-              variant="saffron"
+              variant="pro"
               onPress={goToPro}
             />
           ) : null}
@@ -215,16 +217,43 @@ export default function AccountScreen() {
           hitSlop={6}
           style={{ marginTop: space.md, alignSelf: 'flex-start' }}
         >
-          <Text style={{ color: colors.saffronText, fontWeight: '800', fontSize: 15 }}>
+          <Text style={{ color: colors.proText, fontWeight: '800', fontSize: 15 }}>
             {pro ? 'What’s in your Studio Pro plan ›' : 'See what Studio Pro adds ›'}
           </Text>
+        </Pressable>
+      </Card>
+
+      <SectionHeader title="Roster Guide" />
+      <Card testID="account-guide" onPress={() => router.push('/guide' as Href)}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <GuideOrb size={28} />
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { fontWeight: '700' }]}>Ask about creators and the app</Text>
+            <Text style={type.small}>
+              {ARTICLES.length} guide notes · updated {fmtDate(Date.parse(KNOWLEDGE_UPDATED))}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.text} />
+        </View>
+        <Pressable
+          testID="guide-drive"
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL(KNOWLEDGE_FOLDER.url)}
+          hitSlop={6}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.md }}
+        >
+          <Ionicons name="logo-google" size={14} color={colors.google} />
+          <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 13.5, flex: 1 }}>
+            Training notes: {KNOWLEDGE_FOLDER.name}
+          </Text>
+          <Ionicons name="open-outline" size={14} color={colors.primary} />
         </Pressable>
       </Card>
 
       <SectionHeader title="Customer loyalty" />
       <Card testID="account-loyalty" onPress={() => router.push('/loyalty' as Href)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Ionicons name="gift-outline" size={24} color={colors.saffron} />
+          <Ionicons name="gift-outline" size={24} color={colors.accent} />
           <View style={{ flex: 1 }}>
             <Text style={[type.body, { fontWeight: '700' }]}>
               {TYPE_INFO[state.loyalty.program.type].title} ·{' '}
@@ -267,7 +296,7 @@ export default function AccountScreen() {
 
       <SectionHeader
         title="Demo controls"
-        action={<Pill label="Presenter" tone="saffron" icon="easel-outline" />}
+        action={<Pill label="Presenter" tone="accent" icon="easel-outline" />}
       />
       <Card>
         <Text style={[type.small, { marginBottom: space.md }]}>
@@ -409,7 +438,7 @@ const s = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: radius.md,
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.successSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

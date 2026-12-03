@@ -1,0 +1,925 @@
+{
+ "updated": "2026-12-03",
+ "articles": [
+  {
+   "id": "about-roster-guide",
+   "title": "About Roster Guide",
+   "audience": "both",
+   "topic": "Using Roster",
+   "keywords": [
+    "guide",
+    "roster guide",
+    "assistant",
+    "AI",
+    "help",
+    "chatbot",
+    "bot",
+    "who are you",
+    "what can you do",
+    "training",
+    "knowledge",
+    "google drive",
+    "sources"
+   ],
+   "questions": [
+    "What can Roster Guide do?",
+    "Where does the Guide get its answers?",
+    "Who trains the Guide?"
+   ],
+   "actions": [],
+   "body": "Roster Guide answers questions about influencer marketing, working with creators and using Roster. It is on every plan.\n\n- It answers from guide notes written for Indian cafés and restaurants: finding creators, pricing, briefs, disclosure rules, results, and how-tos for the app.\n- The notes live in a Google Drive folder that your team can edit. Update a note and the Guide uses it.\n- Answers for creators can be sent straight to a creator's chat.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
+  },
+  {
+   "id": "app-campaigns",
+   "title": "Running a campaign in Roster",
+   "audience": "brand",
+   "topic": "Using Roster",
+   "keywords": [
+    "campaign",
+    "new campaign",
+    "create campaign",
+    "add creators",
+    "stages",
+    "shortlisted",
+    "contacted",
+    "confirmed",
+    "draft received",
+    "approved",
+    "published",
+    "deliverable",
+    "agreement",
+    "budget",
+    "cover image"
+   ],
+   "questions": [
+    "How do I create a campaign?",
+    "What do the stages mean?",
+    "How do I add creators to a campaign?"
+   ],
+   "actions": [
+    {
+     "label": "Start a new campaign",
+     "href": "/campaign/new"
+    },
+    {
+     "label": "Open Winter Coffee Edit",
+     "href": "/campaign/cmp-winter"
+    }
+   ],
+   "body": "A campaign holds the brief, budget, dates and creators. Each creator moves through stages as the work happens.\n\n- **Campaigns → New campaign:** name, dates, budget, brief and a cover image.\n- **Add creators** from your list. Each one gets their own agreement: deliverables, fee or barter, and deadline.\n- **Stages:** Shortlisted → Contacted → Confirmed → Draft received → Approved → Published. Changes requested can come after a draft.\n- When a draft arrives in a chat, add it to review; approving moves the creator to Approved.\n- When the post is live, add the link from Today. Results go into the campaign report."
+  },
+  {
+   "id": "app-creators",
+   "title": "Adding creators in Roster and linking their messages",
+   "audience": "brand",
+   "topic": "Using Roster",
+   "keywords": [
+    "add creator",
+    "new creator",
+    "creator profile",
+    "link",
+    "link conversation",
+    "unknown number",
+    "unknown sender",
+    "match",
+    "contact",
+    "phone",
+    "email",
+    "notes",
+    "filter"
+   ],
+   "questions": [
+    "How do I add a creator?",
+    "A message came from an unknown number, what do I do?",
+    "How do I link a chat to a creator?"
+   ],
+   "actions": [
+    {
+     "label": "Add a creator",
+     "href": "/creator/new"
+    },
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    }
+   ],
+   "body": "Save each creator once with their WhatsApp number and email, and Roster matches their messages to them automatically.\n\n- **Creators → Add creator:** name, handle, city, niche, phone and email.\n- Messages from a saved number or email are linked to that creator, and to their campaign.\n- From an unknown sender, open the chat and choose **Link to creator** or **Create creator**.\n- Each profile shows contacts, private notes, campaigns and linked conversations.\n- Filter the list by niche, city or platform."
+  },
+  {
+   "id": "app-getting-started",
+   "title": "Getting started with Roster",
+   "audience": "brand",
+   "topic": "Using Roster",
+   "keywords": [
+    "roster",
+    "app",
+    "how to use",
+    "getting started",
+    "start",
+    "tabs",
+    "today",
+    "creators",
+    "campaigns",
+    "inbox",
+    "account",
+    "help",
+    "tutorial",
+    "guide",
+    "overview",
+    "features",
+    "kaise use kare"
+   ],
+   "questions": [
+    "How do I use Roster?",
+    "What can Roster do?",
+    "Where do I start?",
+    "What are the tabs for?"
+   ],
+   "actions": [
+    {
+     "label": "Open Today",
+     "href": "/"
+    },
+    {
+     "label": "Open Campaigns",
+     "href": "/campaigns"
+    }
+   ],
+   "body": "Roster keeps creators, campaigns and every WhatsApp and email with them in one place. The five tabs follow the work.\n\n- **Today:** your work queue: new messages, drafts to review, live links to add and follow-ups due.\n- **Creators:** everyone you work with, their contacts, notes and campaign history.\n- **Campaigns:** each campaign's creators, agreements, PR kits and report.\n- **Inbox:** WhatsApp chats and email threads together. Replies go out on the same channel.\n- **Account:** your plan, connected channels and team.\n- A good first run: add your creators, create a campaign, add creators to it, then work from Today."
+  },
+  {
+   "id": "app-inbox",
+   "title": "Using the Inbox",
+   "audience": "brand",
+   "topic": "Using Roster",
+   "keywords": [
+    "inbox",
+    "messages",
+    "chat",
+    "email",
+    "whatsapp",
+    "reply",
+    "follow-up",
+    "follow up",
+    "reminder",
+    "private note",
+    "note",
+    "unread",
+    "mark as unread",
+    "draft review",
+    "thread"
+   ],
+   "questions": [
+    "How do I reply to a creator?",
+    "How do I set a follow-up?",
+    "Can I add a private note?",
+    "How do I mark a chat unread?"
+   ],
+   "actions": [
+    {
+     "label": "Open Inbox",
+     "href": "/inbox"
+    }
+   ],
+   "body": "The Inbox shows WhatsApp chats and email threads together. Every reply goes out on the channel the conversation came from.\n\n- Open a conversation and reply in the box at the bottom. Email replies stay in the same thread.\n- Tap **···** for more: **Add to draft review**, **Set follow-up**, **Mark as unread** and the creator's profile.\n- **Set follow-up** picks a date and time; it appears in Today when it is due.\n- **Private note** adds a note only your team sees.\n- If WhatsApp or the mailbox is disconnected, replies fail with a clear message until you reconnect in Account."
+  },
+  {
+   "id": "app-loyalty",
+   "title": "Customer loyalty in Roster",
+   "audience": "brand",
+   "topic": "Using Roster",
+   "keywords": [
+    "loyalty",
+    "customer loyalty",
+    "points",
+    "visits",
+    "cashback",
+    "reward",
+    "rewards",
+    "redeem",
+    "record bill",
+    "bill",
+    "counter",
+    "customers",
+    "reelo",
+    "program",
+    "members"
+   ],
+   "questions": [
+    "How does customer loyalty work?",
+    "How do I record a bill?",
+    "Points, visits or cashback: which should I pick?"
+   ],
+   "actions": [
+    {
+     "label": "Open Customer loyalty",
+     "href": "/loyalty"
+    },
+    {
+     "label": "Record a bill",
+     "href": "/loyalty/bill"
+    }
+   ],
+   "body": "Loyalty rewards your own customers at the counter, by mobile number. Pick one of three types.\n\n- **Points:** customers earn points on every bill and swap them for rewards. Good for a wide menu.\n- **Visits:** every Nth visit earns a reward. Simple for a café with steady regulars.\n- **Cashback:** a share of each bill goes into a wallet for the next visit.\n- **Record a bill:** type the mobile number and the amount; new numbers join automatically.\n- Redeem rewards from the customer's page.\n- **Edit program** walks through type, earning, rewards and review."
+  },
+  {
+   "id": "app-plans",
+   "title": "Roster plans: Studio Monthly and Studio Pro",
+   "audience": "brand",
+   "topic": "Using Roster",
+   "keywords": [
+    "plan",
+    "plans",
+    "price",
+    "subscription",
+    "pro",
+    "studio pro",
+    "studio monthly",
+    "upgrade",
+    "trial",
+    "billing",
+    "features",
+    "premium",
+    "cost of roster"
+   ],
+   "questions": [
+    "What does Studio Pro add?",
+    "How much does Roster cost?",
+    "How do I upgrade?"
+   ],
+   "actions": [
+    {
+     "label": "See Studio Pro",
+     "href": "/pro"
+    },
+    {
+     "label": "Open Account",
+     "href": "/account"
+    }
+   ],
+   "body": "Roster has two plans for each brand workspace. Prices here are the demo's.\n\n- **Studio Monthly, ₹2,499 a month:** the inbox, creators, campaigns, draft reviews, PR kits, reports, customer loyalty, and Roster Guide.\n- **Studio Pro, ₹4,999 a month:** everything in Studio Monthly, plus creator codes with footfall, creator scorecards, results from Instagram, deadline reminders, suggested replies and summaries, and Loyalty Pro.\n- Upgrade or change plan from **Account**."
+  },
+  {
+   "id": "campaign-timeline",
+   "title": "A typical café campaign timeline",
+   "audience": "brand",
+   "topic": "Basics",
+   "keywords": [
+    "timeline",
+    "schedule",
+    "plan",
+    "how long",
+    "weeks",
+    "days",
+    "steps",
+    "process",
+    "follow up",
+    "follow-up",
+    "deadline",
+    "planning",
+    "calendar"
+   ],
+   "questions": [
+    "How long does an influencer campaign take?",
+    "What are the steps of a campaign?",
+    "When should I follow up with a creator?"
+   ],
+   "actions": [
+    {
+     "label": "Open Today",
+     "href": "/"
+    }
+   ],
+   "body": "Two to three weeks is usual: a week to find and confirm creators, a few days for drafts, then a posting window.\n\n- **Days 1–5:** shortlist, message creators, agree terms, send the brief.\n- **Days 5–8:** host creators at the café or send PR kits.\n- **Days 8–12:** drafts arrive; review each within 24 hours.\n- **Days 12–18:** posting window. Spread the posts out so the buzz lasts.\n- **7 days after the last post:** collect results and pay what is left.\n- After 2–3 days of silence, follow up politely. Follow-ups you set in Roster appear in Today on the day they are due."
+  },
+  {
+   "id": "creator-agreement",
+   "title": "What to put in a creator agreement",
+   "audience": "brand",
+   "topic": "Working with creators",
+   "keywords": [
+    "agreement",
+    "contract",
+    "terms",
+    "deliverables",
+    "deadline",
+    "usage rights",
+    "exclusivity",
+    "payment terms",
+    "written",
+    "MOU",
+    "deal",
+    "reel",
+    "story"
+   ],
+   "questions": [
+    "What should a creator agreement include?",
+    "Do I need a contract with an influencer?",
+    "What are usage rights?"
+   ],
+   "actions": [
+    {
+     "label": "Open Kabir's agreement",
+     "href": "/collab/col-kabir/agreement"
+    }
+   ],
+   "body": "A short written agreement prevents most problems. Cover what gets posted, when, how it is labelled, what it pays and what you may do with the content.\n\n- **Deliverables:** for example 1 reel and 2 stories on Instagram.\n- **Dates:** when the draft is due, the posting window, and how long the post stays up.\n- **Content:** the key message, must-show items, your handle and location tag.\n- **Disclosure:** the label to use, such as \"Ad\", \"Collaboration\" or \"Free gift\".\n- **Money:** fee or barter value, payment terms (for example 50% on confirming and 50% after posting) and invoicing.\n- **Usage rights:** can you repost it or run it as an ad, and for how long?\n- **Exclusivity:** for example, no posts for a competing café for 30 days.\n- **Feedback:** how many rounds of changes (one or two is normal)."
+  },
+  {
+   "id": "creator-before-posting",
+   "title": "For creators: checklist before you post",
+   "audience": "creator",
+   "topic": "For creators",
+   "keywords": [
+    "checklist",
+    "before posting",
+    "post",
+    "publish",
+    "go live",
+    "caption",
+    "tag",
+    "disclosure",
+    "label",
+    "code",
+    "link",
+    "live link",
+    "insights",
+    "deadline"
+   ],
+   "questions": [
+    "What should I check before posting a sponsored reel?",
+    "Posting checklist for brand collaborations?"
+   ],
+   "actions": [],
+   "body": "A quick check before you post saves edits, awkward messages and late payments.\n\n- The disclosure label (\"Ad\", \"Collaboration\" or \"Free gift\") is at the start of the caption and on the video.\n- Instagram's paid-partnership label is on, if the brand asked for it.\n- The brand's handle and location are tagged, and the creator code is in the caption.\n- Prices, offers and dates match what the brand approved.\n- It's the approved version of the draft.\n- You're posting inside the agreed window.\n- Send the brand the live link right away, then Insights screenshots after 48 hours and 7 days."
+  },
+  {
+   "id": "creator-cafe-reels",
+   "title": "For creators: café reels that work",
+   "audience": "creator",
+   "topic": "For creators",
+   "keywords": [
+    "reel",
+    "video",
+    "content",
+    "shoot",
+    "filming",
+    "hook",
+    "cafe reel",
+    "food reel",
+    "tips",
+    "editing",
+    "lighting",
+    "music",
+    "audio",
+    "trending",
+    "vertical",
+    "ideas",
+    "idea"
+   ],
+   "questions": [
+    "How do I make a good café reel?",
+    "Tips for food content?",
+    "What hook should I use?",
+    "Reel ideas for a café?"
+   ],
+   "actions": [],
+   "body": "Hook people in the first two seconds, show the place and the food up close, and end with where to find it.\n\n- **Hook:** a pour, steam, a cheese pull or a bold line on screen, in the first 1–2 seconds.\n- **Show the space:** the entrance, the best table, the mood.\n- **Close-ups:** the signature item, in natural light near a window.\n- **People:** hands, a first sip, a reaction. It feels real.\n- **End card:** the café name, area and offer or creator code.\n- Shoot vertical (9:16) and keep it 15–30 seconds for most café reels.\n- Add on-screen captions; many people watch without sound.\n- For paid posts, use music that's allowed for branded content, or original audio."
+  },
+  {
+   "id": "creator-insights",
+   "title": "For creators: sharing results with a brand",
+   "audience": "creator",
+   "topic": "For creators",
+   "keywords": [
+    "insights",
+    "results",
+    "screenshots",
+    "analytics",
+    "reach",
+    "plays",
+    "views",
+    "report",
+    "performance",
+    "stats",
+    "share results",
+    "after posting"
+   ],
+   "questions": [
+    "What results should I send a brand after posting?",
+    "Which Insights screenshots do brands want?"
+   ],
+   "actions": [],
+   "body": "Brands rebook creators who send results without being asked.\n\n- Send the live link as soon as it's posted.\n- After 48 hours and again after 7 days, send screenshots of the post's Insights: views or reach, likes, comments, saves, shares and profile visits.\n- For stories, include views, link taps and replies.\n- Add one line on what you noticed, for example \"lots of saves, people asking for the address\".\n- If the brand gave you a code, remind followers to use it at the café."
+  },
+  {
+   "id": "creator-media-kit",
+   "title": "For creators: a media kit brands trust",
+   "audience": "creator",
+   "topic": "For creators",
+   "keywords": [
+    "media kit",
+    "portfolio",
+    "profile",
+    "deck",
+    "stats",
+    "audience",
+    "rate card",
+    "creator kit",
+    "about me",
+    "pitch deck"
+   ],
+   "questions": [
+    "What should a creator's media kit include?",
+    "How do I make a media kit?",
+    "What do brands want to see from creators?"
+   ],
+   "actions": [],
+   "body": "A media kit is a one- or two-page summary brands use to decide quickly. Keep it short and the numbers current.\n\n- **Who you are:** name, handle, city, niche and a good photo.\n- **Audience:** top cities, age range and gender split, from Instagram Insights.\n- **Reach:** average reel views and story views over the last 30 days.\n- **Engagement:** your average engagement rate.\n- **Work:** 3–5 past collaborations with links and results.\n- **Packages:** for example 1 reel + 2 stories, with what's included.\n- **Contact:** WhatsApp number and email.\n- Update it every month. Brands notice old numbers."
+  },
+  {
+   "id": "creator-pitching",
+   "title": "For creators: pitching a brand",
+   "audience": "creator",
+   "topic": "For creators",
+   "keywords": [
+    "pitch",
+    "pitching",
+    "approach brand",
+    "get collaborations",
+    "brand deals",
+    "sponsorship",
+    "how to get brands",
+    "collab request",
+    "DM brand"
+   ],
+   "questions": [
+    "How do I get brand collaborations?",
+    "How should I pitch a café?",
+    "Brands se collab kaise milta hai?"
+   ],
+   "actions": [],
+   "body": "Brands say yes to creators who clearly know them and bring an idea, not just a request.\n\n- Visit or order first, and mention something specific you liked.\n- Pitch one idea in a line: \"a 20-second 'first sip' reel of your winter menu\".\n- Share 2–3 numbers: average views, top city and engagement rate.\n- Attach your media kit and one or two past collaborations.\n- Say what you'd like in return: barter, a fee, or a package.\n- Follow up once after 4–5 days, then leave it."
+  },
+  {
+   "id": "creator-rates",
+   "title": "For creators: setting your rates",
+   "audience": "creator",
+   "topic": "For creators",
+   "keywords": [
+    "rates",
+    "rate card",
+    "charge",
+    "fee",
+    "price",
+    "how much to charge",
+    "pricing",
+    "barter",
+    "negotiate",
+    "invoice",
+    "payment",
+    "usage rights",
+    "exclusivity"
+   ],
+   "questions": [
+    "How much should I charge as a creator?",
+    "Should I accept barter?",
+    "How do I create a rate card?"
+   ],
+   "actions": [],
+   "body": "Price on what you deliver: your average views, the effort to shoot and edit, and the rights the brand wants.\n\n- Start from average views, not followers.\n- Charge for production: a styled shoot with editing is more work than a quick story.\n- Add extra for usage rights (the brand running your reel as an ad), exclusivity and rush deadlines.\n- Barter is fine to build your portfolio, but agree the value in writing.\n- Offer packages, for example 1 reel + 2 stories.\n- Send an invoice with your PAN, and GST if you're registered. Agree payment dates upfront."
+  },
+  {
+   "id": "disclosure-india",
+   "title": "Labelling paid and gifted posts in India",
+   "audience": "both",
+   "topic": "Rules",
+   "keywords": [
+    "disclosure",
+    "disclose",
+    "label",
+    "ad",
+    "#ad",
+    "sponsored",
+    "collaboration",
+    "partnership",
+    "paid partnership",
+    "free gift",
+    "gifted",
+    "ASCI",
+    "rules",
+    "law",
+    "legal",
+    "guidelines",
+    "compliance",
+    "consumer affairs",
+    "endorsement",
+    "hashtag",
+    "mention"
+   ],
+   "questions": [
+    "Do creators need to write #ad?",
+    "How should a gifted post be labelled?",
+    "What are the ASCI rules for influencers?",
+    "Is barter also an ad?"
+   ],
+   "actions": [
+    {
+     "label": "Open Kabir's agreement",
+     "href": "/collab/col-kabir/agreement"
+    }
+   ],
+   "body": "If a creator gets money, free products or any other benefit from a brand, the post must say so clearly and upfront. That includes barter.\n\n- Use a clear label such as \"Ad\", \"Advertisement\", \"Sponsored\", \"Collaboration\", \"Partnership\" or \"Free gift\" (ASCI's list). The government's guidance also accepts \"Paid promotion\".\n- Put it where people see it first: at the start of the caption, not lost among hashtags or behind \"more\".\n- Also use Instagram's paid-partnership label where it is available.\n- **Label on video (ASCI):** videos of 15 seconds or less, on screen for at least 3 seconds; 15 seconds to 2 minutes, for a third of the video; 2 minutes or longer, for the whole part where the brand appears.\n- **Live streams:** at the start and at the end.\n- Creators should have actually tried what they recommend.\n- ASCI can act against both the brand and the creator.\n\nSources: ASCI Guidelines for Influencer Advertising in Digital Media, and the Department of Consumer Affairs' \"Endorsements Know-hows!\" (January 2023). Check the current versions before each campaign."
+  },
+  {
+   "id": "engagement-and-fake-followers",
+   "title": "Engagement rate and spotting fake followers",
+   "audience": "brand",
+   "topic": "Creators",
+   "keywords": [
+    "engagement",
+    "engagement rate",
+    "ER",
+    "fake",
+    "fake followers",
+    "bots",
+    "bought followers",
+    "genuine",
+    "real",
+    "views",
+    "reach",
+    "insights",
+    "likes",
+    "comments",
+    "red flags",
+    "check"
+   ],
+   "questions": [
+    "What is a good engagement rate?",
+    "How do I spot fake followers?",
+    "How do I calculate engagement rate?"
+   ],
+   "actions": [
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    }
+   ],
+   "body": "Engagement rate is the share of followers who interact with a post. Compare creators on engagement and average views rather than follower count.\n\n- **Formula:** (likes + comments + saves + shares) ÷ followers × 100, averaged over the last 10 posts. If you only see likes and comments, use those.\n- **Rough guide for Instagram:** under 1% is weak; 2–5% is healthy for nano and micro creators; very large accounts are often lower.\n- Compare average reel views with followers to see real reach.\n- **Warning signs:** sudden jumps in followers, lots of generic comments (\"Nice 🔥\"), followers mostly from other countries, and story views far below what the follower count suggests.\n- Ask for screenshots of Instagram Insights instead of relying on a media kit.\n\nThese ranges are a rough guide and vary by platform, niche and account size."
+  },
+  {
+   "id": "finding-creators",
+   "title": "Finding the right creators",
+   "audience": "brand",
+   "topic": "Creators",
+   "keywords": [
+    "find",
+    "search",
+    "discover",
+    "shortlist",
+    "right creator",
+    "good fit",
+    "choose",
+    "select",
+    "hashtag",
+    "location",
+    "audience",
+    "niche",
+    "kaise dhundhe",
+    "influencer search"
+   ],
+   "questions": [
+    "How do I find influencers for my café?",
+    "Is this creator a good fit?",
+    "How do I shortlist creators?"
+   ],
+   "actions": [
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    },
+    {
+     "label": "Add a creator",
+     "href": "/creator/new"
+    }
+   ],
+   "body": "Look for creators who already post about food and your area, whose followers are local, and whose style suits your café.\n\n- Search Instagram for local hashtags and location tags (for example #delhicafes or #hauzkhasfood) and note who posts often.\n- Check who already tags your café: they like you already.\n- Look at their last 10–12 posts: steady quality, real comments, recent activity.\n- Ask for audience insights: top cities, age range and average reel views.\n- Look at past brand posts: do they still feel natural, and are they labelled?\n- Shortlist about twice as many creators as you need, since not everyone will reply."
+  },
+  {
+   "id": "first-message",
+   "title": "Messaging a creator for the first time",
+   "audience": "brand",
+   "topic": "Working with creators",
+   "keywords": [
+    "outreach",
+    "first message",
+    "DM",
+    "approach",
+    "contact",
+    "pitch",
+    "invite",
+    "template",
+    "WhatsApp message",
+    "email",
+    "reach out",
+    "kaise baat kare"
+   ],
+   "questions": [
+    "How do I approach an influencer?",
+    "What should my first message to a creator say?",
+    "Can you give me an outreach template?"
+   ],
+   "actions": [
+    {
+     "label": "Open Inbox",
+     "href": "/inbox"
+    }
+   ],
+   "body": "Keep it short, personal and specific: who you are, why them, what you offer, and when.\n\n- Mention one of their posts, so it doesn't read like a mass message.\n- Say upfront what is on offer: barter, a fee, or both.\n- Give the dates and the deliverables in one line.\n- Follow up once after 3–4 days. If there is still no reply, move on.\n\n**Example:** \"Hi Aanya! I'm Priya from June Street Café in Delhi. Loved your reel on winter drinks. We're launching a winter menu on 10 Dec and would love to host you for a tasting, with a fee for 1 reel and 2 stories. Would you be up for it?\""
+  },
+  {
+   "id": "influencer-marketing-basics",
+   "title": "Influencer marketing for a café, in brief",
+   "audience": "both",
+   "topic": "Basics",
+   "keywords": [
+    "influencer",
+    "influencer marketing",
+    "creator",
+    "basics",
+    "start",
+    "beginner",
+    "nano",
+    "micro",
+    "macro",
+    "mega",
+    "tiers",
+    "followers",
+    "local",
+    "cafe",
+    "restaurant",
+    "strategy",
+    "kya hai"
+   ],
+   "questions": [
+    "What is influencer marketing?",
+    "How do I start influencer marketing for my café?",
+    "Nano vs micro influencers?",
+    "How many creators should I use?"
+   ],
+   "actions": [
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    },
+    {
+     "label": "Open Campaigns",
+     "href": "/campaigns"
+    }
+   ],
+   "body": "Influencer marketing means paying or gifting creators to show your café to their followers. For a local café, several small local creators usually work better than one big name: their followers live nearby, trust them, and can actually visit.\n\n- **Nano creators** have about 1,000–10,000 followers and often work for a meal or a hamper (barter).\n- **Micro creators** have about 10,000–1,00,000 followers and usually charge a fee as well.\n- **Macro** (1–10 lakh) and **mega** (over 10 lakh) creators reach more people, but fewer of them are near you.\n- Pick creators whose audience is mostly in your city.\n- Start with 4–6 creators per campaign and one clear goal: visits, a new menu, a festive offer.\n- Judge success by visits and bills, not only likes.\n\nFollower bands are a common rule of thumb, not fixed definitions."
+  },
+  {
+   "id": "measuring-results",
+   "title": "Measuring a campaign's results",
+   "audience": "brand",
+   "topic": "Results",
+   "keywords": [
+    "results",
+    "report",
+    "measure",
+    "ROI",
+    "return",
+    "reach",
+    "views",
+    "impressions",
+    "engagement",
+    "saves",
+    "shares",
+    "cost per engagement",
+    "footfall",
+    "visits",
+    "sales",
+    "success",
+    "analytics",
+    "insights",
+    "KPI"
+   ],
+   "questions": [
+    "How do I measure influencer campaign results?",
+    "What is a good result?",
+    "How do I know if a campaign brought customers?"
+   ],
+   "actions": [
+    {
+     "label": "Open the campaign report",
+     "href": "/campaign/cmp-winter/report"
+    }
+   ],
+   "body": "Look at reach and engagement, and above all for a café, at visits and bills. Compare the cost of each result across creators.\n\n- **Reach or views:** how many people saw the post.\n- **Engagements:** likes, comments, saves and shares. Saves and shares show real interest.\n- Ask creators for Insights screenshots 48 hours and 7 days after posting.\n- **Cost per engagement** = what you spent ÷ engagements.\n- **Footfall:** give each creator a code (such as AANYA10) and count the bills that use it. Studio Pro does this inside Roster.\n- Note what worked (format, timing, creator) for the next campaign."
+  },
+  {
+   "id": "pr-kits",
+   "title": "Sending PR kits that get posted",
+   "audience": "brand",
+   "topic": "Working with creators",
+   "keywords": [
+    "PR kit",
+    "kit",
+    "gift",
+    "hamper",
+    "package",
+    "courier",
+    "unboxing",
+    "delivery",
+    "send",
+    "dispatch",
+    "packaging",
+    "tracking"
+   ],
+   "questions": [
+    "What should I put in a PR kit?",
+    "How do I send gifts to influencers?",
+    "How do I track PR kit delivery?"
+   ],
+   "actions": [
+    {
+     "label": "Open PR kits",
+     "href": "/campaign/cmp-winter/kits"
+    }
+   ],
+   "body": "A good kit is easy to film: it looks good on camera, says what it is, and arrives fresh.\n\n- Include the signature items, a handwritten note, and a small card with your handle, location tag and creator code.\n- Pack for the unboxing shot: a branded box or tissue, nothing that looks plain on camera.\n- For food, deliver the same day and say how to store or reheat it.\n- Message the creator when it ships, and ask them to confirm delivery.\n- Record gift and courier costs so the report shows true spend. Roster tracks each kit from packed to delivered."
+  },
+  {
+   "id": "pricing-and-barter",
+   "title": "Paying creators: barter or a fee",
+   "audience": "both",
+   "topic": "Money",
+   "keywords": [
+    "price",
+    "pricing",
+    "pay",
+    "payment",
+    "fee",
+    "rate",
+    "cost",
+    "budget",
+    "nano",
+    "micro",
+    "barter",
+    "free",
+    "gift",
+    "collab",
+    "paid",
+    "how much",
+    "kitna",
+    "paise",
+    "charge",
+    "rate card",
+    "negotiate",
+    "usage rights"
+   ],
+   "questions": [
+    "How much should I pay an influencer?",
+    "Barter or paid collaboration?",
+    "How do I negotiate with a creator?",
+    "Kitna charge karte hain influencers?"
+   ],
+   "actions": [
+    {
+     "label": "Open Winter Coffee Edit",
+     "href": "/campaign/cmp-winter"
+    }
+   ],
+   "body": "Smaller creators often work for barter (a meal, a hamper); bigger ones charge a fee. Agree the value in writing either way, and count gifts as campaign cost.\n\n- Barter suits nano creators and first collaborations. Make it a proper experience, not one free coffee.\n- Fees vary a lot by city, niche, format and usage rights, so compare quotes rather than trusting rate cards.\n- **A simple check:** fee ÷ average reel views × 1,000 = cost per 1,000 views. Compare creators on that.\n- Pay extra for usage rights (reposting, or running the reel as an ad), exclusivity and rush deadlines.\n- Pay on time. Creators talk to each other.\n- Roster adds fees, gifts and courier costs to the campaign's spend against budget."
+  },
+  {
+   "id": "reviewing-drafts",
+   "title": "What to check in a creator's draft",
+   "audience": "brand",
+   "topic": "Content",
+   "keywords": [
+    "draft",
+    "review",
+    "approve",
+    "approval",
+    "feedback",
+    "changes",
+    "check",
+    "reel draft",
+    "request changes",
+    "quality",
+    "music",
+    "claims"
+   ],
+   "questions": [
+    "What should I check in a draft?",
+    "How do I give feedback to a creator?",
+    "How do I approve a draft in Roster?"
+   ],
+   "actions": [
+    {
+     "label": "Open Aanya's chat",
+     "href": "/conversation/cv-aanya"
+    }
+   ],
+   "body": "Check facts and rules first, taste second, and give one round of clear, specific feedback.\n\n- The disclosure label is visible at the start, not hidden among hashtags.\n- The café name, handle, location and offer are right.\n- Prices and claims are accurate. Avoid \"best coffee in Delhi\" unless you can prove it.\n- The product looks good and the key message comes through.\n- No competitor products in shot, and the music is allowed for a sponsored post.\n- Give feedback with timestamps: \"At 0:04, please show the menu board.\"\n- In Roster, tap **Add to draft review** on the draft message, then **Approve** or **Request changes**."
+  },
+  {
+   "id": "tax-gst-tds",
+   "title": "Tax on creator fees and gifts: the basics",
+   "audience": "both",
+   "topic": "Money",
+   "keywords": [
+    "tax",
+    "TDS",
+    "GST",
+    "194R",
+    "393",
+    "income tax",
+    "invoice",
+    "gift tax",
+    "freebies",
+    "CA",
+    "accounts",
+    "PAN",
+    "20000",
+    "20 lakh",
+    "compliance"
+   ],
+   "questions": [
+    "Is there TDS on gifts to influencers?",
+    "Do creators charge GST?",
+    "What tax applies to barter collaborations?"
+   ],
+   "actions": [
+    {
+     "label": "Open Winter Coffee Edit",
+     "href": "/campaign/cmp-winter"
+    }
+   ],
+   "body": "Gifts a creator keeps can attract TDS, fees usually do, and creators above the GST threshold add GST. Confirm the details with your CA.\n\n- **Gifts and free products:** if what a creator keeps from one brand crosses ₹20,000 in a financial year, the brand deducts 10% TDS on the value. This was section 194R; from April 2026 it sits under section 393 of the Income-tax Act, 2025.\n- Products returned after the shoot generally don't count.\n- **Fees:** the brand usually deducts TDS on these too; the rate depends on the type of payment.\n- **GST:** creators registered for GST usually add 18% to their invoice. Registration is needed once yearly turnover from services crosses ₹20 lakh (₹10 lakh in some states).\n- Keep invoices and record gift values. Roster logs gift and courier costs for each creator.\n\nThis is general information, not tax advice."
+  },
+  {
+   "id": "whatsapp-rules",
+   "title": "WhatsApp Business rules to know",
+   "audience": "brand",
+   "topic": "Using Roster",
+   "keywords": [
+    "WhatsApp",
+    "WhatsApp Business",
+    "24 hour",
+    "24-hour window",
+    "template",
+    "opt-in",
+    "message cost",
+    "Meta",
+    "spam",
+    "broadcast",
+    "reply window"
+   ],
+   "questions": [
+    "Why can't I message a creator on WhatsApp?",
+    "What is the 24-hour rule?",
+    "Does WhatsApp charge for messages?"
+   ],
+   "actions": [
+    {
+     "label": "Open Inbox",
+     "href": "/inbox"
+    }
+   ],
+   "body": "You can reply freely within 24 hours of a person's last message. After that, the first message has to be an approved template.\n\n- **Inside 24 hours:** reply in your own words.\n- **Outside 24 hours:** start with an approved template. Meta charges per template message at its rates for India.\n- Only message people who have agreed to hear from you, and make it easy to stop.\n- Don't send bulk promotions to creators or customers who haven't opted in.\n- Roster keeps each reply on the channel it came from: WhatsApp stays WhatsApp, email stays email."
+  },
+  {
+   "id": "writing-a-brief",
+   "title": "Writing a creator brief",
+   "audience": "brand",
+   "topic": "Content",
+   "keywords": [
+    "brief",
+    "creative brief",
+    "instructions",
+    "key message",
+    "must show",
+    "dos and donts",
+    "guidelines",
+    "script",
+    "what to tell creator",
+    "campaign brief"
+   ],
+   "questions": [
+    "How do I write a good brief?",
+    "What should I tell creators before they shoot?",
+    "Brief mein kya likhna chahiye?"
+   ],
+   "actions": [
+    {
+     "label": "Start a new campaign",
+     "href": "/campaign/new"
+    }
+   ],
+   "body": "A good brief fits on one phone screen: the goal, one key message, what must appear, and the dates. Leave the creative style to the creator.\n\n- **Goal:** for example, bring people in for the new winter menu.\n- **One key message**, in plain words.\n- **Must show:** the signature drink, the storefront, the menu board, the offer.\n- **Must include:** your @handle, the location tag, the creator code and the disclosure label.\n- **Avoid:** competitor products, prices that may change, health claims.\n- **References:** one or two posts you like, not a script.\n- **Dates:** draft by, post by."
+  }
+ ]
+}

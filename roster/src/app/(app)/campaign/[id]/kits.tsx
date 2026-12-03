@@ -30,8 +30,8 @@ function KitStatus({ collab }: { collab: Collab }) {
   if (g.dispatchedAt)
     return (
       <View style={[s.transit]}>
-        <TruckIcon size={16} color={colors.saffronText} />
-        <Text style={{ color: colors.saffronText, fontWeight: '700', fontSize: 13 }}>
+        <TruckIcon size={16} color={colors.accentText} />
+        <Text style={{ color: colors.accentText, fontWeight: '700', fontSize: 13 }}>
           In transit
         </Text>
       </View>
@@ -171,7 +171,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 4,

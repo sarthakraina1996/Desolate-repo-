@@ -98,7 +98,7 @@ export function DialogHost() {
                   }}
                   style={({ pressed }) => [
                     s.action,
-                    primary && { backgroundColor: colors.green, borderColor: colors.green },
+                    primary && { backgroundColor: colors.primary, borderColor: colors.primary },
                     destructive && { borderColor: colors.danger },
                     pressed && { opacity: 0.8 },
                   ]}

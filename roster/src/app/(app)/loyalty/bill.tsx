@@ -112,7 +112,9 @@ export default function RecordBill() {
         }}
         placeholder="98xxx xxxxx"
         right={
-          customer ? <Ionicons name="checkmark-circle" size={20} color={colors.greenText} /> : null
+          customer ? (
+            <Ionicons name="checkmark-circle" size={20} color={colors.successText} />
+          ) : null
         }
       />
 
@@ -182,7 +184,7 @@ export default function RecordBill() {
           autoCorrect={false}
           right={
             codeCollab ? (
-              <Ionicons name="checkmark-circle" size={20} color={colors.greenText} />
+              <Ionicons name="checkmark-circle" size={20} color={colors.successText} />
             ) : null
           }
           error={codeError ? 'No creator has this code.' : undefined}
@@ -246,7 +248,7 @@ export default function RecordBill() {
       {bill > 0 ? (
         <View
           style={{
-            backgroundColor: earns ? colors.greenSoft : colors.surfaceAlt,
+            backgroundColor: earns ? colors.successSoft : colors.surfaceAlt,
             borderRadius: radius.lg,
             padding: space.lg,
           }}
@@ -269,7 +271,7 @@ export default function RecordBill() {
             style={{
               fontSize: 22,
               fontWeight: '800',
-              color: earns ? colors.green : colors.textMuted,
+              color: earns ? colors.primary : colors.textMuted,
             }}
           >
             {earns
@@ -277,7 +279,7 @@ export default function RecordBill() {
               : `Below the ₹${groupIndian(minBill(program))} minimum, so it earns nothing`}
           </Text>
           {earns && multiplier > 1 ? (
-            <Text testID="bill-tier" style={[type.small, { color: colors.greenText }]}>
+            <Text testID="bill-tier" style={[type.small, { color: colors.successText }]}>
               Includes {tier!.name} {multiplier}× points
             </Text>
           ) : null}

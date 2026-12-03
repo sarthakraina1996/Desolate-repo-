@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../../components/chrome';
+import { GuideLink } from '../../../../components/guide';
 import {
   Avatar,
   Button,
@@ -131,6 +132,10 @@ export default function AgreementScreen() {
           <Text style={[type.body, { color: colors.textMuted }]}>{creator?.niche}</Text>
         </View>
       </View>
+      <GuideLink
+        testID="guide-link-agreement"
+        question="What should a creator agreement include?"
+      />
       <SelectField
         testID="deal-type"
         inline
@@ -165,7 +170,7 @@ export default function AgreementScreen() {
         </View>
       ) : (
         <View style={{ marginBottom: space.md }}>
-          <Pill label="Barter: no fee, gift only" tone="saffron" icon="gift-outline" />
+          <Pill label="Barter: no fee, gift only" tone="accent" icon="gift-outline" />
         </View>
       )}
       {hasGift ? (

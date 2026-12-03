@@ -16,6 +16,7 @@ This plan turns the Roster demo into a production app for iOS and Android. It ke
 | Everything together | **₹1,11,000**, above the ₹90,000 ceiling |
 | **To stay under ₹90,000** | Choose one of the two phasings in [Fitting the ceiling](#fitting-the-₹90000-ceiling) |
 | **Client offer, budget under ₹1 lakh** | **₹99,000 Complete Roster** bundle: everything except the customer balance page (L5, ₹4,000, later). That is a ₹1,07,000 list price, less ₹5,000 of shared work and a ₹3,000 discount for the full scope. Also offered: ₹89,000 (PR app only) and ₹85,000 (loyalty first). |
+| Roster Guide, AI help on every plan, itemised below | ₹18,000, optional, can join phase 1 or phase 2 |
 | Recurring operating costs | Separate; see [Operating costs](#operating-costs-recurring) |
 | Suggested client price | ₹2,499 per brand workspace per month (illustrative, configurable) |
 
@@ -114,6 +115,20 @@ New running costs: AI model usage per request (estimated under ₹500 a month fo
 
 Planned after Studio Pro, not priced yet: inviting many creators at once, e-signed agreements, UPI payouts with TDS, branded PDF reports, Instagram DMs in the inbox, team roles and approvals, and more than one outlet per brand.
 
+## Add-on: Roster Guide, ₹18,000 (AI help on every plan)
+
+Roster Guide is a help assistant for brand teams and the creators they work with. It is included in Studio Monthly and Studio Pro. It answers from guide notes kept in Google Drive ([Roster Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240)), so BrainADZ can improve it by editing docs, without an app update. The demo has the full screen and 27 notes; production adds the server side.
+
+| # | Work | Days | ₹ |
+|---|---|---|---|
+| G1 | Guide screen, Ask Guide in the header, Today card, help links on briefs, drafts and agreements, Send to a creator (from the demo) | 2 | 4,000 |
+| G2 | Drive sync: the backend reads the Drive folder on a schedule, checks each note and re-indexes; a Refresh button for admins | 2 | 5,000 |
+| G3 | AI answers from a hosted model, using the matching notes and the workspace's own data; answers stream in, show their sources, and fall back to the note if the model is unavailable; rate limits and a monthly cap per workspace | 3 | 7,000 |
+| G4 | Notes review with the BrainADZ team: rules and numbers checked, Hinglish wording added, first 30 days of questions reviewed for gaps | 1 | 2,000 |
+| | **Total** | **8** | **18,000** |
+
+Running cost: model usage per question, estimated under ₹1 with a small, fast model, so a few hundred rupees a month for a busy brand. Confirm current model pricing when choosing the provider. The monthly cap in G3 keeps it predictable. Guide notes are general guidance, not legal or tax advice, and the app says so under every answer.
+
 ## Separate cost and dependency items (not in the development totals)
 
 | Item | Type | Notes |
@@ -141,6 +156,7 @@ These are indicative and should be confirmed with each provider at the time.
 | Payment gateway | About 2% per transaction plus GST (Razorpay-type gateway) |
 | App Store / Play | USD 99 a year (Apple); USD 25 once (Google) |
 | EAS Build (Expo's cloud builds) | Free tier is usually enough; paid plans exist for more builds |
+| Roster Guide AI answers | Per question, estimated under ₹1 with a small, fast model; capped per workspace |
 
 ## Production architecture (how the demo's rules carry over)
 

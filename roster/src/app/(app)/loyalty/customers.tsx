@@ -92,7 +92,7 @@ export default function LoyaltyCustomers() {
                   {formatBalance(program, balanceOf(program, c))}
                 </Text>
                 {canRedeem ? (
-                  <Text style={{ color: colors.greenText, fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: colors.successText, fontSize: 12, fontWeight: '700' }}>
                     Can redeem
                   </Text>
                 ) : null}

@@ -94,7 +94,9 @@ export default function LoyaltyCustomer() {
           </>
         ) : null}
         {usesPoints(program) && can.length ? (
-          <Text style={[type.small, { marginTop: 6, color: colors.greenText, fontWeight: '700' }]}>
+          <Text
+            style={[type.small, { marginTop: 6, color: colors.successText, fontWeight: '700' }]}
+          >
             Can redeem: {can.map((r) => rewardLabel(r)).join(', ')}
           </Text>
         ) : null}
@@ -149,14 +151,14 @@ export default function LoyaltyCustomer() {
                 minus ? 'gift-outline' : t.kind === 'bonus' ? 'sparkles-outline' : 'receipt-outline'
               }
               size={20}
-              color={minus ? colors.saffron : colors.greenText}
+              color={minus ? colors.accent : colors.successText}
             />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={[type.body, { fontWeight: '600' }]}>{t.note}</Text>
               <Text style={type.tiny}>{fmtListTime(t.at, now)}</Text>
             </View>
             <Text
-              style={{ fontWeight: '800', color: minus ? colors.saffronText : colors.greenText }}
+              style={{ fontWeight: '800', color: minus ? colors.accentText : colors.successText }}
             >
               {minus ? '−' : '+'}
               {formatAmount(t.unit, t.amount)}
@@ -172,7 +174,7 @@ export default function LoyaltyCustomer() {
           value: r.id,
           label: rewardLabel(r),
           description: `${groupIndian(r.cost)} points`,
-          left: <Ionicons name={rewardIcon(r.kind)} size={22} color={colors.saffron} />,
+          left: <Ionicons name={rewardIcon(r.kind)} size={22} color={colors.accent} />,
         }))}
         onSelect={(rid) => actions.redeemReward(c.id, rid)}
         onClose={() => setPicker(false)}
@@ -193,11 +195,11 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 const s = StyleSheet.create({
-  balance: { backgroundColor: colors.greenSoft, borderRadius: radius.lg, padding: space.lg },
+  balance: { backgroundColor: colors.successSoft, borderRadius: radius.lg, padding: space.lg },
   big: {
     fontSize: 40,
     fontWeight: '800',
-    color: colors.green,
+    color: colors.primary,
     letterSpacing: -1,
     marginVertical: 4,
   },

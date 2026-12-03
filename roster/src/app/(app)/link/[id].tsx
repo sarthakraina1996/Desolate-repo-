@@ -69,7 +69,7 @@ export default function LinkScreen() {
       value: NEW,
       label: 'Create a new creator',
       description: `From ${conv.contact.phone ?? conv.contact.email}`,
-      left: <Ionicons name="person-add-outline" size={24} color={colors.green} />,
+      left: <Ionicons name="person-add-outline" size={24} color={colors.primary} />,
     },
   ];
 
@@ -81,7 +81,7 @@ export default function LinkScreen() {
         value: col.id,
         label: camp?.name ?? 'Campaign',
         description: `${col.deliverable} · ${col.dealType === 'barter' ? 'Barter' : inr(col.fee)}${camp && !isCampaignActive(camp, now) ? ' · ended' : ''}`,
-        left: <Ionicons name="link-outline" size={22} color={colors.saffron} />,
+        left: <Ionicons name="link-outline" size={22} color={colors.accent} />,
       };
     }),
     ...state.campaigns
@@ -92,7 +92,7 @@ export default function LinkScreen() {
         value: `add:${camp.id}`,
         label: `Add to ${camp.name}`,
         description: 'Adds the creator as shortlisted',
-        left: <Ionicons name="add-circle-outline" size={22} color={colors.green} />,
+        left: <Ionicons name="add-circle-outline" size={22} color={colors.primary} />,
       })),
     {
       value: NONE,
@@ -188,7 +188,7 @@ export default function LinkScreen() {
         options={campaignOptions}
         onChange={setTarget}
         placeholder={creatorId ? 'Choose a campaign' : 'Choose a creator first'}
-        icon={<Ionicons name="link-outline" size={20} color={colors.saffron} />}
+        icon={<Ionicons name="link-outline" size={20} color={colors.accent} />}
       />
     </Screen>
   );

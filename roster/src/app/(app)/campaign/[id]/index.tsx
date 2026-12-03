@@ -79,7 +79,7 @@ export default function CampaignScreen() {
           <Text style={[type.body, { marginTop: 4 }]} numberOfLines={briefOpen ? undefined : 2}>
             {campaign.brief}
           </Text>
-          <Text style={{ color: colors.green, fontWeight: '700', marginTop: 4 }}>
+          <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 4 }}>
             {briefOpen ? 'Show less' : 'Show more'}
           </Text>
         </Pressable>
@@ -90,8 +90,8 @@ export default function CampaignScreen() {
         onPress={() => router.push(`/campaign/${campaign.id}/report` as Href)}
         style={{
           marginTop: space.lg,
-          backgroundColor: colors.greenSoft,
-          borderColor: colors.greenSoft,
+          backgroundColor: colors.successSoft,
+          borderColor: colors.successSoft,
         }}
       >
         <View
@@ -114,7 +114,7 @@ export default function CampaignScreen() {
           onPress={() => router.push(`/campaign/${campaign.id}/kits` as Href)}
           style={{ flex: 1 }}
         >
-          <Ionicons name="gift-outline" size={24} color={colors.saffron} />
+          <Ionicons name="gift-outline" size={24} color={colors.accent} />
           <Text style={[type.h3, { marginTop: 6 }]}>PR kits</Text>
           <Text style={type.small}>
             {delivered}/{kits.length} delivered
@@ -125,7 +125,7 @@ export default function CampaignScreen() {
           onPress={() => router.push(`/campaign/${campaign.id}/report` as Href)}
           style={{ flex: 1 }}
         >
-          <Ionicons name="stats-chart-outline" size={24} color={colors.saffron} />
+          <Ionicons name="stats-chart-outline" size={24} color={colors.accent} />
           <Text style={[type.h3, { marginTop: 6 }]}>Report</Text>
           <Text style={type.small}>
             {spend.published}/{cols.length} published
@@ -214,10 +214,10 @@ const s = StyleSheet.create({
   big: {
     fontSize: 40,
     fontWeight: '800',
-    color: colors.green,
+    color: colors.primary,
     letterSpacing: -1,
     marginVertical: 6,
   },
   row: { flexDirection: 'row', alignItems: 'center', marginBottom: 10, paddingVertical: 12 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.saffron, marginLeft: 8 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent, marginLeft: 8 },
 });

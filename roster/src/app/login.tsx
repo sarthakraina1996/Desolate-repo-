@@ -5,12 +5,15 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinearGradient } from 'expo-linear-gradient';
+
+import { Wordmark } from '../components/brand';
 import { showDialog } from '../components/dialog';
 import { Avatar, Button, Field, Notice, OptionSheet } from '../components/ui';
 import { normaliseEmail } from '../lib/format';
 import { DEMO_LOGIN } from '../store/seed';
 import { useStore } from '../store/store';
-import { colors, radius, space, type } from '../theme';
+import { colors, GRADIENT, radius, space, type } from '../theme';
 
 const FACES = [
   { name: 'Aanya Shah', avatar: 'aanya' },
@@ -84,12 +87,14 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
           <View style={s.inner}>
-            <Text style={[type.wordmark, { fontSize: 40 }]} accessibilityRole="header">
-              Roster
-            </Text>
-            <View style={s.underline} />
+            <Wordmark size={38} />
 
-            <View style={s.hero}>
+            <LinearGradient
+              colors={GRADIENT}
+              start={{ x: 0, y: 1 }}
+              end={{ x: 1, y: 0 }}
+              style={s.hero}
+            >
               <View style={{ flexDirection: 'row' }}>
                 {FACES.map((f, i) => (
                   <View key={f.name} style={[s.face, { marginLeft: i ? -14 : 0, zIndex: 10 - i }]}>
@@ -98,13 +103,18 @@ export default function LoginScreen() {
                 ))}
                 <View style={[s.face, s.more]}>
                   <Ionicons name="logo-whatsapp" size={20} color={colors.whatsapp} />
-                  <Ionicons name="mail" size={16} color={colors.green} style={{ marginLeft: 2 }} />
+                  <Ionicons
+                    name="mail"
+                    size={16}
+                    color={colors.primary}
+                    style={{ marginLeft: 2 }}
+                  />
                 </View>
               </View>
               <Text style={s.heroText}>
                 Creators, campaigns and every WhatsApp and email from them, in one place.
               </Text>
-            </View>
+            </LinearGradient>
 
             <Text style={[type.title, { fontSize: 28, marginBottom: 4 }]}>Sign in</Text>
             <Text style={[type.small, { marginBottom: space.lg }]}>
@@ -112,7 +122,7 @@ export default function LoginScreen() {
             </Text>
 
             <View style={s.demo}>
-              <Ionicons name="key-outline" size={20} color={colors.saffronText} />
+              <Ionicons name="key-outline" size={20} color={colors.accentText} />
               <Text style={[type.small, { flex: 1, color: colors.text }]}>
                 <Text style={{ fontWeight: '700' }}>Demo: </Text>
                 {DEMO_LOGIN}, any password with 6+ characters
@@ -155,7 +165,7 @@ export default function LoginScreen() {
               error={errors.email}
               right={
                 known ? (
-                  <Ionicons name="checkmark-circle" size={20} color={colors.greenText} />
+                  <Ionicons name="checkmark-circle" size={20} color={colors.successText} />
                 ) : null
               }
             />
@@ -250,22 +260,14 @@ const s = StyleSheet.create({
     paddingBottom: space.xxl,
   },
   inner: { width: '100%', maxWidth: 440, alignSelf: 'center' },
-  underline: {
-    width: 88,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.saffron,
-    marginTop: 2,
-  },
   hero: {
-    backgroundColor: colors.greenSoft,
     borderRadius: radius.lg,
-    padding: 14,
+    padding: 16,
     marginTop: space.lg,
     marginBottom: space.lg,
     gap: 10,
   },
-  face: { borderWidth: 3, borderColor: colors.greenSoft, borderRadius: 30 },
+  face: { borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)', borderRadius: 30 },
   more: {
     marginLeft: -14,
     width: 50,
@@ -275,16 +277,16 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroText: { fontSize: 17, fontWeight: '700', color: colors.green, lineHeight: 23 },
+  heroText: { fontSize: 17, fontWeight: '800', color: colors.white, lineHeight: 23 },
   forgot: { alignSelf: 'flex-end', marginTop: -4, marginBottom: space.lg },
-  link: { color: colors.green, fontWeight: '700', fontSize: 15 },
+  link: { color: colors.primary, fontWeight: '700', fontSize: 15 },
   or: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: space.lg },
   orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
   demo: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     borderRadius: radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,

@@ -117,7 +117,7 @@ export function CoverPicker({
             value: '__upload',
             label: 'Choose from your photos',
             description: 'Use your own product or campaign shot',
-            left: <Ionicons name="images-outline" size={26} color={colors.green} />,
+            left: <Ionicons name="images-outline" size={26} color={colors.primary} />,
           },
           ...(value.coverUri
             ? [
@@ -157,7 +157,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(23, 74, 51, 0.92)',
+    backgroundColor: 'rgba(91, 33, 182, 0.92)',
     borderRadius: radius.pill,
     paddingHorizontal: 12,
     paddingVertical: 7,

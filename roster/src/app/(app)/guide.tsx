@@ -1,0 +1,599 @@
+// Roster Guide: an assistant for the brand team and the creators they work with.
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
+
+import { GuideOrb } from '../../components/brand';
+import { BackRow, Screen } from '../../components/chrome';
+import { RichText } from '../../components/guide';
+import { OptionSheet } from '../../components/ui';
+import { firstName, fmtDate } from '../../lib/format';
+import {
+  ARTICLES,
+  articleById,
+  KNOWLEDGE_UPDATED,
+  prepareAi,
+  shareText,
+  STARTERS,
+  TOPICS,
+  type GuideAudience,
+  type GuideMessage,
+} from '../../store/guide';
+import { guideChat, useGuideChat } from '../../store/guideChat';
+import { useNow, useStore } from '../../store/store';
+import { colors, GRADIENT, radius, space, type } from '../../theme';
+
+const AUDIENCES: { value: GuideAudience; label: string; icon: 'people' | 'camera' }[] = [
+  { value: 'brand', label: 'For my team', icon: 'people' },
+  { value: 'creator', label: 'For creators', icon: 'camera' },
+];
+
+export default function GuideScreen() {
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const { state } = useStore();
+  const now = useNow();
+  const chat = useGuideChat();
+  const [text, setText] = useState('');
+  const [ai, setAi] = useState<boolean | null>(null);
+  const [shareFor, setShareFor] = useState<GuideMessage | null>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const asked = useRef<string | undefined>(undefined);
+  // Keep the latest question at the top while its answer arrives, so people read
+  // the answer from its first line instead of landing at its end.
+  const questionY = useRef<Record<string, number>>({});
+  const follow = useRef<{ id: string; until: string } | null>(null);
+  const lastQuestion = [...chat.messages].reverse().find((m) => m.role === 'user');
+  const last = chat.messages[chat.messages.length - 1];
+  const followKey = lastQuestion ? `${lastQuestion.id}:${last?.status}` : '';
+  const seenKey = useRef('');
+  if (followKey !== seenKey.current) {
+    seenKey.current = followKey;
+    follow.current = lastQuestion ? { id: lastQuestion.id, until: last?.status ?? 'done' } : null;
+  }
+  function keepQuestionInView() {
+    const f = follow.current;
+    const y = f ? questionY.current[f.id] : undefined;
+    if (!f || y === undefined) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
+    if (f.until === 'done') follow.current = null;
+  }
+  const name = state.session ? firstName(state.session.name) : '';
+
+  useEffect(() => {
+    let live = true;
+    prepareAi().then((sample) => live && setAi(!!sample));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // A question passed in from another screen ("Ask Guide" links) is asked once.
+  useEffect(() => {
+    if (q && asked.current !== q) {
+      asked.current = q;
+      void guideChat.ask(q, state, now);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+
+  function send(question = text) {
+    if (!question.trim() || chat.busy) return;
+    setText('');
+    void guideChat.ask(question, state, now);
+  }
+
+  const conversations = state.conversations.filter((c) => c.creatorId);
+
+  const composer = (
+    <View>
+      <View style={s.composer}>
+        <TextInput
+          testID="guide-input"
+          value={text}
+          onChangeText={setText}
+          placeholder={
+            chat.audience === 'creator'
+              ? 'Ask about reels, rates, kits…'
+              : 'Ask about creators or the app…'
+          }
+          placeholderTextColor={colors.textMuted}
+          multiline
+          {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
+          onSubmitEditing={() => send()}
+          blurOnSubmit
+          returnKeyType="send"
+          style={s.input}
+        />
+        <Pressable
+          testID="guide-send"
+          accessibilityRole="button"
+          accessibilityLabel="Ask"
+          onPress={() => send()}
+          disabled={!text.trim() || chat.busy}
+          style={{ opacity: text.trim() && !chat.busy ? 1 : 0.45 }}
+        >
+          <LinearGradient
+            colors={GRADIENT}
+            start={{ x: 0, y: 1 }}
+            end={{ x: 1, y: 0 }}
+            style={s.send}
+          >
+            <Ionicons name="arrow-up" size={22} color={colors.white} />
+          </LinearGradient>
+        </Pressable>
+      </View>
+      <Text style={s.disclaimer}>General guidance, not legal or tax advice.</Text>
+    </View>
+  );
+
+  return (
+    <Screen scroll={false} header={false} footer={composer}>
+      <View style={s.headerWrap}>
+        <BackRow
+          label="Roster Guide"
+          icon={<GuideOrb size={22} />}
+          right={
+            chat.messages.length ? (
+              <Pressable
+                testID="guide-new"
+                accessibilityRole="button"
+                accessibilityLabel="New chat"
+                onPress={() => guideChat.clear()}
+                hitSlop={8}
+                style={s.newChat}
+              >
+                <Ionicons name="add" size={18} color={colors.primaryText} />
+                <Text style={s.newChatText}>New</Text>
+              </Pressable>
+            ) : undefined
+          }
+        />
+        <View style={s.segment} accessibilityRole="tablist">
+          {AUDIENCES.map((a) => {
+            const on = chat.audience === a.value;
+            return (
+              <Pressable
+                key={a.value}
+                testID={`guide-aud-${a.value}`}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                onPress={() => guideChat.setAudience(a.value)}
+                style={[s.segItem, on && s.segOn]}
+              >
+                <Ionicons
+                  name={on ? a.icon : (`${a.icon}-outline` as 'people-outline')}
+                  size={16}
+                  color={on ? colors.primaryText : colors.textMuted}
+                />
+                <Text style={[s.segText, on && { color: colors.primaryText, fontWeight: '800' }]}>
+                  {a.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: space.xl, paddingVertical: space.md }}
+        onContentSizeChange={keepQuestionInView}
+        keyboardShouldPersistTaps="handled"
+      >
+        {chat.messages.length === 0 ? (
+          <Welcome name={name} audience={chat.audience} ai={ai} onAsk={send} />
+        ) : (
+          chat.messages.map((m) =>
+            m.role === 'user' ? (
+              <View
+                key={m.id}
+                style={s.userBubble}
+                onLayout={(e) => {
+                  questionY.current[m.id] = e.nativeEvent.layout.y;
+                  if (follow.current?.id === m.id) keepQuestionInView();
+                }}
+              >
+                <Text style={s.userText}>{m.text}</Text>
+              </View>
+            ) : (
+              <Answer key={m.id} message={m} onShare={() => setShareFor(m)} />
+            ),
+          )
+        )}
+      </ScrollView>
+
+      <OptionSheet
+        visible={!!shareFor}
+        title="Send to a creator"
+        options={conversations.map((c) => ({
+          value: c.id,
+          label: c.contact.name,
+          description:
+            c.channel === 'email' ? `Email · ${c.contact.email}` : `WhatsApp · ${c.contact.phone}`,
+        }))}
+        onSelect={(id) => {
+          const conv = conversations.find((c) => c.id === id);
+          if (!conv || !shareFor) return;
+          const body = shareText(shareFor.text);
+          const prefill =
+            conv.channel === 'email'
+              ? `Hi ${firstName(conv.contact.name)},\n\n${body}\n\nWarm regards,\n${state.workspace.name} PR`
+              : `Hi ${firstName(conv.contact.name)}! A few tips for our collab:\n\n${body}`;
+          setShareFor(null);
+          router.push({ pathname: '/conversation/[id]', params: { id, prefill } });
+        }}
+        onClose={() => setShareFor(null)}
+      />
+    </Screen>
+  );
+}
+
+function Welcome({
+  name,
+  audience,
+  ai,
+  onAsk,
+}: {
+  name: string;
+  audience: GuideAudience;
+  ai: boolean | null;
+  onAsk: (q: string) => void;
+}) {
+  const notes = ARTICLES.filter((a) => a.audience === 'both' || a.audience === audience);
+  return (
+    <View testID="guide-welcome">
+      <LinearGradient colors={GRADIENT} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={s.hero}>
+        <View style={s.heroOrb}>
+          <Ionicons name="sparkles" size={22} color={colors.primary} />
+        </View>
+        <Text style={s.heroTitle}>Hi{name ? ` ${name}` : ''}, I’m Roster Guide</Text>
+        <Text style={s.heroBody}>
+          {audience === 'creator'
+            ? 'Tips you can pass on to creators: reels that work, media kits, rates and a posting checklist. Send any answer straight to their chat.'
+            : 'Ask me about finding creators, pricing and barter, briefs, India’s disclosure rules, results, or how to do something in Roster.'}
+        </Text>
+        <View style={s.heroMeta}>
+          <Ionicons name={ai ? 'flash' : 'book'} size={13} color={colors.white} />
+          <Text style={s.heroMetaText}>
+            {ai
+              ? 'AI answers, based on the guide notes'
+              : `Answers from ${ARTICLES.length} guide notes`}
+          </Text>
+        </View>
+      </LinearGradient>
+
+      <Text style={s.label}>Try asking</Text>
+      {STARTERS[audience].map((q, i) => (
+        <Pressable
+          key={q}
+          testID={`guide-starter-${i}`}
+          accessibilityRole="button"
+          onPress={() => onAsk(q)}
+          style={({ pressed }) => [s.starter, pressed && { backgroundColor: colors.surfaceAlt }]}
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.accent} />
+          <Text style={[type.body, { flex: 1, fontWeight: '600' }]}>{q}</Text>
+          <Ionicons name="arrow-forward" size={16} color={colors.textMuted} />
+        </Pressable>
+      ))}
+
+      <Text style={[s.label, { marginTop: space.lg }]}>Browse guide notes</Text>
+      {TOPICS.map((topic) => {
+        const items = notes.filter((a) => a.topic === topic);
+        if (!items.length) return null;
+        return (
+          <View key={topic} style={s.topic}>
+            <Text style={s.topicTitle}>{topic}</Text>
+            {items.map((a) => (
+              <Pressable
+                key={a.id}
+                testID={`guide-note-${a.id}`}
+                accessibilityRole="button"
+                onPress={() => guideChat.showArticle(a.id)}
+                style={({ pressed }) => [s.noteRow, pressed && { opacity: 0.7 }]}
+              >
+                <Text style={[type.body, { flex: 1 }]}>{a.title}</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              </Pressable>
+            ))}
+          </View>
+        );
+      })}
+      <Text style={[type.tiny, { marginTop: space.md, textAlign: 'center' }]}>
+        {ARTICLES.length} guide notes · updated {fmtDate(Date.parse(KNOWLEDGE_UPDATED))} · kept in
+        Google Drive
+      </Text>
+    </View>
+  );
+}
+
+function Answer({ message: m, onShare }: { message: GuideMessage; onShare: () => void }) {
+  const sources = (m.sources ?? []).map(articleById).filter((a) => !!a);
+  const done = m.status === 'done';
+  return (
+    <View style={s.answer} testID="guide-answer">
+      <View style={s.answerHead}>
+        <GuideOrb size={22} />
+        <Text style={[type.label, { flex: 1 }]}>Roster Guide</Text>
+        {m.mode ? (
+          <View style={[s.mode, m.mode === 'ai' ? s.modeAi : s.modeNotes]}>
+            <Ionicons
+              name={m.mode === 'ai' ? 'flash' : 'book-outline'}
+              size={11}
+              color={m.mode === 'ai' ? colors.primaryText : colors.textMuted}
+            />
+            <Text
+              testID="guide-mode"
+              style={[
+                s.modeText,
+                { color: m.mode === 'ai' ? colors.primaryText : colors.textMuted },
+              ]}
+            >
+              {m.mode === 'ai' ? 'AI answer' : 'Guide note'}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {m.status === 'thinking' ? (
+        <View style={s.thinking} testID="guide-thinking">
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={type.small}>Thinking…</Text>
+        </View>
+      ) : (
+        <RichText text={m.text} />
+      )}
+
+      {m.note ? <Text style={s.note}>{m.note}</Text> : null}
+
+      {done && sources.length ? (
+        <View style={{ marginTop: 10 }}>
+          <Text style={s.fromLabel}>{m.mode === 'ai' ? 'Based on' : 'More in the guide'}</Text>
+          <View style={s.chips}>
+            {sources.map((a) => (
+              <Pressable
+                key={a.id}
+                testID={`guide-source-${a.id}`}
+                accessibilityRole="button"
+                onPress={() => guideChat.showArticle(a.id)}
+                style={({ pressed }) => [s.chip, pressed && { opacity: 0.7 }]}
+              >
+                <Ionicons name="document-text-outline" size={13} color={colors.primaryText} />
+                <Text style={s.chipText} numberOfLines={1}>
+                  {a.title}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {done && (m.actions?.length || m.shareable) ? (
+        <View style={s.actions}>
+          {m.actions?.map((a) => (
+            <Pressable
+              key={a.href + a.label}
+              testID="guide-action"
+              accessibilityRole="button"
+              onPress={() => router.push(a.href as Href)}
+              style={({ pressed }) => [s.action, pressed && { opacity: 0.75 }]}
+            >
+              <Text style={s.actionText}>{a.label}</Text>
+              <Ionicons name="arrow-forward" size={14} color={colors.primary} />
+            </Pressable>
+          ))}
+          {m.shareable ? (
+            <Pressable
+              testID="guide-share"
+              accessibilityRole="button"
+              onPress={onShare}
+              style={({ pressed }) => [s.action, s.shareAction, pressed && { opacity: 0.75 }]}
+            >
+              <Ionicons name="paper-plane" size={14} color={colors.white} />
+              <Text style={[s.actionText, { color: colors.white }]}>Send to a creator</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  headerWrap: {
+    paddingHorizontal: space.xl,
+    paddingBottom: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
+    backgroundColor: colors.bg,
+  },
+  newChat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.pill,
+    paddingLeft: 8,
+    paddingRight: 12,
+    paddingVertical: 6,
+  },
+  newChatText: { color: colors.primaryText, fontWeight: '800', fontSize: 14 },
+  segment: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.pill,
+    padding: 3,
+    marginTop: 2,
+  },
+  segItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: radius.pill,
+    paddingVertical: 7,
+  },
+  segOn: {
+    backgroundColor: colors.surface,
+    shadowColor: '#2A1446',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  segText: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
+  hero: { borderRadius: radius.lg, padding: space.lg, marginBottom: space.lg },
+  heroOrb: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  heroTitle: { color: colors.white, fontSize: 21, fontWeight: '900', letterSpacing: -0.3 },
+  heroBody: { color: 'rgba(255,255,255,0.92)', fontSize: 15, lineHeight: 21, marginTop: 4 },
+  heroMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: radius.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    marginTop: 12,
+  },
+  heroMetaText: { color: colors.white, fontSize: 12.5, fontWeight: '700' },
+  label: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: 8,
+  },
+  starter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 8,
+  },
+  topic: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 4,
+    marginBottom: 10,
+  },
+  topicTitle: { fontSize: 13, fontWeight: '800', color: colors.accentText, marginBottom: 2 },
+  noteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 9,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  userBubble: {
+    alignSelf: 'flex-end',
+    maxWidth: '85%',
+    backgroundColor: colors.primary,
+    borderRadius: 18,
+    borderBottomRightRadius: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 10,
+  },
+  userText: { color: colors.white, fontSize: 15.5, lineHeight: 21 },
+  answer: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
+    borderBottomLeftRadius: 6,
+    padding: 14,
+    marginBottom: 14,
+  },
+  answerHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  mode: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  modeAi: { backgroundColor: colors.primarySoft },
+  modeNotes: { backgroundColor: colors.surfaceAlt },
+  modeText: { fontSize: 11.5, fontWeight: '800' },
+  thinking: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  note: { fontSize: 13, color: colors.textMuted, fontStyle: 'italic', marginTop: 8 },
+  fromLabel: { fontSize: 12, fontWeight: '800', color: colors.textMuted, marginBottom: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    maxWidth: '100%',
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  chipText: { color: colors.primaryText, fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  shareAction: { backgroundColor: colors.accent, borderColor: colors.accent },
+  actionText: { color: colors.primary, fontWeight: '800', fontSize: 14 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  input: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 110,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingTop: 11,
+    paddingBottom: 10,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.surface,
+  },
+  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  disclaimer: { fontSize: 11.5, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
+});

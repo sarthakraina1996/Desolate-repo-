@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 
 import { BackRow, Screen, WorkspaceSwitcher } from '../../../components/chrome';
 import { CoverPicker, type CoverValue } from '../../../components/cover';
+import { GuideLink } from '../../../components/guide';
 import { Button, Field, SelectField, Title } from '../../../components/ui';
 import { DAY_MS, fmtDay, parseAmount, startOfDay } from '../../../lib/format';
 import { useNow, useStore } from '../../../store/store';
@@ -83,6 +84,7 @@ export default function NewCampaign() {
         placeholder="What should creators show and say?"
         multiline
       />
+      <GuideLink testID="guide-link-brief" question="How do I write a good brief?" />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <SelectField label="Starts" value={start} options={dates} onChange={setStart} />

@@ -276,13 +276,13 @@ export default function ConversationScreen() {
           <Ionicons
             name="flash-outline"
             size={14}
-            color={toolsOpen ? colors.white : colors.green}
+            color={toolsOpen ? colors.white : colors.primary}
           />
           <Text style={[s.toggleText, toolsOpen && { color: colors.white }]}>Actions</Text>
           <Ionicons
             name={toolsOpen ? 'chevron-up' : 'chevron-down'}
             size={13}
-            color={toolsOpen ? colors.white : colors.green}
+            color={toolsOpen ? colors.white : colors.primary}
           />
         </Pressable>
         <MenuButton onPress={() => setMenu(true)} />
@@ -351,15 +351,15 @@ export default function ConversationScreen() {
                   (campaign && collab ? `/collab/${collab.id}` : `/link/${conv.id}`) as Href,
                 )
               }
-              style={[s.chip, s.campaignChip, !campaign && { backgroundColor: colors.saffronSoft }]}
+              style={[s.chip, s.campaignChip, !campaign && { backgroundColor: colors.accentSoft }]}
             >
               <Ionicons
                 name="link-outline"
                 size={15}
-                color={colors.saffron}
+                color={colors.accent}
                 style={{ transform: [{ rotate: '-45deg' }] }}
               />
-              <Text style={[s.chipText, { color: campaign ? colors.text : colors.saffronText }]}>
+              <Text style={[s.chipText, { color: campaign ? colors.text : colors.accentText }]}>
                 {campaign
                   ? campaign.name
                   : activeCollabs.length > 1
@@ -376,7 +376,7 @@ export default function ConversationScreen() {
               accessibilityLabel={a.label}
               style={({ pressed }) => [s.chip, pressed && { backgroundColor: colors.surfaceAlt }]}
             >
-              <Ionicons name={a.icon} size={15} color={colors.green} />
+              <Ionicons name={a.icon} size={15} color={colors.primary} />
               <Text style={s.chipText}>{a.label}</Text>
             </Pressable>
           ))}
@@ -401,7 +401,7 @@ export default function ConversationScreen() {
           contentContainerStyle={{ gap: 6, alignItems: 'center' }}
         >
           <View style={s.suggestHead}>
-            <Ionicons name="sparkles" size={14} color={colors.saffron} />
+            <Ionicons name="sparkles" size={14} color={colors.accent} />
             <Text style={s.suggestHeadText}>Suggested</Text>
           </View>
           {suggestions.map((sg, i) => (
@@ -471,8 +471,8 @@ export default function ConversationScreen() {
           style={[
             s.input,
             mode === 'note' && {
-              backgroundColor: colors.saffronSoft,
-              borderColor: colors.saffronSoft,
+              backgroundColor: colors.accentSoft,
+              borderColor: colors.accentSoft,
             },
           ]}
         />
@@ -486,7 +486,7 @@ export default function ConversationScreen() {
           style={[
             s.send,
             {
-              backgroundColor: mode === 'note' ? colors.saffron : colors.green,
+              backgroundColor: mode === 'note' ? colors.accent : colors.primary,
               opacity: text.trim() ? 1 : 0.5,
             },
           ]}
@@ -562,7 +562,7 @@ export default function ConversationScreen() {
             value: 'summary',
             label: 'Summarise conversation',
             description: pro ? undefined : 'Studio Pro',
-            left: <Ionicons name="sparkles-outline" size={20} color={colors.saffron} />,
+            left: <Ionicons name="sparkles-outline" size={20} color={colors.accent} />,
           },
           ...(pro
             ? []
@@ -571,7 +571,7 @@ export default function ConversationScreen() {
                   value: 'suggest',
                   label: 'Suggested replies',
                   description: 'Studio Pro',
-                  left: <Ionicons name="chatbubbles-outline" size={20} color={colors.saffron} />,
+                  left: <Ionicons name="chatbubbles-outline" size={20} color={colors.accent} />,
                 },
               ]),
           {
@@ -678,8 +678,8 @@ function NoteCard({ message }: { message: Message }) {
   return (
     <View style={s.note}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-        <Ionicons name="lock-closed" size={13} color={colors.saffronText} />
-        <Text style={{ fontSize: 12, fontWeight: '800', color: colors.saffronText }}>
+        <Ionicons name="lock-closed" size={13} color={colors.accentText} />
+        <Text style={{ fontSize: 12, fontWeight: '800', color: colors.accentText }}>
           PRIVATE NOTE · TEAM ONLY
         </Text>
         <Text style={[type.tiny, { marginLeft: 'auto' }]}>{fmtTime(message.at)}</Text>
@@ -698,7 +698,7 @@ function StatusIcon({ message }: { message: Message }) {
     case 'delivered':
       return <Ionicons name="checkmark-done" size={16} color={colors.textMuted} />;
     case 'read':
-      return <Ionicons name="checkmark-done" size={16} color={colors.greenText} />;
+      return <Ionicons name="checkmark-done" size={16} color={colors.successText} />;
     case 'failed':
       return <Ionicons name="alert-circle" size={16} color={colors.danger} />;
     default:
@@ -837,7 +837,7 @@ function EmailCard({
         </View>
         <Text style={type.small}>{fmtTime(message.at)}</Text>
       </View>
-      <View style={[s.emailBody, out && { backgroundColor: '#F4F8F1' }]}>
+      <View style={[s.emailBody, out && { backgroundColor: '#F8F4FF' }]}>
         {message.subject ? (
           <Text style={[type.tiny, { marginBottom: 8 }]}>Subject: {message.subject}</Text>
         ) : null}
@@ -893,31 +893,31 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  unmatched: { backgroundColor: colors.saffronSoft, borderRadius: radius.md, padding: 10 },
+  unmatched: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 10 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     borderWidth: 1,
-    borderColor: colors.green,
+    borderColor: colors.primary,
     borderRadius: radius.pill,
     paddingHorizontal: 11,
     height: 32,
   },
   campaignChip: { borderColor: colors.surfaceAlt, backgroundColor: colors.surfaceAlt },
-  chipText: { fontSize: 13.5, fontWeight: '700', color: colors.green },
+  chipText: { fontSize: 13.5, fontWeight: '700', color: colors.primary },
   toggle: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     borderWidth: 1,
-    borderColor: colors.green,
+    borderColor: colors.primary,
     borderRadius: radius.pill,
     paddingHorizontal: 9,
     height: 30,
   },
-  toggleOn: { backgroundColor: colors.green },
-  toggleText: { fontSize: 13, fontWeight: '700', color: colors.green },
+  toggleOn: { backgroundColor: colors.primary },
+  toggleText: { fontSize: 13, fontWeight: '700', color: colors.primary },
   dayDivider: { flexDirection: 'row', alignItems: 'center', marginVertical: 10 },
   dayLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
   dayLabel: {
@@ -935,7 +935,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     gap: 6,
-    backgroundColor: '#EFE9DD',
+    backgroundColor: '#ECE7F4',
     borderRadius: radius.pill,
     paddingHorizontal: 12,
     paddingVertical: 5,
@@ -943,10 +943,10 @@ const s = StyleSheet.create({
     maxWidth: '92%',
   },
   note: {
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     borderRadius: radius.md,
     borderLeftWidth: 4,
-    borderLeftColor: colors.saffron,
+    borderLeftColor: colors.accent,
     padding: 12,
     marginBottom: 10,
   },
@@ -999,7 +999,7 @@ const s = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: colors.green,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1027,13 +1027,13 @@ const s = StyleSheet.create({
   },
   send: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   suggestHead: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 },
-  suggestHeadText: { fontSize: 12.5, fontWeight: '800', color: colors.saffronText },
+  suggestHeadText: { fontSize: 12.5, fontWeight: '800', color: colors.accentText },
   suggestion: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     maxWidth: 260,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     borderRadius: radius.pill,
     paddingHorizontal: 12,
     height: 32,

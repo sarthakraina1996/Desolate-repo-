@@ -114,9 +114,9 @@ export default function LoyaltyReview() {
           <SectionHeader title="Reward levels" />
           {sortedRewards(draft).map((r) => (
             <View key={r.id} style={s.reward}>
-              <Ionicons name={rewardIcon(r.kind)} size={20} color={colors.saffron} />
+              <Ionicons name={rewardIcon(r.kind)} size={20} color={colors.accent} />
               <Text style={[type.body, { flex: 1, fontWeight: '600' }]}>{rewardLabel(r)}</Text>
-              <Text style={[type.body, { fontWeight: '800', color: colors.green }]}>
+              <Text style={[type.body, { fontWeight: '800', color: colors.primary }]}>
                 {groupIndian(r.cost)} pts
               </Text>
             </View>

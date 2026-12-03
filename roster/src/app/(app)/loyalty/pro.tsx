@@ -93,7 +93,7 @@ export default function LoyaltyProScreen() {
             testID="loyalty-pro-upgrade"
             label="See Studio Pro"
             icon="diamond-outline"
-            variant="saffron"
+            variant="pro"
             onPress={goToPro}
           />
         }
@@ -108,7 +108,7 @@ export default function LoyaltyProScreen() {
         {PREVIEW.map((p) => (
           <View key={p.title} style={s.preview}>
             <View style={s.previewIcon}>
-              <Ionicons name={p.icon} size={20} color={colors.saffronText} />
+              <Ionicons name={p.icon} size={20} color={colors.proText} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={type.h3}>{p.title}</Text>
@@ -263,7 +263,7 @@ export default function LoyaltyProScreen() {
       {birthdays.length ? (
         birthdaySent ? (
           <Text style={s.sent}>
-            <Ionicons name="checkmark-done" size={15} color={colors.greenText} /> Sent{' '}
+            <Ionicons name="checkmark-done" size={15} color={colors.successText} /> Sent{' '}
             {fmtListTime(birthdaySent.at, now)} on WhatsApp
           </Text>
         ) : (
@@ -347,7 +347,7 @@ export default function LoyaltyProScreen() {
       {lapsed.length ? (
         winbackSent ? (
           <Text style={s.sent}>
-            <Ionicons name="checkmark-done" size={15} color={colors.greenText} /> “
+            <Ionicons name="checkmark-done" size={15} color={colors.successText} /> “
             {winbackSent.title}” sent {fmtListTime(winbackSent.at, now)}
           </Text>
         ) : (
@@ -364,7 +364,7 @@ export default function LoyaltyProScreen() {
       ) : null}
       {winbackTargets.size ? (
         <Notice
-          tone={cameBack.size ? 'green' : 'saffron'}
+          tone={cameBack.size ? 'green' : 'accent'}
           icon={cameBack.size ? 'trending-up-outline' : 'hourglass-outline'}
           title={`${cameBack.size} of ${winbackTargets.size} came back`}
           body={
@@ -400,7 +400,7 @@ export default function LoyaltyProScreen() {
       ) : (
         sends.slice(0, 8).map((x) => (
           <View key={x.id} style={s.row}>
-            <Ionicons name={SEND_ICON[x.kind]} size={20} color={colors.saffron} />
+            <Ionicons name={SEND_ICON[x.kind]} size={20} color={colors.accent} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={[type.body, { fontWeight: '600' }]} numberOfLines={1}>
                 {x.title}
@@ -426,7 +426,7 @@ const s = StyleSheet.create({
     borderBottomColor: colors.borderStrong,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginBottom: space.md },
-  sent: { color: colors.greenText, fontWeight: '700', marginTop: space.md },
+  sent: { color: colors.successText, fontWeight: '700', marginTop: space.md },
   preview: {
     flexDirection: 'row',
     gap: 12,
@@ -438,7 +438,7 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: radius.pill,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

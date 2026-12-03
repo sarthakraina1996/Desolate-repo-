@@ -77,7 +77,7 @@ export function ProLock({
       style={({ pressed }) => [s.lock, pressed && { opacity: 0.85 }]}
     >
       <View style={s.lockIcon}>
-        <Ionicons name={icon} size={20} color={colors.saffronText} />
+        <Ionicons name={icon} size={20} color={colors.proText} />
       </View>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -119,12 +119,7 @@ export function ProRow({
         <Text style={[type.body, { color: colors.textMuted }]}>{label}</Text>
         {description ? <Text style={type.tiny}>{description}</Text> : null}
       </View>
-      <Ionicons
-        name="lock-closed"
-        size={14}
-        color={colors.saffronText}
-        style={{ marginRight: 6 }}
-      />
+      <Ionicons name="lock-closed" size={14} color={colors.proText} style={{ marginRight: 6 }} />
       <ProBadge />
     </Pressable>
   );
@@ -134,11 +129,11 @@ const s = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF8EC',
+    backgroundColor: colors.proSoft,
     borderRadius: radius.md,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#EBC48D',
+    borderColor: colors.proBorder,
     paddingHorizontal: 14,
     paddingVertical: 11,
     marginBottom: space.md,
@@ -158,8 +153,8 @@ const s = StyleSheet.create({
     gap: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#EBC48D',
-    backgroundColor: '#FFF8EC',
+    borderColor: colors.proBorder,
+    backgroundColor: colors.proSoft,
     borderRadius: radius.lg,
     padding: space.lg,
     marginBottom: space.sm,
@@ -168,9 +163,9 @@ const s = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.proSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  lockLink: { color: colors.saffronText, fontWeight: '800', fontSize: 14, marginTop: 8 },
+  lockLink: { color: colors.proText, fontWeight: '800', fontSize: 14, marginTop: 8 },
 });

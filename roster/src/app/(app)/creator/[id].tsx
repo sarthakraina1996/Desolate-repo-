@@ -120,14 +120,14 @@ export default function CreatorProfile() {
         title="Private notes"
         action={
           <Pressable onPress={() => edit('notes', 'Private notes')} hitSlop={8} testID="edit-notes">
-            <Text style={{ color: colors.green, fontWeight: '700', fontSize: 16 }}>Edit</Text>
+            <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 16 }}>Edit</Text>
           </Pressable>
         }
       />
-      <Card style={{ backgroundColor: colors.saffronSoft, borderColor: colors.saffronSoft }}>
+      <Card style={{ backgroundColor: colors.accentSoft, borderColor: colors.accentSoft }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-          <Ionicons name="lock-closed" size={13} color={colors.saffronText} />
-          <Text style={{ fontSize: 12, fontWeight: '800', color: colors.saffronText }}>
+          <Ionicons name="lock-closed" size={13} color={colors.accentText} />
+          <Text style={{ fontSize: 12, fontWeight: '800', color: colors.accentText }}>
             ONLY YOUR TEAM SEES THIS
           </Text>
         </View>
@@ -197,7 +197,7 @@ export default function CreatorProfile() {
                       width: 10,
                       height: 10,
                       borderRadius: 5,
-                      backgroundColor: colors.saffron,
+                      backgroundColor: colors.accent,
                     }}
                   />
                 ) : null}
@@ -282,5 +282,5 @@ const sx = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 10,
   },
-  value: { fontSize: 20, fontWeight: '800', color: colors.green, letterSpacing: -0.4 },
+  value: { fontSize: 20, fontWeight: '800', color: colors.primary, letterSpacing: -0.4 },
 });

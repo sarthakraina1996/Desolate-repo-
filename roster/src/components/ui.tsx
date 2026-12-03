@@ -71,7 +71,7 @@ export function SectionHeader({ title, action }: { title: string; action?: React
   );
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'saffron';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'pro';
 
 export function Button({
   label,
@@ -93,11 +93,12 @@ export function Button({
   testID?: string;
 }) {
   const palette: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
-    primary: { bg: colors.green, fg: colors.white, border: colors.green },
-    secondary: { bg: 'transparent', fg: colors.green, border: colors.green },
+    primary: { bg: colors.primary, fg: colors.white, border: colors.primary },
+    secondary: { bg: 'transparent', fg: colors.primary, border: colors.primary },
     ghost: { bg: colors.surfaceAlt, fg: colors.text, border: colors.surfaceAlt },
     danger: { bg: 'transparent', fg: colors.danger, border: colors.danger },
-    saffron: { bg: colors.saffron, fg: colors.white, border: colors.saffron },
+    accent: { bg: colors.accent, fg: colors.white, border: colors.accent },
+    pro: { bg: colors.pro, fg: colors.white, border: colors.pro },
   };
   const p = palette[variant];
   return (
@@ -131,15 +132,16 @@ export function Chip({
   active,
   onPress,
   icon,
-  tone = 'saffron',
+  tone = 'accent',
 }: {
   label: string;
   active?: boolean;
   onPress?: () => void;
   icon?: React.ReactNode;
-  tone?: 'saffron' | 'green';
+  /** `green` is the main selection colour (violet); `accent` is the pink highlight. */
+  tone?: 'accent' | 'green';
 }) {
-  const activeBg = tone === 'green' ? colors.green : colors.saffron;
+  const activeBg = tone === 'green' ? colors.primary : colors.accent;
   return (
     <Pressable
       accessibilityRole="button"
@@ -155,7 +157,7 @@ export function Chip({
   );
 }
 
-export type PillTone = 'green' | 'saffron' | 'grey' | 'red' | 'beige' | 'solidGreen';
+export type PillTone = 'green' | 'accent' | 'violet' | 'grey' | 'red' | 'beige' | 'solidGreen';
 
 export function Pill({
   label,
@@ -167,12 +169,13 @@ export function Pill({
   icon?: IconName;
 }) {
   const map: Record<PillTone, { bg: string; fg: string }> = {
-    green: { bg: colors.greenSoft, fg: colors.greenText },
-    saffron: { bg: colors.saffronSoft, fg: colors.saffronText },
-    grey: { bg: '#EEEAE2', fg: colors.textMuted },
+    green: { bg: colors.successSoft, fg: colors.successText },
+    accent: { bg: colors.accentSoft, fg: colors.accentText },
+    violet: { bg: colors.primarySoft, fg: colors.primaryText },
+    grey: { bg: '#ECE9F2', fg: colors.textMuted },
     red: { bg: colors.dangerSoft, fg: colors.danger },
     beige: { bg: colors.surfaceAlt, fg: colors.text },
-    solidGreen: { bg: colors.green, fg: colors.white },
+    solidGreen: { bg: colors.success, fg: colors.white },
   };
   const c = map[tone];
   return (
@@ -186,8 +189,8 @@ export function Pill({
 const STAGE_TONE: Record<Stage, PillTone> = {
   shortlisted: 'grey',
   contacted: 'beige',
-  confirmed: 'green',
-  draft_received: 'saffron',
+  confirmed: 'violet',
+  draft_received: 'accent',
   changes_requested: 'red',
   approved: 'green',
   published: 'solidGreen',
@@ -259,12 +262,12 @@ export function Avatar({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: colors.saffronSoft,
+        backgroundColor: colors.accentSoft,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: colors.saffronText, fontWeight: '800', fontSize: size * 0.36 }}>
+      <Text style={{ color: colors.accentText, fontWeight: '800', fontSize: size * 0.36 }}>
         {initials(name)}
       </Text>
     </View>
@@ -308,7 +311,7 @@ export function CampaignLinkBar({
       <Ionicons
         name="link-outline"
         size={compact ? 15 : 18}
-        color={colors.saffron}
+        color={colors.accent}
         style={{ transform: [{ rotate: '-45deg' }] }}
       />
       <Text
@@ -316,7 +319,7 @@ export function CampaignLinkBar({
           {
             marginLeft: 8,
             fontWeight: '700',
-            color: muted ? colors.saffronText : colors.text,
+            color: muted ? colors.accentText : colors.text,
             fontSize: compact ? 14 : 16,
           },
           !compact && { flex: 1 },
@@ -333,7 +336,7 @@ export function CampaignLinkBar({
   const style = [
     styles.campaignBar,
     compact && styles.campaignBarCompact,
-    muted && { backgroundColor: colors.saffronSoft },
+    muted && { backgroundColor: colors.accentSoft },
   ];
   return onPress ? (
     <Pressable
@@ -575,7 +578,7 @@ function Sheet<T extends string>({
                   {o.description ? <Text style={type.small}>{o.description}</Text> : null}
                 </View>
                 {selected === o.value ? (
-                  <Ionicons name="checkmark" size={22} color={colors.green} />
+                  <Ionicons name="checkmark" size={22} color={colors.primary} />
                 ) : null}
               </Pressable>
             ))}
@@ -673,7 +676,7 @@ export function ToggleRow({
         testID={testID}
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: colors.borderStrong, true: colors.saffron }}
+        trackColor={{ false: colors.borderStrong, true: colors.primary }}
         thumbColor={colors.white}
         accessibilityLabel={label}
       />
@@ -792,18 +795,18 @@ export function Notice({
   icon = 'information-circle-outline',
   title,
   body,
-  tone = 'saffron',
+  tone = 'accent',
   children,
 }: {
   icon?: IconName;
   title: string;
   body?: string;
-  tone?: 'saffron' | 'green' | 'red';
+  tone?: 'accent' | 'green' | 'red';
   children?: React.ReactNode;
 }) {
   const bg =
-    tone === 'green' ? colors.greenSoft : tone === 'red' ? colors.dangerSoft : colors.saffronSoft;
-  const fg = tone === 'green' ? colors.greenText : tone === 'red' ? colors.danger : colors.saffron;
+    tone === 'green' ? colors.successSoft : tone === 'red' ? colors.dangerSoft : colors.accentSoft;
+  const fg = tone === 'green' ? colors.successText : tone === 'red' ? colors.danger : colors.accent;
   return (
     <View style={[styles.notice, { backgroundColor: bg }]}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
@@ -943,19 +946,19 @@ export const styles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: space.md,
   },
-  progressTrack: { height: 14, borderRadius: 7, backgroundColor: '#E3D9C6', overflow: 'hidden' },
-  progressFill: { height: 14, borderRadius: 7, backgroundColor: colors.green },
+  progressTrack: { height: 14, borderRadius: 7, backgroundColor: '#E4DEEE', overflow: 'hidden' },
+  progressFill: { height: 14, borderRadius: 7, backgroundColor: colors.primary },
   tlDot: {
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: colors.greenText,
+    backgroundColor: colors.successText,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tlDotLarge: { width: 34, height: 34, borderRadius: 17 },
   tlDotTodo: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.borderStrong },
-  tlLine: { width: 2, flex: 1, backgroundColor: colors.greenText, minHeight: 14 },
+  tlLine: { width: 2, flex: 1, backgroundColor: colors.successText, minHeight: 14 },
   statTile: {
     flex: 1,
     backgroundColor: colors.surface,
@@ -964,7 +967,7 @@ export const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: space.lg,
   },
-  statValue: { fontSize: 40, fontWeight: '800', color: colors.green, letterSpacing: -1 },
+  statValue: { fontSize: 40, fontWeight: '800', color: colors.primary, letterSpacing: -1 },
   notice: { borderRadius: radius.md, padding: 14, marginBottom: space.md },
   sheetBackdrop: { backgroundColor: colors.overlay },
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },

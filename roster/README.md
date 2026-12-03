@@ -104,6 +104,10 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
    - **Reply assistant:** open **Kabir Mehta** in Inbox. Tap a suggested reply above the composer, or ··· → **Summarise conversation**.
    - **Instagram results and reminders:** after Aanya's post is published, tap **Fetch from Instagram**. On Kabir's deliverable, turn on **Deadline reminders**.
    - **Loyalty Pro:** Customer loyalty → **Loyalty Pro** shows tiers, birthdays this week and customers to win back. Send the offers.
+8. **Roster Guide (AI help, on every plan).** Tap **Ask Guide** at the top of any screen, or a question on the Today card.
+   - Ask "How much should I pay a micro creator?" or, in Hinglish, "kya creator ko #ad likhna zaroori hai?". The answer names the guide notes it used, and buttons jump to the right screen.
+   - Switch to **For creators** and ask "What makes a good café reel?". Tap **Send to a creator** and pick Aanya: the tip lands in her WhatsApp composer, ready to send.
+   - The same help shows up in context: **How do I write a good brief?** on New campaign, **What should I check in a draft?** on draft review, and **What should a creator agreement include?** on the agreement.
 
 ### Demo controls (Account tab)
 
@@ -118,6 +122,15 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
 
 Under **Connected channels** you can also disconnect and reconnect the WhatsApp number or the PR mailbox. While a channel is disconnected, replies on it fail with a clear message.
 
+## Roster Guide and its training notes
+
+Roster Guide answers brand teams and creators from a small knowledge base of 27 guide notes: influencer basics, finding and vetting creators, pricing and barter, briefs and drafts, India's disclosure rules (ASCI, the 2023 Endorsements Know-hows), tax basics (GST, TDS under section 194R), results, tips to pass on to creators, and how to use Roster.
+
+- **Where the notes live:** Google Drive, in the folder [Roster Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240). There is one Google Doc per note, a "How to train Roster Guide" doc, and `articles.json`. The same notes are in `knowledge/` here.
+- **Training = editing notes.** The AI model is not retrained. The Guide finds the closest notes (English and Hinglish, with synonyms) and answers from them. Add wording people really use to a note's `questions` line to make it easier to find.
+- **Rebuilding the app's copy:** after editing, save the notes into `knowledge/` and run `npm run knowledge`. That rewrites `src/knowledge/articles.json`, which the app ships with.
+- **AI answers:** in the shared Claude preview, the Guide asks Claude to write each answer from the matching notes and the workspace's data (campaigns, creators, plan). The first question asks the viewer's permission and uses their Claude account. Without it, and in the native demo app, the Guide shows the best matching note. In production the BrainADZ backend calls the model and reads the Drive folder directly.
+
 ## What is real and what is simulated
 
 | Real in the demo | Simulated |
@@ -129,6 +142,7 @@ Under **Connected channels** you can also disconnect and reconnect the WhatsApp 
 | Sign-in screen, field checks, staying signed in, sign out | Password check and Google sign-in (any team member's email works) |
 | Studio Pro locks, upgrade and downgrade | Instagram results (worked out from the creator's follower count) |
 | Creator codes, footfall, scorecards, loyalty tiers and win-back counts | Reply assistant (rules on the latest message; production uses an AI model) |
+| Roster Guide search over the 27 guide notes, sources, actions, Send to a creator | Roster Guide AI answers in the native demo app (the shared Claude preview uses Claude; production uses the BrainADZ backend) |
 | | Birthday, win-back, review and reminder WhatsApp messages (logged, not sent) |
 
 The creator portraits and café photos are placeholders taken from the design mockups. Replace them with licensed images before any public release.
@@ -150,8 +164,12 @@ src/app/            screens (Expo Router: one file per screen)
     channels.tsx    connected channels
     subscribe.tsx   simulated checkout (Studio Monthly or Studio Pro)
     pro.tsx         Studio Pro plan page
+    guide.tsx       Roster Guide chat
     loyalty/        customer loyalty: home, setup steps (edit/types…), record a bill, customers
-src/store/          data types, seed walkthrough, selectors, loyalty rules, state and simulated delivery
+src/store/          data types, seed walkthrough, selectors, loyalty rules, state and simulated delivery,
+                    Roster Guide search and chat (guide.ts, guideChat.ts)
+knowledge/          Roster Guide notes, one Markdown file each (also kept in Google Drive)
+src/knowledge/      articles.json, built from knowledge/ by `npm run knowledge`
 src/components/     shared UI (header, tab bar, buttons, dialogs)
 src/lib/            Indian number and date formatting, images
 ```

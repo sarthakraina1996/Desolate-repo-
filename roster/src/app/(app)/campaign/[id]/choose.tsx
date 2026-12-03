@@ -97,7 +97,7 @@ export default function ChooseCreators() {
             <View
               style={[
                 s.box,
-                (on || isIn) && { backgroundColor: colors.green, borderColor: colors.green },
+                (on || isIn) && { backgroundColor: colors.primary, borderColor: colors.primary },
               ]}
             >
               {on || isIn ? <Ionicons name="checkmark" size={22} color={colors.white} /> : null}

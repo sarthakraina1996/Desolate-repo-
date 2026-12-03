@@ -15,6 +15,7 @@ export const PLANS: Record<
       'Draft reviews, follow-ups and PR kit tracking',
       'Campaign spend and results report',
       'Customer loyalty: points, visits or cashback',
+      'Roster Guide: AI help on influencer marketing and the app',
     ],
   },
   pro: {

@@ -53,7 +53,7 @@ export default function SubscribeScreen() {
         <Button
           testID="pay"
           label={`Pay ${rupees(total)} · simulated`}
-          variant={tier === 'pro' ? 'saffron' : 'primary'}
+          variant={tier === 'pro' ? 'pro' : 'primary'}
           onPress={pay}
         />
       }
@@ -76,7 +76,7 @@ export default function SubscribeScreen() {
             <Ionicons
               name="checkmark-circle"
               size={20}
-              color={tier === 'pro' ? colors.saffron : colors.greenText}
+              color={tier === 'pro' ? colors.pro : colors.successText}
             />
             <Text style={[type.body, { flex: 1 }]}>{f}</Text>
           </View>

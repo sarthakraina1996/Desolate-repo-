@@ -32,7 +32,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "preview:web": "node scripts/build-web-preview.mjs",
-    "video": "node scripts/record-demo-video.cjs"
+    "video": "node scripts/record-demo-video.cjs",
+    "knowledge": "node scripts/build-knowledge.mjs"
   },
   "private": true
 }

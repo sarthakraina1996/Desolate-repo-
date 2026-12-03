@@ -46,27 +46,28 @@ const STEPS = [
   'Today: the follow-up under “Coming up” reopens Kabir’s email thread.',
   'Account: “Simulate incoming WhatsApp” or “Simulate incoming email”.',
   'Today → Customer loyalty: “Record a bill” for 9811120456, or “Edit program” to switch type.',
+  'Roster Guide: tap “Ask Guide” at the top of any screen and ask about creators, disclosure, pricing or the app.',
   'Studio Pro: Account → “Upgrade to Studio Pro” and pay (simulated). Then record a bill with code AANYA10, open the Monsoon Chai Week report, Sara’s scorecard and Loyalty Pro.',
 ];
 
 const html = `<title>Roster Demo</title>
 <meta name="color-scheme" content="light">
 <style>
-html,body{height:100%;margin:0;background:#e8e0d0;color-scheme:light}
+html,body{height:100%;margin:0;background:linear-gradient(135deg,#efe7fb,#fbe6ef 55%,#fdeedf);color-scheme:light}
 body{overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-#root{display:flex;height:100%;flex:1;background:#fbf7ef}
+#root{display:flex;height:100%;flex:1;background:#f8f6fc}
 .aside{display:none}
 @media (min-width:640px) and (min-height:600px){
 body{display:flex;align-items:center;justify-content:center;gap:48px}
-#root{flex:none;width:390px;height:min(844px,calc(100% - 40px));border:10px solid #1d1b17;border-radius:46px;overflow:hidden;box-shadow:0 24px 60px rgba(29,27,23,.28)}
+#root{flex:none;width:390px;height:min(844px,calc(100% - 40px));border:10px solid #16121f;border-radius:46px;overflow:hidden;box-shadow:0 24px 60px rgba(60,20,90,.28)}
 }
 @media (min-width:900px) and (min-height:600px){
-.aside{display:block;width:300px;color:#1d1b17}
-.aside h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;color:#174a33}
-.aside p{margin:0 0 18px;color:#5f5a50;font-size:15px;line-height:1.5}
+.aside{display:block;width:300px;color:#16121f}
+.aside h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;background:linear-gradient(90deg,#6d28d9,#d61f69 60%,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
+.aside p{margin:0 0 18px;color:#615a70;font-size:15px;line-height:1.5}
 .aside ol{margin:0;padding-left:20px;font-size:15px;line-height:1.5}
 .aside li{margin-bottom:10px}
-.aside li::marker{color:#e3870e;font-weight:700}
+.aside li::marker{color:#d61f69;font-weight:700}
 }
 </style>
 <aside class="aside">

@@ -19,6 +19,7 @@ import { unreadCount } from '../store/selectors';
 import { useStore } from '../store/store';
 import { colors, space, type } from '../theme';
 import { showDialog } from './dialog';
+import { GuideOrb, Wordmark } from './brand';
 import { ChannelIcon, OptionSheet, type IconName } from './ui';
 
 export type TabName = 'index' | 'creators' | 'campaigns' | 'inbox' | 'account';
@@ -78,7 +79,7 @@ export function TabBar({
     >
       {TABS.map((t) => {
         const isActive = t.name === active;
-        const color = isActive ? colors.saffron : colors.text;
+        const color = isActive ? colors.primary : colors.textMuted;
         return (
           <Pressable
             key={t.name}
@@ -112,9 +113,19 @@ export function AppHeader() {
   const unread = unreadCount(state);
   return (
     <View style={s.header}>
-      <Text style={type.wordmark} accessibilityRole="header">
-        Roster
-      </Text>
+      <Wordmark size={24} />
+      <View style={{ flex: 1 }} />
+      <Pressable
+        testID="guide-button"
+        accessibilityRole="button"
+        accessibilityLabel="Ask Roster Guide"
+        onPress={() => router.push('/guide' as Href)}
+        hitSlop={8}
+        style={({ pressed }) => [s.guideBtn, pressed && { opacity: 0.85 }]}
+      >
+        <GuideOrb size={26} />
+        <Text style={s.guideLabel}>Ask Guide</Text>
+      </Pressable>
       <Pressable
         testID="bell"
         accessibilityLabel={unread ? `${unread} unread messages` : 'Notifications'}
@@ -284,7 +295,7 @@ export function ToastHost() {
           <Ionicons
             name={toast.icon === 'alert' ? 'alert-circle-outline' : 'checkmark-circle'}
             size={22}
-            color={toast.icon === 'alert' ? colors.danger : colors.greenText}
+            color={toast.icon === 'alert' ? colors.danger : colors.successText}
           />
         )}
       </View>
@@ -312,9 +323,21 @@ const s = StyleSheet.create({
     paddingHorizontal: space.xl,
     paddingTop: space.sm,
     paddingBottom: space.md,
+    gap: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderStrong,
   },
+  guideBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 999,
+    paddingLeft: 4,
+    paddingRight: 12,
+    paddingVertical: 4,
+  },
+  guideLabel: { color: colors.primaryText, fontWeight: '800', fontSize: 14 },
   bellDot: {
     position: 'absolute',
     top: 1,
@@ -322,7 +345,7 @@ const s = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     borderWidth: 2,
     borderColor: colors.bg,
   },
@@ -350,7 +373,7 @@ const s = StyleSheet.create({
     height: 19,
     borderRadius: 10,
     paddingHorizontal: 5,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
