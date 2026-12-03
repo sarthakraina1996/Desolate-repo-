@@ -165,27 +165,35 @@ svg{display:block}
 .app i svg{width:44px;height:44px;color:#fff}
 #s7side{position:absolute;left:0;top:190px;width:62px;padding:10px 0;border-radius:0 20px 20px 0;background:rgba(255,255,255,.16);display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;backdrop-filter:blur(8px)}
 #s7side .ti{color:#fff}
-#s7pop{position:absolute;left:80px;top:150px;width:330px;padding:16px;border-radius:20px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.45)}
-#s7pop h4{font:700 18px Inter;color:#6B7490;letter-spacing:.1em;padding:4px 10px 10px}
-.src{position:relative;display:flex;align-items:center;gap:14px;padding:13px 12px;border-radius:12px;font:600 21px Inter;color:#28324F}
-.src svg{width:24px;height:24px}
-.src.on{background:rgba(35,62,133,.1);color:var(--navy)}
-.src .ck{margin-left:auto;color:var(--green);width:24px;height:24px}
-#s7hl{position:absolute;left:16px;width:298px;height:50px;border-radius:12px;background:rgba(200,32,38,.12)}
-#s7sw{background:#05070e;color:#fff;display:grid;place-items:center;text-align:center}
-#s7spin{width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,.15);border-top-color:#fff;margin:0 auto 22px}
-#s7sw p{font:600 26px Inter}
-#s7w{background:radial-gradient(700px 500px at 30% 70%,#4f8bff,transparent 70%),radial-gradient(800px 600px at 80% 20%,#2a5bd7,transparent 70%),#0a2a6e}
-#s7task{position:absolute;left:0;right:0;bottom:0;height:52px;background:rgba(240,244,252,.86);display:flex;justify-content:center;align-items:center;gap:12px}
-#s7task i{width:32px;height:32px;border-radius:8px;display:block}
-#s7task span{position:absolute;right:18px;font:600 15px Inter;color:#28324F}
-#s7win{position:absolute;left:150px;top:46px;width:772px;height:440px;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
-#s7win .wt{height:42px;background:#F1F3F8;display:flex;align-items:center;padding:0 16px;font:600 16px Inter;color:#28324F;gap:10px}
-#s7win .wt em{margin-left:auto;font-style:normal;letter-spacing:10px;color:#8790A6}
-.sheet{display:grid;grid-template-columns:120px repeat(4,1fr);font:500 15px Inter;color:#28324F}
-.sheet div{border-right:1px solid #E6E9F1;border-bottom:1px solid #E6E9F1;padding:8px 10px;height:36px}
-.sheet .h{background:#F7F8FB;font-weight:700;color:#6B7490}
-
+#s7about{position:absolute;left:262px;top:70px;width:548px;padding:24px 28px 28px;border-radius:26px;background:#fff;box-shadow:0 30px 70px -10px rgba(0,0,0,.55)}
+#s7about h4{font:700 15px Inter;letter-spacing:.14em;color:#8790A6}
+.ahd{display:flex;align-items:center;gap:20px;margin:14px 0 18px}
+.ahd>i{width:88px;height:88px;border-radius:26px;background:linear-gradient(135deg,#3DDC84,#16A05D);display:grid;place-items:center;color:#fff;flex:none}
+.ahd>i svg{width:52px;height:52px}
+.ahd b{display:block;font:800 52px/1 Poppins;color:var(--navy2);letter-spacing:-.02em}
+.ahd small{display:block;font:600 18px Inter;color:#6B7490;margin-top:8px}
+.spec{display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:18px;background:#F4F6FB;margin-top:12px}
+.spec>i{width:56px;height:56px;border-radius:16px;background:rgba(35,62,133,.1);color:var(--navy);display:grid;place-items:center;flex:none}
+.spec>i svg{width:30px;height:30px}
+.spec b{display:block;font:800 38px/1 Poppins;color:var(--navy2);letter-spacing:-.01em}
+.spec small{display:block;font:600 16px Inter;color:#6B7490;margin-top:4px}
+.spec .bar{margin-left:auto;width:170px;height:12px;border-radius:6px;background:#E1E6F0;overflow:hidden}
+.spec .bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#2457D6,#6C3FD0)}
+.awin{position:absolute;top:26px;width:500px;height:478px;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.awin .wt{height:42px;background:#F1F3F8;display:flex;align-items:center;gap:10px;padding:0 14px;font:600 15px Inter;color:#28324F}
+.awin .wt i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff}
+.awin .wt i svg{width:14px;height:14px}
+.awin .wt em{margin-left:auto;font-style:normal;letter-spacing:8px;color:#8790A6}
+.url{margin:12px 14px 0;height:34px;border-radius:17px;background:#F1F3F8;display:flex;align-items:center;padding:0 16px;font:500 14px Inter;color:#5B6478}
+.awin h5{font:700 26px Poppins;color:var(--navy2);margin:14px 18px 0}
+.awin p{font:500 14px/1.5 Inter;color:#5B6478;margin:6px 18px 0}
+.frow{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #EEF0F5;font:600 15px Inter;color:#28324F}
+.frow i{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none}
+.frow i svg{width:18px;height:18px}
+.frow small{margin-left:auto;font:500 13px Inter;color:#8790A6}
+.stor{margin:14px 18px 6px;font:600 13px Inter;color:#6B7490}
+.stor div{height:10px;border-radius:5px;background:#E1E6F0;margin-top:8px;overflow:hidden}
+.stor div i{display:block;height:100%;width:19%;background:var(--navy);border-radius:5px}
 /* ---------- S8 ---------- */
 #s8{background:linear-gradient(180deg,#FFFDF6,#F4F8EE)}
 #s8 h3{position:absolute;left:56px;top:34px;font:700 46px Poppins;color:#1F7A4C}
@@ -229,80 +237,17 @@ svg{display:block}
 .okv .pdf{width:96px;height:112px;margin:16px auto 0;border-radius:8px;border:1px solid #E2E6F0;background:#fff;box-shadow:0 6px 14px rgba(0,0,0,.12);position:relative;overflow:hidden}
 .okv .pdf em{position:absolute;left:0;right:0;bottom:0;background:var(--red);color:#fff;font:700 11px Inter;font-style:normal;padding:3px 0}
 
-/* ---------- S10 CMS ---------- */
+/* ---------- closing screen ---------- */
 .full{position:absolute;inset:0;z-index:12}
-.capTop{left:110px;top:176px;width:1000px}
-.capTop h2{font-size:56px;margin-top:18px}
-.capTop p.sub{font-size:24px;margin-top:10px;max-width:1000px}
-#dash{position:absolute;left:110px;top:400px;width:1000px;height:600px;border-radius:18px;background:#fff;overflow:hidden;
-  box-shadow:0 40px 80px -30px rgba(22,40,90,.5),0 0 0 1px rgba(35,62,133,.08)}
-.dtop{height:40px;background:#F1F3F8;display:flex;align-items:center;gap:8px;padding:0 16px;font:600 14px Inter;color:#6B7490}
-.dtop i{width:12px;height:12px;border-radius:50%;background:#E0525A;display:block}
-.dtop i:nth-child(2){background:#F3B63F}.dtop i:nth-child(3){background:#3CC46B}
-.dtop span{margin-left:auto;margin-right:auto;transform:translateX(-30px)}
-.dside{position:absolute;left:0;top:40px;bottom:0;width:180px;background:#F8F9FC;border-right:1px solid #ECEFF5;padding:18px 12px}
-.dlogo{width:120px;margin:0 0 18px 10px}
-.dnav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font:600 15px Inter;color:#5B6478;margin-bottom:2px}
-.dnav i{width:20px;height:20px}
-.dnav.on{background:rgba(35,62,133,.1);color:var(--navy)}
-.dmain{position:absolute;left:180px;top:40px;right:0;bottom:0;padding:18px 24px}
-.dhead{display:flex;align-items:center;gap:14px;height:46px}
-.dhead h3{font:700 24px Poppins;color:var(--navy2)}
-.online{font:700 14px Inter;color:var(--green);background:rgba(22,160,93,.1);padding:6px 12px;border-radius:999px}
-.pub{position:relative;margin-left:auto;width:170px;height:44px;border-radius:12px;background:var(--red);color:#fff;font:700 17px Inter;overflow:hidden}
-.pub span{position:absolute;inset:0;display:grid;place-items:center}
-#pub3{background:var(--green)}
-#pubbar{position:absolute;left:0;bottom:0;height:4px;width:0;background:rgba(255,255,255,.85)}
-.scards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.sc{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid #E8EBF3;font:600 15px Inter;color:#28324F}
-.sc small{display:block;font:500 12px Inter;color:#8790A6;margin-top:1px}
-.sc .dot{width:10px;height:10px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 0 4px rgba(22,160,93,.15)}
-.dlabel{position:relative;display:flex;align-items:center;gap:12px;font:700 14px Inter;letter-spacing:.1em;color:#8790A6;margin-top:18px;height:30px}
-.media{display:flex;gap:14px;margin-top:8px}
-.mt{width:178px}
-.mt .th{width:178px;height:100px;border-radius:10px;overflow:hidden;box-shadow:0 4px 12px -4px rgba(0,0,0,.25)}
-.mt span{display:block;font:600 14px Inter;color:#28324F;margin-top:6px}
-.schbtn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;border:1px solid #DDE2EE;font:600 14px Inter;color:var(--navy);letter-spacing:0}
-.schbtn i{width:18px;height:18px}
-.schchip{font:700 13px Inter;letter-spacing:0;color:var(--green);background:rgba(22,160,93,.1);padding:6px 12px;border-radius:999px}
-.pl{display:flex;gap:12px;margin-top:8px}
-.slot{width:150px;height:86px;border-radius:10px;overflow:hidden;position:relative;display:grid;place-items:center;font:600 14px Inter;color:#fff}
-.slot.drop{width:200px;border:2px dashed #C3CADB;color:#8790A6;background:#FAFBFD}
-#dropped{position:absolute;inset:0}
-.pop{position:absolute;left:330px;top:280px;width:330px;padding:18px;border-radius:16px;background:#fff;box-shadow:0 20px 50px -10px rgba(22,40,90,.45),0 0 0 1px rgba(35,62,133,.1);z-index:5}
-.pop h5{font:700 17px Poppins;color:var(--navy2);margin-bottom:10px}
-.prow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #EEF0F5;font:500 15px Inter;color:#5B6478}
-.prow b{color:#28324F;font-weight:700}
-.pop .ap{margin-top:14px;height:40px;border-radius:10px;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 15px Inter}
-#cmstoast{left:auto;right:24px;bottom:22px}
-.disp{position:absolute;padding:7px;border-radius:10px;background:linear-gradient(180deg,#30353f,#15181f);box-shadow:0 24px 40px -18px rgba(22,40,90,.6)}
-.dsc{position:relative;width:100%;height:100%;overflow:hidden;border-radius:3px;background:#000}
-.dsc>.old,.dsc>.new{position:absolute;inset:0}
-.dsc svg{width:100%;height:100%}
-.dlab{position:absolute;font:600 18px Inter;color:#28324F;display:flex;align-items:center;gap:8px;white-space:nowrap}
-.dlab small{font:500 15px Inter;color:#8790A6}
-.live{position:absolute;right:8px;top:8px;padding:3px 9px;border-radius:999px;background:var(--green);color:#fff;font:700 11px Inter;letter-spacing:.08em;z-index:3}
-.stand{position:absolute;background:linear-gradient(90deg,#9aa2b3,#d4d9e3,#9aa2b3)}
-
-/* ---------- S11 ---------- */
-#s11 h2{position:absolute;left:0;right:0;top:170px;text-align:center;font:700 64px Poppins;color:var(--navy2);letter-spacing:-.015em}
-#s11 .sub{position:absolute;left:0;right:0;top:272px;text-align:center;font:500 27px Inter;color:var(--muted)}
-#s11 .sub b{color:var(--red);margin:0 10px}
-.ln{position:absolute}
-.lname{position:absolute;top:968px;text-align:center;font:700 23px Poppins;color:var(--navy2);line-height:1.2}
-.lname small{display:block;font:500 17px Inter;color:var(--muted);margin-top:4px}
-.shadow{position:absolute;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(22,40,90,.28),transparent)}
-
-/* ---------- S12 ---------- */
-#ctaH{position:absolute;left:0;right:0;top:520px;text-align:center;font:800 76px/1.05 Poppins;color:var(--navy2);letter-spacing:-.02em}
+#ctaH{position:absolute;left:0;right:0;top:462px;text-align:center;font:800 76px/1.08 Poppins;color:var(--navy2);letter-spacing:-.02em}
 #ctaH em{font-style:normal;color:var(--red)}
-#ctaS{position:absolute;left:0;right:0;top:622px;text-align:center;font:500 28px Inter;color:var(--muted)}
+#ctaS{position:absolute;left:0;right:0;top:658px;text-align:center;font:500 28px Inter;color:var(--muted)}
 #ctaS b{color:var(--red);margin:0 10px}
-#ctaB{position:absolute;left:50%;top:704px;width:400px;margin-left:-200px;height:84px;border-radius:999px;background:var(--red);color:#fff;
+#ctaB{position:absolute;left:50%;top:728px;width:400px;margin-left:-200px;height:84px;border-radius:999px;background:var(--red);color:#fff;
   display:flex;align-items:center;justify-content:center;gap:14px;font:700 32px Poppins;box-shadow:0 20px 40px -12px rgba(200,32,38,.6);overflow:hidden}
 #ctaB svg{width:30px;height:30px}
 #ctaShine{position:absolute;left:0;top:-20px;width:90px;height:130px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent)}
-#ctaC{position:absolute;left:0;right:0;top:838px;display:flex;justify-content:center;gap:48px;font:600 27px Inter;color:var(--navy)}
+#ctaC{position:absolute;left:0;right:0;top:860px;display:flex;justify-content:center;gap:48px;font:600 27px Inter;color:var(--navy)}
 #ctaC div{display:flex;align-items:center;gap:12px}
 #ctaC i{width:44px;height:44px;border-radius:50%;background:rgba(200,32,38,.1);color:var(--red);display:grid;place-items:center}
 #ctaC i svg{width:24px;height:24px}
@@ -315,7 +260,7 @@ svg{display:block}
 
   <!-- ================= S1 INTRO ================= -->
   <h1 id="introTitle">Interactive <em>Digital Board</em></h1>
-  <div id="introSub">Teach<b>•</b>Present<b>•</b>Collaborate<b>•</b>Advertise</div>
+  <div id="introSub">Teach<b>•</b>Learn<b>•</b>Collaborate<b>•</b>Present</div>
 
   <!-- ================= CAPTIONS (left column) ================= -->
   <div class="cap" id="c2">
@@ -349,10 +294,10 @@ svg{display:block}
     <ul><li><i data-ic="check"></i>Phones, tablets &amp; laptops</li><li><i data-ic="check"></i>Several screens side by side</li><li><i data-ic="check"></i>One-tap connect</li></ul>
   </div>
   <div class="cap" id="c7">
-    <div class="chip"><span>06</span>ANDROID + WINDOWS</div>
-    <h2>Two systems, one board</h2>
-    <p class="sub">Built-in Android, plus an optional Windows PC module.</p>
-    <ul><li><i data-ic="check"></i>Switch inputs in one tap</li><li><i data-ic="check"></i>Run your favourite apps</li><li><i data-ic="check"></i>HDMI &amp; USB inputs</li></ul>
+    <div class="chip"><span>06</span>ANDROID 16</div>
+    <h2>Android 16 inside</h2>
+    <p class="sub">Android 16 with 8 GB RAM and 256 GB of storage.</p>
+    <ul><li><i data-ic="check"></i>Android 16 built in</li><li><i data-ic="check"></i>8 GB RAM for smooth multitasking</li><li><i data-ic="check"></i>256 GB for lessons &amp; media</li></ul>
   </div>
   <div class="cap" id="c8">
     <div class="chip"><span>07</span>SMART TOOLS</div>
@@ -461,31 +406,44 @@ svg{display:block}
         <div class="toast" id="s6toast" style="left:376px;top:270px"><i data-ic="check"></i>2 more devices joined</div>
       </div>
 
-      <!-- S7: Android + Windows -->
+      <!-- S7: Android 16, 8 GB RAM, 256 GB storage -->
       <div class="layer" id="s7">
         <div class="fill" id="s7a">
           <div id="s7clock"><b>10:30</b><span>Wednesday, 2 December</span></div>
           <div id="s7apps"></div>
-          <div id="s7side"><div class="ti" data-ic="back"></div><div class="ti" data-ic="home"></div><div class="ti" id="s7srcb" data-ic="source"></div></div>
-          <div id="s7pop">
-            <h4>INPUT SOURCE</h4>
-            <div id="s7hl"></div>
-            <div class="src on" id="src0"><i data-ic="android"></i>Android<span class="ck" data-ic="check"></span></div>
-            <div class="src" id="src1"><i data-ic="monitor"></i>Windows PC (OPS)</div>
-            <div class="src"><i data-ic="hdmi"></i>HDMI 1</div>
-            <div class="src"><i data-ic="hdmi"></i>HDMI 2</div>
-            <div class="src"><i data-ic="usb"></i>USB-C</div>
+          <div id="s7side"><div class="ti" data-ic="back"></div><div class="ti" data-ic="home"></div><div class="ti" data-ic="grid"></div></div>
+          <div class="awin" id="aw1" style="left:24px">
+            <div class="wt"><i style="background:#2457D6" data-ic="globe"></i>Browser<em>– ▢ ✕</em></div>
+            <div class="url">learn.school/science/water-cycle</div>
+            <svg viewBox="0 0 500 230" width="500" height="230" style="display:block;margin-top:10px">
+              <rect width="500" height="230" fill="#E8F3FF"/><circle cx="420" cy="52" r="30" fill="#FFC94A"/>
+              <path d="M0 230 L0 150 L90 70 L170 150 L230 100 L320 190 L320 230Z" fill="#6E8FB8"/><path d="M90 70 L110 88 L72 88Z" fill="#fff"/>
+              <path d="M300 230 Q400 196 500 210 L500 230Z" fill="#3D8BE0"/>
+              <path d="M200 62 a22 22 0 0 1 40 -12 a26 26 0 0 1 48 10 a18 18 0 0 1 2 36 h-86 a18 18 0 0 1 -4 -34z" fill="#fff"/>
+              <g stroke="#3D8BE0" stroke-width="4" stroke-linecap="round"><path d="M214 110 l-6 16 M236 110 l-6 16 M258 110 l-6 16"/></g>
+              <g fill="none" stroke="#16285A" stroke-width="3" stroke-dasharray="6 7"><path d="M420 200 C440 150 420 110 300 80"/><path d="M160 72 C120 40 70 40 40 70"/></g>
+            </svg>
+            <h5>The Water Cycle</h5>
+            <p>Evaporation, condensation and precipitation: how water moves around our planet.</p>
           </div>
-        </div>
-        <div class="fill" id="s7w">
-          <div id="s7win">
-            <div class="wt"><span style="width:18px;height:18px;border-radius:5px;background:#16A05D;display:block"></span>Sales Report · Spreadsheet<em>– ▢ ✕</em></div>
-            <div class="sheet" id="sheet"></div>
-            <svg id="s7chart" viewBox="0 0 772 180" width="772" height="180" style="position:absolute;left:0;bottom:0"></svg>
+          <div class="awin" id="aw2" style="left:548px">
+            <div class="wt"><i style="background:#F08C1A" data-ic="folder"></i>Files<em>– ▢ ✕</em></div>
+            <div class="stor">Internal storage · 48 GB of 256 GB used<div><i></i></div></div>
+            <div class="frow"><i style="background:#C82026" data-ic="file"></i>Pythagoras_notes.pdf<small>2.4 MB</small></div>
+            <div class="frow"><i style="background:#6C3FD0" data-ic="film"></i>Solar_System_lesson.mp4<small>1.2 GB</small></div>
+            <div class="frow"><i style="background:#2457D6" data-ic="file"></i>Lesson_plan_week_12.docx<small>86 KB</small></div>
+            <div class="frow"><i style="background:#16A05D" data-ic="image"></i>Science_fair_photos<small>320 MB</small></div>
+            <div class="frow"><i style="background:#F08C1A" data-ic="chart"></i>Class_results.xlsx<small>140 KB</small></div>
+            <div class="frow"><i style="background:#12907F" data-ic="film"></i>Field_trip_video.mp4<small>860 MB</small></div>
           </div>
-          <div id="s7task"></div>
+          <div id="s7about">
+            <h4>ABOUT THIS BOARD</h4>
+            <div class="ahd"><i data-ic="android"></i><div><b>Android 16</b><small>Built-in operating system</small></div></div>
+            <div class="spec" id="spRam"><i data-ic="chip"></i><div><b><span id="ramN">8</span> GB</b><small>RAM</small></div><div class="bar"><i id="ramBar"></i></div></div>
+            <div class="spec" id="spSto"><i data-ic="storage"></i><div><b><span id="stoN">256</span> GB</b><small>Storage</small></div><div class="bar"><i id="stoBar"></i></div></div>
+          </div>
+          <div class="toast" id="s7toast" style="left:376px;top:520px"><i data-ic="check"></i>Smooth multitasking · 8 GB RAM</div>
         </div>
-        <div class="fill" id="s7sw"><div><div id="s7spin"></div><p>Switching to Windows PC…</p></div></div>
       </div>
 
       <!-- S8: smart tools -->
@@ -550,94 +508,11 @@ svg{display:block}
     <div id="ov"></div>
   </div>
 
-  <!-- ================= S10 CMS ================= -->
-  <div class="full" id="s10">
-    <div class="cap capTop" id="c10">
-      <div class="chip"><span>09</span>BRAINADZ LIVE CMS</div>
-      <h2>One CMS for every screen</h2>
-      <p class="sub">Upload once, then schedule and publish to all your displays from anywhere.</p>
-    </div>
-    <div id="dash">
-      <div class="dtop"><i></i><i></i><i></i><span>BrainADZ Live CMS</span></div>
-      <div class="dside">
-        <img class="dlogo" src="assets/logo.png" alt="">
-        <div class="dnav"><i data-ic="grid"></i>Dashboard</div>
-        <div class="dnav on"><i data-ic="monitor"></i>Screens</div>
-        <div class="dnav"><i data-ic="image"></i>Media</div>
-        <div class="dnav"><i data-ic="playlist"></i>Playlists</div>
-        <div class="dnav"><i data-ic="calendar"></i>Schedule</div>
-        <div class="dnav"><i data-ic="chart"></i>Reports</div>
-      </div>
-      <div class="dmain">
-        <div class="dhead"><h3>All screens</h3><span class="online">● 6 online</span>
-          <div class="pub" id="pub"><span id="pub1">Publish</span><span id="pub2">Publishing…</span><span id="pub3">✓ Published</span><i id="pubbar"></i></div></div>
-        <div class="scards" id="scards"></div>
-        <div class="dlabel">MEDIA LIBRARY</div>
-        <div class="media" id="media"></div>
-        <div class="dlabel">PLAYLIST · ALL SCREENS <div class="schbtn" id="schbtn"><i data-ic="calendar"></i>Schedule</div><span class="schchip" id="schchip">Daily · 11:00 AM – 11:00 PM</span></div>
-        <div class="pl">
-          <div class="slot" id="slw"></div>
-          <div class="slot" id="slb"></div>
-          <div class="slot drop" id="drop"><span>Drop media here</span><div id="dropped"></div></div>
-        </div>
-        <div class="pop" id="schpop">
-          <h5>Schedule playlist</h5>
-          <div class="prow">Repeat<b>Every day</b></div>
-          <div class="prow">Time<b>11:00 AM – 11:00 PM</b></div>
-          <div class="prow">Screens<b>All (6)</b></div>
-          <div class="ap" id="apply">Apply</div>
-        </div>
-      </div>
-      <div class="toast" id="cmstoast"><i data-ic="check"></i>Live on 6 screens</div>
-    </div>
-    <!-- displays -->
-    <div class="disp" id="dm1" style="left:1170px;top:226px;width:216px;height:128px"></div>
-    <div class="disp" id="dm2" style="left:1397px;top:226px;width:216px;height:128px"></div>
-    <div class="disp" id="dm3" style="left:1624px;top:226px;width:216px;height:128px"></div>
-    <div class="dlab" id="lb1" style="left:1170px;top:364px">Digital Menu Boards <small>43" × 3</small></div>
-    <div class="disp" id="dw" style="left:1170px;top:420px;width:410px;height:234px"></div>
-    <div class="dlab" id="lb2" style="left:1170px;top:664px">Wall Display <small>43" · toughened glass</small></div>
-    <div class="disp" id="ds" style="left:1640px;top:420px;width:180px;height:312px"></div>
-    <div class="stand" id="ds2" style="left:1712px;top:732px;width:36px;height:150px"></div>
-    <div class="stand" id="ds3" style="left:1660px;top:880px;width:140px;height:14px;border-radius:7px"></div>
-    <div class="dlab" id="lb3" style="left:1626px;top:904px">Floor Standee <small>55"</small></div>
-    <div class="disp" id="db" style="left:1170px;top:714px;width:410px;height:234px"></div>
-    <div class="dlab" id="lb4" style="left:1170px;top:958px">Interactive Digital Board</div>
-  </div>
-
-  <!-- ================= S11 LINEUP ================= -->
-  <div class="full" id="s11">
-    <h2>Displays for every space</h2>
-    <div class="sub">Classrooms<b>•</b>Offices<b>•</b>Restaurants<b>•</b>Retail</div>
-    <div class="ln" id="ln1">
-      <div class="shadow" style="left:60px;top:522px;width:420px"></div>
-      <div class="stand" style="left:259px;top:312px;width:22px;height:206px"></div>
-      <div class="stand" style="left:120px;top:514px;width:300px;height:16px;border-radius:8px"></div>
-      <div class="disp" style="left:0;top:0;width:540px;height:318px"><div class="dsc" id="lnb"></div></div>
-    </div>
-    <div class="ln" id="ln2"><div class="disp" style="left:0;top:0;width:360px;height:208px"><div class="dsc" id="lnw"></div><div class="lglare" id="lglare" style="position:absolute;left:7px;top:7px;right:7px;bottom:7px;overflow:hidden;border-radius:3px"><div id="lgl" style="position:absolute;left:0;top:-60px;width:80px;height:340px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent)"></div></div></div></div>
-    <div class="ln" id="ln3">
-      <div class="disp" style="left:0;top:0;width:160px;height:96px"><div class="dsc" id="lnm1"></div></div>
-      <div class="disp" style="left:166px;top:0;width:160px;height:96px"><div class="dsc" id="lnm2"></div></div>
-      <div class="disp" style="left:332px;top:0;width:160px;height:96px"><div class="dsc" id="lnm3"></div></div>
-    </div>
-    <div class="ln" id="ln4">
-      <div class="shadow" style="left:-30px;top:462px;width:240px"></div>
-      <div class="stand" style="left:72px;top:328px;width:36px;height:130px"></div>
-      <div class="stand" style="left:20px;top:454px;width:140px;height:14px;border-radius:7px"></div>
-      <div class="disp" style="left:0;top:0;width:180px;height:332px"><div class="dsc" id="lns"></div></div>
-    </div>
-    <div class="lname" id="nm1" style="left:120px;width:540px">Interactive Digital Board<small>Touch · Write · Share</small></div>
-    <div class="lname" id="nm2" style="left:700px;width:360px;top:684px">43" Wall Display<small>Toughened glass</small></div>
-    <div class="lname" id="nm3" style="left:1100px;width:492px;top:592px">43" Digital Menu Boards<small>Single or video wall</small></div>
-    <div class="lname" id="nm4" style="left:1610px;width:240px">55" Floor Standee<small>Floor-mounted</small></div>
-  </div>
-
-  <!-- ================= S12 CTA ================= -->
+  <!-- ================= S10 CLOSING SCREEN ================= -->
   <div class="full" id="s12">
     <div id="ctaGlow"></div>
-    <div id="ctaH">See it live. <em>Book a demo.</em></div>
-    <div id="ctaS">Interactive boards<b>•</b>Digital signage<b>•</b>Menu boards<b>•</b>Cloud CMS</div>
+    <div id="ctaH">Interactive learning for<br><em>tomorrow's young minds.</em></div>
+    <div id="ctaS">Interactive Digital Board<b>•</b>4K Ultra HD<b>•</b>Android 16</div>
     <div id="ctaB">Book a demo<span data-ic="arrow" style="width:30px;height:30px"></span><div id="ctaShine"></div></div>
     <div id="ctaC"><div><i data-ic="globe"></i>www.brainADZlive.com</div><div><i data-ic="mail"></i>corpsales@brainADZlive.com</div></div>
   </div>
@@ -802,51 +677,13 @@ const IC={
  folder:'<path d="M3 7.5A2.5 2.5 0 015.5 5h4l2 2.5h7A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/>',
  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
  film:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 016 0"/>',
- hdmi:'<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M7 11h10"/>',android:'<rect x="5" y="9" width="14" height="10" rx="2"/><path d="M8 9a4 4 0 018 0M8 5.5l1.2 2M16 5.5l-1.2 2"/><path d="M9.5 12.5h.01M14.5 12.5h.01"/>',
+ hdmi:'<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M7 11h10"/>',chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/>',storage:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 13h18"/><path d="M7 16h.01M10.5 16h.01"/>',android:'<rect x="5" y="9" width="14" height="10" rx="2"/><path d="M8 9a4 4 0 018 0M8 5.5l1.2 2M16 5.5l-1.2 2"/><path d="M9.5 12.5h.01M14.5 12.5h.01"/>',
  hand:'<path d="M8 13V5.5a1.5 1.5 0 013 0V11M11 10V4a1.5 1.5 0 013 0v6M14 10V5.5a1.5 1.5 0 013 0V14a7 7 0 01-7 7h-.5a6 6 0 01-4.8-2.4L3.5 15a1.6 1.6 0 012.4-2L8 15"/>',
  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',laptop:'<rect x="4.5" y="5" width="15" height="10" rx="1.5"/><path d="M2.5 19h19"/>',
  tablet:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18.5h2"/>'};
 const ic=(n,sw=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${IC[n]||''}</svg>`;
 
 /* ---------- content builders (screens on the displays) ---------- */
-function burger(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})">
- <ellipse cx="60" cy="112" rx="64" ry="7" fill="#000" opacity=".18"/>
- <path d="M4 60 Q60 -14 116 60 Z" fill="#F3A33A"/><path d="M14 46 Q60 4 106 46" fill="none" stroke="#FFD08A" stroke-width="4" opacity=".6"/>
- <circle cx="40" cy="30" r="2.6" fill="#FFF3D6"/><circle cx="62" cy="22" r="2.6" fill="#FFF3D6"/><circle cx="80" cy="34" r="2.6" fill="#FFF3D6"/>
- <path d="M0 62 q10 10 20 0 q10 10 20 0 q10 10 20 0 q10 10 20 0 q10 10 20 0 q10 10 20 0 v6 H0z" fill="#58C24A"/>
- <path d="M6 68 h108 l-12 14 -10 -8 -12 12 -10 -10 -12 10 -10 -10 -12 12 -10 -8 -10 10z" fill="#FFC928"/>
- <rect x="2" y="74" width="116" height="20" rx="10" fill="#6B3A1E"/>
- <path d="M4 96 h112 q0 14 -14 14 H18 q-14 0 -14 -14z" fill="#E59A35"/></g>`}
-function promoL(){return `<svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="pg${seed++}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D8262D"/><stop offset="1" stop-color="#8E1016"/></linearGradient></defs>
- <rect width="400" height="225" fill="url(#pg${seed-1})"/><circle cx="300" cy="112" r="96" fill="#fff" opacity=".08"/><circle cx="300" cy="112" r="70" fill="#fff" opacity=".07"/>
- <text x="26" y="62" font-family="Poppins" font-weight="700" font-size="20" fill="#fff" letter-spacing="3">WINTER</text>
- <text x="24" y="106" font-family="Poppins" font-weight="800" font-size="46" fill="#FFD23F">COMBO</text>
- <text x="26" y="132" font-family="Inter" font-weight="600" font-size="13" fill="#fff" opacity=".9">Burger + Fries + Hot Coffee</text>
- <rect x="26" y="148" width="92" height="40" rx="20" fill="#FFD23F"/><text x="72" y="175" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="22" fill="#B0161C">₹199</text>
- ${burger(236,52,1.08)}</svg>`}
-function promoP(){return `<svg viewBox="0 0 225 400" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="pp${seed++}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8262D"/><stop offset="1" stop-color="#8E1016"/></linearGradient></defs>
- <rect width="225" height="400" fill="url(#pp${seed-1})"/><circle cx="112" cy="250" r="100" fill="#fff" opacity=".08"/>
- <text x="112" y="60" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="20" fill="#fff" letter-spacing="3">WINTER</text>
- <text x="112" y="106" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="48" fill="#FFD23F">COMBO</text>
- <text x="112" y="132" text-anchor="middle" font-family="Inter" font-weight="600" font-size="12.5" fill="#fff">Burger + Fries + Hot Coffee</text>
- ${burger(44,178,1.15)}
- <rect x="62" y="322" width="100" height="44" rx="22" fill="#FFD23F"/><text x="112" y="352" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="24" fill="#B0161C">₹199</text></svg>`}
-function menuSVG(title,items,theme){const red=theme==='red';const bg=red?'#16090A':'#0E1630',acc=red?'#FFD23F':'#7FA6FF';
- let rows='';items.forEach((it,i)=>{const y=80+i*30;rows+=`<text x="26" y="${y}" font-family="Inter" font-weight="600" font-size="17" fill="#fff">${it[0]}</text><text x="374" y="${y}" text-anchor="end" font-family="Poppins" font-weight="700" font-size="17" fill="${acc}">₹${it[1]}</text><line x1="26" x2="374" y1="${y+10}" y2="${y+10}" stroke="#fff" opacity=".08"/>`});
- const strip=red?`<rect x="0" y="190" width="400" height="35" fill="#C82026"/><text x="200" y="214" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="16" fill="#FFD23F" letter-spacing="1">NEW · WINTER COMBO ₹199</text>`:'';
- return `<svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice"><rect width="400" height="225" fill="${bg}"/><text x="26" y="44" font-family="Poppins" font-weight="800" font-size="26" fill="${acc}" letter-spacing="2">${title}</text>${rows}${strip}</svg>`}
-function welcomeL(title,sub,c1,c2){return `<svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="wg${seed++}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
- <rect width="400" height="225" fill="url(#wg${seed-1})"/><circle cx="340" cy="40" r="90" fill="#fff" opacity=".07"/><circle cx="60" cy="210" r="70" fill="#fff" opacity=".06"/>
- <text x="200" y="110" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="34" fill="#fff">${title}</text><text x="200" y="140" text-anchor="middle" font-family="Inter" font-weight="600" font-size="14" fill="#fff" opacity=".85">${sub}</text></svg>`}
-function welcomeP(){return `<svg viewBox="0 0 225 400" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="wp${seed++}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#233E85"/><stop offset="1" stop-color="#0E1630"/></linearGradient></defs>
- <rect width="225" height="400" fill="url(#wp${seed-1})"/><circle cx="112" cy="160" r="70" fill="#fff" opacity=".07"/>
- <text x="112" y="180" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="30" fill="#fff">Fresh.</text><text x="112" y="216" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="30" fill="#fff">Fast.</text><text x="112" y="252" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="30" fill="#FFD23F">Tasty.</text></svg>`}
-function eduL(){return `<svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice"><rect width="400" height="225" fill="#fff"/>
- <g fill="none" stroke-linecap="round" stroke-width="4"><path d="M40 60 L40 170 L160 170 Z" stroke="#233E85"/><path d="M220 110 q40 -40 80 0 t80 0" stroke="#16A05D"/><path d="M220 150 q40 -30 80 0 t80 0" stroke="#F08C1A"/></g>
- <text x="200" y="62" data-hand="1" font-size="40" fill="#C82026">a² + b² = c²</text><text x="30" y="36" data-hand="1" font-size="26" fill="#233E85">Smart Class</text></svg>`}
-const MENUS={b:[['Classic Veg Burger',129],['Paneer Tikka Burger',159],['Crispy Chicken',179],['Double Cheese',199]],
- w:[['Veg Wrap',119],['Paneer Wrap',149],['Chicken Wrap',169],['Falafel Wrap',139]],d:[['Masala Chai',49],['Hot Coffee',79],['Hot Chocolate',109],['Lemon Tea',59]]};
-
 function qrSVG(n=25){let s=11;const r=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};const m=[];
  for(let y=0;y<n;y++){m[y]=[];for(let x=0;x<n;x++)m[y][x]=r()<.48}
  const finder=(ox,oy)=>{for(let y=-1;y<8;y++)for(let x=-1;x<8;x++){const X=ox+x,Y=oy+y;if(X<0||Y<0||X>=n||Y>=n)continue;
@@ -934,10 +771,6 @@ function build(){
   const apps=[['Whiteboard','pen','#E0434A,#B4202A'],['Browser','globe','#4C8DFF,#2457D6'],['Files','folder','#FFB547,#F08C1A'],['Screen Share','cast','#2BC4B4,#12907F'],
     ['Media','film','#A076F0,#6C3FD0'],['Camera','camera','#6B7A99,#3E4B66'],['App Store','bag','#3FCB7A,#16A05D'],['Settings','gear','#8C95AA,#5B6478']];
   $('#s7apps').innerHTML=apps.map(([n,i,c],k)=>`<div class="app" id="app${k}"><i style="background:linear-gradient(135deg,${c})">${ic(i)}</i>${n}</div>`).join('');
-  $('#s7task').innerHTML=['#2457D6','#F08C1A','#16A05D','#C82026','#6C3FD0','#12907F'].map(c=>`<i style="background:${c}"></i>`).join('')+'<span>10:31 AM</span>';
-  const sh=[['','Q1','Q2','Q3','Q4'],['North','42','51','47','63'],['South','38','44','52','58'],['East','29','35','33','41'],['West','33','40','45','52']];
-  $('#sheet').innerHTML=sh.map((r,i)=>r.map((c,j)=>`<div class="${i===0||j===0?'h':''}">${c}</div>`).join('')).join('');
-  const ch=$('#s7chart');[63,58,41,52].forEach((v,i)=>{svgEl(ch,'rect',{id:'bar'+i,x:150+i*150,y:170-v*2.3,width:90,height:v*2.3,rx:8,fill:['#2457D6','#16A05D','#F08C1A','#C82026'][i],style:'transform-box:fill-box;transform-origin:50% 100%'})});
 
   // S8 plant
   $('#s8svg').innerHTML=`<rect x="0" y="430" width="1072" height="173" fill="#8B5E3C" opacity=".22"/><line x1="0" x2="1072" y1="430" y2="430" stroke="#6E4A2E" stroke-width="4" opacity=".5"/>
@@ -948,25 +781,6 @@ function build(){
    <g transform="translate(430 150)">${[0,60,120,180,240,300].map(a=>`<ellipse rx="22" ry="40" fill="#FF7FA8" transform="rotate(${a}) translate(0 -34)"/>`).join('')}<circle r="22" fill="#FFD23F"/></g>
    <g stroke="#28324F" stroke-width="2" stroke-dasharray="4 5"><line x1="470" y1="140" x2="590" y2="138"/><line x1="560" y1="292" x2="592" y2="296"/><line x1="425" y1="345" x2="240" y2="345"/><line x1="470" y1="520" x2="592" y2="496"/></g>`;
 
-  // S10 CMS content
-  const scr=[['Menu Board 1','43" · Counter'],['Menu Board 2','43" · Counter'],['Menu Board 3','43" · Counter'],['Wall Display','43" · Entrance'],['Floor Standee','55" · Lobby'],['Digital Board','Interactive · Hall']];
-  $('#scards').innerHTML=scr.map(([n,s])=>`<div class="sc"><i class="dot"></i><div><b>${n}</b><small>${s}</small></div></div>`).join('');
-  const med=[['mt0','Winter Combo',promoL()],['mt1','Breakfast Menu',welcomeL('BREAKFAST','7 AM – 11 AM','#F6A13A','#D9631E')],['mt2','Admissions Open',welcomeL('ADMISSIONS','Open for 2027','#233E85','#16285A')],['mt3','Festive Offer',welcomeL('FESTIVE','Flat 20% off','#1FAE6A','#0F6E43')]];
-  $('#media').innerHTML=med.map(([id,n,s])=>`<div class="mt"><div class="th" id="${id}">${s}</div><span>${n}</span></div>`).join('');
-  $('#slw').innerHTML=welcomeL('WELCOME','','#233E85','#16285A');$('#slb').innerHTML=welcomeL('BREAKFAST','','#F6A13A','#D9631E');
-  $('#dropped').innerHTML=promoL();
-  const disp=(id,o,n)=>{$('#'+id).innerHTML=`<div class="dsc"><div class="old">${o}</div><div class="new" id="${id}n">${n}</div><div class="live" id="${id}l">● LIVE</div></div>`};
-  disp('dm1',menuSVG('BURGERS',MENUS.b,'navy'),menuSVG('BURGERS',MENUS.b,'red'));
-  disp('dm2',menuSVG('WRAPS',MENUS.w,'navy'),promoL());
-  disp('dm3',menuSVG('HOT DRINKS',MENUS.d,'navy'),menuSVG('HOT DRINKS',MENUS.d,'red'));
-  disp('dw',welcomeL('WELCOME','Fresh food, made to order','#233E85','#16285A'),promoL());
-  disp('ds',welcomeP(),promoP());
-  disp('db',welcomeL('BREAKFAST','Served 7 AM – 11 AM','#F6A13A','#D9631E'),promoL());
-  fr.insertAdjacentHTML('beforeend',`<div class="dev" id="ghost" style="z-index:18;left:0;top:0;width:178px;height:100px;border-radius:10px;overflow:hidden;box-shadow:0 18px 30px -8px rgba(0,0,0,.45)">${promoL()}</div>`);
-
-  // S11 lineup screens
-  $('#lnb').innerHTML=eduL();$('#lnw').innerHTML=promoL();$('#lns').innerHTML=promoP();
-  $('#lnm1').innerHTML=menuSVG('BURGERS',MENUS.b,'red');$('#lnm2').innerHTML=promoL();$('#lnm3').innerHTML=menuSVG('HOT DRINKS',MENUS.d,'red');
 }
 const PL=[{n:'mercury',rx:110,r:7,c:'#C9C1B6',sp:80,fz:200},{n:'venus',rx:170,r:11,c:'#E8C27A',sp:52,fz:150},{n:'earth',rx:255,r:15,c:'url(#earthg)',sp:30,fz:14},
   {n:'mars',rx:340,r:10,c:'#E0603C',sp:22,fz:250},{n:'jupiter',rx:470,r:26,c:'#D9A066',sp:10,fz:116,ring:true}];
@@ -974,7 +788,7 @@ const PL=[{n:'mercury',rx:110,r:7,c:'#C9C1B6',sp:80,fz:200},{n:'venus',rx:170,r:
 /* =====================================================================
    TIMELINE
    ===================================================================== */
-const DUR=[5.4,6.6,9.6,6.8,7.2,7.6,6.6,7.2,6.4,9.6,6.2,7.4];
+const DUR=[5.4,6.6,9.6,6.8,7.2,7.6,6.6,7.2,6.4,9.6];
 const ST=[];{let a=0;for(const d of DUR){ST.push(a);a+=d}}
 const TOTAL=ST[ST.length-1]+DUR[DUR.length-1];
 
@@ -996,11 +810,11 @@ function setup(){
   /* ---- global: logo, url, board ---- */
   const big1=logoAt(600,960,170),sm1=logoAt(520,960,200),big2=logoAt(500,960,110);
   K('#logo',[[.2,{o:0,...sm1,b:10}],[1.3,{o:1,...big1,b:0},'out'],[ST[1]-.5,{o:1,...big1}],[ST[1]+.45,{o:1,x:0,y:0,s:1}],
-    [ST[11]-.05,{o:1,x:0,y:0,s:1}],[ST[11]+.9,{o:1,...big2}]]);
-  rings(1.2,big1);rings(2.6,big1);rings(ST[11]+1.0,big2);rings(ST[11]+2.6,big2);rings(ST[11]+4.2,big2);
+    [ST[9]-.05,{o:1,x:0,y:0,s:1}],[ST[9]+.9,{o:1,...big2}]]);
+  rings(1.2,big1);rings(2.6,big1);rings(ST[9]+1.0,big2);rings(ST[9]+2.6,big2);rings(ST[9]+4.2,big2);
   K('#introTitle',[[2.0,{o:0,y:34}],[2.7,{o:1,y:0},'out'],[ST[1]-.6,{o:1,y:0}],[ST[1]-.15,{o:0,y:-20},'in']]);
   K('#introSub',[[2.3,{o:0,y:30}],[3.0,{o:1,y:0},'out'],[ST[1]-.55,{o:1,y:0}],[ST[1]-.1,{o:0,y:-20},'in']]);
-  K('#url',[[ST[1]+.3,{o:0,y:-10}],[ST[1]+.9,{o:1,y:0}],[ST[11]-.2,{o:1}],[ST[11]+.3,{o:0}]]);
+  K('#url',[[ST[1]+.3,{o:0,y:-10}],[ST[1]+.9,{o:1,y:0}],[ST[9]-.2,{o:1}],[ST[9]+.3,{o:0}]]);
   K('#board',[[ST[1]-.3,{o:0,y:80,s:.95}],[ST[1]+.8,{o:1,y:0,s:1},'out'],[ST[9]+.05,{o:1,y:0,s:1}],[ST[9]+.75,{o:0,y:40,s:.94},'in']]);
   [2,3,4,5,6,7,8].forEach(i=>caption('#c'+(i+1),ST[i]+.3,ST[i]+DUR[i]));
   caption('#c2',ST[1]+.7,ST[2]);
@@ -1106,19 +920,22 @@ function setup(){
    K('#s6toast',[[L(4.3),{o:0,y:16}],[L(4.6),{o:1,y:0},'out'],[L(5.5),{o:1,y:0}],[L(5.8),{o:0,y:0}]]);
   }
 
-  /* ---- S7: Android + Windows ---- */
+  /* ---- S7: Android 16, 8 GB RAM, 256 GB storage ---- */
   {const t=ST[6],L=x=>t+x;layer('#s7',6);
    $$('.app').forEach((a,i)=>K(a,[[L(.2+i*.07),{o:0,s:.6,y:20}],[L(.55+i*.07),{o:1,s:1,y:0},'back']]));
-   const sb=rel($('#s7srcb'),scr),s1=rel($('#src1'),scr),s0r=rel($('#src0'),$('#s7pop')),s1r=rel($('#src1'),$('#s7pop'));
-   $('#s7hl').style.top=s1r.y+'px';
-   const fg=makeActor(ov,'finger');show(fg,L(1.2),L(2.6));actorMove(fg.pin,[at(L(1.1),sb.cx+120,sb.cy+140),tap(fg,L(1.45),sb.cx,sb.cy),tap(fg,L(2.3),s1.cx-40,s1.cy)]);
-   K('#s7pop',[[L(1.5),{o:0,x:-20,s:.96}],[L(1.8),{o:1,x:0,s:1},'out'],[L(2.45),{o:1,s:1}],[L(2.65),{o:0,s:.97}]]);
-   K('#s7hl',[[L(2.25),{o:0}],[L(2.35),{o:1}]]);
-   K('#s7sw',[[L(2.55),{o:0}],[L(2.75),{o:1}],[L(3.35),{o:1}],[L(3.6),{o:0}]]);
-   const sp=$('#s7spin');F(L(2.5),L(3.7),(p,tt)=>{sp.style.transform=`rotate(${tt*540}deg)`});
-   K('#s7w',[[L(3.3),{o:0}],[L(3.31),{o:1}]]);K('#s7a',[[L(3.35),{o:1}],[L(3.36),{o:0}]]);
-   K('#s7win',[[L(3.7),{o:0,s:.9,y:20}],[L(4.1),{o:1,s:1,y:0},'out']]);
-   [0,1,2,3].forEach(i=>K('#bar'+i,[[L(4.2+i*.12),{sy:0}],[L(4.7+i*.12),{sy:1},'out']]));
+   const set=rel($('#app7 i'),scr),br=rel($('#app1 i'),scr),fl=rel($('#app2 i'),scr);
+   const fg=makeActor(ov,'finger');show(fg,L(1.0),L(1.55));
+   actorMove(fg.pin,[at(L(.9),set.cx+120,set.cy+150),tap(fg,L(1.2),set.cx,set.cy),at(L(1.8),set.cx+190,set.cy+200)]);
+   const fg2=makeActor(ov,'finger');show(fg2,L(3.45),L(4.85));
+   actorMove(fg2.pin,[at(L(3.3),br.cx+120,br.cy+170),tap(fg2,L(3.65),br.cx,br.cy),tap(fg2,L(4.25),fl.cx,fl.cy),at(L(5.1),fl.cx+170,fl.cy+210)]);
+   K('#s7about',[[L(1.25),{o:0,s:.9,y:24}],[L(1.6),{o:1,s:1,y:0},'out'],[L(3.3),{o:1,s:1,y:0}],[L(3.55),{o:0,s:.96,y:10}]]);
+   K('#spRam',[[L(1.45),{o:0,x:-24}],[L(1.8),{o:1,x:0},'out']]);K('#spSto',[[L(1.6),{o:0,x:-24}],[L(1.95),{o:1,x:0},'out']]);
+   const rn=$('#ramN'),sn=$('#stoN');
+   F(L(1.65),L(2.45),p=>{rn.textContent=Math.round(8*p)},'out');F(L(1.8),L(2.7),p=>{sn.textContent=Math.round(256*p)},'out');
+   K('#ramBar',[[L(1.65),{w:0}],[L(2.45),{w:100},'out']]);K('#stoBar',[[L(1.8),{w:0}],[L(2.7),{w:100},'out']]);
+   K('#aw1',[[L(3.7),{o:0,s:.7,y:40}],[L(4.05),{o:1,s:1,y:0},'out']]);
+   K('#aw2',[[L(4.3),{o:0,s:.7,y:40}],[L(4.65),{o:1,s:1,y:0},'out']]);
+   K('#s7toast',[[L(4.85),{o:0,y:16}],[L(5.2),{o:1,y:0},'out']]);
   }
 
   /* ---- S8: smart tools ---- */
@@ -1155,44 +972,10 @@ function setup(){
    K('#okv',[[L(4.05),{o:0,s:.9}],[L(4.35),{o:1,s:1},'back']]);
   }
 
-  /* ---- S10: CMS ---- */
-  {const t=ST[9],L=x=>t+x;const t1=t+DUR[9];
-   caption('#c10',L(.5),t1);
-   K('#dash',[[L(.6),{o:0,y:50}],[L(1.2),{o:1,y:0},'out'],[t1-.4,{o:1,y:0}],[t1,{o:0,y:-20},'in']]);
-   const D=['#dm1','#dm2','#dm3','#lb1','#dw','#lb2','#ds','#ds2','#ds3','#lb3','#db','#lb4'];
-   D.forEach((s,i)=>K(s,[[L(.8+i*.05),{o:0,y:40}],[L(1.35+i*.05),{o:1,y:0},'out'],[t1-.4,{o:1,y:0}],[t1,{o:0,y:-20},'in']]));
-   const m0=rel($('#mt0')),dr=rel($('#drop')),sb=rel($('#schbtn')),ap=rel($('#apply')),pb=rel($('#pub'));
-   const cu=makeActor(fr,'cursor');show(cu,L(1.6),L(7.6));
-   const segs=[at(L(1.5),m0.cx+260,m0.cy+260),at(L(2.25),m0.cx,m0.cy),tap(cu,L(2.4),m0.cx,m0.cy),{t0:L(2.5),t1:L(3.35),e:'io',pos:p=>[m0.cx+(dr.cx-m0.cx)*p,m0.cy+(dr.cy-m0.cy)*p-Math.sin(p*Math.PI)*60]},
-     tap(cu,L(3.4),dr.cx,dr.cy),tap(cu,L(4.0),sb.cx,sb.cy),tap(cu,L(4.85),ap.cx,ap.cy),tap(cu,L(5.5),pb.cx,pb.cy),at(L(6.2),pb.cx+40,pb.cy+150),at(L(7.8),pb.cx+60,pb.cy+190)];
-   actorMove(cu.pin,segs);
-   const gh=$('#ghost');actorMove(gh,segs.filter(s=>s.t0>=L(2.2)&&s.t0<=L(3.4)),[-89,-50]);
-   K(gh,[[L(2.42),{o:0}],[L(2.5),{o:.92}],[L(3.38),{o:.92}],[L(3.5),{o:0}]]);
-   K('#drop>span',[[L(3.4),{o:1}],[L(3.45),{o:0}]]);
-   K('#dropped',[[L(3.38),{o:0,s:.85}],[L(3.65),{o:1,s:1},'back']]);
-   K('#schpop',[[L(4.05),{o:0,y:12,s:.96}],[L(4.35),{o:1,y:0,s:1},'out'],[L(4.95),{o:1}],[L(5.15),{o:0}]]);
-   K('#schchip',[[L(5.0),{o:0,x:-10}],[L(5.3),{o:1,x:0},'out']]);
-   K('#pub1',[[L(5.55),{o:1}],[L(5.6),{o:0}]]);K('#pub2',[[L(5.55),{o:0}],[L(5.6),{o:1}],[L(7.2),{o:1}],[L(7.25),{o:0}]]);K('#pub3',[[L(7.2),{o:0}],[L(7.3),{o:1}]]);
-   K('#pubbar',[[L(5.6),{w:0}],[L(7.2),{w:100},'lin'],[L(7.25),{w:0},'step']]);
-   ['dm1','dm2','dm3','dw','ds','db'].forEach((id,i)=>{const a=L(5.9+i*.22);K('#'+id+'n',[[a,{cr:100}],[a+.5,{cr:0},'io']]);K('#'+id+'l',[[a+.4,{o:0,s:.6}],[a+.7,{o:1,s:1},'back']])});
-   K('#cmstoast',[[L(7.3),{o:0,y:20}],[L(7.65),{o:1,y:0},'out']]);
-  }
-
-  /* ---- S11: product lineup ---- */
-  {const t=ST[10],L=x=>t+x,t1=t+DUR[10];
-   const pos={ln1:[120,410],ln2:[700,450],ln3:[1100,470],ln4:[1640,470]};
-   for(const k in pos){const e=$('#'+k);e.style.left=pos[k][0]+'px';e.style.top=pos[k][1]+'px'}
-   K('#s11 h2',[[L(.1),{o:0,y:30}],[L(.7),{o:1,y:0},'out'],[t1-.4,{o:1,y:0}],[t1,{o:0,y:-20},'in']]);
-   K('#s11 .sub',[[L(.25),{o:0,y:30}],[L(.85),{o:1,y:0},'out'],[t1-.4,{o:1,y:0}],[t1,{o:0,y:-20},'in']]);
-   ['ln1','ln2','ln3','ln4'].forEach((k,i)=>{K('#'+k,[[L(.4+i*.18),{o:0,y:90}],[L(1.1+i*.18),{o:1,y:0},'out'],[t1-.4,{o:1,y:0}],[t1,{o:0,y:-20},'in']]);
-     K('#nm'+(i+1),[[L(.7+i*.18),{o:0,y:20}],[L(1.3+i*.18),{o:1,y:0},'out'],[t1-.4,{o:1,y:0}],[t1,{o:0,y:-20},'in']])});
-   K('#lgl',[[L(2.2),{x:-120,r:20}],[L(3.3),{x:460,r:20},'sine']]);
-  }
-
-  /* ---- S12: call to action ---- */
-  {const t=ST[11],L=x=>t+x;
+  /* ---- S10: closing screen ---- */
+  {const t=ST[9],L=x=>t+x;
    K('#ctaGlow',[[L(.3),{o:0,s:.8}],[L(1.4),{o:1,s:1},'out']]);
-   K('#ctaH',[[L(.8),{o:0,y:30}],[L(1.4),{o:1,y:0},'out']]);
+   K('#ctaH',[[L(5.0),{o:0,y:36,b:8}],[L(5.7),{o:1,y:0,b:0},'out']]);
    K('#ctaS',[[L(1.0),{o:0,y:30}],[L(1.6),{o:1,y:0},'out']]);
    K('#ctaB',[[L(1.25),{o:0,s:.8}],[L(1.7),{o:1,s:1},'back'],[L(3.4),{s:1}],[L(3.6),{s:1.05}],[L(3.85),{s:1}]]);
    K('#ctaShine',[[L(2.2),{x:-120,r:15}],[L(3.0),{x:460,r:15},'sine'],[L(4.6),{x:-120,r:15},'step'],[L(5.4),{x:460,r:15},'sine']]);
@@ -1211,13 +994,10 @@ function cues(){
   sfx('whoosh2',at(5,.35));sfx('cast',at(5,1.7));sfx('cast',at(5,3.05));
   [1.9,3.3,4.65,4.8].forEach(x=>sfx('pop',at(5,x),0,.7));sfx('ding',at(5,4.3));
   for(let i=0;i<8;i++)sfx('pop',at(6,.2+i*.07),0,.35);
-  sfx('pop',at(6,1.5),0,.6);sfx('whoosh2',at(6,2.55));sfx('chime',at(6,3.3));sfx('pop',at(6,3.7),0,.6);
+  sfx('pop',at(6,1.3),0,.6);for(let i=0;i<5;i++)sfx('tick',at(6,1.7+i*.18),0,.6);sfx('ding',at(6,2.75));sfx('whoosh2',at(6,3.35));sfx('pop',at(6,3.75),0,.6);sfx('pop',at(6,4.35),0,.6);sfx('chime',at(6,4.9));
   sfx('spot',at(7,.9));sfx('pop',at(7,3.85),0,.6);for(let x=4.9;x<7.2;x+=.8)sfx('tick',at(7,x));sfx('beep',at(7,4.95));
   sfx('pop',at(8,.9),0,.6);sfx('pop',at(8,2.0),0,.6);sfx('whoosh2',at(8,2.5));sfx('ding',at(8,4.05));
-  sfx('whoosh',at(9,-.05));sfx('pop',at(9,3.42),0,.7);sfx('pop',at(9,4.05),0,.6);
-  for(let i=0;i<6;i++)sfx('tick',at(9,5.9+i*.22+.25),0,.9);sfx('success',at(9,7.25));
-  sfx('whoosh',ST[10]-.1);for(let i=0;i<4;i++)sfx('pop',at(10,.75+i*.18),0,.45);
-  sfx('whoosh',ST[11]-.05);sfx('logo2',at(11,.85));sfx('pop',at(11,1.3),0,.7);[1.0,2.6,4.2].forEach(x=>sfx('ping',at(11,x),0,.7));
+  sfx('whoosh',ST[9]-.05);sfx('logo2',at(9,.85));sfx('chime',at(9,5.05),0,.8);sfx('pop',at(9,1.3),0,.7);[1.0,2.6,4.2].forEach(x=>sfx('ping',at(9,x),0,.7));
   SFX.sort((a,b)=>a.t-b.t);
 }
 

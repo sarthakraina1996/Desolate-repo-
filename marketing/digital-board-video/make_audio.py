@@ -317,9 +317,12 @@ SFX_GAIN = {"tap": 0.55, "click": 0.6, "pen": 0.42, "swipe": 0.3, "whoosh": 0.55
 
 
 # ---------------------------------------------------------------- music
-def music(total):
-    G0, CTA, BARS = 5.4, 79.2, 37
-    bar = (CTA - G0) / BARS
+def music(total, st):
+    """Original track timed to the video: groove from the first scene change, a build over the
+    last three bars before the closing screen, and a big hit when it appears."""
+    G0, CTA = st[1], st[-1]
+    B = max(12, round((CTA - G0) / 2.0))  # bars of about 2 s (120 bpm)
+    bar = (CTA - G0) / B
     beat = bar / 4
     pad, bass, arp, drums, fx = (Bus(total) for _ in range(5))
     PADS = {"C": [60, 64, 67, 74], "G": [59, 62, 67, 69], "Am": [57, 60, 64, 67], "F": [53, 57, 60, 64]}
@@ -339,49 +342,48 @@ def music(total):
         arp.add(t, pluck(ARP[c][[0, 2, 1, 3][i % 4]]), 0.16 * min(1, (i + 2) / 6), pan=0.3 * np.sin(i))
     fx.add(G0 - 1.1, swell(1.1, 400, 7000), 0.35)
 
-    for b in range(BARS):
+    build0 = B - 3
+    pattern = [0, 1, 2, 3, 2, 1, 2, 3]
+    for b in range(B):
         t0 = G0 + b * bar
         c = prog[b % 4]
-        build = b >= 34
+        build = b >= build0
         for m in PADS[c]:
-            pad.add(t0, pad_note(m, bar + 0.7), 0.05 if not build else 0.045)
+            pad.add(t0, pad_note(m, bar + 0.7), 0.045 if build else 0.05)
         # bass: 8ths (stops in the last bar of the build)
-        if b < 36:
+        if b < B - 1:
             for k in range(8):
                 bass.add(t0 + k * beat / 2, bass_note(ROOT[c], beat / 2 * 0.9), 0.32 if k % 2 == 0 else 0.24)
-        # arpeggio: 8ths from bar 2, 16ths from bar 16
+        # arpeggio: 8ths from bar 2, 16ths through the middle of the video
         if b >= 2:
-            step = 4 if b < 16 else 2 if b < 34 else 4
-            pattern = [0, 1, 2, 3, 2, 1, 2, 3]
-            for k in range(0, 16, step // 2 if step == 2 else 2):
-                if step == 4 and k % 2:
-                    continue
-                note = ARP[c][pattern[(k // (1 if step == 2 else 2)) % 8]]
-                arp.add(t0 + k * beat / 4, pluck(note), 0.13 if step == 4 else 0.1, pan=0.35 * np.sin(k * 1.3))
-        # bell melody in the CMS section
-        if 29 <= b < 34:
+            n16 = 12 <= b < build0
+            steps = 16 if n16 else 8
+            for k in range(steps):
+                arp.add(t0 + k * bar / steps, pluck(ARP[c][pattern[k % 8]]), 0.1 if n16 else 0.13, pan=0.35 * np.sin(k * 1.3))
+        # bell melody lifting into the build
+        if build0 - 4 <= b < build0:
             for k, m in enumerate(([84, 83], [83, 81], [81, 79], [77, 79])[b % 4]):
                 arp.add(t0 + k * 2 * beat, bell(hz(m), 1.4, 0.55), 0.07, pan=-0.2 + 0.4 * k)
         # drums
         for k in range(4):
             tk = t0 + k * beat
-            if b < 34 or (b < 36 and k % 2 == 0):
+            if not build or (b < B - 1 and k % 2 == 0):
                 drums.add(tk, kick(0.85 if b >= 4 else 0.6))
                 kicks.append(tk)
-            if b >= 4 and b < 34 and k in (1, 3):
+            if 4 <= b < build0 and k in (1, 3):
                 drums.add(tk, clap(), 0.5)
-            if b < 34:
+            if not build:
                 drums.add(tk + beat / 2, hat(open_=(k == 3 and b % 2 == 1)), 0.35, pan=0.25)
-            if 16 <= b < 34:
-                for s in (0.25, 0.75):
-                    drums.add(tk + beat * s, shaker(), 0.3, pan=-0.3)
-        if b == 15 or b == 28:
-            for s in range(4):
-                drums.add(t0 + 3 * beat + s * beat / 4, snare(), 0.18 + s * 0.05)
-        if b == 36:  # snare roll into the closing screen
-            for s in range(16):
-                drums.add(t0 + s * beat / 4, snare(), 0.08 + 0.3 * s / 15)
-    fx.add(G0 + 34 * bar, swell(3 * bar, 300, 9000), 0.55)
+            if 12 <= b < build0:
+                for s_ in (0.25, 0.75):
+                    drums.add(tk + beat * s_, shaker(), 0.3, pan=-0.3)
+        if b % 8 == 7 and b < build0:  # fill every 8 bars
+            for s_ in range(4):
+                drums.add(t0 + 3 * beat + s_ * beat / 4, snare(), 0.18 + s_ * 0.05)
+        if b == B - 1:  # snare roll into the closing screen
+            for s_ in range(16):
+                drums.add(t0 + s_ * beat / 4, snare(), 0.08 + 0.3 * s_ / 15)
+    fx.add(G0 + build0 * bar, swell(3 * bar, 300, 9000), 0.55)
 
     # closing hit
     drums.add(CTA, crash(), 0.6)
@@ -414,7 +416,7 @@ def music(total):
         echo[k % 2, k * d :] += src[: -k * d] * g
     arp_s = arp_s + lp(echo, 3500)
     # brighten the pad over the build
-    u = np.clip((np.arange(n) / SR - (G0 + 34 * bar)) / (3 * bar), 0, 1) * (np.arange(n) / SR < CTA)
+    u = np.clip((np.arange(n) / SR - (G0 + build0 * bar)) / (3 * bar), 0, 1) * (np.arange(n) / SR < CTA)
     pad_s = pad_s * (1 - u) + lp(pad.stereo(), 6000) * sc * u
     mix = pad_s + bass_s + arp_s * 0.9 + drums.stereo() * 0.8 + fx.stereo()
     ir = reverb_ir(2.6, 0.6)
@@ -433,7 +435,7 @@ def main(cues_path, vo_path, vo_json, out):
     cues = json.load(open(cues_path))
     total = cues["total"]
     n = int(total * SR)
-    mus = music(total)[:, :n]
+    mus = music(total, cues["st"])[:, :n]
 
     sfx = Bus(total)
     for c in cues["sfx"]:
