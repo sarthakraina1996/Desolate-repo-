@@ -318,8 +318,9 @@ SFX_GAIN = {"tap": 0.55, "click": 0.6, "pen": 0.42, "swipe": 0.3, "whoosh": 0.55
 
 # ---------------------------------------------------------------- music
 def music(total, st):
-    """Original track timed to the video: groove from the first scene change, a build over the
-    last three bars before the closing screen, and a big hit when it appears."""
+    """Original track timed to the video: groove from the first scene change, thinning out over the
+    last three bars, and a soft final chord on the closing screen. Nothing marks the slide changes
+    themselves: no risers, rolls or hits."""
     G0, CTA = st[1], st[-1]
     B = max(12, round((CTA - G0) / 2.0))  # bars of about 2 s (120 bpm)
     bar = (CTA - G0) / B
@@ -340,7 +341,6 @@ def music(total, st):
         t = G0 - 2 * bar + i * beat * 0.5 + bar * 0.5
         c = "F" if t < G0 - bar else "G"
         arp.add(t, pluck(ARP[c][[0, 2, 1, 3][i % 4]]), 0.16 * min(1, (i + 2) / 6), pan=0.3 * np.sin(i))
-    fx.add(G0 - 1.1, swell(1.1, 400, 7000), 0.35)
 
     build0 = B - 3
     pattern = [0, 1, 2, 3, 2, 1, 2, 3]
@@ -380,15 +380,8 @@ def music(total, st):
         if b % 8 == 7 and b < build0:  # fill every 8 bars
             for s_ in range(4):
                 drums.add(t0 + 3 * beat + s_ * beat / 4, snare(), 0.18 + s_ * 0.05)
-        if b == B - 1:  # snare roll into the closing screen
-            for s_ in range(16):
-                drums.add(t0 + s_ * beat / 4, snare(), 0.08 + 0.3 * s_ / 15)
-    fx.add(G0 + build0 * bar, swell(3 * bar, 300, 9000), 0.55)
 
-    # closing hit
-    drums.add(CTA, crash(), 0.6)
-    drums.add(CTA, impact(), 0.55)
-    drums.add(CTA, kick(1.0))
+    # closing: a soft final chord
     end = total - CTA
     for m in [48] + PADS["C"] + [79]:
         pad.add(CTA, pad_note(m, end), 0.055)

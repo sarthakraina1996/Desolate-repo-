@@ -1,6 +1,6 @@
 # BrainADZ Live – Interactive Digital Board demo video
 
-An 89-second, 1920×1080 product demo of the Interactive Digital Board for the landing page and ads, branded with
+An 88-second, 1920×1080 product demo of the Interactive Digital Board for the landing page and ads, branded with
 the BrainADZ Live logo. It has a British English female voiceover, original music, and sound effects on every
 tap and pen stroke.
 
@@ -19,8 +19,8 @@ tap and pen stroke.
 
 ## What the video shows
 
-1. **Intro** – logo reveal with the "live" signal pulse, "Interactive Digital Board", then "Teach • Learn •
-   Collaborate • Present", each word appearing as it is said.
+1. **Intro** – logo reveal with the "live" signal pulse; the voice says "Brain Ads Live Digital Board" and the title
+   lands on "Digital Board", with "Teach • Learn • Collaborate • Present" underneath.
 2. **4K display** – the board powers on; 4K Ultra HD, toughened anti-glare glass.
 3. **Smart whiteboard** – pen writes notes, switches colour, and a rough circle snaps to a perfect shape.
 4. **Multi-touch** – five fingers draw at once, then split screen with two writers.
@@ -30,7 +30,7 @@ tap and pen stroke.
    focus" pops up, the boardroom picture hunts and locks into sharp focus, then the room shrinks into a video call
    as colleagues in Mumbai, London and Dubai join.
 8. **Android 16** – "About this board": Android 16, 8 GB RAM, 256 GB storage; then two apps open side by side.
-9. **Smart tools** – spotlight, countdown timer and screen recording.
+9. **Smart tools** – spotlight, countdown timer and screen recording, each explained while it is shown.
 10. **Save & share** – notes saved as a PDF and downloaded to a phone by QR code.
 11. **Closing screen** – logo, "Book a demo", www.brainADZlive.com and corpsales@brainADZlive.com, ending on
     **"Interactive learning for tomorrow's young minds."**
@@ -56,9 +56,9 @@ single-line handwriting font (EMS Tech, SIL Open Font License, based on Architec
   The reference clips are synthetic (made with the Kokoro-82M model, Apache-2.0), not recordings of a real
   person. Chatterbox adds Resemble AI's inaudible watermark, which marks the audio as AI-generated.
 - **Music** – an original, upbeat corporate track made in code (`make_audio.py`), so there is nothing to license.
-  It drops under the voice and builds into a hit on the closing screen.
-- **Sound effects** – taps, clicks, pen-on-glass, whooshes, notification chimes and so on, placed exactly
-  on the on-screen action.
+  It drops under the voice and ends on a soft chord on the closing screen.
+- **Sound effects** – taps, clicks, pen-on-glass, notification chimes and so on, placed exactly on the on-screen
+  action. Slide changes are silent soft crossfades: no whooshes, risers or hits.
 - **Loudness** – -14 LUFS integrated, -1.5 dB true peak: the usual level for YouTube, Meta and web ads.
 
 To use a licensed music track or a recorded voice artist instead, mix it under or over the picture in any editor;
