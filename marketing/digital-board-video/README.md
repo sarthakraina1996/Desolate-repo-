@@ -1,6 +1,6 @@
 # BrainADZ Live – Interactive Digital Board demo video
 
-A 73-second, 1920×1080 product demo of the Interactive Digital Board for the landing page and ads, branded with
+An 89-second, 1920×1080 product demo of the Interactive Digital Board for the landing page and ads, branded with
 the BrainADZ Live logo. It has a female voiceover in two versions (British English and Indian English),
 original music, and sound effects on every tap and pen stroke.
 
@@ -12,23 +12,28 @@ original music, and sound effects on every tap and pen stroke.
 | `poster.jpg` | Still frame to show before the video starts |
 | `index.html` | The video's source: every scene, caption and animation, plus the sound cue for each tap, stroke and pop-up |
 | `render.cjs` | Turns `index.html` into the silent MP4 and exports the sound cues |
-| `make_voice.py` | Makes the voiceover (the script and its timings are the `LINES` list) |
+| `make_voice.py` | Records the voiceover from the `VO` script in `index.html`, best take per line |
+| `voices/` | The two reference clips the British and Indian voices are cloned from (synthetic) |
 | `make_audio.py` | Makes the music and sound effects, and mixes them with the voiceover |
 | `mux.sh` | Sets loudness to -14 LUFS and puts the soundtrack on the video |
 | `assets/` | Logo (taken from the quotation PDF), fonts, and `hand-font.js` (handwriting strokes) |
 
 ## What the video shows
 
-1. **Intro** – logo reveal with the "live" signal pulse, "Interactive Digital Board".
+1. **Intro** – logo reveal with the "live" signal pulse, "Interactive Digital Board", then "Teach • Learn •
+   Collaborate • Present", each word appearing as it is said.
 2. **4K display** – the board powers on; 4K Ultra HD, toughened anti-glare glass.
 3. **Smart whiteboard** – pen writes notes, switches colour, and a rough circle snaps to a perfect shape.
 4. **Multi-touch** – five fingers draw at once, then split screen with two writers.
 5. **Annotate anything** – a video lesson is paused and marked up, then saved as a screenshot.
 6. **Wireless screen share** – a phone and a laptop cast; four screens side by side.
-7. **Android 16** – "About this board": Android 16, 8 GB RAM, 256 GB storage; then two apps open side by side.
-8. **Smart tools** – spotlight, countdown timer and screen recording.
-9. **Save & share** – notes saved as a PDF and downloaded to a phone by QR code.
-10. **Closing screen** – logo, "Book a demo", www.brainADZlive.com and corpsales@brainADZlive.com, ending on
+7. **Camera & meetings** (for corporate buyers) – the built-in camera on the top bezel switches on, "48 MP · Auto
+   focus" pops up, the boardroom picture hunts and locks into sharp focus, then the room shrinks into a video call
+   as colleagues in Mumbai, London and Dubai join.
+8. **Android 16** – "About this board": Android 16, 8 GB RAM, 256 GB storage; then two apps open side by side.
+9. **Smart tools** – spotlight, countdown timer and screen recording.
+10. **Save & share** – notes saved as a PDF and downloaded to a phone by QR code.
+11. **Closing screen** – logo, "Book a demo", www.brainADZlive.com and corpsales@brainADZlive.com, ending on
     **"Interactive learning for tomorrow's young minds."**
 
 ### Handwriting
@@ -40,13 +45,17 @@ single-line handwriting font (EMS Tech, SIL Open Font License, based on Architec
 
 ## Sound
 
-- **Voiceover** – short, punchy ad lines, spoken sentence by sentence with deliberate pauses, then processed like a
-  broadcast voiceover (EQ, de-esser, compressor) so it sits clearly on top of the music. Made with the Kokoro-82M
-  speech model (Apache-2.0, free for commercial use):
-  - **British English** – female voice `bf_emma`, Received Pronunciation.
-  - **Indian English** – Kokoro's Hindi female voice `hf_beta` blended 70/30 with `bf_emma`, with Indian English
-    pronunciation (retroflex t and d, dental th, tapped r, pure vowels).
-  Every line of both versions was checked with Whisper speech recognition and transcribes word for word.
+- **Voiceover, slide by slide** – the narration follows the slides: each line is short and punchy, starts on its
+  own beat, and the bullet it talks about pops in on that word (the `VO` table in `index.html`). It is recorded
+  with Chatterbox (Resemble AI, MIT licence, free for commercial use), an expressive speech model with natural,
+  human-sounding intonation, set to an animated ad read. Every line is recorded in several takes and the best take
+  is kept: Whisper speech recognition must hear exactly the scripted words, the take must fit before the next
+  line, and of those the most natural one (UTMOS score) wins. Then it is processed like a broadcast voiceover
+  (EQ, de-esser, gentle compressor) so it sits clearly on top of the music.
+  - **British English** – female voice cloned from `voices/british.wav`.
+  - **Indian English** – female voice cloned from `voices/indian.wav`.
+  The two reference clips are synthetic (made with the Kokoro-82M model, Apache-2.0), not recordings of a real
+  person. Chatterbox adds Resemble AI's inaudible watermark, which marks the audio as AI-generated.
 - **Music** – an original, upbeat corporate track made in code (`make_audio.py`), so there is nothing to license.
   It drops under the voice and builds into a hit on the closing screen.
 - **Sound effects** – taps, clicks, pen-on-glass, whooshes, notification chimes and so on, placed exactly
@@ -54,7 +63,7 @@ single-line handwriting font (EMS Tech, SIL Open Font License, based on Architec
 - **Loudness** – -14 LUFS integrated, -1.5 dB true peak: the usual level for YouTube, Meta and web ads.
 
 To use a licensed music track or a recorded voice artist instead, mix it under or over the picture in any editor;
-the script and timings are in `make_voice.py`.
+the script and its timings are the `VO` table in `index.html`.
 
 ## Use it on the landing page
 
@@ -70,18 +79,21 @@ Captions are part of the picture, so the video still makes sense with the sound 
 
 All on-screen text is plain HTML in `index.html`: the captions are the `<div class="cap">` blocks near the top,
 and the closing screen is `#s12`. Scene lengths are the `DUR` list (seconds, one number per scene above).
-The spoken script is the `LINES` list in `make_voice.py`: start time, latest end time and the sentences for each scene.
+
+The voiceover script is the `VO` table in `index.html`, one row per spoken line: the scene, the second within the
+scene where the line starts, the words, and what pops in on screen as it is said (a bullet `b1`–`b3`, or an
+element such as `#ctaH`). Change a line there, then re-export the cues and re-record the voice (below): the bullet
+timing and the voice both follow the table, so they stay in sync.
 
 Preview in Chrome by opening `index.html?play`, or jump to a moment with `index.html?t=42`.
 
 ## Re-render
 
-Needs Node.js, Playwright with Chromium, ffmpeg, and Python 3 with `numpy scipy kokoro-onnx`.
-
-The voice model files are not in the repo (they are about 90 MB):
-`kokoro-q8.onnx` is the q8 export of Kokoro-82M (for example the npm package `kokoro-q8-shards`; join its six parts in order),
-and `voices.npz` packs the `voices/bf_*.bin` and `voices/hf_*.bin` files from the npm package `kokoro-js`
-(float32 arrays, 510×1×256, keyed by voice name).
+Needs Node.js, Playwright with Chromium, ffmpeg, and Python 3 with
+`torch chatterbox-tts faster-whisper transformers scipy soundfile` (plus `setuptools<81`, which Chatterbox's
+watermarker needs). The first run downloads the Chatterbox, Whisper and UTMOS models from Hugging Face.
+Recording takes about half an hour per voice on a 4-core CPU: every line is recorded at least four times. Every
+take is kept in `takes/`, so after you change the script or its timing only new or changed lines are recorded.
 
 ```bash
 node render.cjs video silent.mp4 30
@@ -92,7 +104,7 @@ node render.cjs cues cues.json
 ```
 
 ```bash
-python3 make_voice.py kokoro-q8.onnx voices.npz indian .
+python3 make_voice.py cues.json indian .
 ```
 
 ```bash
@@ -107,4 +119,5 @@ python3 make_audio.py cues.json vo_indian.wav vo_indian.json mix_indian.wav
 ./mux.sh silent.mp4 mix_indian.wav brainadz-digital-board-demo-indian-720p.mp4 1280
 ```
 
-Use `british` in place of `indian` for the British version. To check frames: `node render.cjs stills ./stills 9.5,46,72`.
+Use `british` in place of `indian` for the British version. `vo_<accent>.json` lists the take chosen for each
+line and what Whisper heard. To check frames: `node render.cjs stills ./stills 9.5,52,78`.

@@ -1,0 +1,8 @@
+# made when re-rendering (see README)
+takes/
+silent.mp4
+cues.json
+vo_*.wav
+vo_*.json
+mix_*.wav
+stills/

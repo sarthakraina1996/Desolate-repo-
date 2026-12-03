@@ -45,6 +45,7 @@ svg{display:block}
 #introTitle em{font-style:normal;color:var(--red)}
 #introSub{position:absolute;left:0;right:0;top:735px;text-align:center;font:500 32px Inter;color:var(--muted);letter-spacing:.02em}
 #introSub b{color:var(--red);margin:0 14px}
+#introSub span{display:inline-block}
 
 /* ---------- captions ---------- */
 .cap{position:absolute;left:110px;top:290px;width:610px;z-index:5}
@@ -57,6 +58,8 @@ svg{display:block}
 .cap li{display:flex;align-items:center;gap:14px;font:600 23px Inter;color:#28324F;margin-top:15px}
 .cap li i{flex:none;width:32px;height:32px;border-radius:50%;background:rgba(200,32,38,.1);color:var(--red);display:grid;place-items:center}
 .cap li i svg{width:18px;height:18px}
+.cap li{position:relative;z-index:0}
+.cap li .hl{position:absolute;left:-12px;right:-16px;top:-7px;bottom:-7px;border-radius:14px;background:rgba(200,32,38,.09);z-index:-1}
 
 /* ---------- board ---------- */
 #board{position:absolute;left:760px;top:196px;width:1100px;height:651px;border-radius:22px;z-index:10;
@@ -237,6 +240,57 @@ svg{display:block}
 .okv .pdf{width:96px;height:112px;margin:16px auto 0;border-radius:8px;border:1px solid #E2E6F0;background:#fff;box-shadow:0 6px 14px rgba(0,0,0,.12);position:relative;overflow:hidden}
 .okv .pdf em{position:absolute;left:0;right:0;bottom:0;background:var(--red);color:#fff;font:700 11px Inter;font-style:normal;padding:3px 0}
 
+/* ---------- camera & meetings ---------- */
+#cammod{position:absolute;left:50%;top:-9px;width:132px;height:24px;margin-left:-66px;border-radius:12px;z-index:6;
+  background:linear-gradient(180deg,#40454f,#1b1e25);box-shadow:0 4px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+#cammod .lens{position:absolute;left:55px;top:2px;width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 35% 32%,#9fb6ff 0 2px,#2a3a7a 3px,#0b0f1e 6px,#05070d 9px);box-shadow:0 0 0 2px #50565f,0 0 0 3px #15181e}
+#cammod .led{position:absolute;left:86px;top:9px;width:6px;height:6px;border-radius:50%;background:#3a3f47}
+#cammod .led.on{background:#3BE38A;box-shadow:0 0 8px 2px rgba(59,227,138,.8)}
+#cammod .mic{position:absolute;top:10px;width:4px;height:4px;border-radius:50%;background:#0c0e12}
+#camCall{position:absolute;left:1166px;top:78px;width:288px;display:flex;align-items:center;gap:14px;padding:12px 18px 12px 12px;border-radius:20px;background:#fff;z-index:11;
+  box-shadow:0 18px 40px -14px rgba(22,40,90,.45),0 0 0 1px rgba(35,62,133,.08)}
+#camCall>i{width:48px;height:48px;border-radius:14px;background:var(--red);color:#fff;display:grid;place-items:center;flex:none}
+#camCall>i svg{width:28px;height:28px}
+#camCall b{display:block;font:800 32px/1 Poppins;color:var(--navy2);letter-spacing:-.01em}
+#camCall small{display:block;font:700 12px Inter;letter-spacing:.14em;color:var(--red);margin-top:5px}
+#camLine{position:absolute;left:1309px;top:150px;width:2px;height:36px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.4));z-index:11;transform-origin:50% 0}
+#scam{background:#0D1222}
+#mtTop{position:absolute;left:0;top:0;right:0;height:48px;display:flex;align-items:center;gap:12px;padding:0 18px;background:linear-gradient(180deg,rgba(8,11,22,.92),rgba(8,11,22,.7));color:#fff;font:600 17px Inter;z-index:3}
+#mtTop .live{width:10px;height:10px;border-radius:50%;background:#3BE38A;box-shadow:0 0 0 4px rgba(59,227,138,.22)}
+#mtTop .rt{margin-left:auto;display:flex;align-items:center;gap:18px;font:600 15px Inter;color:#C9D1E6}
+#mtTop .rt span{display:flex;align-items:center;gap:7px}
+#mtTop .rt i{width:18px;height:18px}
+#camFeed{position:absolute;left:0;top:0;width:1072px;height:603px;border-radius:0;overflow:hidden;transform-origin:0 0;z-index:1}
+#camImg{position:absolute;inset:0;transform-origin:50% 45%}
+#camBadge{position:absolute;left:18px;top:64px;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;background:rgba(10,14,28,.72);
+  color:#fff;font:700 17px Inter;letter-spacing:.04em;backdrop-filter:blur(6px)}
+#camBadge i{width:30px;height:30px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+#camBadge i svg{width:17px;height:17px}
+#camBadge em{font-style:normal;color:var(--yellow)}
+#camName{position:absolute;left:18px;bottom:84px;padding:7px 14px;border-radius:10px;background:rgba(10,14,28,.66);color:#fff;font:600 16px Inter}
+#afw{position:absolute;left:0;top:0;width:0;height:0}
+.afb{position:absolute;inset:0}
+.afb i{position:absolute;width:34px;height:34px;border:4px solid currentColor}
+.afb i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.afb i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
+.afb i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 6px}
+.afb i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 6px 0}
+#afHunt{color:#fff}#afLock{color:#3BE38A}
+#afLab{position:absolute;left:50%;top:-40px;margin-left:-72px;width:144px;text-align:center;padding:5px 0;border-radius:999px;background:#3BE38A;color:#05210F;font:800 14px Inter;letter-spacing:.1em}
+.mtile{position:absolute;left:812px;width:244px;height:140px;border-radius:14px;overflow:hidden;z-index:2}
+.mtile>svg{position:absolute;inset:0}
+.mtile .nm{position:absolute;left:10px;bottom:9px;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:8px;background:rgba(10,14,28,.66);color:#fff;font:600 13px Inter}
+.mtile .nm i{width:16px;height:16px;color:#3BE38A}
+.mtile .nm i svg{width:16px;height:16px}
+.mtile .spk{position:absolute;inset:0;border-radius:14px;box-shadow:inset 0 0 0 3px #3BE38A;opacity:0}
+#mtBar{position:absolute;left:0;right:0;bottom:14px;margin:0 auto;width:max-content;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:999px;background:rgba(20,26,46,.92);
+  box-shadow:0 10px 26px rgba(0,0,0,.4);z-index:3}
+#mtBar .mb{width:44px;height:44px;border-radius:50%;background:#2A324D;color:#fff;display:grid;place-items:center}
+#mtBar .mb svg{width:22px;height:22px}
+#mtBar .lv{height:44px;padding:0 22px;border-radius:999px;background:var(--red);color:#fff;display:grid;place-items:center;font:700 16px Inter}
+#camToast{left:330px;top:420px;z-index:4}
+
 /* ---------- closing screen ---------- */
 .full{position:absolute;inset:0;z-index:12}
 #ctaH{position:absolute;left:0;right:0;top:462px;text-align:center;font:800 76px/1.08 Poppins;color:var(--navy2);letter-spacing:-.02em}
@@ -260,7 +314,7 @@ svg{display:block}
 
   <!-- ================= S1 INTRO ================= -->
   <h1 id="introTitle">Interactive <em>Digital Board</em></h1>
-  <div id="introSub">Teach<b>•</b>Learn<b>•</b>Collaborate<b>•</b>Present</div>
+  <div id="introSub"><span id="iw1">Teach</span><span id="iw2"><b>•</b>Learn</span><span id="iw3"><b>•</b>Collaborate</span><span id="iw4"><b>•</b>Present</span></div>
 
   <!-- ================= CAPTIONS (left column) ================= -->
   <div class="cap" id="c2">
@@ -279,37 +333,43 @@ svg{display:block}
     <div class="chip"><span>03</span>MULTI-TOUCH</div>
     <h2>Many hands, one board</h2>
     <p class="sub">Several people can write and draw at the same time.</p>
-    <ul><li><i data-ic="check"></i>Multi-point touch</li><li><i data-ic="check"></i>Split screen for two writers</li><li><i data-ic="check"></i>Pinch to zoom &amp; pan</li></ul>
+    <ul><li><i data-ic="check"></i>Multi-touch: everyone joins in</li><li><i data-ic="check"></i>Split screen for two writers</li><li><i data-ic="check"></i>Pinch to zoom &amp; pan</li></ul>
   </div>
   <div class="cap" id="c5">
     <div class="chip"><span>04</span>ANNOTATE ANYTHING</div>
-    <h2>Draw over any content</h2>
+    <h2>Draw over anything</h2>
     <p class="sub">Mark up videos, slides, PDFs and websites in one tap.</p>
-    <ul><li><i data-ic="check"></i>Floating annotation pen</li><li><i data-ic="check"></i>Works over every app</li><li><i data-ic="check"></i>Save annotated screenshots</li></ul>
+    <ul><li><i data-ic="check"></i>Floating annotation pen</li><li><i data-ic="check"></i>Works on every app</li><li><i data-ic="check"></i>Save annotated screenshots</li></ul>
   </div>
   <div class="cap" id="c6">
     <div class="chip"><span>05</span>WIRELESS SCREEN SHARE</div>
     <h2>Cast from any device</h2>
     <p class="sub">Mirror phones, tablets and laptops. No cables needed.</p>
-    <ul><li><i data-ic="check"></i>Phones, tablets &amp; laptops</li><li><i data-ic="check"></i>Several screens side by side</li><li><i data-ic="check"></i>One-tap connect</li></ul>
+    <ul><li><i data-ic="check"></i>Phones, tablets &amp; laptops</li><li><i data-ic="check"></i>Four screens at once</li><li><i data-ic="check"></i>One tap, no cables</li></ul>
+  </div>
+  <div class="cap" id="cCam">
+    <div class="chip"><span>06</span>CAMERA &amp; MEETINGS</div>
+    <h2>Ready for the boardroom</h2>
+    <p class="sub">A built-in 48 MP camera with auto focus for video calls, meetings and conferences.</p>
+    <ul><li><i data-ic="check"></i>48 MP built-in camera</li><li><i data-ic="check"></i>Auto focus, always sharp</li><li><i data-ic="check"></i>Meetings &amp; conferences, crystal clear</li></ul>
   </div>
   <div class="cap" id="c7">
-    <div class="chip"><span>06</span>ANDROID 16</div>
+    <div class="chip"><span>07</span>ANDROID 16</div>
     <h2>Android 16 inside</h2>
     <p class="sub">Android 16 with 8 GB RAM and 256 GB of storage.</p>
     <ul><li><i data-ic="check"></i>Android 16 built in</li><li><i data-ic="check"></i>8 GB RAM for smooth multitasking</li><li><i data-ic="check"></i>256 GB for lessons &amp; media</li></ul>
   </div>
   <div class="cap" id="c8">
-    <div class="chip"><span>07</span>SMART TOOLS</div>
+    <div class="chip"><span>08</span>SMART TOOLS</div>
     <h2>Tools that hold attention</h2>
     <p class="sub">Spotlight, timer, screen recording and more, one tap away.</p>
     <ul><li><i data-ic="check"></i>Spotlight &amp; screen shade</li><li><i data-ic="check"></i>Countdown timer</li><li><i data-ic="check"></i>Screen recording</li></ul>
   </div>
   <div class="cap" id="c9">
-    <div class="chip"><span>08</span>SAVE &amp; SHARE</div>
+    <div class="chip"><span>09</span>SAVE &amp; SHARE</div>
     <h2>Take the board home</h2>
     <p class="sub">Save notes as a PDF and share them by QR code.</p>
-    <ul><li><i data-ic="check"></i>Export as PDF or image</li><li><i data-ic="check"></i>Scan-to-download QR</li><li><i data-ic="check"></i>Email &amp; USB export</li></ul>
+    <ul><li><i data-ic="check"></i>Save as PDF or image</li><li><i data-ic="check"></i>Scan the QR to download</li><li><i data-ic="check"></i>Email &amp; USB export</li></ul>
   </div>
 
   <!-- ================= THE BOARD ================= -->
@@ -404,6 +464,27 @@ svg{display:block}
         <div class="pnl" id="p3"></div>
         <div class="pnl" id="p4"></div>
         <div class="toast" id="s6toast" style="left:376px;top:270px"><i data-ic="check"></i>2 more devices joined</div>
+      </div>
+
+      <!-- S6b: built-in 48 MP camera, video meetings -->
+      <div class="layer" id="scam">
+        <div id="camFeed">
+          <div id="camImg"><svg id="camSvg" viewBox="0 0 1072 603" width="1072" height="603"></svg></div>
+          <div class="fill" id="camDim" style="background:#0D1222"></div>
+          <div id="afw" style="left:318px;top:262px;width:436px;height:196px">
+            <div class="afb" id="afHunt"><i></i><i></i><i></i><i></i></div>
+            <div class="afb" id="afLock"><i></i><i></i><i></i><i></i></div>
+            <div id="afLab">AF · LOCKED</div>
+          </div>
+          <div id="camBadge"><i data-ic="camera"></i><span><em>48 MP</em> · AUTO FOCUS</span></div>
+          <div id="camName">Boardroom · BrainADZ Board</div>
+        </div>
+        <div id="mtTop"><div class="live"></div>Q3 Strategy Review<div class="rt"><span><i data-ic="people"></i><b id="mtN">5</b> in call</span><span id="mtClock">00:24:10</span></div></div>
+        <div class="mtile" id="mt1" style="top:56px"></div>
+        <div class="mtile" id="mt2" style="top:206px"></div>
+        <div class="mtile" id="mt3" style="top:356px"></div>
+        <div id="mtBar"><div class="mb" data-ic="mic"></div><div class="mb" data-ic="video"></div><div class="mb" data-ic="cast"></div><div class="mb" data-ic="people"></div><div class="lv">Leave</div></div>
+        <div class="toast" id="camToast"><i data-ic="check"></i>Crystal-clear video · 48 MP</div>
       </div>
 
       <!-- S7: Android 16, 8 GB RAM, 256 GB storage -->
@@ -505,14 +586,18 @@ svg{display:block}
     </div>
     <div id="glass"></div>
     <img id="bezlogo" src="assets/logo-dark.png" alt="">
+    <div id="cammod"><div class="mic" style="left:20px"></div><div class="lens"></div><div class="led"></div><div class="led on" id="camLed"></div><div class="mic" style="right:20px"></div></div>
     <div id="ov"></div>
   </div>
+
+  <div id="camLine"></div>
+  <div id="camCall"><i data-ic="camera"></i><div><b>48 MP</b><small>AUTO FOCUS CAMERA</small></div></div>
 
   <!-- ================= S10 CLOSING SCREEN ================= -->
   <div class="full" id="s12">
     <div id="ctaGlow"></div>
     <div id="ctaH">Interactive learning for<br><em>tomorrow's young minds.</em></div>
-    <div id="ctaS">Interactive Digital Board<b>•</b>4K Ultra HD<b>•</b>Android 16</div>
+    <div id="ctaS">Interactive Digital Board<b>•</b>4K Ultra HD<b>•</b>48 MP Camera<b>•</b>Android 16</div>
     <div id="ctaB">Book a demo<span data-ic="arrow" style="width:30px;height:30px"></span><div id="ctaShine"></div></div>
     <div id="ctaC"><div><i data-ic="globe"></i>www.brainADZlive.com</div><div><i data-ic="mail"></i>corpsales@brainADZlive.com</div></div>
   </div>
@@ -680,7 +765,9 @@ const IC={
  hdmi:'<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M7 11h10"/>',chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/>',storage:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 13h18"/><path d="M7 16h.01M10.5 16h.01"/>',android:'<rect x="5" y="9" width="14" height="10" rx="2"/><path d="M8 9a4 4 0 018 0M8 5.5l1.2 2M16 5.5l-1.2 2"/><path d="M9.5 12.5h.01M14.5 12.5h.01"/>',
  hand:'<path d="M8 13V5.5a1.5 1.5 0 013 0V11M11 10V4a1.5 1.5 0 013 0v6M14 10V5.5a1.5 1.5 0 013 0V14a7 7 0 01-7 7h-.5a6 6 0 01-4.8-2.4L3.5 15a1.6 1.6 0 012.4-2L8 15"/>',
  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',laptop:'<rect x="4.5" y="5" width="15" height="10" rx="1.5"/><path d="M2.5 19h19"/>',
- tablet:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18.5h2"/>'};
+ tablet:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7"/>',video:'<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>',
+ people:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0112 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0121.5 19"/>'};
 const ic=(n,sw=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${IC[n]||''}</svg>`;
 
 /* ---------- content builders (screens on the displays) ---------- */
@@ -781,19 +868,135 @@ function build(){
    <g transform="translate(430 150)">${[0,60,120,180,240,300].map(a=>`<ellipse rx="22" ry="40" fill="#FF7FA8" transform="rotate(${a}) translate(0 -34)"/>`).join('')}<circle r="22" fill="#FFD23F"/></g>
    <g stroke="#28324F" stroke-width="2" stroke-dasharray="4 5"><line x1="470" y1="140" x2="590" y2="138"/><line x1="560" y1="292" x2="592" y2="296"/><line x1="425" y1="345" x2="240" y2="345"/><line x1="470" y1="520" x2="592" y2="496"/></g>`;
 
+  // Camera & meetings: the boardroom as the board's camera sees it, and three remote participants
+  $('#camSvg').innerHTML=`<defs>
+    <linearGradient id="cWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEE8DE"/><stop offset="1" stop-color="#D8CFC1"/></linearGradient>
+    <linearGradient id="cSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DBCEB"/><stop offset="1" stop-color="#DDEBF8"/></linearGradient>
+    <linearGradient id="cFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E5049"/><stop offset="1" stop-color="#3B312D"/></linearGradient>
+    <linearGradient id="cTable" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E4329"/><stop offset="1" stop-color="#9C6640"/></linearGradient>
+    <linearGradient id="cShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="cLamp" cx=".5" cy="0" r=".8"><stop offset="0" stop-color="#FFF6E0" stop-opacity=".9"/><stop offset="1" stop-color="#FFF6E0" stop-opacity="0"/></radialGradient></defs>
+   <rect width="1072" height="384" fill="url(#cWall)"/><ellipse cx="536" cy="0" rx="520" ry="200" fill="url(#cLamp)"/>
+   <rect x="36" y="40" width="390" height="300" rx="6" fill="#B98A5E"/>${Array.from({length:12},(_,i)=>`<rect x="${48+i*32}" y="40" width="3" height="300" fill="#9C7049" opacity=".7"/>`).join('')}
+   <rect x="470" y="36" width="574" height="290" fill="url(#cSky)"/>
+   <g fill="#A9BED8">${[[480,170,60],[548,120,46],[602,190,70],[680,96,52],[740,150,64],[812,206,48],[868,128,58],[934,180,50],[990,110,54]].map(([x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="${330-y}"/>`).join('')}</g>
+   <g fill="#7F98BC">${[[470,230,50],[530,200,40],[580,250,64],[660,214,46],[720,240,58],[790,196,52],[850,236,60],[920,210,44],[972,246,72]].map(([x,y,w])=>`<rect x="${x}" y="${y}" width="${w}" height="${330-y}"/>`).join('')}</g>
+   <g fill="#E8F1FA" opacity=".55">${Array.from({length:40},(_,i)=>`<rect x="${490+(i*53)%540}" y="${215+((i*37)%90)}" width="5" height="7"/>`).join('')}</g>
+   <path d="M470 36 L640 36 L520 326 L470 326Z" fill="#fff" opacity=".12"/>
+   <g fill="#3A4150"><rect x="462" y="28" width="590" height="10"/><rect x="462" y="322" width="590" height="14"/><rect x="462" y="28" width="10" height="306"/><rect x="1042" y="28" width="10" height="306"/>
+     <rect x="611" y="36" width="8" height="290"/><rect x="756" y="36" width="8" height="290"/><rect x="901" y="36" width="8" height="290"/></g>
+   <rect y="380" width="1072" height="223" fill="url(#cFloor)"/><rect y="376" width="1072" height="6" fill="#B8AE9F"/>
+   <g transform="translate(1004 300)"><path d="M-16 80 L16 80 L12 40 L-12 40Z" fill="#E6E0D6"/>${[[-30,-20,-30],[26,-30,28],[-8,-56,-6],[-40,8,-60],[40,0,55],[8,-28,10]].map(([x,y,r])=>`<ellipse cx="${x*.6}" cy="${y+30}" rx="11" ry="30" fill="#2E8B57" transform="rotate(${r} ${x*.6} ${y+30})"/>`).join('')}</g>
+   ${PERSON(150,198,20,'#E3B48F','#3A2418','#2B2F3A',{bot:300,collar:'#F4F6FA',w:76})}
+   <g fill="#1F2430"><rect x="132" y="296" width="16" height="80" rx="4"/><rect x="152" y="296" width="16" height="80" rx="4"/></g>
+   <path d="M172 228 Q204 224 236 206" fill="none" stroke="#2B2F3A" stroke-width="14" stroke-linecap="round"/><circle cx="238" cy="205" r="7" fill="#E3B48F"/>
+   ${CHAIR(536,300,22)}${PERSON(536,318,19,'#8D5A3B','#1B1210','#233E85',{bot:386,collar:'#F4F6FA'})}
+   ${CHAIR(330,336,26)}${PERSON(330,356,24,'#F0CDB0','#7A4E2B','#EEF1F6',{bot:448,collar:'#233E85'})}
+   ${CHAIR(742,336,26)}${PERSON(742,356,24,'#C68A63','#1E1414','#5B6478',{bot:448,long:1})}
+   ${CHAIR(190,396,32)}${PERSON(190,418,30,'#A8714F','#20150F','#1E8C8C',{bot:560})}
+   ${CHAIR(882,396,32)}${PERSON(882,418,30,'#E9C2A0','#2A1B14','#2F4A8A',{bot:560,collar:'#F4F6FA'})}
+   <path d="M410 372 L662 372 L922 603 L150 603Z" fill="url(#cTable)"/><path d="M410 372 L662 372 L662 382 L410 382Z" fill="#4E2F1C"/>
+   <path d="M500 372 L560 372 L640 603 L420 603Z" fill="url(#cShine)"/>
+   <path d="M392 446 L452 446 L444 486 L376 486Z" fill="#F4F6FA" opacity=".92"/><path d="M620 448 L680 448 L694 488 L628 488Z" fill="#F4F6FA" opacity=".92"/>
+   <path d="M300 520 L392 520 L382 590 L276 590Z" fill="#2B2F3A"/><path d="M304 524 L388 524 L379 586 L281 586Z" fill="#3A4256"/><circle cx="333" cy="555" r="5" fill="#8C95AA"/>
+   <path d="M690 520 L782 520 L806 590 L700 590Z" fill="#2B2F3A"/><path d="M694 524 L778 524 L801 586 L705 586Z" fill="#3A4256"/><circle cx="752" cy="555" r="5" fill="#8C95AA"/>
+   <g><ellipse cx="520" cy="448" rx="13" ry="5" fill="#fff"/><rect x="507" y="430" width="26" height="18" rx="4" fill="#fff"/><ellipse cx="520" cy="430" rx="13" ry="5" fill="#C9A27E"/></g>
+   <g><ellipse cx="575" cy="412" rx="10" ry="4" fill="#fff"/><rect x="565" y="398" width="20" height="14" rx="3" fill="#fff"/><ellipse cx="575" cy="398" rx="10" ry="4" fill="#C9A27E"/></g>`;
+  const tile=(id,bg,skin,hair,shirt,o,name)=>{$('#'+id).innerHTML=`<svg viewBox="0 0 244 140" width="244" height="140"><defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient></defs>
+    <rect width="244" height="140" fill="url(#${id}g)"/><rect x="${o.shelf}" y="34" width="70" height="5" rx="2" fill="#fff" opacity=".55"/><rect x="${o.shelf+8}" y="16" width="10" height="18" fill="#fff" opacity=".4"/><rect x="${o.shelf+22}" y="20" width="8" height="14" fill="#fff" opacity=".3"/>
+    ${PERSON(122,66,24,skin,hair,shirt,{bot:150,w:118,...o})}</svg><div class="nm"><i>${ic('mic')}</i>${name}</div><div class="spk"></div>`};
+  tile('mt1',['#F6DCC8','#E5B293'],'#C68A63','#1E1414','#2457D6',{long:1,shelf:150},'Priya · Mumbai');
+  tile('mt2',['#DCE7F4','#A9BFDC'],'#F0C8A8','#6B4A2E','#2B2F3A',{collar:'#F4F6FA',shelf:16},'James · London');
+  tile('mt3',['#E9E3F5','#C4B8E4'],'#A8714F','#241812','#16A05D',{long:1,shelf:150},'Aisha · Dubai');
+
 }
+/* flat-style people for the meeting scene: head, hair, neck and shoulders; chair backs behind seated people */
+function PERSON(x,y,r,skin,hair,shirt,o={}){const w=o.w||r*4.2,top=y+r*.95,bot=o.bot||y+r*4.6;
+  return `${o.long?`<path d="M${x-r*1.12} ${y} Q${x-r*1.3} ${y+r*2.3} ${x-r*.85} ${y+r*2.5} L${x+r*.85} ${y+r*2.5} Q${x+r*1.3} ${y+r*2.3} ${x+r*1.12} ${y}Z" fill="${hair}"/>`:''}
+   <path d="M${x-w/2} ${bot} C${x-w/2} ${top+r*.6} ${x-w*.34} ${top} ${x} ${top} C${x+w*.34} ${top} ${x+w/2} ${top+r*.6} ${x+w/2} ${bot}Z" fill="${shirt}"/>
+   ${o.collar?`<path d="M${x-r*.55} ${top+1} L${x} ${top+r*1.0} L${x+r*.55} ${top+1}Z" fill="${o.collar}"/>`:''}
+   <rect x="${x-r*.36}" y="${y+r*.55}" width="${r*.72}" height="${r*.55}" fill="${skin}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${skin}"/>
+   <path d="M${x-r*1.04} ${y+r*.12} A${r*1.04} ${r*1.04} 0 0 1 ${x+r*1.04} ${y+r*.12} Q${x+r*.25} ${y-r*.5} ${x-r*1.04} ${y+r*.12}Z" fill="${hair}"/>`}
+function CHAIR(x,y,r){return `<rect x="${x-r*1.7}" y="${y-r*.4}" width="${r*3.4}" height="${r*4.6}" rx="${r*.7}" fill="#262A33"/>`}
 const PL=[{n:'mercury',rx:110,r:7,c:'#C9C1B6',sp:80,fz:200},{n:'venus',rx:170,r:11,c:'#E8C27A',sp:52,fz:150},{n:'earth',rx:255,r:15,c:'url(#earthg)',sp:30,fz:14},
   {n:'mars',rx:340,r:10,c:'#E0603C',sp:22,fz:250},{n:'jupiter',rx:470,r:26,c:'#D9A066',sp:10,fz:116,ring:true}];
 
 /* =====================================================================
    TIMELINE
    ===================================================================== */
-const DUR=[5.4,6.6,9.6,6.8,7.2,7.6,6.6,7.2,6.4,9.6];
+const DUR=[7.2,7.0,9.6,7.2,7.6,8.2,9.6,8.4,7.8,6.4,10.2];
 const ST=[];{let a=0;for(const d of DUR){ST.push(a);a+=d}}
 const TOTAL=ST[ST.length-1]+DUR[DUR.length-1];
 
-function caption(sel,t0,t1){const c=$(sel);const parts=[...c.children].flatMap(ch=>ch.tagName==='UL'?[...ch.children]:[ch]);
-  parts.forEach((p,i)=>{const a=t0+i*.1;K(p,[[a,{o:0,y:30}],[a+.6,{o:1,y:0},'out'],[t1-.5+i*.025,{o:1,y:0}],[t1-.1+i*.025,{o:0,y:-16},'in']])})}
+/* =====================================================================
+   VOICEOVER, spoken slide by slide
+   [scene, seconds into the scene, words spoken, what pops in as they are said]
+   make_voice.py starts every line exactly at its time, and the bullet (b1-b3) or element it
+   names pops in on the same beat. A line with no words just brings its bullet in.
+   Words are spelt the way they should be said ("Brain Ads Live", "four K", "G B").
+   ===================================================================== */
+const VO=[
+  [0,.7,"Brain Ads Live."],
+  [0,2.15,"The Interactive Digital Board.","#introTitle"],
+  [0,3.85,"Teach.","#iw1"],
+  [0,4.6,"Learn.","#iw2"],
+  [0,5.35,"Collaborate.","#iw3"],
+  [0,6.5,"Present.","#iw4"],
+  [1,.85,"Crystal-clear, four K."],
+  [1,1.95,null,"b1"],
+  [1,2.75,"Toughened, anti-glare glass.","b2"],
+  [1,4.95,"Wall mount, or floor stand.","b3"],
+  [2,.35,"Write like it's paper."],
+  [2,2.6,"With a pen, or your finger."],
+  [2,5.35,"Pens, colours, highlighter.","b1"],
+  [2,7.8,"Shapes snap into place!","b2"],
+  [2,8.9,null,"b3"],
+  [3,.25,"Many hands. One board."],
+  [3,2.2,"Everyone joins in.","b1"],
+  [3,3.6,"Split screen. Two writers, side by side.","b2"],
+  [3,6.3,null,"b3"],
+  [4,.1,"Pause any video."],
+  [4,1.65,"Draw right over it.","b1"],
+  [4,3.7,"Works on every app.","b2"],
+  [4,5.5,"Then save it, in one tap.","b3"],
+  [5,.25,"Cast from any device."],
+  [5,1.95,"Phones, tablets, laptops.","b1"],
+  [5,4.55,"Four screens, at once!","b2"],
+  [5,6.35,"One tap. No cables.","b3"],
+  [6,.1,"Ready for the boardroom."],
+  [6,1.75,"A built-in, forty-eight megapixel camera.","b1"],
+  [6,4.6,"Auto focus. Always sharp.","b2"],
+  [6,6.75,"Meetings and conferences, crystal clear.","b3"],
+  [7,.2,"Android sixteen.","b1"],
+  [7,1.55,"Eight G B RAM.","b2"],
+  [7,3.35,"Two fifty-six G B storage.","b3"],
+  [7,5.7,"Fast. Smooth. Ready."],
+  [8,.15,"Tools that hold attention."],
+  [8,1.75,"Spotlight.","b1"],
+  [8,4.4,"Timer.","b2"],
+  [8,5.45,"Screen recording.","b3"],
+  [9,.2,"Take the board home."],
+  [9,1.6,"Save it as a PDF.","b1"],
+  [9,3.0,"Scan the code, and it's on your phone!","b2"],
+  [9,5.3,null,"b3"],
+  [10,.8,"Brain Ads Live."],
+  [10,2.7,"Book your demo now, at brain ads live dot com."],
+  [10,5.7,"Interactive learning, for tomorrow's young minds.","#ctaH"],
+];
+const voAt=(scene,show)=>{const v=VO.find(v=>v[0]===scene&&v[3]===show);return v?ST[scene]+v[1]:null};
+// what make_voice.py reads (through render.cjs cues): absolute start time and words of each line
+const VO_PLAN=VO.filter(v=>v[2]).map(([sc,x,say,show])=>({t:+(ST[sc]+x).toFixed(3),scene:sc,say,show:show||null}));
+
+/* Slide captions: chip, headline and description come in with the scene; each bullet pops in on
+   the word that says it, with a tick and a quick highlight sweep. */
+function caption(sel,i,t0,t1){const c=$(sel);const head=[...c.children].filter(ch=>ch.tagName!=='UL');
+  head.forEach((p,k)=>{const a=t0+k*.1;K(p,[[a,{o:0,y:30}],[a+.6,{o:1,y:0},'out'],[t1-.5+k*.025,{o:1,y:0}],[t1-.1+k*.025,{o:0,y:-16},'in']])});
+  $$('li',c).forEach((li,k)=>{const a=voAt(i,'b'+(k+1))??t0+.6+k*.25,q=head.length+k;
+    K(li,[[a-.02,{o:0,x:-34,y:0,s:.94}],[a+.42,{o:1,x:0,y:0,s:1},'back'],[t1-.5+q*.025,{o:1,x:0,y:0,s:1}],[t1-.1+q*.025,{o:0,x:0,y:-16,s:1},'in']]);
+    K($('i',li),[[a+.04,{s:0}],[a+.26,{s:1.3},'out'],[a+.5,{s:1}]]);
+    const hl=document.createElement('span');hl.className='hl';li.prepend(hl);
+    K(hl,[[a+.04,{o:0,cr:100}],[a+.42,{o:1,cr:0},'out'],[a+1.6,{o:1,cr:0}],[a+2.3,{o:0,cr:0}]]);
+    sfx('tick',a+.03,0,.45)})}
 function layer(sel,i,dx=36){const t0=ST[i],t1=ST[i]+DUR[i];sfx('whoosh',t0-.3);K(sel,[[t0-.25,{o:0,x:dx}],[t0+.25,{o:1,x:0},'out'],[t1+.25,{o:1}],[t1+.3,{o:0},'lin']])}
 const LW=190,LH=190*936/1512;
 function logoAt(w,cx,top){const s=w/LW;return{s,x:cx-w/2-60,y:top-34}}
@@ -810,14 +1013,16 @@ function setup(){
   /* ---- global: logo, url, board ---- */
   const big1=logoAt(600,960,170),sm1=logoAt(520,960,200),big2=logoAt(500,960,110);
   K('#logo',[[.2,{o:0,...sm1,b:10}],[1.3,{o:1,...big1,b:0},'out'],[ST[1]-.5,{o:1,...big1}],[ST[1]+.45,{o:1,x:0,y:0,s:1}],
-    [ST[9]-.05,{o:1,x:0,y:0,s:1}],[ST[9]+.9,{o:1,...big2}]]);
-  rings(1.2,big1);rings(2.6,big1);rings(ST[9]+1.0,big2);rings(ST[9]+2.6,big2);rings(ST[9]+4.2,big2);
-  K('#introTitle',[[2.0,{o:0,y:34}],[2.7,{o:1,y:0},'out'],[ST[1]-.6,{o:1,y:0}],[ST[1]-.15,{o:0,y:-20},'in']]);
-  K('#introSub',[[2.3,{o:0,y:30}],[3.0,{o:1,y:0},'out'],[ST[1]-.55,{o:1,y:0}],[ST[1]-.1,{o:0,y:-20},'in']]);
-  K('#url',[[ST[1]+.3,{o:0,y:-10}],[ST[1]+.9,{o:1,y:0}],[ST[9]-.2,{o:1}],[ST[9]+.3,{o:0}]]);
-  K('#board',[[ST[1]-.3,{o:0,y:80,s:.95}],[ST[1]+.8,{o:1,y:0,s:1},'out'],[ST[9]+.05,{o:1,y:0,s:1}],[ST[9]+.75,{o:0,y:40,s:.94},'in']]);
-  [2,3,4,5,6,7,8].forEach(i=>caption('#c'+(i+1),ST[i]+.3,ST[i]+DUR[i]));
-  caption('#c2',ST[1]+.7,ST[2]);
+    [ST[10]-.05,{o:1,x:0,y:0,s:1}],[ST[10]+.9,{o:1,...big2}]]);
+  rings(1.2,big1);rings(2.6,big1);rings(ST[10]+1.0,big2);rings(ST[10]+2.6,big2);rings(ST[10]+4.2,big2);
+  {const a=voAt(0,'#introTitle');
+   K('#introTitle',[[a-.05,{o:0,y:34}],[a+.6,{o:1,y:0},'out'],[ST[1]-.6,{o:1,y:0}],[ST[1]-.15,{o:0,y:-20},'in']]);
+   [1,2,3,4].forEach(k=>{const b=voAt(0,'#iw'+k);K('#iw'+k,[[b-.03,{o:0,y:26,s:.9}],[b+.35,{o:1,y:0,s:1},'back']]);sfx('tick',b,0,.4)});
+   K('#introSub',[[ST[1]-.55,{o:1,y:0}],[ST[1]-.1,{o:0,y:-20},'in']]);}
+  K('#url',[[ST[1]+.3,{o:0,y:-10}],[ST[1]+.9,{o:1,y:0}],[ST[10]-.2,{o:1}],[ST[10]+.3,{o:0}]]);
+  K('#board',[[ST[1]-.3,{o:0,y:80,s:.95}],[ST[1]+.8,{o:1,y:0,s:1},'out'],[ST[10]+.05,{o:1,y:0,s:1}],[ST[10]+.75,{o:0,y:40,s:.94},'in']]);
+  [['#c3',2],['#c4',3],['#c5',4],['#c6',5],['#cCam',6],['#c7',7],['#c8',8],['#c9',9]].forEach(([c,i])=>caption(c,i,ST[i]+.3,ST[i]+DUR[i]));
+  caption('#c2',1,ST[1]+.7,ST[2]);
 
   /* ---- S2: power on + 4K ---- */
   {const t=ST[1];
@@ -920,46 +1125,73 @@ function setup(){
    K('#s6toast',[[L(4.3),{o:0,y:16}],[L(4.6),{o:1,y:0},'out'],[L(5.5),{o:1,y:0}],[L(5.8),{o:0,y:0}]]);
   }
 
+  /* ---- S6b: built-in 48 MP camera with auto focus, for meetings and conferences ---- */
+  {const t=ST[6],L=x=>t+x;layer('#scam',6);
+   const b2=voAt(6,'b2'),b3=voAt(6,'b3'),lock=b2+.9;
+   // the camera on the top bezel switches on: LED, pulse rings, then the 48 MP callout
+   K('#camLed',[[0,{o:0}],[L(.5),{o:0}],[L(.6),{o:1},'lin'],[ST[7]+.2,{o:1}],[ST[7]+.5,{o:0}]]);
+   {const lx=760+550,ly=196-9+12;for(let k=0;k<3;k++){const d=document.createElement('div');d.className='ring';d.style.cssText+=`left:${lx}px;top:${ly}px;border-color:#3BE38A;z-index:11`;$('#stage').appendChild(d);
+     const a=L(.6)+k*.4;K(d,[[a,{o:0,s:.5}],[a+.1,{o:.9,s:.7}],[a+1.3,{o:0,s:3.2},'out']])}}
+   const b1=voAt(6,'b1');
+   K('#camLine',[[b1-.05,{o:0,sy:0}],[b1+.25,{o:1,sy:1},'out'],[ST[7]-.3,{o:1,sy:1}],[ST[7]+.1,{o:0,sy:1}]]);
+   K('#camCall',[[b1+.05,{o:0,y:18,s:.85}],[b1+.45,{o:1,y:0,s:1},'back'],[ST[7]-.3,{o:1,y:0,s:1}],[ST[7]+.1,{o:0,y:-10,s:1}]]);
+   // the picture: dark and soft while the camera starts, live on "camera", hunting then locked on "always sharp"
+   K('#camDim',[[L(.3),{o:.75}],[b1,{o:.75}],[b1+.5,{o:0},'out']]);
+   K('#camImg',[[L(0),{b:16,s:1.06}],[b1,{b:16,s:1.06}],[b1+.6,{b:7,s:1.04},'out'],[b2,{b:7,s:1.03}],[b2+.3,{b:11,s:1.03}],[b2+.55,{b:4,s:1.025}],[b2+.75,{b:8,s:1.02}],
+     [lock,{b:0,s:1.0},'out'],[b3,{b:0,s:1.0}]]);
+   K('#camBadge',[[b1+.1,{o:0,x:-20}],[b1+.45,{o:1,x:0},'out']]);
+   K('#camName',[[L(.4),{o:0}],[L(.8),{o:1}]]);
+   K('#afHunt',[[b2-.02,{o:0,s:1.35}],[b2+.2,{o:1,s:1.0},'out'],[b2+.42,{o:1,s:1.12}],[b2+.62,{o:1,s:.94}],[lock-.05,{o:1,s:1.02}],[lock,{o:0,s:1}]]);
+   K('#afLock',[[lock-.02,{o:0,s:1.08}],[lock+.12,{o:1,s:1},'out'],[b3-.15,{o:1,s:1}],[b3+.1,{o:0,s:1}]]);
+   K('#afLab',[[lock,{o:0,y:8}],[lock+.2,{o:1,y:0},'out'],[b3-.15,{o:1,y:0}],[b3+.1,{o:0,y:0}]]);
+   // "meetings and conferences": the room shrinks into a call layout and remote offices join
+   K('#camFeed',[[b3,{x:0,y:0,s:1}],[b3+.6,{x:16,y:56,s:.73},'io']]);
+   [1,2,3].forEach(k=>K('#mt'+k,[[b3+.15+k*.15,{o:0,x:60}],[b3+.55+k*.15,{o:1,x:0},'out']]));
+   K('#mt1 .spk',[[0,{o:0}],[b3+1.2,{o:0}],[b3+1.35,{o:1}],[L(9.3),{o:1}],[L(9.45),{o:0}]]);
+   const n=$('#mtN');F(L(0),L(9.6),(p,tt)=>{n.textContent=tt<b3+.45?5:5+[1,2,3].filter(k=>tt>=b3+.35+k*.15).length});
+   const ck=$('#mtClock');F(L(-.3),L(9.9),(p,tt)=>{const s=24*60+10+Math.max(0,Math.floor(tt-L(-.3)));ck.textContent=`00:${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`});
+   K('#camToast',[[b3+1.45,{o:0,y:16}],[b3+1.8,{o:1,y:0},'out']]);
+  }
   /* ---- S7: Android 16, 8 GB RAM, 256 GB storage ---- */
-  {const t=ST[6],L=x=>t+x;layer('#s7',6);
+  {const t=ST[7],L=x=>t+x;layer('#s7',7);
    $$('.app').forEach((a,i)=>K(a,[[L(.2+i*.07),{o:0,s:.6,y:20}],[L(.55+i*.07),{o:1,s:1,y:0},'back']]));
    const set=rel($('#app7 i'),scr),br=rel($('#app1 i'),scr),fl=rel($('#app2 i'),scr);
    const fg=makeActor(ov,'finger');show(fg,L(1.0),L(1.55));
    actorMove(fg.pin,[at(L(.9),set.cx+120,set.cy+150),tap(fg,L(1.2),set.cx,set.cy),at(L(1.8),set.cx+190,set.cy+200)]);
-   const fg2=makeActor(ov,'finger');show(fg2,L(3.45),L(4.85));
-   actorMove(fg2.pin,[at(L(3.3),br.cx+120,br.cy+170),tap(fg2,L(3.65),br.cx,br.cy),tap(fg2,L(4.25),fl.cx,fl.cy),at(L(5.1),fl.cx+170,fl.cy+210)]);
-   K('#s7about',[[L(1.25),{o:0,s:.9,y:24}],[L(1.6),{o:1,s:1,y:0},'out'],[L(3.3),{o:1,s:1,y:0}],[L(3.55),{o:0,s:.96,y:10}]]);
-   K('#spRam',[[L(1.45),{o:0,x:-24}],[L(1.8),{o:1,x:0},'out']]);K('#spSto',[[L(1.6),{o:0,x:-24}],[L(1.95),{o:1,x:0},'out']]);
+   const fg2=makeActor(ov,'finger');show(fg2,L(5.15),L(6.55));
+   actorMove(fg2.pin,[at(L(5.0),br.cx+120,br.cy+170),tap(fg2,L(5.35),br.cx,br.cy),tap(fg2,L(5.95),fl.cx,fl.cy),at(L(6.8),fl.cx+170,fl.cy+210)]);
+   K('#s7about',[[L(1.25),{o:0,s:.9,y:24}],[L(1.6),{o:1,s:1,y:0},'out'],[L(4.95),{o:1,s:1,y:0}],[L(5.2),{o:0,s:.96,y:10}]]);
+   K('#spRam',[[L(1.45),{o:0,x:-24}],[L(1.8),{o:1,x:0},'out']]);K('#spSto',[[L(3.25),{o:0,x:-24}],[L(3.6),{o:1,x:0},'out']]);
    const rn=$('#ramN'),sn=$('#stoN');
-   F(L(1.65),L(2.45),p=>{rn.textContent=Math.round(8*p)},'out');F(L(1.8),L(2.7),p=>{sn.textContent=Math.round(256*p)},'out');
-   K('#ramBar',[[L(1.65),{w:0}],[L(2.45),{w:100},'out']]);K('#stoBar',[[L(1.8),{w:0}],[L(2.7),{w:100},'out']]);
-   K('#aw1',[[L(3.7),{o:0,s:.7,y:40}],[L(4.05),{o:1,s:1,y:0},'out']]);
-   K('#aw2',[[L(4.3),{o:0,s:.7,y:40}],[L(4.65),{o:1,s:1,y:0},'out']]);
-   K('#s7toast',[[L(4.85),{o:0,y:16}],[L(5.2),{o:1,y:0},'out']]);
+   F(L(1.65),L(2.45),p=>{rn.textContent=Math.round(8*p)},'out');F(L(3.45),L(4.35),p=>{sn.textContent=Math.round(256*p)},'out');
+   K('#ramBar',[[L(1.65),{w:0}],[L(2.45),{w:100},'out']]);K('#stoBar',[[L(3.45),{w:0}],[L(4.35),{w:100},'out']]);
+   K('#aw1',[[L(5.4),{o:0,s:.7,y:40}],[L(5.75),{o:1,s:1,y:0},'out']]);
+   K('#aw2',[[L(6.0),{o:0,s:.7,y:40}],[L(6.35),{o:1,s:1,y:0},'out']]);
+   K('#s7toast',[[L(6.55),{o:0,y:16}],[L(6.9),{o:1,y:0},'out']]);
   }
 
   /* ---- S8: smart tools ---- */
-  {const t=ST[7],L=x=>t+x;layer('#s8',7);
+  {const t=ST[8],L=x=>t+x;layer('#s8',8);
    const rs=rel($('#tl-spot'),scr),rt=rel($('#tl-timer'),scr),rr=rel($('#tl-rec'),scr);
    const sel=$('#s8sel');sel.style.top=rel($('#tl-spot'),$('#s8')).y+'px';
-   const fg=makeActor(ov,'finger');show(fg,L(.55),L(5.3));
-   actorMove(fg.pin,[at(L(.4),rs.cx-120,rs.cy+120),tap(fg,L(.8),rs.cx,rs.cy),at(L(1.25),rs.cx-160,rs.cy+120),at(L(3.4),rt.cx-140,rt.cy+110),tap(fg,L(3.8),rt.cx,rt.cy),tap(fg,L(4.85),rr.cx,rr.cy),at(L(5.5),rr.cx-80,rr.cy+200)]);
-   K(sel,[[L(.75),{o:0,y:0}],[L(.85),{o:1,y:0}],[L(3.75),{o:1,y:0}],[L(3.9),{o:1,y:rt.cy-rs.cy}],[L(4.8),{o:1,y:rt.cy-rs.cy}],[L(4.95),{o:1,y:rr.cy-rs.cy}]]);
-   const spot=$('#s8spot');const P=[[L(1.0),430,155,120],[L(1.9),430,155,120],[L(2.3),510,295,120],[L(2.85),510,295,120],[L(3.2),440,500,120]];
-   F(L(.8),L(3.7),(p,tt)=>{let i=0;while(i<P.length-1&&P[i+1][0]<=tt)i++;let x,y,r;if(i===P.length-1||tt<P[0][0]){const q=tt<P[0][0]?P[0]:P[i];[x,y,r]=[q[1],q[2],q[3]]}
+   const fg=makeActor(ov,'finger');show(fg,L(1.45),L(5.95));
+   actorMove(fg.pin,[at(L(1.3),rs.cx-120,rs.cy+120),tap(fg,L(1.7),rs.cx,rs.cy),at(L(2.15),rs.cx-160,rs.cy+120),at(L(4.0),rt.cx-140,rt.cy+110),tap(fg,L(4.4),rt.cx,rt.cy),tap(fg,L(5.45),rr.cx,rr.cy),at(L(6.1),rr.cx-80,rr.cy+200)]);
+   K(sel,[[L(1.65),{o:0,y:0}],[L(1.75),{o:1,y:0}],[L(4.35),{o:1,y:0}],[L(4.5),{o:1,y:rt.cy-rs.cy}],[L(5.4),{o:1,y:rt.cy-rs.cy}],[L(5.55),{o:1,y:rr.cy-rs.cy}]]);
+   const spot=$('#s8spot');const P=[[L(1.9),430,155,120],[L(2.6),430,155,120],[L(3.0),510,295,120],[L(3.45),510,295,120],[L(3.8),440,500,120]];
+   F(L(1.7),L(4.3),(p,tt)=>{let i=0;while(i<P.length-1&&P[i+1][0]<=tt)i++;let x,y,r;if(i===P.length-1||tt<P[0][0]){const q=tt<P[0][0]?P[0]:P[i];[x,y,r]=[q[1],q[2],q[3]]}
      else{const a=P[i],b=P[i+1],u=E.io((tt-a[0])/(b[0]-a[0]));x=a[1]+(b[1]-a[1])*u;y=a[2]+(b[2]-a[2])*u;r=a[3]}
      spot.style.background=`radial-gradient(circle at ${x}px ${y}px, transparent 0 ${r}px, rgba(8,12,30,.8) ${r+3}px)`;
      $('#s8sl').style.transform=`translate(${x+r*.55}px,${y-r-10}px)`});
-   K('#s8spot',[[L(.9),{o:0}],[L(1.25),{o:1}],[L(3.35),{o:1}],[L(3.65),{o:0}]]);K('#s8sl',[[L(1.1),{o:0}],[L(1.4),{o:1}],[L(3.3),{o:1}],[L(3.55),{o:0}]]);
-   K('#s8timer',[[L(3.85),{o:0,s:.7}],[L(4.2),{o:1,s:1},'back']]);
-   const tt=$('#s8t');F(L(4.1),L(7.3),(p,tm)=>{const s=Math.min(60,Math.max(0,60-Math.floor(Math.max(0,tm-L(4.1))*1.25)));tt.textContent=s===60?'01:00':`00:${String(s).padStart(2,'0')}`});
-   K('#s8arc',[[L(4.1),{d:1}],[L(7.3),{d:.93},'lin']]);
-   K('#s8rec',[[L(4.9),{o:0,y:-14}],[L(5.2),{o:1,y:0},'out']]);
-   const rt2=$('#s8rt'),dot=$('#s8dot');F(L(5.0),L(7.4),(p,tm)=>{const s=Math.max(0,Math.floor(tm-L(5.0)));rt2.textContent=`REC 00:0${s}`;dot.style.opacity=(Math.floor(tm*2.5)%2)?.25:1});
+   K('#s8spot',[[L(1.8),{o:0}],[L(2.15),{o:1}],[L(3.95),{o:1}],[L(4.25),{o:0}]]);K('#s8sl',[[L(2.0),{o:0}],[L(2.3),{o:1}],[L(3.9),{o:1}],[L(4.15),{o:0}]]);
+   K('#s8timer',[[L(4.45),{o:0,s:.7}],[L(4.8),{o:1,s:1},'back']]);
+   const tt=$('#s8t');F(L(4.7),L(7.9),(p,tm)=>{const s=Math.min(60,Math.max(0,60-Math.floor(Math.max(0,tm-L(4.7))*1.25)));tt.textContent=s===60?'01:00':`00:${String(s).padStart(2,'0')}`});
+   K('#s8arc',[[L(4.7),{d:1}],[L(7.9),{d:.93},'lin']]);
+   K('#s8rec',[[L(5.5),{o:0,y:-14}],[L(5.8),{o:1,y:0},'out']]);
+   const rt2=$('#s8rt'),dot=$('#s8dot');F(L(5.6),L(8.0),(p,tm)=>{const s=Math.max(0,Math.floor(tm-L(5.6)));rt2.textContent=`REC 00:0${s}`;dot.style.opacity=(Math.floor(tm*2.5)%2)?.25:1});
   }
 
   /* ---- S9: save & share ---- */
-  {const t=ST[8],L=x=>t+x;layer('#s9',8);
+  {const t=ST[9],L=x=>t+x;layer('#s9',9);
    initBar('s9',1,'shape');$('#s9ul').setAttribute('d',$('#s3ul').getAttribute('d'));$('#s9perf').setAttribute('d',$('#s3perf').getAttribute('d'));
    const sv=rel($('#s9-save'),scr),qo=rel($('#optqr'),scr);
    const pen=makeActor(ov,'pen');show(pen,L(.5),L(2.2));actorMove(pen.pin,[at(L(.4),sv.cx-140,sv.cy-120),tap(pen,L(.85),sv.cx,sv.cy),tap(pen,L(1.75),qo.cx,qo.cy),at(L(2.5),qo.cx+120,qo.cy+230)]);
@@ -973,9 +1205,9 @@ function setup(){
   }
 
   /* ---- S10: closing screen ---- */
-  {const t=ST[9],L=x=>t+x;
+  {const t=ST[10],L=x=>t+x;
    K('#ctaGlow',[[L(.3),{o:0,s:.8}],[L(1.4),{o:1,s:1},'out']]);
-   K('#ctaH',[[L(5.0),{o:0,y:36,b:8}],[L(5.7),{o:1,y:0,b:0},'out']]);
+   {const a=voAt(10,'#ctaH');K('#ctaH',[[a-.1,{o:0,y:36,b:8}],[a+.6,{o:1,y:0,b:0},'out']]);}
    K('#ctaS',[[L(1.0),{o:0,y:30}],[L(1.6),{o:1,y:0},'out']]);
    K('#ctaB',[[L(1.25),{o:0,s:.8}],[L(1.7),{o:1,s:1},'back'],[L(3.4),{s:1}],[L(3.6),{s:1.05}],[L(3.85),{s:1}]]);
    K('#ctaShine',[[L(2.2),{x:-120,r:15}],[L(3.0),{x:460,r:15},'sine'],[L(4.6),{x:-120,r:15},'step'],[L(5.4),{x:460,r:15},'sine']]);
@@ -993,11 +1225,14 @@ function cues(){
   sfx('pop',at(4,1.0),0,.6);sfx('shutter',at(4,5.8));sfx('ding',at(4,5.95));
   sfx('whoosh2',at(5,.35));sfx('cast',at(5,1.7));sfx('cast',at(5,3.05));
   [1.9,3.3,4.65,4.8].forEach(x=>sfx('pop',at(5,x),0,.7));sfx('ding',at(5,4.3));
-  for(let i=0;i<8;i++)sfx('pop',at(6,.2+i*.07),0,.35);
-  sfx('pop',at(6,1.3),0,.6);for(let i=0;i<5;i++)sfx('tick',at(6,1.7+i*.18),0,.6);sfx('ding',at(6,2.75));sfx('whoosh2',at(6,3.35));sfx('pop',at(6,3.75),0,.6);sfx('pop',at(6,4.35),0,.6);sfx('chime',at(6,4.9));
-  sfx('spot',at(7,.9));sfx('pop',at(7,3.85),0,.6);for(let x=4.9;x<7.2;x+=.8)sfx('tick',at(7,x));sfx('beep',at(7,4.95));
-  sfx('pop',at(8,.9),0,.6);sfx('pop',at(8,2.0),0,.6);sfx('whoosh2',at(8,2.5));sfx('ding',at(8,4.05));
-  sfx('whoosh',ST[9]-.05);sfx('logo2',at(9,.85));sfx('chime',at(9,5.05),0,.8);sfx('pop',at(9,1.3),0,.7);[1.0,2.6,4.2].forEach(x=>sfx('ping',at(9,x),0,.7));
+  sfx('ping',at(6,.6),0,.7);sfx('pop',voAt(6,'b1')+.1,0,.6);
+  [0,.42,.62].forEach(x=>sfx('tick',voAt(6,'b2')+x,0,.35));sfx('beep',voAt(6,'b2')+.9,0,.8);
+  sfx('whoosh2',voAt(6,'b3'));[1,2,3].forEach(k=>sfx('pop',voAt(6,'b3')+.2+k*.15,0,.55));sfx('ding',voAt(6,'b3')+1.5,0,.8);
+  for(let i=0;i<8;i++)sfx('pop',at(7,.2+i*.07),0,.35);
+  sfx('pop',at(7,1.3),0,.6);for(let i=0;i<5;i++)sfx('tick',at(7,1.7+i*.18),0,.6);for(let i=0;i<5;i++)sfx('tick',at(7,3.5+i*.2),0,.6);sfx('ding',at(7,4.4));sfx('whoosh2',at(7,5.0));sfx('pop',at(7,5.45),0,.6);sfx('pop',at(7,6.05),0,.6);sfx('chime',at(7,6.6));
+  sfx('spot',at(8,1.8));sfx('pop',at(8,4.45),0,.6);for(let x=5.5;x<7.8;x+=.8)sfx('tick',at(8,x));sfx('beep',at(8,5.55));
+  sfx('pop',at(9,.9),0,.6);sfx('pop',at(9,2.0),0,.6);sfx('whoosh2',at(9,2.5));sfx('ding',at(9,4.05));
+  sfx('whoosh',ST[10]-.05);sfx('logo2',at(10,.85));sfx('chime',at(10,5.05),0,.8);sfx('pop',at(10,1.3),0,.7);[1.0,2.6,4.2].forEach(x=>sfx('ping',at(10,x),0,.7));
   SFX.sort((a,b)=>a.t-b.t);
 }
 
@@ -1012,7 +1247,7 @@ async function boot(){
   if(location.search.includes('play')){const t0=performance.now();const loop=()=>{const t=((performance.now()-t0)/1000)%TOTAL;R(t);requestAnimationFrame(loop)};loop()}
   const m=location.search.match(/t=([\d.]+)/);if(m)R(parseFloat(m[1]));
 }
-window.R=R;window.TOTAL=TOTAL;window.ST=ST;window.SFX=SFX;
+window.R=R;window.TOTAL=TOTAL;window.ST=ST;window.SFX=SFX;window.VO_PLAN=VO_PLAN;
 boot();
 </script>
 </body>

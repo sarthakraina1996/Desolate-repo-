@@ -1,96 +1,126 @@
-"""Voiceover for the demo video, made with the Kokoro-82M speech model.
+"""Voiceover for the demo video, recorded line by line with the Chatterbox speech model
+(Resemble AI, MIT licence) and placed so that every line starts on its slide beat.
 
-    python3 make_voice.py <model.onnx> <voices.npz> <accent> <out_dir> [voice]
+    python3 make_voice.py <cues.json> <accent> <out_dir> [takes=4]
 
-accent: british (British English, female voice bf_emma) or indian (Indian English,
-female voice: Kokoro's Hindi voice hf_beta blended 70/30 with bf_emma). Writes <out_dir>/vo_<accent>.wav (48 kHz mono, placed on the
-video's timeline and processed like a broadcast voiceover) and vo_<accent>.json (where
-each line starts and ends, used to duck the music under the voice).
+cues.json comes from `node render.cjs cues cues.json`. Its "vo" list is the VO table in
+index.html: when each line starts and what is said. accent is british or indian; the voice is
+cloned from voices/<accent>.wav, a short synthetic reference clip (see README).
 
-Model: kokoro-q8.onnx, the q8 export of Kokoro-82M (Apache-2.0), for example from the
-npm package kokoro-q8-shards (join the six parts in order).
-Voices: the voices/*.bin files shipped in the npm package kokoro-js, packed into one
-.npz (arrays shaped 510x1x256).
+Like a real voice session, every line is recorded several times and the best take is kept:
+  1. Whisper must hear exactly the scripted words,
+  2. the take must finish before the next line starts,
+  3. of the takes left, the one with the highest UTMOS naturalness score wins.
+Every take is kept in <out_dir>/takes/<accent>/, so after a change to the script or its timing only
+new or changed lines are recorded again.
+Writes <out_dir>/vo_<accent>.wav (48 kHz mono, processed like a broadcast voiceover) and
+<out_dir>/vo_<accent>.json (where each line starts and ends; make_audio.py ducks the music
+under it, and the report of the chosen takes).
+
+Needs: torch, chatterbox-tts, faster-whisper, transformers, scipy, soundfile, and ffmpeg.
+Model weights (Chatterbox, UTMOS22, Whisper small) download from Hugging Face on first run;
+WHISPER_MODEL can point at a local faster-whisper model folder instead.
 """
+import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
-import wave
+import tempfile
+import warnings
+import zlib
 
 import numpy as np
-from kokoro_onnx import Kokoro
+import soundfile as sf
+import torch
 from scipy.ndimage import maximum_filter1d
 from scipy.signal import butter, lfilter, resample_poly, sosfilt
 
+warnings.filterwarnings("ignore")
+HERE = os.path.dirname(os.path.abspath(__file__))
 SR = 48000
-TOTAL = 73.0
 
+# exaggeration: how animated the read is (0.5 neutral, higher is punchier).
+# cfg: lower is slower and more deliberate.
 ACCENTS = {
-    "british": {"voice": "bf_emma", "speed": 1.03},
-    # Kokoro's Hindi female voice with a little of bf_emma for crisp English consonants
-    "indian": {"voice": "hf_beta*0.7+bf_emma*0.3", "speed": 1.0},
+    "british": {"lang": "en", "ref": "voices/british.wav", "exaggeration": 0.7, "cfg": 0.35},
+    "indian": {"lang": "en", "ref": "voices/indian.wav", "exaggeration": 0.7, "cfg": 0.35},
 }
-
-# Script, one entry per scene: start time, latest end time, then the sentences.
-# Each sentence is spoken on its own, followed by a short deliberate pause, which is what
-# gives the read its punch. A sentence can be (text, pause after, speed factor).
-# Brand names are spelt the way they should sound: "Brain Ads Live".
-LINES = [
-    (1.5, 5.3, [("Meet the Brain Ads Live", .16, .98), ("Interactive Digital Board!", 0, .96)]),
-    (6.3, 11.8, [("Stunning four K.", .3, .95), ("Tough, anti-glare glass.", .3, 1), "A brilliant view, from every seat."]),
-    (12.5, 21.3, ["Write naturally, with a pen, or your finger.", "Switch colours in a tap.",
-                  "And watch rough shapes snap perfectly into place!"]),
-    (22.0, 28.2, ["Multi-touch means everyone joins in.", "Two students, side by side, at the same time!"]),
-    (29.1, 35.4, [("Pause any video.", .26, 1), ("Draw right over it.", .26, 1), "And save the moment, in a single tap."]),
-    (36.1, 43.0, ["Share wirelessly, from phones, tablets and laptops.", "Even several screens at once!"]),
-    (43.5, 49.8, [("Android sixteen.", .3, .95), "Eight G B RAM. Two fifty-six G B storage.", "Fast, smooth, ready!"]),
-    (50.3, 56.8, [("Spotlight, timer, screen recording.", .3, 1), "Smart tools, that keep every learner focused."]),
-    (57.4, 63.2, ["Then save the lesson as a P.D.F.", "Share it, with one quick scan."]),
-    (64.0, 68.3, [("Brain Ads Live.", .3, .96), "Book your demo now, at brain ads live dot com."]),
-    (68.5, 71.6, [("Interactive learning, for tomorrow's young minds.", 0, .9)]),
-]
-
-# Pronunciation fixes on the British phonemes (espeak en-gb).
-RP_FIXES = {"ɡlˈas": "ɡlˈɑːs", "klˈas": "klˈɑːs", "kˈast": "kˈɑːst", "ˈaftə": "ˈɑːftə",
-            # letter names as one word instead of with full stops between them
-            "pˈiː.sˈiː.": "pˌiːsˈiː.", "pˈiː.dˈiː.ˈɛf.": "pˌiːdˌiːˈɛf.", "pˈiː.dˈiː.ˈɛf": "pˌiːdˌiːˈɛf",
-            "dʒˈiː bˈiː": "dʒˌiːbˈiː"}
+GAP = 0.08          # a line must end this long before the next one starts
+TAIL = 1.3          # the last line ends this long before the video does
 
 
-def indian(ph):
-    """Indian English sounds: retroflex t and d inside words, aspirated t at the start of a
-    word, dental th, tapped r, one sound for v and w, and pure vowels in 'day' and 'go'.
-    (Checked with Whisper: every line still transcribes word for word.)"""
-    ph = ph.replace("tʃ", "\0").replace("dʒ", "\1")
-    ph = re.sub(r"(^|\s)t", r"\1tʰ", ph)
-    ph = re.sub(r"(?<=\S)t(?!ʰ)", "ʈ", ph)
-    ph = re.sub(r"(?<=\S)d", "ɖ", ph)
-    ph = ph.replace("\0", "tʃ").replace("\1", "dʒ")
-    ph = ph.replace("θ", "tʰ").replace("ð", "d")
-    ph = ph.replace("eɪ", "eː").replace("əʊ", "oː").replace("ɹ", "ɾ")
-    return ph.replace("w", "ʋ").replace("v", "ʋ")
+# ---------------------------------------------------------------- what Whisper should hear
+SAY = [(r"\b4\s?k\b", "four k"), (r"\b16\b", "sixteen"), (r"\b8\b", "eight"), (r"\b256\b", "two fifty six"),
+       (r"\b48\b", "forty eight"), (r"\bmega ?pixels?\b", "megapixel"), (r"\bautofocus\b", "auto focus"),
+       (r"\bbuiltin\b", "built in"), (r"\bboard room\b", "boardroom"),
+       (r"\bgb\b", "g b"), (r"\bpdf\b", "p d f"), (r"\bwww\b", ""), (r"\bbrain ?ad[sz] ?live\b", "brain ads live"),
+       (r"\bbrain ?ad[sz]\b", "brain ads"), (r"\bcolors\b", "colours"), (r"\bright\b", "write")]
 
 
-BRAND = "bɹˈeɪn ˈadz lˈaɪv"  # "Brain Ads Live": keep it clear in both accents
+def words(s):
+    s = s.lower().replace("-", " ").replace(".com", " dot com")
+    s = re.sub(r"(\d)(gb|k)\b", r"\1 \2", s)
+    s = re.sub(r"[^a-z0-9' ]", " ", s)
+    s = " ".join(s.split())
+    for a, b in SAY:
+        s = re.sub(a, b, s)
+    return s.split()
 
 
-def phonemes(k, text, accent):
-    ph = k.tokenizer.phonemize(text, "en-gb")
-    for a, b in RP_FIXES.items():
-        ph = ph.replace(a, b)
-    if accent != "indian":
-        return ph
-    return indian(ph.replace(BRAND, "\2")).replace("\2", "bɾˈeːn ˈadz lˈaɪv")
+def wer(ref, hyp):
+    d = np.arange(len(hyp) + 1)
+    for i, r in enumerate(ref, 1):
+        prev, d[0] = d.copy(), i
+        for j, h in enumerate(hyp, 1):
+            d[j] = min(prev[j] + 1, d[j - 1] + 1, prev[j - 1] + (r != h))
+    return d[-1] / max(1, len(ref))
 
 
-def trim(a, sr):
-    """Cut the model's leading/trailing silence so pauses are exactly what the script says."""
-    env = np.convolve(np.abs(a), np.ones(int(.01 * sr)) / int(.01 * sr), mode="same")
-    on = np.where(env > env.max() * 10 ** (-38 / 20))[0]
+# ---------------------------------------------------------------- audio helpers
+def trim(a, sr, lead=.025, tail=.06):
+    """Cut leading and trailing silence, so a line's first word lands exactly on its beat."""
+    win = int(.01 * sr)
+    env = np.convolve(np.abs(a), np.ones(win) / win, mode="same")
+    on = np.where(env > env.max() * 10 ** (-40 / 20))[0]
     if not len(on):
         return a
-    m = int(.03 * sr)
-    return a[max(0, on[0] - m): on[-1] + m]
+    return a[max(0, on[0] - int(lead * sr)): on[-1] + int(tail * sr)]
+
+
+def tighten(a, sr, keep=.2):
+    """Shorten pauses inside a take to `keep` seconds."""
+    win = int(.02 * sr)
+    env = np.convolve(np.abs(a), np.ones(win) / win, mode="same")
+    quiet = env < env.max() * 10 ** (-38 / 20)
+    out, i = [], 0
+    while i < len(a):
+        j = i
+        while j < len(a) and quiet[j] == quiet[i]:
+            j += 1
+        seg = a[i:j]
+        if quiet[i] and (j - i) > keep * sr:
+            h = int(keep * sr / 2)
+            seg = np.concatenate([seg[:h], seg[-h:]])
+        out.append(seg)
+        i = j
+    return np.concatenate(out)
+
+
+def tempo(a, sr, factor):
+    """Speed up by `factor` without changing pitch (ffmpeg atempo)."""
+    with tempfile.TemporaryDirectory() as d:
+        sf.write(f"{d}/i.wav", a, sr)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{d}/i.wav", "-af", f"atempo={factor:.4f}", f"{d}/o.wav"], check=True)
+        return sf.read(f"{d}/o.wav", dtype="float32")[0]
+
+
+def active_rms(a, sr):
+    win = int(.03 * sr)
+    env = np.sqrt(np.convolve(a ** 2, np.ones(win) / win, mode="same"))
+    act = env > env.max() * 0.1
+    return float(np.sqrt(np.mean(a[act] ** 2))) if act.any() else 1e-6
 
 
 # ---------------------------------------------------------------- broadcast voice chain
@@ -110,74 +140,135 @@ def biquad(kind, f, gain_db=0.0, q=0.8):
 
 
 def envelope(x, attack, release):
-    """Level follower: rises within `attack` seconds, falls with a `release` time constant."""
     held = maximum_filter1d(x, max(1, int(attack * SR)), origin=0)
     r = np.exp(-1 / (release * SR))
     return np.maximum(held, lfilter([1 - r], [1, -r], held))
 
 
 def broadcast(x):
-    """EQ, de-esser and compressor: a clear, forward voice that sits on top of music."""
+    """EQ, de-esser and a gentle compressor: clear and forward over music, still natural."""
     x = sosfilt(butter(2, 80, "high", fs=SR, output="sos"), x)
-    x = sosfilt(biquad("peak", 300, -2.5, 1.0), x)      # less boxiness
-    x = sosfilt(biquad("peak", 3200, 3.0, 0.9), x)      # presence
-    x = sosfilt(biquad("shelf", 9000, 2.0), x)          # air
-    # de-esser: tame harsh 5-9 kHz when it gets loud relative to the voice
+    x = sosfilt(biquad("peak", 300, -2.0, 1.0), x)      # less boxiness
+    x = sosfilt(biquad("peak", 3200, 2.5, 0.9), x)      # presence
+    x = sosfilt(biquad("shelf", 9000, 1.5), x)          # air
     ess = sosfilt(butter(2, [5000, 9000], "band", fs=SR, output="sos"), x)
     ee = envelope(np.abs(ess), .001, .04)
     ev = envelope(np.abs(x), .001, .04) + 1e-6
     red = np.clip(1.6 * ev / (ee + 1e-6) * .35, .35, 1.0)
     x = x - ess * (1 - red)
-    # compressor, 3:1 above -20 dBFS
-    lev = 20 * np.log10(envelope(np.abs(x), .004, .09) + 1e-7)
-    gain = np.where(lev > -20, (-20 + (lev + 20) / 3) - lev, 0.0)
+    lev = 20 * np.log10(envelope(np.abs(x), .005, .12) + 1e-7)
+    gain = np.where(lev > -22, (-22 + (lev + 22) / 2.5) - lev, 0.0)   # 2.5:1 above -22 dBFS
     x = x * 10 ** (gain / 20)
     return x / (np.abs(x).max() + 1e-9) * .89
 
 
-def main(model, voices, accent, out_dir, voice=None):
+# ---------------------------------------------------------------- judges
+class Judge:
+    def __init__(self):
+        from faster_whisper import WhisperModel
+        from transformers import AutoModel
+        self.asr = WhisperModel(os.environ.get("WHISPER_MODEL", "small"), device="cpu", compute_type="int8")
+        self.mos = AutoModel.from_pretrained("prj-beatrice/utmos22-torch-native", trust_remote_code=True).eval()
+
+    def __call__(self, a, sr, text):
+        x = resample_poly(a, 16000, sr).astype(np.float32)
+        segs, _ = self.asr.transcribe(np.pad(x, 1600), language="en", beam_size=5, vad_filter=False)
+        heard = " ".join(s.text.strip() for s in segs)
+        with torch.inference_mode():
+            mos = float(self.mos(torch.from_numpy(x), sampling_rate=16000).scores[0])
+        return wer(words(text), words(heard)), mos, heard
+
+
+def load_voice(cfg):
+    if cfg["lang"] == "en":
+        from chatterbox.tts import ChatterboxTTS
+        m = ChatterboxTTS.from_pretrained(device="cpu")
+        say = lambda t: m.generate(t, exaggeration=cfg["exaggeration"], cfg_weight=cfg["cfg"])  # noqa: E731
+    else:  # the multilingual model, told the speaker's language (an Indian English accent for "hi")
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+        m = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
+        say = lambda t: m.generate(t, language_id=cfg["lang"], exaggeration=cfg["exaggeration"], cfg_weight=cfg["cfg"])  # noqa: E731
+    m.prepare_conditionals(os.path.join(HERE, cfg["ref"]), exaggeration=cfg["exaggeration"])
+    return say, m.sr
+
+
+class Takes:
+    """Recorded and judged takes, kept on disk. A take is named by the voice settings, the reference
+    clip, the words and the take number, and the seed comes from the words, so a take recorded for
+    a line is found again however the script around it is re-timed."""
+
+    def __init__(self, cfg, folder):
+        self.cfg, self.folder = cfg, folder
+        self.ref = hashlib.sha1(open(os.path.join(HERE, cfg["ref"]), "rb").read()).hexdigest()
+        os.makedirs(folder, exist_ok=True)
+        self.say = self.judge = None
+
+    def get(self, text, k):
+        key = hashlib.sha1(json.dumps([self.cfg, self.ref, text, k]).encode()).hexdigest()[:20]
+        path = os.path.join(self.folder, key + ".npz")
+        if os.path.exists(path):
+            z = np.load(path)
+            return {"a": z["a"].astype(np.float64), "sr": int(z["sr"]), "wer": float(z["wer"]), "mos": float(z["mos"]),
+                    "heard": str(z["heard"]), "take": k}
+        if self.say is None:        # load the models only when something has to be recorded
+            self.say, self.sr = load_voice(self.cfg)
+            self.judge = Judge()
+        torch.manual_seed(zlib.crc32(text.encode()) % 100000 * 100 + k)
+        a = trim(self.say(text).squeeze(0).numpy().astype(np.float64), self.sr)
+        e, mos, heard = self.judge(a, self.sr, text)
+        np.savez(path, a=a.astype(np.float32), sr=self.sr, wer=e, mos=mos, heard=heard)
+        return {"a": a, "sr": self.sr, "wer": e, "mos": mos, "heard": heard, "take": k}
+
+
+def main(cues_path, accent, out_dir, takes=4):
+    torch.set_num_threads(os.cpu_count() or 4)
     cfg = ACCENTS[accent]
-    voice = voice or cfg["voice"]
-    k = Kokoro(model, voices)
-    if "*" in voice:  # blend of voices, e.g. hf_alpha*0.7+bf_emma*0.3
-        packed = np.load(voices)
-        voice = sum(float(w) * packed[n] for n, w in (p.split("*") for p in voice.split("+"))).astype(np.float32)
-    track = np.zeros(int(TOTAL * SR))
+    cues = json.load(open(cues_path))
+    plan, total = cues["vo"], cues["total"]
+    store = Takes(cfg, os.path.join(out_dir, "takes", accent))
+    track = np.zeros(int(total * SR), dtype=np.float64)
     segs = []
-    for start, end, sentences in LINES:
-        items = [(s, .24, 1.0) if isinstance(s, str) else s for s in sentences]
-        items[-1] = (items[-1][0], 0, items[-1][2])
-        speed, squeeze = cfg["speed"], 1.0
-        for _ in range(6):
-            parts = []
-            for text, pause, sp in items:
-                audio, sr = k.create(phonemes(k, text, accent), voice=voice, speed=speed * sp, lang="en-gb", is_phonemes=True)
-                parts += [trim(audio.astype(np.float64), sr), np.zeros(int(pause * squeeze * sr))]
-            line = np.concatenate(parts)
-            dur = len(line) / sr
-            if dur <= end - start:
+    for n, line in enumerate(plan):
+        start, text = line["t"], line["say"]
+        end = plan[n + 1]["t"] - GAP if n + 1 < len(plan) else total - TAIL
+        room = end - start
+        cands = []
+        for k in range(int(takes) * 2):     # extra takes only if none is right yet
+            c = store.get(text, k)
+            c["dur"] = len(c["a"]) / c["sr"]
+            cands.append(c)
+            good = [c for c in cands if c["wer"] == 0 and c["dur"] <= room]
+            if k + 1 >= int(takes) and good:
                 break
-            if speed < 1.2:  # too long: speak a little faster, then tighten the pauses
-                speed = min(1.2, speed * (dur / (end - start)) ** .7 + .01)
-            else:
-                squeeze *= .7
-        a = resample_poly(line, SR, sr)
-        a /= np.abs(a).max() + 1e-9
+        good = [c for c in cands if c["wer"] == 0 and c["dur"] <= room]
+        fix = ""
+        if good:
+            best = max(good, key=lambda c: c["mos"])
+            a = best["a"]
+        else:   # nothing fits as recorded: take the clearest take and tighten it
+            best = min(cands, key=lambda c: (c["wer"], -c["mos"]))
+            a = best["a"]
+            if len(a) / sr > room:
+                a, fix = tighten(a, sr), "pauses tightened"
+            if len(a) / sr > room:
+                f = min(1.12, len(a) / sr / room)
+                a, fix = tempo(a.astype(np.float32), sr, f).astype(np.float64), f"pauses tightened, {f:.2f}x speed"
+        sr = best["sr"]
+        a = resample_poly(a, SR, sr)
+        a *= 10 ** (-20 / 20) / active_rms(a, SR)
         i = int(start * SR)
         a = a[: len(track) - i]
         track[i: i + len(a)] += a
-        segs.append({"start": start, "end": round(start + len(a) / SR, 3), "speed": round(speed, 3),
-                     "text": " ".join(t for t, _, _ in items)})
-        print(f"{start:6.2f}s  {len(a) / SR:4.1f}s of {end - start:4.1f}s  speed {speed:.2f}  {phonemes(k, items[0][0], accent)}")
+        segs.append({"start": start, "end": round(start + len(a) / SR, 3), "text": text, "take": best["take"],
+                     "of": len(cands), "mos": round(best["mos"], 2), "heard": best["heard"], "fix": fix})
+        flag = "" if best["wer"] == 0 else f"  !! heard: {best['heard']}"
+        print(f"{start:6.2f}s  {len(a) / SR:4.2f}s of {room:4.2f}s  take {best['take'] + 1}/{len(cands)}  "
+              f"MOS {best['mos']:.2f}  {text}{'  [' + fix + ']' if fix else ''}{flag}", flush=True)
     track = broadcast(track)
-    with wave.open(f"{out_dir}/vo_{accent}.wav", "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes((np.clip(track, -1, 1) * 32767).astype("<i2").tobytes())
-    with open(f"{out_dir}/vo_{accent}.json", "w") as f:
+    sf.write(os.path.join(out_dir, f"vo_{accent}.wav"), track.astype(np.float32), SR, subtype="PCM_16")
+    with open(os.path.join(out_dir, f"vo_{accent}.json"), "w") as f:
         json.dump(segs, f, indent=1)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:6])
+    main(*sys.argv[1:5])

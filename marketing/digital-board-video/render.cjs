@@ -58,7 +58,7 @@ async function video(out, fps, from, to, width) {
   else if (mode === 'cues') {
     // sound cue list for make_audio.py: every tap, pen stroke, scene change and pop-up
     const { browser, page } = await open();
-    const cues = await page.evaluate(() => ({ total: window.TOTAL, st: window.ST, sfx: window.SFX }));
+    const cues = await page.evaluate(() => ({ total: window.TOTAL, st: window.ST, sfx: window.SFX, vo: window.VO_PLAN }));
     fs.writeFileSync(a || 'cues.json', JSON.stringify(cues, null, 1));
     console.log(`${cues.sfx.length} cues -> ${a || 'cues.json'}`);
     await browser.close();
