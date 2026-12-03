@@ -19,7 +19,7 @@ tap and pen stroke.
 
 ## What the video shows
 
-1. **Intro** – logo reveal with the "live" signal pulse; the voice says "Brain Ads Live Digital Board" and the title
+1. **Intro** – logo reveal with the "live" signal pulse; the voice says "Brain Ads Live. Digital Board." and the title
    lands on "Digital Board", with "Teach • Learn • Collaborate • Present" underneath.
 2. **4K display** – the board powers on; 4K Ultra HD, toughened anti-glare glass.
 3. **Smart whiteboard** – pen writes notes, switches colour, and a rough circle snaps to a perfect shape.
