@@ -2,6 +2,7 @@
 //
 //   node render.cjs video  <out.mp4> [fps=30] [from=0] [to=end] [width=1920]
 //   node render.cjs stills <outdir> <t1,t2,...>
+//   node render.cjs cues   <cues.json>          (sound cue times for make_audio.py)
 //
 // Needs Playwright (Chromium) and ffmpeg on the PATH.
 const { chromium } = require('playwright');
@@ -54,6 +55,14 @@ async function video(out, fps, from, to, width) {
 (async () => {
   const [mode, a, b, c, d, e] = process.argv.slice(2);
   if (mode === 'stills') await stills(a, b.split(',').map(Number));
+  else if (mode === 'cues') {
+    // sound cue list for make_audio.py: every tap, pen stroke, scene change and pop-up
+    const { browser, page } = await open();
+    const cues = await page.evaluate(() => ({ total: window.TOTAL, st: window.ST, sfx: window.SFX }));
+    fs.writeFileSync(a || 'cues.json', JSON.stringify(cues, null, 1));
+    console.log(`${cues.sfx.length} cues -> ${a || 'cues.json'}`);
+    await browser.close();
+  }
   else if (mode === 'video') await video(a || 'out.mp4', +(b || 30), +(c || 0), d ? +d : NaN, e ? +e : 1920);
   else console.log('usage: node render.cjs video <out.mp4> [fps] [from] [to] [width] | stills <outdir> <t1,t2,...>');
 })();

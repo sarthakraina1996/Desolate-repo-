@@ -666,6 +666,8 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 function els(t){if(typeof t==='string')return $$(t);if(t instanceof Element)return[t];return t||[]}
 function K(t,kfs){const L=els(t);if(!L.length)console.warn('K: no element',t);for(const el of L){let r=trMap.get(el);if(!r){r={el,kfs:[]};trMap.set(el,r)}r.kfs.push(...kfs)}}
 function F(t0,t1,fn,e='lin'){fns.push({t0,t1,fn,e})}
+// Sound cue list: render.cjs reads it (node render.cjs sfx) and make_audio.py turns it into the soundtrack.
+const SFX=[];function sfx(type,t,d=0,v=1){SFX.push({type,t:+t.toFixed(3),d:+d.toFixed(3),v})}
 function finalize(){
   TR=[];
   for(const r of trMap.values()){
@@ -721,13 +723,13 @@ function makeActor(layer,kind){const w=document.createElement('div');w.className
   layer.appendChild(w);return{wrap:w,pin:p,dot,layer,kind}}
 function show(a,t0,t1,f=.25){K(a.wrap,[[t0-f,{o:0}],[t0,{o:1}],[t1,{o:1}],[t1+f,{o:0}]])}
 const at=(t,x,y)=>({t0:t,t1:t,pos:()=>[x,y]});
-function along(t0,t1,path,e='io'){const L=path.getTotalLength();K(path,[[t0,{d:0}],[t1,{d:1},e]]);return{t0,t1,e,pos:p=>{const q=path.getPointAtLength(p*L);return[q.x,q.y]}}}
-function write(t0,t1,el,root){const b=rel(el,root);K(el,[[t0,{cr:100}],[t1,{cr:0},'lin']]);
+function along(t0,t1,path,e='io'){const L=path.getTotalLength();K(path,[[t0,{d:0}],[t1,{d:1},e]]);sfx(path.classList.contains('s4wave')?'swipe':'pen',t0,t1-t0);return{t0,t1,e,pos:p=>{const q=path.getPointAtLength(p*L);return[q.x,q.y]}}}
+function write(t0,t1,el,root){const b=rel(el,root);K(el,[[t0,{cr:100}],[t1,{cr:0},'lin']]);sfx('pen',t0,t1-t0);
   return{t0,t1,e:'lin',pos:p=>[b.x+10+(b.w-20)*p,b.y+b.h*.62+Math.sin(p*b.w/11)*b.h*.13]}}
 function ripple(layer,t,x,y,size=74,col){const d=document.createElement('div');d.className='ripple';
   d.style.cssText=`left:${x-size/2}px;top:${y-size/2}px;width:${size}px;height:${size}px;${col?`border-color:${col};background:${col.replace(/[\d.]+\)$/,'0.12)')}`:''}`;
   layer.appendChild(d);K(d,[[t-.01,{o:0,s:.3}],[t,{o:1,s:.35},'lin'],[t+.6,{o:0,s:1.7},'out']])}
-function tap(a,t,x,y,col){ripple(a.layer,t,x,y,74,col);if(a.dot)K(a.dot,[[t-.1,{s:1}],[t,{s:.78}],[t+.18,{s:1}]]);
+function tap(a,t,x,y,col){ripple(a.layer,t,x,y,74,col);sfx(a.kind==='cursor'?'click':'tap',t);if(a.dot)K(a.dot,[[t-.1,{s:1}],[t,{s:.78}],[t+.18,{s:1}]]);
   if(a.kind==='cursor')K(a.pin.firstChild,[[t-.08,{s:1}],[t,{s:.85}],[t+.15,{s:1}]]);return at(t,x,y)}
 function rel(el,root){const a=el.getBoundingClientRect(),b=(root||document.body).getBoundingClientRect();
   return{x:a.left-b.left,y:a.top-b.top,w:a.width,h:a.height,cx:a.left-b.left+a.width/2,cy:a.top-b.top+a.height/2}}
@@ -944,7 +946,7 @@ const TOTAL=ST[ST.length-1]+DUR[DUR.length-1];
 
 function caption(sel,t0,t1){const c=$(sel);const parts=[...c.children].flatMap(ch=>ch.tagName==='UL'?[...ch.children]:[ch]);
   parts.forEach((p,i)=>{const a=t0+i*.1;K(p,[[a,{o:0,y:30}],[a+.6,{o:1,y:0},'out'],[t1-.5+i*.025,{o:1,y:0}],[t1-.1+i*.025,{o:0,y:-16},'in']])})}
-function layer(sel,i,dx=36){const t0=ST[i],t1=ST[i]+DUR[i];K(sel,[[t0-.25,{o:0,x:dx}],[t0+.25,{o:1,x:0},'out'],[t1+.25,{o:1}],[t1+.3,{o:0},'lin']])}
+function layer(sel,i,dx=36){const t0=ST[i],t1=ST[i]+DUR[i];sfx('whoosh',t0-.3);K(sel,[[t0-.25,{o:0,x:dx}],[t0+.25,{o:1,x:0},'out'],[t1+.25,{o:1}],[t1+.3,{o:0},'lin']])}
 const LW=190,LH=190*936/1512;
 function logoAt(w,cx,top){const s=w/LW;return{s,x:cx-w/2-60,y:top-34}}
 function iconC(L){return[60+L.x+(430/504)*LW*L.s,34+L.y+(192/312)*LH*L.s]}
@@ -1164,18 +1166,39 @@ function setup(){
   }
 }
 
+/* ---------- sound cues not tied to a tap or pen stroke ---------- */
+function cues(){
+  const at=(i,x)=>ST[i]+x;
+  sfx('logo',1.05);sfx('ping',1.2);sfx('ping',2.6);
+  sfx('whoosh',ST[1]-.35);sfx('power',at(1,.9));sfx('pop',at(1,2.0),0,.6);
+  sfx('pop',at(2,.35),0,.5);sfx('ding',at(2,8.3));
+  [0,1,2,3,4].forEach(i=>sfx('tap',at(3,.45+i*.12),0,.8));sfx('pop',at(3,3.6),0,.5);
+  sfx('pop',at(4,1.0),0,.6);sfx('shutter',at(4,5.8));sfx('ding',at(4,5.95));
+  sfx('whoosh2',at(5,.35));sfx('cast',at(5,1.7));sfx('cast',at(5,3.05));
+  [1.9,3.3,4.65,4.8].forEach(x=>sfx('pop',at(5,x),0,.7));sfx('ding',at(5,4.3));
+  for(let i=0;i<8;i++)sfx('pop',at(6,.2+i*.07),0,.35);
+  sfx('pop',at(6,1.5),0,.6);sfx('whoosh2',at(6,2.55));sfx('chime',at(6,3.3));sfx('pop',at(6,3.7),0,.6);
+  sfx('spot',at(7,.9));sfx('pop',at(7,3.85),0,.6);for(let x=4.9;x<7.2;x+=.8)sfx('tick',at(7,x));sfx('beep',at(7,4.95));
+  sfx('pop',at(8,.9),0,.6);sfx('pop',at(8,2.0),0,.6);sfx('whoosh2',at(8,2.5));sfx('ding',at(8,4.05));
+  sfx('whoosh',at(9,-.05));sfx('pop',at(9,3.42),0,.7);sfx('pop',at(9,4.05),0,.6);
+  for(let i=0;i<6;i++)sfx('tick',at(9,5.9+i*.22+.25),0,.9);sfx('success',at(9,7.25));
+  sfx('whoosh',ST[10]-.1);for(let i=0;i<4;i++)sfx('pop',at(10,.75+i*.18),0,.45);
+  sfx('whoosh',ST[11]-.05);sfx('logo2',at(11,.85));sfx('pop',at(11,1.3),0,.7);[1.0,2.6,4.2].forEach(x=>sfx('ping',at(11,x),0,.7));
+  SFX.sort((a,b)=>a.t-b.t);
+}
+
 /* ---------- boot ---------- */
 async function boot(){
   build();
   await document.fonts.ready;
   await Promise.all(['400 20px Inter','500 20px Inter','600 20px Inter','700 20px Inter','400 20px Poppins','500 20px Poppins','600 20px Poppins','700 20px Poppins','800 20px Poppins','600 20px Caveat','700 20px Caveat'].map(f=>document.fonts.load(f)));
   await Promise.all([...document.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
-  setup();finalize();R(0);
+  setup();cues();finalize();R(0);
   window.READY=true;
   if(location.search.includes('play')){const t0=performance.now();const loop=()=>{const t=((performance.now()-t0)/1000)%TOTAL;R(t);requestAnimationFrame(loop)};loop()}
   const m=location.search.match(/t=([\d.]+)/);if(m)R(parseFloat(m[1]));
 }
-window.R=R;window.TOTAL=TOTAL;window.ST=ST;
+window.R=R;window.TOTAL=TOTAL;window.ST=ST;window.SFX=SFX;
 boot();
 </script>
 </body>
