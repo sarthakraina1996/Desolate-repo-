@@ -5,9 +5,11 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../components/chrome';
+import { TierPill } from '../../../components/loyalty';
+import { useIsPro } from '../../../components/pro';
 import { Avatar, Button, EmptyState, Title } from '../../../components/ui';
 import { fmtListTime } from '../../../lib/format';
-import { affordable, balanceOf, formatBalance } from '../../../store/loyalty';
+import { affordable, balanceOf, formatBalance, tierFor } from '../../../store/loyalty';
 import { useNow, useStore } from '../../../store/store';
 import { colors, radius, space, type } from '../../../theme';
 
@@ -16,6 +18,7 @@ export default function LoyaltyCustomers() {
   const now = useNow();
   const [q, setQ] = useState('');
   const program = state.loyalty.program;
+  const showTiers = useIsPro() && state.loyalty.pro.tiers;
   const query = q.trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
   const list = [...state.loyalty.customers]
@@ -64,6 +67,7 @@ export default function LoyaltyCustomers() {
       ) : (
         list.map((c) => {
           const canRedeem = affordable(program, c.balance).length > 0;
+          const tier = showTiers ? tierFor(c.totalSpend) : undefined;
           return (
             <Pressable
               key={c.id}
@@ -73,7 +77,12 @@ export default function LoyaltyCustomers() {
             >
               <Avatar name={c.name} size={46} />
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={type.h3}>{c.name}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={[type.h3, { flexShrink: 1 }]} numberOfLines={1}>
+                    {c.name}
+                  </Text>
+                  {tier ? <TierPill tier={tier} /> : null}
+                </View>
                 <Text style={type.small}>
                   {c.phone} · {c.visits} visits · {fmtListTime(c.lastVisitAt, now)}
                 </Text>

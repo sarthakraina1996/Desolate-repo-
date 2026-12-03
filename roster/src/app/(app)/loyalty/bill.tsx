@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../components/chrome';
-import { rewardIcon } from '../../../components/loyalty';
+import { rewardIcon, TierPill } from '../../../components/loyalty';
+import { ProRow, useIsPro } from '../../../components/pro';
 import {
   Avatar,
   Button,
@@ -17,7 +18,7 @@ import {
   Title,
   ToggleRow,
 } from '../../../components/ui';
-import { groupIndian, parseAmount } from '../../../lib/format';
+import { firstName, groupIndian, parseAmount } from '../../../lib/format';
 import {
   affordable,
   balanceOf,
@@ -27,9 +28,11 @@ import {
   maxCreditFor,
   minBill,
   rewardLabel,
+  tierFor,
   usesPoints,
   welcomeBonus,
 } from '../../../store/loyalty';
+import { campaignById, collabByCode, creatorById } from '../../../store/selectors';
 import { useStore } from '../../../store/store';
 import { colors, radius, space, type } from '../../../theme';
 
@@ -42,6 +45,8 @@ export default function RecordBill() {
   const [amount, setAmount] = useState('');
   const [rewardId, setRewardId] = useState<string | undefined>();
   const [useCredit, setUseCredit] = useState(false);
+  const [code, setCode] = useState('');
+  const pro = useIsPro();
 
   const digits = phone.replace(/\D/g, '');
   const complete = digits.length === 10;
@@ -52,7 +57,15 @@ export default function RecordBill() {
     customer && program.type === 'cashback' ? maxCreditFor(program, customer, bill) : 0;
   const reward = options.find((r) => r.id === rewardId);
   const paid = useCredit ? bill - credit : bill;
-  const earns = earnFor(program, paid);
+  // Loyalty Pro tiers multiply what a bill earns (same rule as the store).
+  const tier =
+    pro && state.loyalty.pro.tiers && customer ? tierFor(customer.totalSpend) : undefined;
+  const multiplier = tier?.multiplier ?? 1;
+  const earns = Math.floor(earnFor(program, paid) * multiplier);
+  const codeCollab = pro && code.trim() ? collabByCode(state, code) : undefined;
+  const codeCreator = codeCollab ? creatorById(state, codeCollab.creatorId) : undefined;
+  const codeCampaign = codeCollab ? campaignById(state, codeCollab.campaignId) : undefined;
+  const codeError = pro && code.trim().length >= 4 && !codeCollab;
   const ready = complete && bill > 0 && (!!customer || name.trim().length > 1);
 
   function save() {
@@ -63,6 +76,7 @@ export default function RecordBill() {
       bill,
       rewardId: reward?.id,
       credit: useCredit ? credit : undefined,
+      code: codeCollab ? code : undefined,
     });
     router.replace(`/loyalty/customer/${result.customerId}` as Href);
   }
@@ -115,6 +129,7 @@ export default function RecordBill() {
               {formatBalance(program, balanceOf(program, customer))}
             </Text>
           </View>
+          {tier ? <TierPill tier={tier} /> : null}
         </Card>
       ) : null}
 
@@ -148,6 +163,44 @@ export default function RecordBill() {
         onChangeText={(v) => setAmount(v.replace(/[^\d]/g, ''))}
         placeholder="0"
       />
+
+      {pro ? (
+        <Field
+          testID="bill-code"
+          label="Creator code (optional)"
+          value={code}
+          onChangeText={(v) =>
+            setCode(
+              v
+                .replace(/[^a-z0-9]/gi, '')
+                .toUpperCase()
+                .slice(0, 12),
+            )
+          }
+          placeholder="e.g. AANYA10"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          right={
+            codeCollab ? (
+              <Ionicons name="checkmark-circle" size={20} color={colors.greenText} />
+            ) : null
+          }
+          error={codeError ? 'No creator has this code.' : undefined}
+          hint={
+            codeCollab
+              ? `Counts as a visit from ${codeCreator?.name ?? 'the creator'} · ${codeCampaign?.name ?? ''}`
+              : 'If the customer came because of a creator’s post'
+          }
+        />
+      ) : (
+        <ProRow
+          testID="locked-bill-code"
+          icon="ticket-outline"
+          label="Creator code"
+          description="Count visits and sales from each influencer"
+          feature="creator codes"
+        />
+      )}
 
       {usesPoints(program) && options.length ? (
         <View style={{ marginBottom: space.md }}>
@@ -208,6 +261,9 @@ export default function RecordBill() {
               Redeeming {rewardLabel(reward)} ({groupIndian(reward.cost)} points)
             </Text>
           ) : null}
+          {codeCreator ? (
+            <Text style={type.small}>Visit counted for {firstName(codeCreator.name)}’s code</Text>
+          ) : null}
           <Text
             testID="bill-earns"
             style={{
@@ -220,6 +276,11 @@ export default function RecordBill() {
               ? `This bill earns ${formatBalance(program, earns)}`
               : `Below the ₹${groupIndian(minBill(program))} minimum, so it earns nothing`}
           </Text>
+          {earns && multiplier > 1 ? (
+            <Text testID="bill-tier" style={[type.small, { color: colors.greenText }]}>
+              Includes {tier!.name} {multiplier}× points
+            </Text>
+          ) : null}
           {customer ? (
             <Text style={type.small}>
               New balance{' '}

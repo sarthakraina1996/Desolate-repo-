@@ -1,29 +1,37 @@
 // Creator profile: contact details, private notes, campaign history and every linked conversation.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
+import { ProBadge, ProLock, useIsPro } from '../../../components/pro';
 import {
   Avatar,
   Card,
   ChannelIcon,
   EmptyState,
   KeyValueRow,
+  Notice,
   SectionHeader,
   StagePill,
 } from '../../../components/ui';
-import { compactIndian, fmtListTime, inr } from '../../../lib/format';
-import { campaignById, collabsForCreator, conversationsForCreator } from '../../../store/selectors';
+import { compactIndian, firstName, fmtListTime, groupIndian, inr } from '../../../lib/format';
+import {
+  campaignById,
+  collabsForCreator,
+  conversationsForCreator,
+  creatorScorecard,
+} from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import { DEAL_LABEL } from '../../../store/types';
-import { colors, space, type } from '../../../theme';
+import { colors, radius, space, type } from '../../../theme';
 
 export default function CreatorProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, actions } = useStore();
   const now = useNow();
+  const pro = useIsPro();
   const creator = state.creators.find((c) => c.id === id);
 
   if (!creator) {
@@ -95,6 +103,18 @@ export default function CreatorProfile() {
           value={compactIndian(creator.followers)}
         />
       ) : null}
+
+      <SectionHeader title="Scorecard" action={pro ? <ProBadge /> : undefined} />
+      {pro ? (
+        <Scorecard creatorId={creator.id} name={creator.name} />
+      ) : (
+        <ProLock
+          testID="locked-scorecard"
+          icon="ribbon-outline"
+          title="Creator scorecard"
+          body={`On-time rate, cost per engagement, café visits and sales from ${firstName(creator.name)} across all your campaigns.`}
+        />
+      )}
 
       <SectionHeader
         title="Private notes"
@@ -189,3 +209,78 @@ export default function CreatorProfile() {
     </Screen>
   );
 }
+
+/** Studio Pro: how this creator has performed across every campaign. */
+function Scorecard({ creatorId, name }: { creatorId: string; name: string }) {
+  const { state } = useStore();
+  const sc = creatorScorecard(state, creatorId);
+  const first = firstName(name);
+  if (!sc.published) {
+    return (
+      <Card testID="scorecard">
+        <Text style={type.body}>
+          No published posts yet. The scorecard fills in as {first}’s posts go live.
+        </Text>
+        <Text style={[type.small, { marginTop: 4 }]}>
+          {sc.campaigns} {sc.campaigns === 1 ? 'campaign' : 'campaigns'} so far · {inr(sc.cost)}{' '}
+          committed
+        </Text>
+      </Card>
+    );
+  }
+  const tiles = [
+    { value: `${sc.onTime}/${sc.published}`, label: 'posts on time' },
+    {
+      value: sc.costPerEngagement != null ? `₹${sc.costPerEngagement.toFixed(2)}` : '—',
+      label: 'per engagement',
+    },
+    { value: compactIndian(sc.engagements), label: 'engagements' },
+    { value: groupIndian(sc.visits), label: 'café visits from code' },
+    { value: `₹${compactIndian(sc.sales)}`, label: 'in bills from code' },
+    { value: `₹${compactIndian(sc.cost)}`, label: 'spent so far' },
+  ];
+  const good = sc.onTimeRate === 100 && ((sc.costPerEngagement ?? 99) <= 2 || sc.visits >= 5);
+  return (
+    <View testID="scorecard">
+      <View style={sx.grid}>
+        {tiles.map((t) => (
+          <View key={t.label} style={sx.tile}>
+            <Text style={sx.value} numberOfLines={1} adjustsFontSizeToFit>
+              {t.value}
+            </Text>
+            <Text style={type.tiny}>{t.label}</Text>
+          </View>
+        ))}
+      </View>
+      {good ? (
+        <Notice
+          tone="green"
+          icon="thumbs-up-outline"
+          title="Worth booking again"
+          body={`On time on every post${sc.costPerEngagement != null ? `, ₹${sc.costPerEngagement.toFixed(2)} per engagement` : ''}${sc.visits ? `, and ${sc.visits} café visits from ${first}’s code` : ''}.`}
+        />
+      ) : sc.onTimeRate != null && sc.onTimeRate < 100 ? (
+        <Notice
+          icon="time-outline"
+          title={`Late on ${sc.published - sc.onTime} of ${sc.published} posts`}
+          body="Agree a firm date and turn on deadline reminders next time."
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const sx = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: space.md },
+  tile: {
+    flexBasis: '31%',
+    flexGrow: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+  },
+  value: { fontSize: 20, fontWeight: '800', color: colors.green, letterSpacing: -0.4 },
+});

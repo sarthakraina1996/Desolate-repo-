@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../components/chrome';
 import { rewardIcon, TypeIcon } from '../../../components/loyalty';
+import { ProBadge, ProLock, useIsPro } from '../../../components/pro';
 import {
   Avatar,
   Button,
@@ -22,11 +23,14 @@ import {
   expiryMonths,
   formatAmount,
   formatBalance,
+  lapsedCustomers,
   loyaltyStats,
   minBill,
   rewardLabel,
   sortedRewards,
+  tierFor,
   TYPE_INFO,
+  upcomingBirthdays,
   usesPoints,
 } from '../../../store/loyalty';
 import { useNow, useStore } from '../../../store/store';
@@ -40,6 +44,8 @@ export default function LoyaltyHome() {
   const live = program.status === 'live';
   const recent = [...customers].sort((a, b) => b.lastVisitAt - a.lastVisitAt).slice(0, 4);
   const byId = new Map(customers.map((c) => [c.id, c]));
+  const pro = useIsPro();
+  const proSettings = state.loyalty.pro;
 
   const tiles = [
     { value: groupIndian(stats.members), label: 'members' },
@@ -118,6 +124,43 @@ export default function LoyaltyHome() {
           body="Remind them on their next visit, or with a WhatsApp nudge."
         />
       ) : null}
+
+      {pro ? (
+        <Card
+          testID="loyalty-pro-card"
+          onPress={() => router.push('/loyalty/pro' as Href)}
+          style={{ marginBottom: space.sm }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={s.rewardIcon}>
+              <Ionicons name="diamond-outline" size={20} color={colors.saffron} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={type.h3}>Loyalty Pro</Text>
+                <ProBadge />
+              </View>
+              <Text style={type.small}>
+                {proSettings.tiers
+                  ? `${customers.filter((c) => tierFor(c.totalSpend)).length} in tiers · `
+                  : ''}
+                {upcomingBirthdays(customers, now, 7).length} birthdays this week ·{' '}
+                {lapsedCustomers(customers, now, proSettings.winback.days).length} to win back
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.text} />
+          </View>
+        </Card>
+      ) : (
+        <ProLock
+          testID="locked-loyalty-card"
+          icon="diamond-outline"
+          title="Loyalty Pro"
+          body="Silver, Gold and Platinum tiers, birthday offers, win-back messages and Google review requests."
+          link="See what it does ›"
+          onPress={() => router.push('/loyalty/pro' as Href)}
+        />
+      )}
 
       {usesPoints(program) ? (
         <>

@@ -154,7 +154,7 @@ export function WorkspaceSwitcher() {
           {
             value: 'current',
             label: state.workspace.name,
-            description: `${state.workspace.city} · Studio Monthly`,
+            description: `${state.workspace.city} · ${state.subscription.plan}`,
           },
           {
             value: 'add',
@@ -166,7 +166,7 @@ export function WorkspaceSwitcher() {
           if (v === 'add') {
             showDialog({
               title: 'Add a brand workspace',
-              body: `Each brand workspace has its own WhatsApp Business number, PR mailbox and Studio Monthly subscription (₹2,499 per month in this demo). Adding brands is switched off in the demo.`,
+              body: `Each brand workspace has its own WhatsApp Business number, PR mailbox and subscription (Studio Monthly ₹2,499 or Studio Pro ₹4,999 a month in this demo). Adding brands is switched off in the demo.`,
             });
           }
         }}

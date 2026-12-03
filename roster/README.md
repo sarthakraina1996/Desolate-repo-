@@ -96,6 +96,14 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
    - **Record a bill:** type `9811120456` (Rohan Gupta) and ₹560. The screen shows "This bill earns 560 pts"; save it to open Rohan's page, then **Redeem** a reward.
    - **New customer:** a new mobile number joins with 100 welcome points. A bill under ₹100 earns nothing.
    - **Edit program:** the same four steps as Reelo (type → earning → rewards → review). Switch to **Visit based** or **Cashback**, add a reward level, and save. Points and the cashback wallet are kept apart, so switching never turns points into rupees.
+7. **Studio Pro (the premium plan, ₹4,999 a month).** The demo starts on Studio Monthly, where Pro features are shown locked with a short explanation.
+   - Go to Account and tap **Upgrade to Studio Pro**. The plan page lists what Pro adds. Tap through to checkout (₹4,999 + GST = ₹5,898.82, simulated) and pay.
+   - **Creator codes:** Record a bill for `9811120456` (Rohan, Gold tier, so ₹560 earns 700 pts) and enter code `AANYA10`. The visit counts for Aanya, and a Google review request is queued if that nudge is on.
+   - **Footfall:** Campaigns → **Monsoon Chai Week** → Report shows 23 visits and the return on spend per creator.
+   - **Scorecard:** Creators → **Sara Ali** shows on-time rate, cost per engagement and café visits, with "Worth booking again".
+   - **Reply assistant:** open **Kabir Mehta** in Inbox. Tap a suggested reply above the composer, or ··· → **Summarise conversation**.
+   - **Instagram results and reminders:** after Aanya's post is published, tap **Fetch from Instagram**. On Kabir's deliverable, turn on **Deadline reminders**.
+   - **Loyalty Pro:** Customer loyalty → **Loyalty Pro** shows tiers, birthdays this week and customers to win back. Send the offers.
 
 ### Demo controls (Account tab)
 
@@ -105,6 +113,7 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
 | Simulate incoming email | Arrivals in this order: Sara Ali, then an unknown sender, then a reply in Kabir's existing thread. |
 | Make the next reply fail | The next reply shows **Not delivered · Retry**. Retry sends the same message without duplicating it. |
 | Demo date · Next day | Moves the demo clock forward, so a follow-up becomes due in Today's work queue. |
+| Studio Pro features | Switches the workspace between Studio Monthly and Studio Pro without going through checkout. |
 | Reset demo | Restores the walkthrough. Demo data otherwise persists between launches. |
 
 Under **Connected channels** you can also disconnect and reconnect the WhatsApp number or the PR mailbox. While a channel is disconnected, replies on it fail with a clear message.
@@ -118,6 +127,9 @@ Under **Connected channels** you can also disconnect and reconnect the WhatsApp 
 | One review task per draft, follow-ups by due date, campaign spend | Sign-in to Google and Meta when you reconnect a channel |
 | Data saved on the device between launches | Creator draft and post links (fictional) |
 | Sign-in screen, field checks, staying signed in, sign out | Password check and Google sign-in (any team member's email works) |
+| Studio Pro locks, upgrade and downgrade | Instagram results (worked out from the creator's follower count) |
+| Creator codes, footfall, scorecards, loyalty tiers and win-back counts | Reply assistant (rules on the latest message; production uses an AI model) |
+| | Birthday, win-back, review and reminder WhatsApp messages (logged, not sent) |
 
 The creator portraits and café photos are placeholders taken from the design mockups. Replace them with licensed images before any public release.
 
@@ -136,7 +148,8 @@ src/app/            screens (Expo Router: one file per screen)
     campaign/       new campaign, campaign detail, choose creators, PR kits, report
     collab/         one creator in one campaign: workflow, agreement, kit tracking
     channels.tsx    connected channels
-    subscribe.tsx   simulated checkout
+    subscribe.tsx   simulated checkout (Studio Monthly or Studio Pro)
+    pro.tsx         Studio Pro plan page
     loyalty/        customer loyalty: home, setup steps (edit/types…), record a bill, customers
 src/store/          data types, seed walkthrough, selectors, loyalty rules, state and simulated delivery
 src/components/     shared UI (header, tab bar, buttons, dialogs)

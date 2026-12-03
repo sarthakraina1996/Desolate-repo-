@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../../components/chrome';
-import { rewardIcon } from '../../../../components/loyalty';
+import { rewardIcon, TierPill } from '../../../../components/loyalty';
+import { useIsPro } from '../../../../components/pro';
 import {
   Avatar,
   Button,
@@ -14,14 +15,16 @@ import {
   ProgressBar,
   SectionHeader,
 } from '../../../../components/ui';
-import { fmtDate, fmtListTime, groupIndian } from '../../../../lib/format';
+import { fmtDate, fmtListTime, fmtShort, groupIndian } from '../../../../lib/format';
 import {
   affordable,
   balanceOf,
   formatAmount,
   formatBalance,
   nextReward,
+  nextTierFor,
   rewardLabel,
+  tierFor,
   usesPoints,
 } from '../../../../store/loyalty';
 import { useNow, useStore } from '../../../../store/store';
@@ -32,6 +35,7 @@ export default function LoyaltyCustomer() {
   const { state, actions } = useStore();
   const now = useNow();
   const [picker, setPicker] = useState(false);
+  const showTiers = useIsPro() && state.loyalty.pro.tiers;
   const program = state.loyalty.program;
   const c = state.loyalty.customers.find((x) => x.id === id);
 
@@ -48,6 +52,8 @@ export default function LoyaltyCustomer() {
   const next = nextReward(program, c.balance);
   const can = affordable(program, c.balance);
   const live = program.status === 'live';
+  const tier = showTiers ? tierFor(c.totalSpend) : undefined;
+  const nextTier = showTiers ? nextTierFor(c.totalSpend) : undefined;
 
   return (
     <Screen tab="index">
@@ -62,7 +68,17 @@ export default function LoyaltyCustomer() {
         <View style={{ flex: 1 }}>
           <Text style={[type.title, { fontSize: 26, marginBottom: 0 }]}>{c.name}</Text>
           <Text style={type.small}>{c.phone}</Text>
-          <Text style={type.small}>Member since {fmtDate(c.joinedAt)}</Text>
+          <Text style={type.small}>
+            Member since {fmtDate(c.joinedAt)}
+            {c.birthday
+              ? ` · Birthday ${fmtShort(new Date(2026, c.birthday.month, c.birthday.day).getTime())}`
+              : ''}
+          </Text>
+          {tier ? (
+            <View style={{ marginTop: 4 }} testID="customer-tier">
+              <TierPill tier={tier} />
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -88,6 +104,12 @@ export default function LoyaltyCustomer() {
           </Text>
         ) : null}
       </View>
+
+      {nextTier ? (
+        <Text style={[type.small, { marginTop: space.sm }]} testID="next-tier">
+          ₹{groupIndian(nextTier.min - c.totalSpend)} more to {nextTier.name} · {nextTier.perk}
+        </Text>
+      ) : null}
 
       <View style={s.stats}>
         <Stat value={groupIndian(c.visits)} label="visits" />

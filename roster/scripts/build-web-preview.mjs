@@ -46,6 +46,7 @@ const STEPS = [
   'Today: the follow-up under “Coming up” reopens Kabir’s email thread.',
   'Account: “Simulate incoming WhatsApp” or “Simulate incoming email”.',
   'Today → Customer loyalty: “Record a bill” for 9811120456, or “Edit program” to switch type.',
+  'Studio Pro: Account → “Upgrade to Studio Pro” and pay (simulated). Then record a bill with code AANYA10, open the Monsoon Chai Week report, Sara’s scorecard and Loyalty Pro.',
 ];
 
 const html = `<title>Roster Demo</title>

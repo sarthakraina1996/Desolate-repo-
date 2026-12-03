@@ -4,7 +4,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { TYPE_INFO } from '../store/loyalty';
+import { TYPE_INFO, type Tier } from '../store/loyalty';
 import { useStore } from '../store/store';
 import type { LoyaltyProgram, LoyaltyReward, LoyaltyType } from '../store/types';
 import { colors, space } from '../theme';
@@ -130,7 +130,34 @@ export function StepFooter({
 
 export const goToStep = (n: number) => router.push(STEPS[n].path as Href);
 
+const TIER_COLORS: Record<Tier['id'], { bg: string; fg: string }> = {
+  silver: { bg: '#ECEAE5', fg: '#57534B' },
+  gold: { bg: '#F8E7B0', fg: '#7A5600' },
+  platinum: { bg: '#2E3440', fg: '#F2F4F8' },
+};
+
+/** Silver, Gold or Platinum (Loyalty Pro). */
+export function TierPill({ tier }: { tier: Tier }) {
+  const c = TIER_COLORS[tier.id];
+  return (
+    <View style={[s.tier, { backgroundColor: c.bg }]} accessibilityLabel={`${tier.name} tier`}>
+      <Ionicons name={tier.id === 'platinum' ? 'diamond' : 'medal'} size={11} color={c.fg} />
+      <Text style={[s.tierText, { color: c.fg }]}>{tier.name}</Text>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  tier: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  tierText: { fontSize: 12, fontWeight: '800' },
   steps: { flexDirection: 'row', gap: 6, marginTop: space.xs, marginBottom: space.md },
   step: { flex: 1, gap: 6 },
   bar: { height: 5, borderRadius: 3, backgroundColor: colors.border },

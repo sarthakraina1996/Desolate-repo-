@@ -236,3 +236,102 @@ export function matchCreator(
   );
   return matches.length === 1 ? matches[0] : undefined;
 }
+
+// ── Studio Pro ──────────────────────────────────────────────────────────────
+
+export const isPro = (s: AppState) => s.subscription.tier === 'pro';
+
+/** What one collaboration has cost so far: the fee once confirmed, the kit once dispatched. */
+export function collabCost(c: Collab): number {
+  const fee = stageAtLeast(c.stage, 'confirmed') && c.dealType !== 'barter' ? c.fee : 0;
+  const gift = c.gift?.dispatchedAt ? c.gift.cost + c.gift.courierCost : 0;
+  return fee + gift;
+}
+
+export const normaliseCode = (code?: string) => (code ?? '').replace(/\s+/g, '').toUpperCase();
+
+export function collabByCode(s: AppState, code?: string): Collab | undefined {
+  const k = normaliseCode(code);
+  return k ? s.collabs.find((c) => normaliseCode(c.code) === k) : undefined;
+}
+
+/** A code from the creator's first name, e.g. AANYA10, that is not in `taken` (which it then joins). */
+export function suggestCode(taken: Set<string>, creatorName: string): string {
+  const base =
+    (creatorName.split(/\s+/)[0] || '').replace(/[^a-z]/gi, '').toUpperCase() || 'CREATOR';
+  let code = `${base}10`;
+  for (let n = 2; taken.has(code); n += 1) code = `${base}${n}0`;
+  taken.add(code);
+  return code;
+}
+
+export const takenCodes = (s: AppState) =>
+  new Set(s.collabs.map((c) => normaliseCode(c.code)).filter(Boolean));
+
+export interface CodeStats {
+  visits: number;
+  newCustomers: number;
+  sales: number;
+}
+
+export function codeStats(s: AppState, collabId: string): CodeStats {
+  const rows = s.codeRedemptions.filter((r) => r.collabId === collabId);
+  return {
+    visits: rows.length,
+    newCustomers: rows.filter((r) => r.newCustomer).length,
+    sales: rows.reduce((t, r) => t + r.bill, 0),
+  };
+}
+
+/** Footfall and sales from each creator's code in one campaign, with what each visit cost. */
+export function campaignFootfall(s: AppState, campaign: Campaign) {
+  const rows = collabsForCampaign(s, campaign.id).map((collab) => {
+    const stats = codeStats(s, collab.id);
+    const cost = collabCost(collab);
+    return {
+      collab,
+      creator: creatorById(s, collab.creatorId),
+      ...stats,
+      cost,
+      costPerVisit: stats.visits ? Math.round(cost / stats.visits) : undefined,
+    };
+  });
+  const visits = rows.reduce((t, r) => t + r.visits, 0);
+  const sales = rows.reduce((t, r) => t + r.sales, 0);
+  const cost = rows.reduce((t, r) => t + r.cost, 0);
+  return {
+    rows,
+    visits,
+    newCustomers: rows.reduce((t, r) => t + r.newCustomers, 0),
+    sales,
+    cost,
+    /** Sales per rupee spent, e.g. 1.9 means ₹1.90 of bills for every ₹1. */
+    return: cost ? sales / cost : undefined,
+  };
+}
+
+/** A creator's track record across every campaign, for the Studio Pro scorecard. */
+export function creatorScorecard(s: AppState, creatorId: string) {
+  const collabs = collabsForCreator(s, creatorId);
+  const published = collabs.filter((c) => c.stage === 'published');
+  const onTime = published.filter((c) => (c.publishedAt ?? Infinity) <= c.deadline).length;
+  const cost = collabs.reduce((t, c) => t + collabCost(c), 0);
+  const reach = published.reduce((t, c) => t + (c.reach ?? 0), 0);
+  const engagements = published.reduce((t, c) => t + (c.engagements ?? 0), 0);
+  const publishedCost = published.reduce((t, c) => t + collabCost(c), 0);
+  const codes = collabs.map((c) => codeStats(s, c.id));
+  const visits = codes.reduce((t, c) => t + c.visits, 0);
+  const sales = codes.reduce((t, c) => t + c.sales, 0);
+  return {
+    campaigns: collabs.length,
+    published: published.length,
+    onTime,
+    onTimeRate: published.length ? Math.round((onTime / published.length) * 100) : undefined,
+    cost,
+    reach,
+    engagements,
+    costPerEngagement: engagements ? publishedCost / engagements : undefined,
+    visits,
+    sales,
+  };
+}

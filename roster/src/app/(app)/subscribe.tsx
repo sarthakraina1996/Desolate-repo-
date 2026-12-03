@@ -1,21 +1,17 @@
-// Simulated checkout for Studio Monthly. No payment is taken in the demo.
+// Simulated checkout for Studio Monthly or Studio Pro. No payment is taken in the demo.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../components/chrome';
+import { ProBadge } from '../../components/pro';
 import { Button, Card, Chip, Divider, Title } from '../../components/ui';
 import { fmtDate, groupIndian } from '../../lib/format';
+import { PLANS } from '../../store/plans';
 import { useNow, useStore } from '../../store/store';
+import type { PlanTier } from '../../store/types';
 import { colors, space, type } from '../../theme';
-
-const FEATURES = [
-  'One inbox for WhatsApp Business and the PR mailbox',
-  'Creators, campaigns and agreements',
-  'Draft reviews, follow-ups and PR kit tracking',
-  'Campaign spend and results report',
-];
 
 function rupees(n: number) {
   const whole = Math.floor(n);
@@ -24,21 +20,28 @@ function rupees(n: number) {
 }
 
 export default function SubscribeScreen() {
+  const params = useLocalSearchParams<{ tier?: string }>();
+  const tier: PlanTier = params.tier === 'pro' ? 'pro' : 'studio';
+  const plan = PLANS[tier];
   const { state, actions, showToast } = useStore();
   const now = useNow();
   const [method, setMethod] = useState('UPI');
-  const price = state.subscription.pricePerMonth;
+  const price = plan.price;
   const gst = Math.round(price * 0.18 * 100) / 100;
   const total = price + gst;
   const renews = new Date(now);
   renews.setMonth(renews.getMonth() + 1);
+  const upgrading = tier === 'pro' && state.subscription.status === 'active';
 
   function pay() {
-    actions.activateSubscription();
+    actions.activateSubscription(tier);
     showToast({
       icon: 'check',
-      title: 'Studio Monthly is active',
-      body: `Renews on ${fmtDate(renews.getTime())}`,
+      title: `${plan.name} is active`,
+      body:
+        tier === 'pro'
+          ? 'Pro features are unlocked across Roster.'
+          : `Renews on ${fmtDate(renews.getTime())}`,
     });
     router.back();
   }
@@ -46,31 +49,46 @@ export default function SubscribeScreen() {
   return (
     <Screen
       tab="account"
-      footer={<Button testID="pay" label={`Pay ${rupees(total)} · simulated`} onPress={pay} />}
+      footer={
+        <Button
+          testID="pay"
+          label={`Pay ${rupees(total)} · simulated`}
+          variant={tier === 'pro' ? 'saffron' : 'primary'}
+          onPress={pay}
+        />
+      }
     >
       <BackRow
-        label="Account"
+        label={tier === 'pro' ? 'Studio Pro' : 'Account'}
         icon={<Ionicons name="person-outline" size={18} color={colors.text} />}
       />
-      <Title>Activate Studio Monthly</Title>
+      <Title>{tier === 'pro' ? 'Upgrade to Studio Pro' : 'Activate Studio Monthly'}</Title>
       <Card>
-        <Text style={type.h2}>Studio Monthly</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={type.h2}>{plan.name}</Text>
+          {tier === 'pro' ? <ProBadge /> : null}
+        </View>
         <Text style={[type.small, { marginBottom: space.md }]}>
           For {state.workspace.name} · one brand workspace
         </Text>
-        {FEATURES.map((f) => (
+        {plan.features.map((f) => (
           <View key={f} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-            <Ionicons name="checkmark-circle" size={20} color={colors.greenText} />
+            <Ionicons
+              name="checkmark-circle"
+              size={20}
+              color={tier === 'pro' ? colors.saffron : colors.greenText}
+            />
             <Text style={[type.body, { flex: 1 }]}>{f}</Text>
           </View>
         ))}
         <Divider style={{ marginVertical: space.md }} />
-        <Line label="Studio Monthly" value={rupees(price)} />
+        <Line label={plan.name} value={rupees(price)} />
         <Line label="GST (18%)" value={rupees(gst)} />
         <Line label="Due today" value={rupees(total)} bold />
         <Text style={[type.tiny, { marginTop: 6 }]}>
-          Renews monthly on {fmtDate(renews.getTime())}. Cancel any time; access continues to the
-          end of the paid month.
+          {upgrading
+            ? `Your plan changes today and renews monthly on ${fmtDate(renews.getTime())}. In production, unused days of Studio Monthly are credited.`
+            : `Renews monthly on ${fmtDate(renews.getTime())}. Cancel any time; access continues to the end of the paid month.`}
         </Text>
       </Card>
       <Text style={[type.label, { marginTop: space.lg, marginBottom: 8 }]}>Pay with</Text>

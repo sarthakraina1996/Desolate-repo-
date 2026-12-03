@@ -145,3 +145,71 @@ export function findCustomerByPhone(l: LoyaltyState, phone: string): LoyaltyCust
   if (digits.length < 10) return undefined;
   return l.customers.find((c) => c.phone.replace(/\D/g, '').slice(-10) === digits);
 }
+
+// ── Loyalty Pro ─────────────────────────────────────────────────────────────
+
+export interface Tier {
+  id: 'silver' | 'gold' | 'platinum';
+  name: string;
+  /** Lifetime spend (₹) that reaches this tier. */
+  min: number;
+  /** Points earned are multiplied by this. */
+  multiplier: number;
+  perk: string;
+}
+
+export const TIERS: Tier[] = [
+  { id: 'silver', name: 'Silver', min: 2000, multiplier: 1, perk: 'Birthday treat' },
+  {
+    id: 'gold',
+    name: 'Gold',
+    min: 4000,
+    multiplier: 1.25,
+    perk: '1.25× points and a birthday treat',
+  },
+  {
+    id: 'platinum',
+    name: 'Platinum',
+    min: 7000,
+    multiplier: 1.5,
+    perk: '1.5× points, birthday treat and a reserved table',
+  },
+];
+
+/** The highest tier a lifetime spend reaches; none below Silver. */
+export function tierFor(spend: number): Tier | undefined {
+  return [...TIERS].reverse().find((t) => spend >= t.min);
+}
+
+export function nextTierFor(spend: number): Tier | undefined {
+  return TIERS.find((t) => spend < t.min);
+}
+
+/** Customers whose birthday falls within the next `days` days, soonest first. */
+export function upcomingBirthdays(customers: LoyaltyCustomer[], now: number, days = 7) {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return customers
+    .filter((c) => c.birthday)
+    .map((c) => {
+      const b = c.birthday!;
+      let next = new Date(today.getFullYear(), b.month, b.day);
+      if (next.getTime() < today.getTime())
+        next = new Date(today.getFullYear() + 1, b.month, b.day);
+      return {
+        customer: c,
+        at: next.getTime(),
+        inDays: Math.round((next.getTime() - today.getTime()) / 86400000),
+      };
+    })
+    .filter((x) => x.inDays <= days)
+    .sort((a, b) => a.at - b.at);
+}
+
+/** Customers who have not visited for `days` days, longest away first. */
+export function lapsedCustomers(customers: LoyaltyCustomer[], now: number, days: number) {
+  const cutoff = now - days * 86400000;
+  return customers
+    .filter((c) => c.lastVisitAt < cutoff)
+    .sort((a, b) => a.lastVisitAt - b.lastVisitAt);
+}

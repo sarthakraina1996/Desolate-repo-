@@ -16,9 +16,11 @@ import {
 
 import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
+import { askForPro, useIsPro } from '../../../components/pro';
 import { Avatar, Button, EmptyState, OptionSheet, type IconName } from '../../../components/ui';
 import { domainOf, fmtDayLabel, fmtTime, sameDay } from '../../../lib/format';
 import { photos } from '../../../lib/images';
+import { suggestReplies, summarise } from '../../../store/assistant';
 import {
   activeCollabsForCreator,
   campaignById,
@@ -44,6 +46,7 @@ export default function ConversationScreen() {
   const [mode, setMode] = useState<'reply' | 'note'>('reply');
   const [text, setText] = useState('');
   const [menu, setMenu] = useState(false);
+  const pro = useIsPro();
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
@@ -140,6 +143,21 @@ export default function ConversationScreen() {
     }
   }
 
+  function showSummary() {
+    if (!conv) return;
+    if (!pro) {
+      askForPro('thread summaries');
+      return;
+    }
+    showDialog({
+      title: 'Conversation summary',
+      body: summarise(state, conv)
+        .map((l) => `•  ${l}`)
+        .join('\n\n'),
+      actions: [{ label: 'Done', style: 'primary' }],
+    });
+  }
+
   function send() {
     if (!conv || !text.trim()) return;
     if (mode === 'note') actions.addNote(conv.id, text);
@@ -187,6 +205,16 @@ export default function ConversationScreen() {
       onPress: openProfile,
       testID: 'pr-profile',
     },
+    ...(pro
+      ? [
+          {
+            label: 'Summarise',
+            icon: 'sparkles-outline' as IconName,
+            onPress: showSummary,
+            testID: 'pr-summary',
+          },
+        ]
+      : []),
   ];
 
   const name = creator?.name ?? conv.contact.name;
@@ -359,8 +387,39 @@ export default function ConversationScreen() {
 
   const lastIncomingId = [...conv.messages].reverse().find((m) => m.direction === 'in')?.id;
 
+  // Studio Pro: replies that fit the latest message, shown while the composer is empty.
+  const suggestions = pro && mode === 'reply' && !text.trim() ? suggestReplies(state, conv) : [];
   const composer = (
     <View>
+      {suggestions.length ? (
+        <ScrollView
+          testID="suggestions"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, marginBottom: 8 }}
+          contentContainerStyle={{ gap: 6, alignItems: 'center' }}
+        >
+          <View style={s.suggestHead}>
+            <Ionicons name="sparkles" size={14} color={colors.saffron} />
+            <Text style={s.suggestHeadText}>Suggested</Text>
+          </View>
+          {suggestions.map((sg, i) => (
+            <Pressable
+              key={sg.label}
+              testID={`suggestion-${i}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Use reply: ${sg.label}`}
+              onPress={() => setText(sg.text)}
+              style={({ pressed }) => [s.suggestion, pressed && { opacity: 0.75 }]}
+            >
+              <Text style={s.suggestionText} numberOfLines={1}>
+                {sg.label}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 6 }}>
         <ModeTab
           label={isEmail ? 'Reply by email' : 'Reply on WhatsApp'}
@@ -500,6 +559,22 @@ export default function ConversationScreen() {
             left: <Ionicons name="calendar-outline" size={20} color={colors.text} />,
           },
           {
+            value: 'summary',
+            label: 'Summarise conversation',
+            description: pro ? undefined : 'Studio Pro',
+            left: <Ionicons name="sparkles-outline" size={20} color={colors.saffron} />,
+          },
+          ...(pro
+            ? []
+            : [
+                {
+                  value: 'suggest',
+                  label: 'Suggested replies',
+                  description: 'Studio Pro',
+                  left: <Ionicons name="chatbubbles-outline" size={20} color={colors.saffron} />,
+                },
+              ]),
+          {
             value: 'unread',
             label: 'Mark as unread',
             left: <Ionicons name="mail-unread-outline" size={20} color={colors.text} />,
@@ -528,6 +603,8 @@ export default function ConversationScreen() {
           // Let the menu close before opening the next screen or dialog.
           if (v === 'draft') setTimeout(() => addToDraftReview(), 250);
           if (v === 'followup') router.push(`/followup/${conv.id}` as Href);
+          if (v === 'summary') setTimeout(showSummary, 250);
+          if (v === 'suggest') setTimeout(() => askForPro('suggested replies'), 250);
           if (v === 'unread') {
             actions.setUnread(conv.id, true);
             router.back();
@@ -949,6 +1026,19 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   send: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  suggestHead: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 },
+  suggestHeadText: { fontSize: 12.5, fontWeight: '800', color: colors.saffronText },
+  suggestion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: 260,
+    backgroundColor: colors.saffronSoft,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    height: 32,
+  },
+  suggestionText: { fontSize: 13.5, fontWeight: '600', color: colors.text, flexShrink: 1 },
   modeTab: {
     flexDirection: 'row',
     alignItems: 'center',

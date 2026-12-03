@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
+import { goToPro, ProBadge } from '../../../components/pro';
 import {
   Avatar,
   Button,
@@ -17,7 +18,8 @@ import {
 } from '../../../components/ui';
 import { fmtDate, fmtDay, fmtTime, inr } from '../../../lib/format';
 import { earnRule, loyaltyStats, TYPE_INFO } from '../../../store/loyalty';
-import { unreadCount } from '../../../store/selectors';
+import { PLANS } from '../../../store/plans';
+import { isPro, unreadCount } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import type { Subscription } from '../../../store/types';
 import { colors, radius, space, type } from '../../../theme';
@@ -43,6 +45,7 @@ export default function AccountScreen() {
   const now = useNow();
   const sub = state.subscription;
   const status = subscriptionStatus(sub);
+  const pro = isPro(state);
   const { whatsapp, email } = state.channels;
 
   function simulate(channel: 'whatsapp' | 'email') {
@@ -105,7 +108,10 @@ export default function AccountScreen() {
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <Text style={type.h2}>{sub.plan}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Text style={type.h2}>{sub.plan}</Text>
+            {pro ? <ProBadge /> : null}
+          </View>
           <Pill label={status.label} tone={status.tone} />
         </View>
         <Text style={[type.body, { marginTop: 6 }]}>
@@ -142,8 +148,38 @@ export default function AccountScreen() {
           {sub.status === 'trial' ? (
             <Button
               testID="activate"
-              label="Activate Studio Monthly"
-              onPress={() => router.push('/subscribe')}
+              label={`Activate ${sub.plan}`}
+              onPress={() => router.push({ pathname: '/subscribe', params: { tier: sub.tier } })}
+            />
+          ) : null}
+          {!pro && sub.status !== 'lapsed' ? (
+            <Button
+              testID="upgrade-pro"
+              label="Upgrade to Studio Pro"
+              icon="diamond-outline"
+              variant="saffron"
+              onPress={goToPro}
+            />
+          ) : null}
+          {pro && sub.status === 'active' ? (
+            <Button
+              testID="downgrade"
+              label="Change to Studio Monthly"
+              variant="secondary"
+              onPress={() =>
+                showDialog({
+                  title: 'Change to Studio Monthly?',
+                  body: `The plan becomes ₹${PLANS.studio.price.toLocaleString('en-IN')} a month. Pro features lock straight away in the demo; in production they stay until the end of the paid month.`,
+                  actions: [
+                    { label: 'Keep Pro', style: 'cancel' },
+                    {
+                      label: 'Change plan',
+                      style: 'destructive',
+                      onPress: () => actions.changePlan('studio'),
+                    },
+                  ],
+                })
+              }
             />
           ) : null}
           {sub.status === 'cancelling' ? (
@@ -160,7 +196,7 @@ export default function AccountScreen() {
               variant="danger"
               onPress={() =>
                 showDialog({
-                  title: 'Cancel Studio Monthly?',
+                  title: `Cancel ${sub.plan}?`,
                   body: `Access continues until ${fmtDate(
                     (sub.status === 'trial' ? sub.trialEndsAt : sub.renewsAt) ?? now,
                   )}. You will not be charged again.`,
@@ -173,6 +209,16 @@ export default function AccountScreen() {
             />
           ) : null}
         </View>
+        <Pressable
+          testID="see-pro"
+          onPress={goToPro}
+          hitSlop={6}
+          style={{ marginTop: space.md, alignSelf: 'flex-start' }}
+        >
+          <Text style={{ color: colors.saffronText, fontWeight: '800', fontSize: 15 }}>
+            {pro ? 'What’s in your Studio Pro plan ›' : 'See what Studio Pro adds ›'}
+          </Text>
+        </Pressable>
       </Card>
 
       <SectionHeader title="Customer loyalty" />
@@ -251,6 +297,14 @@ export default function AccountScreen() {
             icon="warning-outline"
             value={state.demo.failNextReply}
             onChange={actions.setFailNextReply}
+          />
+          <ToggleRow
+            testID="pro-toggle"
+            label="Studio Pro features"
+            description="Switches plan without checkout, to show Pro and then the locked view"
+            icon="diamond-outline"
+            value={pro}
+            onChange={(v) => actions.changePlan(v ? 'pro' : 'studio')}
           />
         </View>
         <View style={[s.clockRow]}>

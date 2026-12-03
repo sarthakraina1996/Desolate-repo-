@@ -2,6 +2,7 @@
 // Everything here is fictional. The demo clock starts on Wed, 9 Dec 2026 at 10:24 am.
 import type {
   AppState,
+  CodeRedemption,
   Collab,
   Conversation,
   Creator,
@@ -11,7 +12,7 @@ import type {
   LoyaltyTxn,
 } from './types';
 
-export const SEED_VERSION = 5;
+export const SEED_VERSION = 6;
 /** The demo account shown on the sign-in screen. Any password of six or more characters works. */
 export const DEMO_LOGIN = 'priya@junestreetcafe.in';
 
@@ -35,6 +36,7 @@ const creators: Creator[] = [
     email: 'aanya.shah.creates@gmail.com',
     followers: 84200,
     notes: 'Prefers WhatsApp. Shoots on weekends, so allow four days for a reel draft.',
+    instagramConnected: true,
     createdAt: at(28, 11, 0, 10),
   },
   {
@@ -49,6 +51,7 @@ const creators: Creator[] = [
     email: 'kabir.mehta.media@gmail.com',
     followers: 126000,
     notes: 'Replies faster on email. Invoices go through his manager.',
+    instagramConnected: true,
     createdAt: at(28, 11, 5, 10),
   },
   {
@@ -63,6 +66,7 @@ const creators: Creator[] = [
     email: 'sara.ali.eats@gmail.com',
     followers: 52300,
     notes: 'Happy with barter for café launches. Story-first creator.',
+    instagramConnected: true,
     createdAt: at(2, 10, 0, 7),
   },
   {
@@ -104,6 +108,7 @@ const collabs: Collab[] = [
     deliverable: '1 Instagram reel',
     fee: 6000,
     deadline: at(12, 18),
+    code: 'AANYA10',
     gift: {
       item: 'Winter tasting kit',
       cost: 750,
@@ -131,6 +136,7 @@ const collabs: Collab[] = [
     deliverable: '1 Instagram reel + 2 stories',
     fee: 7500,
     deadline: at(14, 18),
+    code: 'KABIR10',
     gift: {
       item: 'Winter tasting kit',
       cost: 750,
@@ -156,6 +162,7 @@ const collabs: Collab[] = [
     deliverable: '3 Instagram stories',
     fee: 0,
     deadline: at(13, 20),
+    code: 'SARA10',
     gift: {
       item: 'Winter tasting kit',
       cost: 750,
@@ -183,6 +190,7 @@ const collabs: Collab[] = [
     deliverable: '1 YouTube Short',
     fee: 4500,
     deadline: at(15, 18),
+    code: 'DEV10',
     drafts: [],
     history: [
       { at: at(8, 11), text: 'Shortlisted' },
@@ -198,6 +206,7 @@ const collabs: Collab[] = [
     deliverable: '2 Instagram stories',
     fee: 0,
     deadline: at(14, 20, 0, 7),
+    code: 'SARACHAI',
     gift: {
       item: 'Chai hamper',
       cost: 600,
@@ -212,6 +221,7 @@ const collabs: Collab[] = [
     publishedAt: at(14, 19, 0, 7),
     reach: 18400,
     engagements: 1320,
+    metricsSource: 'manual',
     history: [{ at: at(14, 19, 0, 7), text: 'Published' }],
   },
   {
@@ -223,11 +233,13 @@ const collabs: Collab[] = [
     deliverable: '1 YouTube Short',
     fee: 5000,
     deadline: at(16, 18, 0, 7),
+    code: 'ISHAAN15',
     drafts: [],
     publishedUrl: 'https://www.youtube.com/shorts/monsoonchaiweek',
     publishedAt: at(16, 12, 0, 7),
     reach: 42000,
     engagements: 3100,
+    metricsSource: 'manual',
     history: [{ at: at(16, 12, 0, 7), text: 'Published' }],
   },
 ];
@@ -385,6 +397,7 @@ export function createSeed(): AppState {
       },
     },
     subscription: {
+      tier: 'studio',
       plan: 'Studio Monthly',
       pricePerMonth: 2499,
       status: 'trial',
@@ -392,6 +405,7 @@ export function createSeed(): AppState {
       invoices: [],
     },
     loyalty: seedLoyalty(),
+    codeRedemptions: seedRedemptions(),
     demo: {
       clockOffset: DEMO_START - Date.now(),
       failNextReply: false,
@@ -401,19 +415,55 @@ export function createSeed(): AppState {
   };
 }
 
+/** Café bills during Monsoon Chai Week that used a creator's code (Studio Pro footfall). */
+function seedRedemptions(): CodeRedemption[] {
+  const runs: { code: string; collabId: string; from: number; bills: number[]; isNew: number }[] = [
+    {
+      code: 'SARACHAI',
+      collabId: 'col-monsoon-sara',
+      from: 15,
+      bills: [520, 480, 610, 540, 590, 460, 560, 600, 500],
+      isNew: 6,
+    },
+    {
+      code: 'ISHAAN15',
+      collabId: 'col-monsoon-ishaan',
+      from: 16,
+      bills: [620, 540, 580, 610, 560, 590, 520, 640, 570, 600, 550, 590, 560, 590],
+      isNew: 11,
+    },
+  ];
+  return runs.flatMap((r) =>
+    r.bills.map((bill, n) => ({
+      id: `cr-${r.code}-${n}`,
+      code: r.code,
+      collabId: r.collabId,
+      bill,
+      newCustomer: n < r.isNew,
+      at: at(r.from + Math.floor(n / 2), 12 + (n % 7), 15, 7),
+    })),
+  );
+}
+
 const REWARDS: LoyaltyReward[] = [
   { id: 'rw-cookie', kind: 'free_item', title: 'Free butter cookie', cost: 1500 },
   { id: 'rw-latte', kind: 'free_item', title: 'Free Winter Spice latte', cost: 3000 },
   { id: 'rw-500', kind: 'flat_off', title: '₹500 off', value: 500, cost: 6000 },
 ];
 
-/** Café customers: join date, bills (₹) and any rewards they redeemed. */
+/**
+ * Café customers: join date, bills (₹) and any rewards they redeemed.
+ * `last` is the last visit for customers who have stopped coming (win-back on Loyalty Pro).
+ * Dates are [day, month] with a 0-based month.
+ */
 const LOYALTY_PEOPLE: {
   name: string;
   phone: string;
   joined: [number, number];
   bills: number[];
   redeemed?: { reward: string; after: number }[];
+  last?: [number, number];
+  birthday?: [number, number];
 }[] = [
   {
     name: 'Kunal Bhatia',
@@ -421,6 +471,7 @@ const LOYALTY_PEOPLE: {
     joined: [2, 10],
     bills: [620, 480, 750, 560, 840, 690, 710, 940, 520, 610, 480, 560],
     redeemed: [{ reward: 'rw-latte', after: 6 }],
+    birthday: [19, 5],
   },
   {
     name: 'Rohan Gupta',
@@ -428,12 +479,14 @@ const LOYALTY_PEOPLE: {
     joined: [4, 10],
     bills: [540, 720, 480, 650, 590, 830, 610, 700, 720],
     redeemed: [{ reward: 'rw-cookie', after: 5 }],
+    birthday: [2, 2],
   },
   {
     name: 'Aditya Rao',
     phone: '+91 98186 90311',
     joined: [8, 10],
     bills: [620, 710, 580, 690, 740, 650, 720],
+    birthday: [27, 11],
   },
   {
     name: 'Ishita Arora',
@@ -441,20 +494,49 @@ const LOYALTY_PEOPLE: {
     joined: [12, 10],
     bills: [540, 610, 560, 620, 530, 560],
     redeemed: [{ reward: 'rw-cookie', after: 4 }],
+    birthday: [11, 11],
   },
   { name: 'Ananya Iyer', phone: '+91 99100 33871', joined: [20, 10], bills: [480, 590, 520, 560] },
   { name: 'Tanvi Malhotra', phone: '+91 99536 18402', joined: [25, 10], bills: [520, 600, 520] },
-  { name: 'Meera Nair', phone: '+91 98990 45617', joined: [1, 11], bills: [460, 520] },
+  {
+    name: 'Meera Nair',
+    phone: '+91 98990 45617',
+    joined: [1, 11],
+    bills: [460, 520],
+    birthday: [13, 11],
+  },
   { name: 'Farhan Qureshi', phone: '+91 98100 77340', joined: [7, 11], bills: [520] },
+  {
+    name: 'Vikram Sethi',
+    phone: '+91 98102 63517',
+    joined: [20, 7],
+    bills: [820, 760, 910, 680, 740, 650],
+    last: [3, 10],
+    birthday: [8, 3],
+  },
+  {
+    name: 'Neel Kapoor',
+    phone: '+91 98715 22064',
+    joined: [14, 7],
+    bills: [580, 640, 720, 510],
+    last: [18, 9],
+  },
+  {
+    name: 'Simran Kaur',
+    phone: '+91 99711 40385',
+    joined: [2, 8],
+    bills: [690, 560, 610],
+    last: [24, 9],
+  },
 ];
 
 function seedLoyalty(): LoyaltyState {
   const customers: LoyaltyCustomer[] = [];
   const txns: LoyaltyTxn[] = [];
-  const end = at(9, 9, 15);
   LOYALTY_PEOPLE.forEach((person, i) => {
     const id = `lc-${i + 1}`;
     const joinedAt = at(person.joined[0], 13, 10 + i, person.joined[1]);
+    const end = person.last ? at(person.last[0], 18, 30, person.last[1]) : at(9, 9, 15);
     let balance = 100;
     txns.push({
       id: `lt-${id}-w`,
@@ -506,6 +588,9 @@ function seedLoyalty(): LoyaltyState {
       visits: person.bills.length,
       totalSpend: person.bills.reduce((a, b) => a + b, 0),
       lastVisitAt,
+      ...(person.birthday
+        ? { birthday: { day: person.birthday[0], month: person.birthday[1] } }
+        : null),
     });
   });
   return {
@@ -523,11 +608,18 @@ function seedLoyalty(): LoyaltyState {
         minRedeem: 50,
       },
       rewards: REWARDS,
-      launchedAt: at(1, 10, 0, 10),
+      launchedAt: at(1, 10, 0, 7),
       updatedAt: at(1, 10, 0, 10),
     },
     customers,
     txns: txns.sort((a, b) => b.at - a.at),
+    pro: {
+      tiers: true,
+      birthday: { on: true, rewardId: 'rw-latte' },
+      winback: { on: true, days: 30, offer: '₹100 off your next bill' },
+      review: { on: false, minBill: 500 },
+    },
+    sends: [],
   };
 }
 

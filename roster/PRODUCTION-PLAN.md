@@ -93,6 +93,27 @@ In the demo the café types each bill into the app. Importing bills automaticall
 
 Phasing A gives the client the Reelo-style loyalty they asked for straight away. The inbox stays on the simulated provider until phase 2. Phasing B makes the influencer PR inbox fully live first. L4 needs live WhatsApp, so under A it moves with A1.
 
+## Phase 2: Studio Pro, ₹65,000 (optional premium plan)
+
+Studio Pro is a second plan that brands buy at ₹4,999 a month, next to Studio Monthly at ₹2,499. It answers the question brands ask after a campaign: which creators actually brought customers in? Every item below works in the demo (Account → **Upgrade to Studio Pro**, or the **Studio Pro features** demo control). It is built after the phase 1 launch, at the same day rate.
+
+| # | Work | Days | ₹ |
+|---|---|---|---|
+| P1 | Pro plan, upgrade and downgrade, and locked Pro features on Studio Monthly | 2 | 4,000 |
+| P2 | Creator codes: one per creator per campaign, entered with a bill; footfall, new customers and bill value per creator in the campaign report | 5 | 11,000 |
+| P3 | Creator scorecards: on-time rate, cost per engagement, café visits and bills from the code, across campaigns | 3 | 6,000 |
+| P4 | Deadline reminders to creators on WhatsApp, two days before and on the day. Needs A1. | 1 | 3,000 |
+| P5 | Results from Instagram: creators connect their professional account; reach and engagements are fetched for the published post. Needs Meta app review. | 5 | 12,000 |
+| P6 | Reply assistant: suggested replies and thread summaries from a hosted AI model. A person always sends. | 6 | 14,000 |
+| P7 | Loyalty Pro: Silver, Gold and Platinum tiers, birthday rewards, win-back offers, Google review requests. Needs A1 for sending. | 7 | 15,000 |
+| | **Total** | **29** | **65,000** |
+
+It can be split into **step A, prove results** (P1–P4, ₹24,000) and **step B, automate** (P5–P7, ₹41,000). Each extra brand on Pro brings in ₹2,500 a month over Studio Monthly, so 10 brands on Pro cover phase 2 in about 3 months.
+
+New running costs: AI model usage per request (estimated under ₹500 a month for a typical brand), and Meta's per-message charge for birthday, win-back, review and reminder templates. Instagram's API has no fee, but Meta's app review takes calendar time, so start it at the beginning of phase 2.
+
+Planned after Studio Pro, not priced yet: inviting many creators at once, e-signed agreements, UPI payouts with TDS, branded PDF reports, Instagram DMs in the inbox, team roles and approvals, and more than one outlet per brand.
+
 ## Separate cost and dependency items (not in the development totals)
 
 | Item | Type | Notes |

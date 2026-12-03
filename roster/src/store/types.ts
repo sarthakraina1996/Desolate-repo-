@@ -28,6 +28,8 @@ export interface Creator {
   email?: string;
   followers?: number;
   notes: string;
+  /** Studio Pro: the creator has connected Instagram, so post results can be fetched. */
+  instagramConnected?: boolean;
   createdAt: number;
 }
 
@@ -88,10 +90,27 @@ export interface Collab {
   drafts: Draft[];
   publishedUrl?: string;
   publishedAt?: number;
-  /** Entered by hand by the manager; labelled as such everywhere it shows. */
+  /** Entered by hand by the manager, or fetched from Instagram on Studio Pro; labelled either way. */
   reach?: number;
   engagements?: number;
+  metricsSource?: 'manual' | 'instagram';
+  metricsFetchedAt?: number;
+  /** Studio Pro: the creator's discount code, used at the counter to count footfall. */
+  code?: string;
+  /** Studio Pro: WhatsApp reminders before the deadline. */
+  reminders?: boolean;
   history: HistoryItem[];
+}
+
+/** One bill at the counter that used a creator's code (Studio Pro footfall tracking). */
+export interface CodeRedemption {
+  id: string;
+  code: string;
+  collabId: string;
+  customerId?: string;
+  bill: number;
+  newCustomer: boolean;
+  at: number;
 }
 
 export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
@@ -144,8 +163,11 @@ export interface ChannelAccount {
   lastSyncAt?: number;
 }
 
+export type PlanTier = 'studio' | 'pro';
+
 export interface Subscription {
-  plan: 'Studio Monthly';
+  tier: PlanTier;
+  plan: 'Studio Monthly' | 'Studio Pro';
   pricePerMonth: number;
   status: 'trial' | 'active' | 'cancelling' | 'lapsed';
   trialEndsAt?: number;
@@ -220,6 +242,8 @@ export interface LoyaltyCustomer {
   visits: number;
   totalSpend: number;
   lastVisitAt: number;
+  /** Month is 0-based, as in JavaScript dates. */
+  birthday?: { day: number; month: number };
 }
 
 export interface LoyaltyTxn {
@@ -233,12 +257,31 @@ export interface LoyaltyTxn {
   note: string;
 }
 
+/** Loyalty Pro settings: tiers and the automatic WhatsApp messages. */
+export interface LoyaltyPro {
+  tiers: boolean;
+  birthday: { on: boolean; rewardId: string };
+  winback: { on: boolean; days: number; offer: string };
+  review: { on: boolean; minBill: number };
+}
+
+/** A WhatsApp message sent to a group of customers (simulated in the demo). */
+export interface LoyaltySend {
+  id: string;
+  kind: 'birthday' | 'winback' | 'review';
+  title: string;
+  at: number;
+  customerIds: string[];
+}
+
 export interface LoyaltyState {
   program: LoyaltyProgram;
   /** Unsaved changes from the setup steps. */
   draft?: LoyaltyProgram;
   customers: LoyaltyCustomer[];
   txns: LoyaltyTxn[];
+  pro: LoyaltyPro;
+  sends: LoyaltySend[];
 }
 
 export interface AppState {
@@ -256,6 +299,7 @@ export interface AppState {
   channels: { whatsapp: ChannelAccount; email: ChannelAccount };
   subscription: Subscription;
   loyalty: LoyaltyState;
+  codeRedemptions: CodeRedemption[];
   demo: DemoState;
 }
 

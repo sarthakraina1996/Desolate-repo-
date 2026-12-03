@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../../components/chrome';
 import { showDialog } from '../../../../components/dialog';
+import { askForPro, ProRow, useIsPro } from '../../../../components/pro';
 import {
   Avatar,
   Button,
@@ -18,11 +19,24 @@ import {
   SectionHeader,
   StagePill,
   Timeline,
+  ToggleRow,
   TruckIcon,
 } from '../../../../components/ui';
-import { fmtDay, fmtListTime, fmtShort, inr, parseAmount } from '../../../../lib/format';
+import {
+  compactIndian,
+  DAY_MS,
+  firstName,
+  fmtDay,
+  fmtListTime,
+  fmtShort,
+  fmtTime,
+  groupIndian,
+  inr,
+  parseAmount,
+} from '../../../../lib/format';
 import {
   campaignById,
+  codeStats,
   conversationsForCollab,
   creatorById,
   stageAtLeast,
@@ -44,6 +58,7 @@ export default function CollabScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, actions, showToast } = useStore();
   const now = useNow();
+  const pro = useIsPro();
   const collab = state.collabs.find((c) => c.id === id);
   const [url, setUrl] = useState('');
   const [reach, setReach] = useState(collab?.reach != null ? `${collab.reach}` : '');
@@ -62,6 +77,7 @@ export default function CollabScreen() {
   const campaign = campaignById(state, collab.campaignId);
   const convs = conversationsForCollab(state, collab);
   const pendingDraft = [...collab.drafts].reverse().find((d) => d.status === 'pending');
+  const codeVisits = codeStats(state, collab.id);
 
   const flowItems = FLOW.map((st) => {
     const label =
@@ -118,6 +134,61 @@ export default function CollabScreen() {
       icon: 'check',
       title: 'Marked as published',
       body: 'The campaign report now includes this post.',
+    });
+  }
+
+  function editCode() {
+    showDialog({
+      title: 'Creator code',
+      body: 'Customers mention this code at the counter. Staff enter it when they record the bill, and the visit counts for this creator.',
+      input: { initial: collab!.code ?? '', placeholder: 'AANYA10' },
+      actions: [
+        { label: 'Cancel', style: 'cancel' },
+        {
+          label: 'Save',
+          style: 'primary',
+          onPress: (v) => {
+            const r = actions.setCode(collab!.id, v);
+            if (!r.ok) showDialog({ title: 'Code not saved', body: r.error });
+          },
+        },
+      ],
+    });
+  }
+
+  function fetchResults() {
+    const r = actions.fetchInstagramResults(collab!.id);
+    if (!r) return;
+    setReach(`${r.reach}`);
+    setEng(`${r.engagements}`);
+    showToast({
+      icon: 'check',
+      title: 'Results fetched from Instagram',
+      body: `${compactIndian(r.reach)} reach · ${compactIndian(r.engagements)} engagements`,
+    });
+  }
+
+  function askToConnect() {
+    const name = creator?.name ?? 'The creator';
+    showDialog({
+      title: `Ask ${firstName(name)} to connect Instagram`,
+      body: `Roster sends ${name} a secure link on WhatsApp. Once they connect their Instagram creator account, results for this post can be fetched. Simulated in the demo.`,
+      actions: [
+        { label: 'Cancel', style: 'cancel' },
+        {
+          label: 'Send link',
+          style: 'primary',
+          onPress: () => {
+            if (!creator) return;
+            actions.connectInstagram(creator.id);
+            showToast({
+              icon: 'check',
+              title: `${firstName(name)} connected Instagram`,
+              body: 'Simulated. You can now fetch results for this post.',
+            });
+          },
+        },
+      ],
     });
   }
 
@@ -247,8 +318,49 @@ export default function CollabScreen() {
             }}
           >
             <Text style={type.label}>Results</Text>
-            <Pill label="Entered manually" tone="saffron" icon="create-outline" />
+            {collab.metricsSource === 'instagram' ? (
+              <Pill label="From Instagram" tone="green" icon="logo-instagram" />
+            ) : (
+              <Pill label="Entered manually" tone="saffron" icon="create-outline" />
+            )}
           </View>
+          {pro ? (
+            creator?.instagramConnected ? (
+              <Button
+                testID="fetch-instagram"
+                label="Fetch from Instagram"
+                icon="logo-instagram"
+                variant="secondary"
+                small
+                style={{ alignSelf: 'flex-start', marginBottom: space.md }}
+                onPress={fetchResults}
+              />
+            ) : (
+              <Button
+                testID="connect-instagram"
+                label={`Ask ${firstName(creator?.name ?? 'creator')} to connect Instagram`}
+                icon="logo-instagram"
+                variant="secondary"
+                small
+                style={{ alignSelf: 'flex-start', marginBottom: space.md }}
+                onPress={askToConnect}
+              />
+            )
+          ) : (
+            <ProRow
+              testID="locked-instagram"
+              icon="logo-instagram"
+              label="Fetch results from Instagram"
+              description="Instead of typing reach and engagements"
+              feature="Instagram results"
+            />
+          )}
+          {collab.metricsSource === 'instagram' && collab.metricsFetchedAt ? (
+            <Text style={[type.tiny, { marginTop: -6, marginBottom: 8 }]}>
+              Fetched {fmtDay(collab.metricsFetchedAt)}, {fmtTime(collab.metricsFetchedAt)}. Edit
+              below to override.
+            </Text>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Field
@@ -315,6 +427,25 @@ export default function CollabScreen() {
       />
       <KeyValueRow icon="pricetag-outline" label="Deal type" value={DEAL_LABEL[collab.dealType]} />
       <KeyValueRow icon="calendar-outline" label="Deadline" value={fmtDay(collab.deadline)} />
+      {pro ? (
+        <KeyValueRow
+          icon="ticket-outline"
+          label="Creator code"
+          value={
+            collab.code
+              ? `${collab.code} · ${codeVisits.visits} ${codeVisits.visits === 1 ? 'visit' : 'visits'}${codeVisits.sales ? ` · ₹${groupIndian(codeVisits.sales)}` : ''}`
+              : 'Add code'
+          }
+          onPress={editCode}
+        />
+      ) : (
+        <KeyValueRow
+          customIcon={<Ionicons name="lock-closed-outline" size={20} color={colors.saffronText} />}
+          label="Creator code"
+          value="Studio Pro"
+          onPress={() => askForPro('creator codes')}
+        />
+      )}
       {collab.gift ? (
         <KeyValueRow
           customIcon={<Ionicons name="gift-outline" size={20} color={colors.text} />}
@@ -336,6 +467,36 @@ export default function CollabScreen() {
       <SectionHeader title="Workflow" />
       <Timeline items={flowItems} />
       <View style={{ marginTop: space.sm }}>{nextStep}</View>
+      {collab.stage !== 'published' ? (
+        <View style={{ marginTop: space.md }}>
+          {pro ? (
+            <ToggleRow
+              testID="reminders"
+              icon="alarm-outline"
+              label="Deadline reminders on WhatsApp"
+              description={`${fmtDay(collab.deadline - 2 * DAY_MS)} and ${fmtDay(collab.deadline)}, 10:00 am`}
+              value={!!collab.reminders}
+              onChange={(v) => {
+                actions.setReminders(collab.id, v);
+                if (v)
+                  showToast({
+                    icon: 'check',
+                    title: 'Deadline reminders on',
+                    body: `${firstName(creator?.name ?? 'The creator')} gets a WhatsApp reminder before ${fmtShort(collab.deadline)}.`,
+                  });
+              }}
+            />
+          ) : (
+            <ProRow
+              testID="locked-reminders"
+              icon="alarm-outline"
+              label="Deadline reminders on WhatsApp"
+              description="Two days before, and on the morning it is due"
+              feature="deadline reminders"
+            />
+          )}
+        </View>
+      ) : null}
 
       {collab.drafts.length ? (
         <>

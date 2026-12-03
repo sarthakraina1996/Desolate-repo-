@@ -11,7 +11,15 @@ import React, {
   useState,
 } from 'react';
 
-import { DAY_MS, firstName, fmtDue, normaliseEmail, normalisePhone } from '../lib/format';
+import {
+  DAY_MS,
+  firstName,
+  fmtDay,
+  fmtDue,
+  groupIndian,
+  normaliseEmail,
+  normalisePhone,
+} from '../lib/format';
 import { createSeed, EMAIL_SCRIPT, SEED_VERSION, WHATSAPP_SCRIPT } from './seed';
 import {
   balanceOf,
@@ -19,14 +27,27 @@ import {
   findCustomerByPhone,
   formatBalance,
   maxCreditFor,
+  tierFor,
   welcomeBonus,
 } from './loyalty';
-import { activeCollabsForCreator, conversationById, findDraft, matchCreator } from './selectors';
+import { PLANS } from './plans';
+import {
+  activeCollabsForCreator,
+  collabByCode,
+  conversationById,
+  creatorById,
+  findDraft,
+  isPro,
+  matchCreator,
+  suggestCode,
+  takenCodes,
+} from './selectors';
 import type {
   AppState,
   Campaign,
   Channel,
   ChannelAccount,
+  CodeRedemption,
   Collab,
   Conversation,
   Creator,
@@ -34,11 +55,14 @@ import type {
   Draft,
   GiftKit,
   LoyaltyCustomer,
+  LoyaltyPro,
   LoyaltyProgram,
+  LoyaltySend,
   LoyaltyState,
   LoyaltyTxn,
   Message,
   MessageStatus,
+  PlanTier,
   Session,
   Stage,
   Subscription,
@@ -100,6 +124,7 @@ type Action =
   | { type: 'demo'; patch: Partial<DemoState> }
   | { type: 'session'; session?: Session }
   | { type: 'loyalty'; loyalty: LoyaltyState }
+  | { type: 'redemption'; redemption: CodeRedemption }
   | { type: 'prefs'; patch: NonNullable<AppState['prefs']> };
 
 function mapConv(s: AppState, id: string, fn: (c: Conversation) => Conversation): AppState {
@@ -289,6 +314,9 @@ function reducer(s: AppState, a: Action): AppState {
 
     case 'loyalty':
       return { ...s, loyalty: a.loyalty };
+
+    case 'redemption':
+      return { ...s, codeRedemptions: [a.redemption, ...s.codeRedemptions] };
 
     case 'prefs':
       return { ...s, prefs: { ...s.prefs, ...a.patch } };
@@ -503,9 +531,13 @@ function useActions(
         bill: number;
         rewardId?: string;
         credit?: number;
+        /** A creator's code the customer mentioned (Studio Pro). */
+        code?: string;
       }) {
-        const l = get().loyalty;
+        const state = get();
+        const l = state.loyalty;
         const p = l.program;
+        const pro = isPro(state);
         const at = now();
         const digits = input.phone.replace(/\D/g, '').slice(-10);
         const existing = findCustomerByPhone(l, input.phone);
@@ -553,11 +585,19 @@ function useActions(
             txn('redeem', use, `Paid ₹${use} with cashback`);
           }
         }
-        const earned = earnFor(p, paid);
+        // Loyalty Pro: higher tiers earn more, judged on spend before this bill.
+        const tier = pro && l.pro.tiers ? tierFor(c.totalSpend) : undefined;
+        const multiplier = tier?.multiplier ?? 1;
+        const earned = Math.floor(earnFor(p, paid) * multiplier);
         if (earned) {
           if (p.type === 'cashback') c.wallet += earned;
           else c.balance += earned;
-          txn('earn', earned, `Bill ₹${input.bill}`, input.bill);
+          txn(
+            'earn',
+            earned,
+            `Bill ₹${groupIndian(input.bill)}${multiplier > 1 ? ` · ${tier!.name} ${multiplier}×` : ''}`,
+            input.bill,
+          );
         }
         c.visits += 1;
         c.totalSpend += input.bill;
@@ -565,16 +605,75 @@ function useActions(
         const customers = existing
           ? l.customers.map((x) => (x.id === c.id ? c : x))
           : [c, ...l.customers];
+
+        // Loyalty Pro: ask for a Google review after a big enough bill.
+        const sends: LoyaltySend[] =
+          pro && l.pro.review.on && input.bill >= l.pro.review.minBill
+            ? [
+                {
+                  id: uid('ls'),
+                  kind: 'review',
+                  title: 'Google review request',
+                  at,
+                  customerIds: [c.id],
+                },
+                ...l.sends,
+              ]
+            : l.sends;
         dispatch({
           type: 'loyalty',
-          loyalty: { ...l, customers, txns: [...added.reverse(), ...l.txns] },
+          loyalty: { ...l, customers, txns: [...added.reverse(), ...l.txns], sends },
         });
+
+        // Studio Pro: a creator's code counts this visit as footfall from that creator.
+        const codeCollab = pro ? collabByCode(state, input.code) : undefined;
+        const codeCreator = codeCollab ? creatorById(state, codeCollab.creatorId) : undefined;
+        if (codeCollab) {
+          dispatch({
+            type: 'redemption',
+            redemption: {
+              id: uid('red'),
+              code: codeCollab.code!,
+              collabId: codeCollab.id,
+              customerId: c.id,
+              bill: input.bill,
+              newCustomer: !existing,
+              at,
+            },
+          });
+        }
         showToast({
           icon: 'check',
           title: `${earned ? `+${formatBalance(p, earned)}` : 'Bill saved'} · ${c.name}`,
-          body: `${redeemed ? `Redeemed ${redeemed}. ` : ''}Balance ${formatBalance(p, balanceOf(p, c))}. WhatsApp update simulated.`,
+          body: [
+            redeemed ? `Redeemed ${redeemed}.` : '',
+            codeCreator ? `Counted for ${firstName(codeCreator.name)}’s code.` : '',
+            `Balance ${formatBalance(p, balanceOf(p, c))}.`,
+            sends !== l.sends ? 'Review request queued.' : 'WhatsApp update simulated.',
+          ]
+            .filter(Boolean)
+            .join(' '),
         });
         return { customerId: c.id, earned, isNew: !existing, redeemed };
+      },
+
+      /** Loyalty Pro settings: tiers and automatic messages. */
+      setLoyaltyPro(change: (p: LoyaltyPro) => LoyaltyPro) {
+        const l = get().loyalty;
+        dispatch({ type: 'loyalty', loyalty: { ...l, pro: change(l.pro) } });
+      },
+
+      /** Sends one WhatsApp message to a group of customers (simulated). */
+      sendLoyaltyMessage(kind: LoyaltySend['kind'], title: string, customerIds: string[]) {
+        const l = get().loyalty;
+        if (!customerIds.length) return;
+        const send: LoyaltySend = { id: uid('ls'), kind, title, at: now(), customerIds };
+        dispatch({ type: 'loyalty', loyalty: { ...l, sends: [send, ...l.sends] } });
+        showToast({
+          icon: 'whatsapp',
+          title: `Sent to ${customerIds.length} ${customerIds.length === 1 ? 'customer' : 'customers'}`,
+          body: `${title} · WhatsApp delivery simulated`,
+        });
       },
 
       redeemReward(customerId: string, rewardId: string): boolean {
@@ -843,10 +942,12 @@ function useActions(
       addCreatorsToCampaign(campaignId: string, creatorIds: string[]): string[] {
         const campaign = get().campaigns.find((c) => c.id === campaignId);
         const at = now();
+        const taken = takenCodes(get());
         const collabs: Collab[] = creatorIds.map((creatorId) => ({
           id: uid('col'),
           campaignId,
           creatorId,
+          code: suggestCode(taken, creatorById(get(), creatorId)?.name ?? ''),
           stage: 'shortlisted',
           dealType: 'paid',
           deliverable: '1 Instagram reel',
@@ -887,7 +988,7 @@ function useActions(
         dispatch({
           type: 'updateCollab',
           id,
-          patch: { reach, engagements },
+          patch: { reach, engagements, metricsSource: 'manual', metricsFetchedAt: undefined },
           history: 'Reach and engagements entered manually',
           at: now(),
         });
@@ -897,21 +998,98 @@ function useActions(
         dispatch({ type: 'updateGift', id, patch, history, at: now() });
       },
 
-      activateSubscription() {
+      /** Simulated payment for a plan: starts a paid month from today. */
+      activateSubscription(tier: PlanTier = 'studio') {
         const at = now();
         const sub = get().subscription;
+        const plan = PLANS[tier];
         const renewsAt = new Date(at);
         renewsAt.setMonth(renewsAt.getMonth() + 1);
         dispatch({
           type: 'subscription',
           patch: {
+            tier,
+            plan: plan.name,
+            pricePerMonth: plan.price,
             status: 'active',
             renewsAt: renewsAt.getTime(),
             cancelEffectiveAt: undefined,
             trialEndsAt: undefined,
-            invoices: [{ id: uid('inv'), at, amount: sub.pricePerMonth }, ...sub.invoices],
+            invoices: [{ id: uid('inv'), at, amount: plan.price }, ...sub.invoices],
           },
         });
+      },
+
+      /** Moves between plans without a payment (downgrade, or the presenter's shortcut). */
+      changePlan(tier: PlanTier) {
+        const plan = PLANS[tier];
+        dispatch({
+          type: 'subscription',
+          patch: { tier, plan: plan.name, pricePerMonth: plan.price },
+        });
+      },
+
+      /** Studio Pro: a creator's code, unique within the workspace. */
+      setCode(collabId: string, code: string): { ok: boolean; error?: string } {
+        const k = code.replace(/\s+/g, '').toUpperCase();
+        if (!/^[A-Z0-9]{4,12}$/.test(k))
+          return { ok: false, error: 'Use 4 to 12 letters or numbers, like AANYA10.' };
+        const other = collabByCode(get(), k);
+        if (other && other.id !== collabId)
+          return { ok: false, error: `${k} is already another creator’s code.` };
+        dispatch({
+          type: 'updateCollab',
+          id: collabId,
+          patch: { code: k },
+          history: `Creator code set to ${k}`,
+          at: now(),
+        });
+        return { ok: true };
+      },
+
+      /** Studio Pro: fetches post results from the creator's connected Instagram (simulated). */
+      fetchInstagramResults(collabId: string) {
+        const s = get();
+        const col = s.collabs.find((c) => c.id === collabId);
+        if (!col) return undefined;
+        const followers = creatorById(s, col.creatorId)?.followers ?? 40000;
+        const story = /stor/i.test(col.deliverable);
+        const reach = Math.round((followers * (story ? 0.34 : 0.58)) / 10) * 10;
+        const engagements = Math.round(reach * (story ? 0.065 : 0.074));
+        dispatch({
+          type: 'updateCollab',
+          id: collabId,
+          patch: { reach, engagements, metricsSource: 'instagram', metricsFetchedAt: now() },
+          history: 'Reach and engagements fetched from Instagram',
+          at: now(),
+        });
+        return { reach, engagements };
+      },
+
+      connectInstagram(creatorId: string) {
+        dispatch({ type: 'updateCreator', id: creatorId, patch: { instagramConnected: true } });
+      },
+
+      /** Studio Pro: WhatsApp reminders two days before the deadline and on the morning it is due. */
+      setReminders(collabId: string, on: boolean) {
+        const s = get();
+        const col = s.collabs.find((c) => c.id === collabId);
+        if (!col) return;
+        const first = col.deadline - 2 * DAY_MS;
+        const text = on
+          ? `Deadline reminders on · WhatsApp on ${fmtDay(first)} and ${fmtDay(col.deadline)}, 10:00 am`
+          : 'Deadline reminders off';
+        dispatch({
+          type: 'updateCollab',
+          id: collabId,
+          patch: { reminders: on },
+          history: text,
+          at: now(),
+        });
+        const conv = s.conversations
+          .filter((c) => c.collabId === collabId)
+          .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+        if (conv) addEvent(conv.id, text);
       },
 
       cancelSubscription() {
