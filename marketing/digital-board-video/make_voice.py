@@ -3,7 +3,7 @@
     python3 make_voice.py <model.onnx> <voices.npz> <accent> <out_dir> [voice]
 
 accent: british (British English, female voice bf_emma) or indian (Indian English,
-female voice hf_beta). Writes <out_dir>/vo_<accent>.wav (48 kHz mono, placed on the
+female voice: Kokoro's Hindi voice hf_beta blended 70/30 with bf_emma). Writes <out_dir>/vo_<accent>.wav (48 kHz mono, placed on the
 video's timeline and processed like a broadcast voiceover) and vo_<accent>.json (where
 each line starts and ends, used to duck the music under the voice).
 
@@ -27,7 +27,8 @@ TOTAL = 73.0
 
 ACCENTS = {
     "british": {"voice": "bf_emma", "speed": 1.03},
-    "indian": {"voice": "hf_beta", "speed": 1.0},
+    # Kokoro's Hindi female voice with a little of bf_emma for crisp English consonants
+    "indian": {"voice": "hf_beta*0.7+bf_emma*0.3", "speed": 1.0},
 }
 
 # Script, one entry per scene: start time, latest end time, then the sentences.
@@ -42,10 +43,10 @@ LINES = [
     (22.0, 28.2, ["Multi-touch means everyone joins in.", "Two students, side by side, at the same time!"]),
     (29.1, 35.4, [("Pause any video.", .26, 1), ("Draw right over it.", .26, 1), "And save the moment, in a single tap."]),
     (36.1, 43.0, ["Share wirelessly, from phones, tablets and laptops.", "Even several screens at once!"]),
-    (43.6, 49.6, [("Android sixteen, inside.", .26, .97), "Eight G B RAM, and two fifty-six G B storage.", "Fast, smooth, and ready!"]),
+    (43.5, 49.8, [("Android sixteen.", .3, .95), "Eight G B RAM. Two fifty-six G B storage.", "Fast, smooth, ready!"]),
     (50.3, 56.8, [("Spotlight, timer, screen recording.", .3, 1), "Smart tools, that keep every learner focused."]),
-    (57.4, 63.2, ["Then save the lesson as a P.D.F.", "And share it, with one quick scan."]),
-    (64.0, 68.3, [("Brain Ads Live.", .3, .96), "Book your demo today, at brain ads live dot com."]),
+    (57.4, 63.2, ["Then save the lesson as a P.D.F.", "Share it, with one quick scan."]),
+    (64.0, 68.3, [("Brain Ads Live.", .3, .96), "Book your demo now, at brain ads live dot com."]),
     (68.5, 71.6, [("Interactive learning, for tomorrow's young minds.", 0, .9)]),
 ]
 
@@ -57,22 +58,29 @@ RP_FIXES = {"ɡlˈas": "ɡlˈɑːs", "klˈas": "klˈɑːs", "kˈast": "kˈɑːst
 
 
 def indian(ph):
-    """Indian English sounds: retroflex t and d, dental th, tapped r, a single v/w sound,
-    and pure vowels in 'day' and 'go'."""
+    """Indian English sounds: retroflex t and d inside words, aspirated t at the start of a
+    word, dental th, tapped r, one sound for v and w, and pure vowels in 'day' and 'go'.
+    (Checked with Whisper: every line still transcribes word for word.)"""
     ph = ph.replace("tʃ", "\0").replace("dʒ", "\1")
-    ph = ph.replace("t", "ʈ").replace("d", "ɖ")
+    ph = re.sub(r"(^|\s)t", r"\1tʰ", ph)
+    ph = re.sub(r"(?<=\S)t(?!ʰ)", "ʈ", ph)
+    ph = re.sub(r"(?<=\S)d", "ɖ", ph)
     ph = ph.replace("\0", "tʃ").replace("\1", "dʒ")
     ph = ph.replace("θ", "tʰ").replace("ð", "d")
     ph = ph.replace("eɪ", "eː").replace("əʊ", "oː").replace("ɹ", "ɾ")
-    ph = ph.replace("w", "ʋ").replace("v", "ʋ")
-    return ph
+    return ph.replace("w", "ʋ").replace("v", "ʋ")
+
+
+BRAND = "bɹˈeɪn ˈadz lˈaɪv"  # "Brain Ads Live": keep it clear in both accents
 
 
 def phonemes(k, text, accent):
     ph = k.tokenizer.phonemize(text, "en-gb")
     for a, b in RP_FIXES.items():
         ph = ph.replace(a, b)
-    return indian(ph) if accent == "indian" else ph
+    if accent != "indian":
+        return ph
+    return indian(ph.replace(BRAND, "\2")).replace("\2", "bɾˈeːn ˈadz lˈaɪv")
 
 
 def trim(a, sr):
