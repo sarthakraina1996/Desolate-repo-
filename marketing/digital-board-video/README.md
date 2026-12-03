@@ -1,20 +1,19 @@
 # BrainADZ Live – Interactive Digital Board demo video
 
 An 87-second, 1920×1080 product demo for the landing page and ads, branded with the BrainADZ Live logo,
-with a British voiceover, original music and sound effects on every tap and pen stroke.
+with a British female voiceover, original music and sound effects on every tap and pen stroke.
 
 | File | What it is |
 |---|---|
 | `brainadz-digital-board-demo.mp4` | The finished video (H.264, 30 fps, AAC stereo, British female voice) |
 | `brainadz-digital-board-demo-720p.mp4` | Smaller copy for faster page loads |
-| `brainadz-digital-board-demo-male-voice.mp4` | Same video with a British male voice |
 | `poster.jpg` | Still frame to show before the video starts |
 | `index.html` | The video's source: every scene, caption and animation, plus the sound cue for each tap, stroke and pop-up |
 | `render.cjs` | Turns `index.html` into the silent MP4 and exports the sound cues |
 | `make_voice.py` | Makes the voiceover (script and timings are the `LINES` list) |
 | `make_audio.py` | Makes the music and sound effects, and mixes them with the voiceover |
 | `mux.sh` | Sets loudness to -14 LUFS and puts the soundtrack on the video |
-| `assets/` | Logo (taken from the quotation PDF) and fonts |
+| `assets/` | Logo (taken from the quotation PDF), fonts, and `hand-font.js` (handwriting strokes) |
 
 ## What the video shows
 
@@ -31,11 +30,18 @@ with a British voiceover, original music and sound effects on every tap and pen 
 11. **Product line-up** – interactive board, 43" wall display, 43" menu boards, 55" floor standee.
 12. **Call to action** – "See it live. Book a demo." with www.brainADZlive.com and corpsales@brainADZlive.com.
 
+### Handwriting
+
+Writing on the board looks the way it does on a real interactive board: the ink appears under the pen tip,
+stroke by stroke in writing order, and the pen lifts between strokes. The letters are real pen strokes from a
+single-line handwriting font (EMS Tech, SIL Open Font License, based on Architects Daughter), stored in
+`assets/hand-font.js`. Any `<div class="hw">` in `index.html` is turned into strokes, and `write()` animates them.
+
 ## Sound
 
 - **Voiceover** – a natural British (Received Pronunciation) voice, one line per scene, spoken by the
-  Kokoro-82M speech model (Apache-2.0, free for commercial use). Female voice "Emma" in the main video,
-  male voice "George" in the `-male-voice` copy. The brand is pronounced "Brain Ads Live".
+  Kokoro-82M speech model (Apache-2.0, free for commercial use), female voice "Emma".
+  Other British female voices: `bf_isabella`, `bf_alice`, `bf_lily`. The brand is pronounced "Brain Ads Live".
 - **Music** – an original, upbeat corporate track made in code (`make_audio.py`), so there is nothing to license.
   It drops under the voice and builds into a hit on the closing screen.
 - **Sound effects** – taps, clicks, pen-on-glass, whooshes, notification chimes and so on, placed exactly
@@ -94,4 +100,4 @@ python3 make_audio.py cues.json vo_bf_emma.wav vo_bf_emma.json mix.wav
 ./mux.sh silent.mp4 mix.wav brainadz-digital-board-demo-720p.mp4 1280
 ```
 
-For the male voice use `bm_george` in place of `bf_emma`. To check frames: `node render.cjs stills ./stills 9.5,66.6,83`.
+To try another voice, use its name in place of `bf_emma`. To check frames: `node render.cjs stills ./stills 9.5,66.6,83`.

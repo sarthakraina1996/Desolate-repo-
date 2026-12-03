@@ -2,7 +2,7 @@
 
     python3 make_voice.py <model.onnx> <voices.npz> <voice> <out_dir>
 
-voice: bf_emma (default female), bm_george (male), or any Kokoro bf_/bm_ voice.
+voice: bf_emma (the British female voice used in the video), or another Kokoro bf_ voice.
 Writes <out_dir>/vo_<voice>.wav (48 kHz mono, already placed on the video's
 timeline) and vo_<voice>.json (where each line starts and ends, used to duck
 the music under the voice).

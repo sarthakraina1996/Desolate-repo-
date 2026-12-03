@@ -19,8 +19,6 @@
 @font-face{font-family:Inter;font-weight:500;src:url(assets/fonts/inter-latin-500-normal.woff2)}
 @font-face{font-family:Inter;font-weight:600;src:url(assets/fonts/inter-latin-600-normal.woff2)}
 @font-face{font-family:Inter;font-weight:700;src:url(assets/fonts/inter-latin-700-normal.woff2)}
-@font-face{font-family:Caveat;font-weight:600;src:url(assets/fonts/caveat-latin-600-normal.woff2)}
-@font-face{font-family:Caveat;font-weight:700;src:url(assets/fonts/caveat-latin-700-normal.woff2)}
 
 :root{--navy:#233E85;--navy2:#16285A;--red:#C82026;--ink:#231F20;--muted:#5B6478;--bg:#F4F6FB;--green:#16A05D;--orange:#F08C1A;--yellow:#FFD23F}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -95,7 +93,9 @@ svg{display:block}
 .wb{background:#fff}
 .wbgrid{background-image:radial-gradient(rgba(35,62,133,.16) 1.4px,transparent 1.5px);background-size:26px 26px}
 .pageno{position:absolute;right:22px;top:18px;font:600 16px Inter;color:#8790A6;background:#F1F3F9;padding:6px 12px;border-radius:999px}
-.hw{position:absolute;white-space:nowrap;font-family:Caveat;font-weight:700;line-height:1.05;padding:0 10px}
+.hw{position:absolute;white-space:nowrap;line-height:1.05}
+.hw svg{display:block;overflow:visible}
+.ink{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .hw.navy{color:var(--navy)}.hw.red{color:var(--red)}.hw.green{color:var(--green)}.hw.yellow{color:var(--yellow)}
 .draw path,.dr{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1}
 .wbbar{position:absolute;left:0;right:0;bottom:16px;margin:0 auto;width:max-content;display:flex;align-items:center;gap:6px;padding:8px 12px;
@@ -647,6 +647,7 @@ svg{display:block}
   <div id="url"><i data-ic="globe"></i>www.brainADZlive.com</div>
 </div>
 
+<script src="assets/hand-font.js"></script>
 <script>
 /* =====================================================================
    Tiny deterministic animation engine.
@@ -724,8 +725,21 @@ function makeActor(layer,kind){const w=document.createElement('div');w.className
 function show(a,t0,t1,f=.25){K(a.wrap,[[t0-f,{o:0}],[t0,{o:1}],[t1,{o:1}],[t1+f,{o:0}]])}
 const at=(t,x,y)=>({t0:t,t1:t,pos:()=>[x,y]});
 function along(t0,t1,path,e='io'){const L=path.getTotalLength();K(path,[[t0,{d:0}],[t1,{d:1},e]]);sfx(path.classList.contains('s4wave')?'swipe':'pen',t0,t1-t0);return{t0,t1,e,pos:p=>{const q=path.getPointAtLength(p*L);return[q.x,q.y]}}}
-function write(t0,t1,el,root){const b=rel(el,root);K(el,[[t0,{cr:100}],[t1,{cr:0},'lin']]);sfx('pen',t0,t1-t0);
-  return{t0,t1,e:'lin',pos:p=>[b.x+10+(b.w-20)*p,b.y+b.h*.62+Math.sin(p*b.w/11)*b.h*.13]}}
+// Handwriting, the way ink appears on the board: each stroke is drawn under the pen tip, in writing
+// order, and the pen lifts and moves to the start of the next stroke. Time is shared out by stroke length.
+function write(t0,t1,el,root){
+  const svg=el.querySelector('svg'),o=rel(svg,root),size=parseFloat(el.style.fontSize);
+  const segs=[];let prev=null;
+  for(const p of svg.querySelectorAll('path')){p.style.strokeDasharray='1 1';
+    const L=p.getTotalLength(),a=p.getPointAtLength(0);
+    if(prev){const dist=Math.hypot(a.x-prev.x,a.y-prev.y);segs.push({hop:1,from:prev,to:a,w:dist*.3+size*.22})}
+    segs.push({p,L,w:Math.max(L,size*.1)});prev=p.getPointAtLength(L)}
+  const W=segs.reduce((s,g)=>s+g.w,0);let acc=0;
+  for(const g of segs){g.a=acc/W;acc+=g.w;g.b=acc/W;
+    if(!g.hop){const ts=t0+(t1-t0)*g.a,te=t0+(t1-t0)*g.b;K(g.p,[[ts,{d:0}],[te,{d:1},'lin']]);sfx('pen',ts,te-ts)}}
+  return{t0,t1,e:'lin',pos:q=>{const g=segs.find(s=>q<=s.b)||segs[segs.length-1],u=Math.min(1,Math.max(0,(q-g.a)/((g.b-g.a)||1)));
+    if(g.hop){const e=E.sine(u);return[o.x+g.from.x+(g.to.x-g.from.x)*e,o.y+g.from.y+(g.to.y-g.from.y)*e]}
+    const pt=g.p.getPointAtLength(u*g.L);return[o.x+pt.x,o.y+pt.y]}}}
 function ripple(layer,t,x,y,size=74,col){const d=document.createElement('div');d.className='ripple';
   d.style.cssText=`left:${x-size/2}px;top:${y-size/2}px;width:${size}px;height:${size}px;${col?`border-color:${col};background:${col.replace(/[\d.]+\)$/,'0.12)')}`:''}`;
   layer.appendChild(d);K(d,[[t-.01,{o:0,s:.3}],[t,{o:1,s:.35},'lin'],[t+.6,{o:0,s:1.7},'out']])}
@@ -736,6 +750,26 @@ function rel(el,root){const a=el.getBoundingClientRect(),b=(root||document.body)
 
 /* ---------- small drawing helpers ---------- */
 const f1=n=>n.toFixed(1);
+
+/* ---------- handwriting: a single-stroke font (assets/hand-font.js), so notes are real pen strokes ---------- */
+const HF=window.HANDFONT;HF.glyphs['×']=[485,[[118,440,500,22],[480,440,132,16]]];
+const HK=.84; // handwriting size relative to the font-size it replaces
+const SUP={'²':'2','³':'3'}; // superscripts: a small raised digit, the way people write them
+function inkPaths(text,size,x0,y0){const k=size*HK/HF.upm;let x=x0;const out=[];
+  for(const ch of text){let g=HF.glyphs[ch]||HF.glyphs['?'],sc=1,dy=0,dx=0;
+    if(SUP[ch]){g=HF.glyphs[SUP[ch]];sc=.55;dy=430;dx=75}
+    for(const s of g[1]){let d='';for(let i=0;i<s.length;i+=2)d+=(i?' L':'M')+f1(x+(dx+s[i]*sc)*k)+' '+f1(y0-(dy+s[i+1]*sc)*k);out.push(d)}
+    x+=(g[0]*sc+dx)*k}
+  return{paths:out,w:x-x0}}
+// Every .hw note becomes stroke paths; handwriting <text> in thumbnails becomes ink too.
+function inkify(){
+  for(const el of $$('.hw')){const size=parseFloat(el.style.fontSize),col=getComputedStyle(el).color,text=el.textContent,pad=10;
+    const {paths,w}=inkPaths(text,size,pad,size*.8);el.setAttribute('aria-label',text);
+    el.innerHTML=`<svg width="${f1(w+pad*2)}" height="${f1(size*1.05)}"><g class="ink" stroke="${col}" stroke-width="${f1(Math.max(2.5,size*.062))}">${paths.map(d=>`<path pathLength="1" d="${d}"/>`).join('')}</g></svg>`}
+  for(const t of $$('svg text[data-hand]')){const size=+t.getAttribute('font-size');
+    const {paths}=inkPaths(t.textContent,size,+t.getAttribute('x'),+t.getAttribute('y'));
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','ink');g.setAttribute('stroke',t.getAttribute('fill'));
+    g.setAttribute('stroke-width',f1(size*.075));g.innerHTML=paths.map(d=>`<path d="${d}"/>`).join('');t.replaceWith(g)}}
 function smooth(pts,closed){let d=`M${f1(pts[0][0])} ${f1(pts[0][1])}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
   d+=` C${f1(p1[0]+(p2[0]-p0[0])/6)} ${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)} ${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])} ${f1(p2[1])}`}return d}
 function rough(cx,cy,rx,ry,a0=-2.4,extra=.55,amp=1){const pts=[],n=44,a1=a0+Math.PI*2+extra;for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;
@@ -809,7 +843,7 @@ function welcomeP(){return `<svg viewBox="0 0 225 400" preserveAspectRatio="xMid
  <text x="112" y="180" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="30" fill="#fff">Fresh.</text><text x="112" y="216" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="30" fill="#fff">Fast.</text><text x="112" y="252" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="30" fill="#FFD23F">Tasty.</text></svg>`}
 function eduL(){return `<svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice"><rect width="400" height="225" fill="#fff"/>
  <g fill="none" stroke-linecap="round" stroke-width="4"><path d="M40 60 L40 170 L160 170 Z" stroke="#233E85"/><path d="M220 110 q40 -40 80 0 t80 0" stroke="#16A05D"/><path d="M220 150 q40 -30 80 0 t80 0" stroke="#F08C1A"/></g>
- <text x="200" y="62" font-family="Caveat" font-weight="700" font-size="40" fill="#C82026">a² + b² = c²</text><text x="30" y="36" font-family="Caveat" font-weight="700" font-size="26" fill="#233E85">Smart Class</text></svg>`}
+ <text x="200" y="62" data-hand="1" font-size="40" fill="#C82026">a² + b² = c²</text><text x="30" y="36" data-hand="1" font-size="26" fill="#233E85">Smart Class</text></svg>`}
 const MENUS={b:[['Classic Veg Burger',129],['Paneer Tikka Burger',159],['Crispy Chicken',179],['Double Cheese',199]],
  w:[['Veg Wrap',119],['Paneer Wrap',149],['Chicken Wrap',169],['Falafel Wrap',139]],d:[['Masala Chai',49],['Hot Coffee',79],['Hot Chocolate',109],['Lemon Tea',59]]};
 
@@ -893,7 +927,7 @@ function build(){
    <div class="dev phone" id="ph" style="left:1700px;top:600px"><div class="pscr"><svg viewBox="0 0 156 330" width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="phx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A6B"/><stop offset=".55" stop-color="#E2557A"/><stop offset="1" stop-color="#3B2E7E"/></linearGradient></defs><rect width="156" height="330" fill="#0d1224"/><rect x="8" y="40" width="140" height="120" rx="8" fill="url(#phx)"/><rect x="8" y="166" width="68" height="70" rx="8" fill="#2FA37A"/><rect x="80" y="166" width="68" height="70" rx="8" fill="#3A7BE0"/><text x="12" y="28" font-family="Inter" font-weight="700" font-size="13" fill="#fff">Gallery</text></svg>
      <div class="castbtn" id="phcast" style="left:28px;bottom:26px;padding:9px 18px;font-size:14px">${ic('cast')}Cast to board</div></div></div>
    <div class="dev phone" id="ph2" style="left:1650px;top:470px"><div class="pscr"><div class="camv"><div class="frame"></div><div class="qrm">${qrSVG()}</div><div class="scan" id="scan"></div><p>Point at the QR code</p></div>
-     <div class="okv" id="okv"><div class="ok">${ic('check',3)}</div><b>Notes downloaded</b><small>Pythagoras_notes.pdf</small><div class="pdf"><svg viewBox="0 0 96 112" width="96" height="112"><text x="8" y="22" font-family="Caveat" font-weight="700" font-size="13" fill="#233E85">Pythagoras' Theorem</text><path d="M14 34 L14 80 L60 80Z" fill="none" stroke="#233E85" stroke-width="2"/><text x="48" y="56" font-family="Caveat" font-weight="700" font-size="12" fill="#C82026">a²+b²=c²</text></svg><em>PDF</em></div></div></div></div>`);
+     <div class="okv" id="okv"><div class="ok">${ic('check',3)}</div><b>Notes downloaded</b><small>Pythagoras_notes.pdf</small><div class="pdf"><svg viewBox="0 0 96 112" width="96" height="112"><text x="8" y="22" data-hand="1" font-size="13" fill="#233E85">Pythagoras' Theorem</text><path d="M14 34 L14 80 L60 80Z" fill="none" stroke="#233E85" stroke-width="2"/><text x="48" y="56" data-hand="1" font-size="12" fill="#C82026">a²+b²=c²</text></svg><em>PDF</em></div></div></div></div>`);
   $('#qr1').innerHTML=qrSVG();
 
   // S7 apps
@@ -995,7 +1029,7 @@ function setup(){
    K(ring,[[L(5.45),{x:0}],[L(5.7),{x:c1.cx-c0.cx},'out']]);
    K(ts,[[L(7.05),{x:0}],[L(7.3),{x:sp.cx-pe.cx},'out']]);
    const pen=makeActor(ov,'pen');show(pen,L(.6),L(8.6),.3);
-   actorMove(pen.pin,[at(L(.5),tr.x+260,tr.y+230),write(L(.9),L(2.3),title,scr),along(L(2.35),L(2.75),$('#s3ul')),
+   actorMove(pen.pin,[at(L(.5),tr.x+260,tr.y+230),write(L(.75),L(2.3),title,scr),along(L(2.35),L(2.75),$('#s3ul')),
      along(L(2.95),L(4.05),$('#s3tri')),along(L(4.1),L(4.35),$('#s3ra')),
      write(L(4.45),L(4.62),$('#s3a'),scr),write(L(4.78),L(4.95),$('#s3b'),scr),write(L(5.1),L(5.27),$('#s3c'),scr),
      tap(pen,L(5.45),red.cx,red.cy),write(L(5.75),L(6.85),$('#s3f'),scr),tap(pen,L(7.05),shp.cx,shp.cy),
@@ -1020,8 +1054,8 @@ function setup(){
    const chk=(b)=>`M${b.x+b.w*.25} ${b.y+b.h+38} l22 22 l46 -52`;
    $('#s4ka').setAttribute('d',chk(ta));$('#s4kb').setAttribute('d',chk(tb));
    const pa=makeActor(ov,'pen'),pb=makeActor(ov,'pen');show(pa,L(3.95),L(6.2));show(pb,L(4.05),L(6.25));
-   actorMove(pa.pin,[at(L(3.8),ta.x+160,ta.y+230),write(L(4.15),L(5.35),$('#s4ta'),scr),along(L(5.5),L(5.8),$('#s4ka')),at(L(6.4),ta.x+300,ta.y+330)]);
-   actorMove(pb.pin,[at(L(3.9),tb.x+200,tb.y+230),write(L(4.3),L(5.5),$('#s4tb'),scr),along(L(5.62),L(5.92),$('#s4kb')),at(L(6.5),tb.x+340,tb.y+330)]);
+   actorMove(pa.pin,[at(L(3.8),ta.x+160,ta.y+230),write(L(4.1),L(5.5),$('#s4ta'),scr),along(L(5.62),L(5.92),$('#s4ka')),at(L(6.4),ta.x+300,ta.y+330)]);
+   actorMove(pb.pin,[at(L(3.9),tb.x+200,tb.y+230),write(L(4.25),L(5.65),$('#s4tb'),scr),along(L(5.76),L(6.06),$('#s4kb')),at(L(6.5),tb.x+340,tb.y+330)]);
   }
 
   /* ---- S5: annotate over a video ---- */
@@ -1046,7 +1080,7 @@ function setup(){
    const cam=rel($('#s5cam'),scr);
    const pen=makeActor(ov,'pen');show(pen,L(1.4),L(6.0));
    actorMove(pen.pin,[at(L(1.3),ex+150,ey+150),along(L(1.55),L(2.3),$('#s5circ')),write(L(2.5),L(3.6),$('#s5txt'),scr),
-     along(L(3.75),L(4.15),$('#s5arr')),along(L(4.2),L(4.4),$('#s5head')),along(L(4.6),L(5.15),$('#s5sun')),write(L(5.25),L(5.5),$('#s5hot'),scr),
+     along(L(3.75),L(4.15),$('#s5arr')),along(L(4.2),L(4.4),$('#s5head')),along(L(4.6),L(5.15),$('#s5sun')),write(L(5.22),L(5.58),$('#s5hot'),scr),
      tap(pen,L(5.75),cam.cx,cam.cy,'rgba(200,32,38,.6)'),at(L(6.3),cam.cx-60,cam.cy+200)]);
    K('#s5flash',[[L(5.8),{o:0}],[L(5.86),{o:.85},'lin'],[L(6.2),{o:0},'out']]);
    K('#s5toast',[[L(5.95),{o:0,y:16}],[L(6.3),{o:1,y:0},'out']]);
@@ -1191,9 +1225,9 @@ function cues(){
 async function boot(){
   build();
   await document.fonts.ready;
-  await Promise.all(['400 20px Inter','500 20px Inter','600 20px Inter','700 20px Inter','400 20px Poppins','500 20px Poppins','600 20px Poppins','700 20px Poppins','800 20px Poppins','600 20px Caveat','700 20px Caveat'].map(f=>document.fonts.load(f)));
+  await Promise.all(['400 20px Inter','500 20px Inter','600 20px Inter','700 20px Inter','400 20px Poppins','500 20px Poppins','600 20px Poppins','700 20px Poppins','800 20px Poppins'].map(f=>document.fonts.load(f)));
   await Promise.all([...document.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
-  setup();cues();finalize();R(0);
+  inkify();setup();cues();finalize();R(0);
   window.READY=true;
   if(location.search.includes('play')){const t0=performance.now();const loop=()=>{const t=((performance.now()-t0)/1000)%TOTAL;R(t);requestAnimationFrame(loop)};loop()}
   const m=location.search.match(/t=([\d.]+)/);if(m)R(parseFloat(m[1]));
