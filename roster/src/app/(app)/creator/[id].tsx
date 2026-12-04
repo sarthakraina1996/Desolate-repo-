@@ -7,6 +7,7 @@ import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
 import { FitCard } from '../../../components/fit';
 import { ProBadge, ProLock, useIsPro } from '../../../components/pro';
+import { TourSpot } from '../../../components/tour';
 import {
   Avatar,
   Card,
@@ -114,16 +115,18 @@ export default function CreatorProfile() {
       ) : null}
 
       <SectionHeader title="Scorecard" action={pro ? <ProBadge /> : undefined} />
-      {pro ? (
-        <Scorecard creatorId={creator.id} name={creator.name} />
-      ) : (
-        <ProLock
-          testID="locked-scorecard"
-          icon="ribbon-outline"
-          title="Creator scorecard"
-          body={`On-time rate, cost per engagement, café visits and sales from ${firstName(creator.name)} across all your campaigns.`}
-        />
-      )}
+      <TourSpot id="scorecard">
+        {pro ? (
+          <Scorecard creatorId={creator.id} name={creator.name} />
+        ) : (
+          <ProLock
+            testID="locked-scorecard"
+            icon="ribbon-outline"
+            title="Creator scorecard"
+            body={`On-time rate, cost per engagement, café visits and sales from ${firstName(creator.name)} across all your campaigns.`}
+          />
+        )}
+      </TourSpot>
 
       <SectionHeader
         title="Private notes"

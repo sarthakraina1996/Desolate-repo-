@@ -6,6 +6,7 @@ import { Logo } from '../components/brand';
 import { ToastHost } from '../components/chrome';
 import { DialogHost } from '../components/dialog';
 import { PortalHost } from '../components/portal';
+import { ProTourBar } from '../components/tour';
 import { StoreProvider, useStore } from '../store/store';
 import { colors } from '../theme';
 
@@ -46,6 +47,7 @@ export default function RootLayout() {
       <StoreProvider fallback={<Splash />}>
         <PortalHost>
           <RootStack />
+          <ProTourBar />
           <ToastHost />
           <DialogHost />
         </PortalHost>

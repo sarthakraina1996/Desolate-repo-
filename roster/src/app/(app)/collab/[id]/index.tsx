@@ -7,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import { BackRow, Screen } from '../../../../components/chrome';
 import { showDialog } from '../../../../components/dialog';
 import { askForPro, ProRow, useIsPro } from '../../../../components/pro';
+import { TourSpot } from '../../../../components/tour';
 import {
   Avatar,
   Button,
@@ -324,37 +325,39 @@ export default function CollabScreen() {
               <Pill label="Entered manually" tone="accent" icon="create-outline" />
             )}
           </View>
-          {pro ? (
-            creator?.instagramConnected ? (
-              <Button
-                testID="fetch-instagram"
-                label="Fetch from Instagram"
-                icon="logo-instagram"
-                variant="secondary"
-                small
-                style={{ alignSelf: 'flex-start', marginBottom: space.md }}
-                onPress={fetchResults}
-              />
+          <TourSpot id="instagram">
+            {pro ? (
+              creator?.instagramConnected ? (
+                <Button
+                  testID="fetch-instagram"
+                  label="Fetch from Instagram"
+                  icon="logo-instagram"
+                  variant="secondary"
+                  small
+                  style={{ alignSelf: 'flex-start', marginBottom: space.md }}
+                  onPress={fetchResults}
+                />
+              ) : (
+                <Button
+                  testID="connect-instagram"
+                  label={`Ask ${firstName(creator?.name ?? 'creator')} to connect Instagram`}
+                  icon="logo-instagram"
+                  variant="secondary"
+                  small
+                  style={{ alignSelf: 'flex-start', marginBottom: space.md }}
+                  onPress={askToConnect}
+                />
+              )
             ) : (
-              <Button
-                testID="connect-instagram"
-                label={`Ask ${firstName(creator?.name ?? 'creator')} to connect Instagram`}
+              <ProRow
+                testID="locked-instagram"
                 icon="logo-instagram"
-                variant="secondary"
-                small
-                style={{ alignSelf: 'flex-start', marginBottom: space.md }}
-                onPress={askToConnect}
+                label="Fetch results from Instagram"
+                description="Instead of typing reach and engagements"
+                feature="Instagram results"
               />
-            )
-          ) : (
-            <ProRow
-              testID="locked-instagram"
-              icon="logo-instagram"
-              label="Fetch results from Instagram"
-              description="Instead of typing reach and engagements"
-              feature="Instagram results"
-            />
-          )}
+            )}
+          </TourSpot>
           {collab.metricsSource === 'instagram' && collab.metricsFetchedAt ? (
             <Text style={[type.tiny, { marginTop: -6, marginBottom: 8 }]}>
               Fetched {fmtDay(collab.metricsFetchedAt)}, {fmtTime(collab.metricsFetchedAt)}. Edit
@@ -468,34 +471,36 @@ export default function CollabScreen() {
       <Timeline items={flowItems} />
       <View style={{ marginTop: space.sm }}>{nextStep}</View>
       {collab.stage !== 'published' ? (
-        <View style={{ marginTop: space.md }}>
-          {pro ? (
-            <ToggleRow
-              testID="reminders"
-              icon="alarm-outline"
-              label="Deadline reminders on WhatsApp"
-              description={`${fmtDay(collab.deadline - 2 * DAY_MS)} and ${fmtDay(collab.deadline)}, 10:00 am`}
-              value={!!collab.reminders}
-              onChange={(v) => {
-                actions.setReminders(collab.id, v);
-                if (v)
-                  showToast({
-                    icon: 'check',
-                    title: 'Deadline reminders on',
-                    body: `${firstName(creator?.name ?? 'The creator')} gets a WhatsApp reminder before ${fmtShort(collab.deadline)}.`,
-                  });
-              }}
-            />
-          ) : (
-            <ProRow
-              testID="locked-reminders"
-              icon="alarm-outline"
-              label="Deadline reminders on WhatsApp"
-              description="Two days before, and on the morning it is due"
-              feature="deadline reminders"
-            />
-          )}
-        </View>
+        <TourSpot id="reminders">
+          <View style={{ marginTop: space.md }}>
+            {pro ? (
+              <ToggleRow
+                testID="reminders"
+                icon="alarm-outline"
+                label="Deadline reminders on WhatsApp"
+                description={`${fmtDay(collab.deadline - 2 * DAY_MS)} and ${fmtDay(collab.deadline)}, 10:00 am`}
+                value={!!collab.reminders}
+                onChange={(v) => {
+                  actions.setReminders(collab.id, v);
+                  if (v)
+                    showToast({
+                      icon: 'check',
+                      title: 'Deadline reminders on',
+                      body: `${firstName(creator?.name ?? 'The creator')} gets a WhatsApp reminder before ${fmtShort(collab.deadline)}.`,
+                    });
+                }}
+              />
+            ) : (
+              <ProRow
+                testID="locked-reminders"
+                icon="alarm-outline"
+                label="Deadline reminders on WhatsApp"
+                description="Two days before, and on the morning it is due"
+                feature="deadline reminders"
+              />
+            )}
+          </View>
+        </TourSpot>
       ) : null}
 
       {collab.drafts.length ? (

@@ -1,7 +1,7 @@
 // Screen chrome shared by every screen: Collavue header, back row, five-tab bar and toasts.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -11,6 +11,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type HostInstance,
   type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +20,7 @@ import { unreadCount } from '../store/selectors';
 import { useStore } from '../store/store';
 import { colors, space, type } from '../theme';
 import { showDialog } from './dialog';
+import { ScreenScroll } from './tour';
 import { GuideOrb, Wordmark } from './brand';
 import { ChannelIcon, OptionSheet, type IconName } from './ui';
 
@@ -251,19 +253,41 @@ export function Screen({
   scrollRef?: React.RefObject<ScrollViewInstance | null>;
 }) {
   const insets = useSafeAreaInsets();
+  // The Pro tour scrolls to a highlighted section, so the screen needs a handle on its scroll
+  // view: the screen's own scrollRef, if it passed one.
+  const viewport = useRef<HostInstance>(null);
+  const ownRef = useRef<ScrollViewInstance | null>(null);
+  const listRef = scrollRef ?? ownRef;
+  const offset = useRef(0);
+  const scrollCtx = useMemo(
+    () => ({
+      viewport,
+      offset,
+      scrollTo: (y: number) => listRef.current?.scrollTo({ y, animated: true }),
+    }),
+    [listRef],
+  );
   return (
     <View style={[s.screen, { paddingTop: insets.top }]}>
       {header ? <AppHeader /> : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {scroll ? (
-          <ScrollView
-            ref={scrollRef}
-            style={{ flex: 1 }}
-            contentContainerStyle={s.content}
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
+          <View ref={viewport} style={{ flex: 1 }}>
+            <ScreenScroll.Provider value={scrollCtx}>
+              <ScrollView
+                ref={listRef}
+                style={{ flex: 1 }}
+                contentContainerStyle={s.content}
+                keyboardShouldPersistTaps="handled"
+                onScroll={(e) => {
+                  offset.current = e.nativeEvent.contentOffset.y;
+                }}
+                scrollEventThrottle={32}
+              >
+                {children}
+              </ScrollView>
+            </ScreenScroll.Provider>
+          </View>
         ) : (
           <View style={{ flex: 1 }}>{children}</View>
         )}

@@ -186,6 +186,8 @@ export interface DemoState {
   failNextReply: boolean;
   whatsappScript: number;
   emailScript: number;
+  /** The Studio Pro tour: which feature it is on (index into PRO_FEATURES), or none. */
+  proTour?: number | null;
 }
 
 export interface TeamMember {

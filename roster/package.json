@@ -33,7 +33,8 @@
     "typecheck": "tsc --noEmit",
     "preview:web": "node scripts/build-web-preview.mjs",
     "video": "node scripts/record-demo-video.cjs",
-    "knowledge": "node scripts/build-knowledge.mjs"
+    "knowledge": "node scripts/build-knowledge.mjs",
+    "lint": "expo lint"
   },
   "private": true
 }

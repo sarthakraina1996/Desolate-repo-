@@ -1148,6 +1148,12 @@ function useActions(
           type: 'subscription',
           patch: { tier, plan: plan.name, pricePerMonth: plan.price },
         });
+        if (tier !== 'pro') dispatch({ type: 'demo', patch: { proTour: null } });
+      },
+
+      /** The Studio Pro tour: shows one feature at a time (index into PRO_FEATURES); null ends it. */
+      setProTour(step: number | null) {
+        dispatch({ type: 'demo', patch: { proTour: step } });
       },
 
       /** Studio Pro: a creator's code, unique within the workspace. */

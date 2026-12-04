@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BackRow, Screen, WorkspaceSwitcher } from '../../../../components/chrome';
 import { showDialog } from '../../../../components/dialog';
 import { ProBadge, ProLock, useIsPro } from '../../../../components/pro';
+import { TourSpot } from '../../../../components/tour';
 import {
   Avatar,
   CampaignLinkBar,
@@ -147,88 +148,93 @@ export default function ReportScreen() {
       </Text>
 
       <SectionHeader title="Footfall from creator codes" action={pro ? <ProBadge /> : undefined} />
-      {pro ? (
-        <View testID="footfall">
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Card style={s.tile}>
-              <Text style={s.metric}>{groupIndian(footfall.visits)}</Text>
-              <Text style={s.tileLabel}>café visits</Text>
-            </Card>
-            <Card style={s.tile}>
-              <Text style={s.metric}>{groupIndian(footfall.newCustomers)}</Text>
-              <Text style={s.tileLabel}>new customers</Text>
-            </Card>
-            <Card style={s.tile}>
-              <Text style={s.metric} numberOfLines={1}>
-                {shortRupees(footfall.sales)}
-              </Text>
-              <Text style={s.tileLabel}>in bills</Text>
-            </Card>
-          </View>
-          {footfall.visits && footfall.cost ? (
-            <View style={[s.remaining, { marginBottom: 0 }]}>
-              <Text style={[type.body, { flex: 1, fontWeight: '700' }]}>
-                {inr(footfall.sales)} in bills for {inr(footfall.cost)} spent
-              </Text>
-              {/* A ratio from a handful of visits says little, so it waits for more data. */}
-              {footfall.visits >= MIN_VISITS ? (
-                <Text style={[type.h3, { fontWeight: '800', color: colors.primary }]}>
-                  {(footfall.return ?? 0).toFixed(1)}×
+      <TourSpot id="footfall">
+        {pro ? (
+          <View testID="footfall">
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Card style={s.tile}>
+                <Text style={s.metric}>{groupIndian(footfall.visits)}</Text>
+                <Text style={s.tileLabel}>café visits</Text>
+              </Card>
+              <Card style={s.tile}>
+                <Text style={s.metric}>{groupIndian(footfall.newCustomers)}</Text>
+                <Text style={s.tileLabel}>new customers</Text>
+              </Card>
+              <Card style={s.tile}>
+                <Text style={s.metric} numberOfLines={1}>
+                  {shortRupees(footfall.sales)}
                 </Text>
-              ) : (
-                <Text style={type.small}>Early days</Text>
-              )}
+                <Text style={s.tileLabel}>in bills</Text>
+              </Card>
             </View>
-          ) : null}
-          {footfall.rows.map((r) => (
-            <Pressable
-              key={r.collab.id}
-              testID={`footfall-${r.collab.creatorId}`}
-              onPress={() => router.push(`/collab/${r.collab.id}` as Href)}
-              style={({ pressed }) => [s.ffRow, pressed && { backgroundColor: colors.surfaceAlt }]}
-            >
-              {r.creator ? (
-                <Avatar name={r.creator.name} avatar={r.creator.avatar} size={36} />
-              ) : null}
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={type.h3} numberOfLines={1}>
-                  {r.creator?.name ?? 'Creator'}
+            {footfall.visits && footfall.cost ? (
+              <View style={[s.remaining, { marginBottom: 0 }]}>
+                <Text style={[type.body, { flex: 1, fontWeight: '700' }]}>
+                  {inr(footfall.sales)} in bills for {inr(footfall.cost)} spent
                 </Text>
-                <Text style={s.code}>{r.collab.code ?? 'No code'}</Text>
+                {/* A ratio from a handful of visits says little, so it waits for more data. */}
+                {footfall.visits >= MIN_VISITS ? (
+                  <Text style={[type.h3, { fontWeight: '800', color: colors.primary }]}>
+                    {(footfall.return ?? 0).toFixed(1)}×
+                  </Text>
+                ) : (
+                  <Text style={type.small}>Early days</Text>
+                )}
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[type.body, { fontWeight: '800' }]}>
-                  {r.visits
-                    ? `${r.visits} ${r.visits === 1 ? 'visit' : 'visits'} · ₹${groupIndian(r.sales)}`
-                    : 'No visits yet'}
-                </Text>
-                {r.visits >= MIN_VISITS && r.costPerVisit != null ? (
-                  <Text style={type.small}>{inr(r.costPerVisit)} per visit</Text>
-                ) : r.newCustomers ? (
-                  <Text style={type.small}>{r.newCustomers} new</Text>
+            ) : null}
+            {footfall.rows.map((r) => (
+              <Pressable
+                key={r.collab.id}
+                testID={`footfall-${r.collab.creatorId}`}
+                onPress={() => router.push(`/collab/${r.collab.id}` as Href)}
+                style={({ pressed }) => [
+                  s.ffRow,
+                  pressed && { backgroundColor: colors.surfaceAlt },
+                ]}
+              >
+                {r.creator ? (
+                  <Avatar name={r.creator.name} avatar={r.creator.avatar} size={36} />
                 ) : null}
-              </View>
-              <Ionicons
-                name="chevron-forward"
-                size={16}
-                color={colors.text}
-                style={{ marginLeft: 6 }}
-              />
-            </Pressable>
-          ))}
-          <Text style={[type.tiny, { marginTop: 6 }]}>
-            Counted when staff enter a creator’s code while recording a bill. “New” means the
-            customer joined loyalty on that visit.
-          </Text>
-        </View>
-      ) : (
-        <ProLock
-          testID="locked-footfall"
-          icon="ticket-outline"
-          title="See who brought customers in"
-          body="Give each creator a code. Café visits, new customers and sales from each one show here, with the cost per visit."
-        />
-      )}
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <Text style={type.h3} numberOfLines={1}>
+                    {r.creator?.name ?? 'Creator'}
+                  </Text>
+                  <Text style={s.code}>{r.collab.code ?? 'No code'}</Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={[type.body, { fontWeight: '800' }]}>
+                    {r.visits
+                      ? `${r.visits} ${r.visits === 1 ? 'visit' : 'visits'} · ₹${groupIndian(r.sales)}`
+                      : 'No visits yet'}
+                  </Text>
+                  {r.visits >= MIN_VISITS && r.costPerVisit != null ? (
+                    <Text style={type.small}>{inr(r.costPerVisit)} per visit</Text>
+                  ) : r.newCustomers ? (
+                    <Text style={type.small}>{r.newCustomers} new</Text>
+                  ) : null}
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color={colors.text}
+                  style={{ marginLeft: 6 }}
+                />
+              </Pressable>
+            ))}
+            <Text style={[type.tiny, { marginTop: 6 }]}>
+              Counted when staff enter a creator’s code while recording a bill. “New” means the
+              customer joined loyalty on that visit.
+            </Text>
+          </View>
+        ) : (
+          <ProLock
+            testID="locked-footfall"
+            icon="ticket-outline"
+            title="See who brought customers in"
+            body="Give each creator a code. Café visits, new customers and sales from each one show here, with the cost per visit."
+          />
+        )}
+      </TourSpot>
 
       <SectionHeader title="Published posts" />
       {published.length === 0 ? (

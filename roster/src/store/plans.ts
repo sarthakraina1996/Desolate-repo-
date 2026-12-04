@@ -48,6 +48,12 @@ export interface ProFeature {
   body: string;
   where: string;
   href: string;
+  /** The Pro tour scrolls to and highlights the TourSpot with this id. */
+  spot: string;
+  /** What the Pro tour says on this feature's screen. */
+  tip: string;
+  /** The tour bar sits at the bottom, unless the feature itself is at the bottom of its screen. */
+  barAtTop?: boolean;
 }
 
 export const PRO_FEATURES: ProFeature[] = [
@@ -58,6 +64,8 @@ export const PRO_FEATURES: ProFeature[] = [
     body: 'Each creator gets a code. Enter it when you record a bill, and the campaign report shows visits, new customers and sales from each creator.',
     where: 'Campaign report · Record a bill',
     href: '/campaign/cmp-monsoon/report',
+    spot: 'footfall',
+    tip: 'Visits, new customers and sales from each creator’s code, and what each visit cost you. Tap a creator to see their bills.',
   },
   {
     key: 'scorecard',
@@ -66,14 +74,18 @@ export const PRO_FEATURES: ProFeature[] = [
     body: 'On-time rate, cost per engagement, café visits and sales for every creator, across all your campaigns. Know who to book again.',
     where: 'Creator profile',
     href: '/creator/cr-sara',
+    spot: 'scorecard',
+    tip: 'Sara’s record across every campaign: posts on time, cost per engagement, and café visits and sales from her code.',
   },
   {
     key: 'instagram',
     icon: 'logo-instagram',
     title: 'Results from Instagram',
     body: 'When a creator connects Instagram, fetch reach and engagements for their post instead of typing them in.',
-    where: 'Published deliverable',
-    href: '/collab/col-aanya',
+    where: 'A published post',
+    href: '/collab/col-monsoon-sara',
+    spot: 'instagram',
+    tip: 'Sara’s Monsoon Chai Week stories are live. Tap “Fetch from Instagram” to fill in reach and engagements.',
   },
   {
     key: 'reminders',
@@ -82,6 +94,8 @@ export const PRO_FEATURES: ProFeature[] = [
     body: 'Collavue reminds the creator on WhatsApp two days before the deadline and on the morning it is due.',
     where: 'Creator in a campaign',
     href: '/collab/col-kabir',
+    spot: 'reminders',
+    tip: 'Turn on reminders and Kabir gets a WhatsApp two days before his deadline and on the morning it’s due.',
   },
   {
     key: 'assistant',
@@ -90,6 +104,9 @@ export const PRO_FEATURES: ProFeature[] = [
     body: 'Suggested replies that fit the message and the agreement, and a one-tap summary of any thread.',
     where: 'Any conversation',
     href: '/conversation/cv-kabir',
+    spot: 'suggestions',
+    barAtTop: true,
+    tip: 'Suggested replies sit above the message box; tap one to use it. Actions › Summarise gives you the whole thread in a few lines.',
   },
   {
     key: 'loyalty',
@@ -98,6 +115,8 @@ export const PRO_FEATURES: ProFeature[] = [
     body: 'Silver, Gold and Platinum tiers, birthday offers, win-back messages for customers who stopped coming, and Google review requests.',
     where: 'Customer loyalty',
     href: '/loyalty/pro',
+    spot: 'tiers',
+    tip: 'Customers move up tiers as they spend. Birthday offers and win-back messages go out on WhatsApp.',
   },
 ];
 

@@ -17,6 +17,7 @@ import {
 import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
 import { askForPro, useIsPro } from '../../../components/pro';
+import { TourSpot } from '../../../components/tour';
 import { Avatar, Button, EmptyState, OptionSheet, type IconName } from '../../../components/ui';
 import { domainOf, firstName, fmtDayLabel, fmtTime, sameDay } from '../../../lib/format';
 import { photos } from '../../../lib/images';
@@ -423,35 +424,37 @@ export default function ConversationScreen() {
           </Pressable>
         </View>
       ) : null}
-      {suggestions.length ? (
-        <ScrollView
-          testID="suggestions"
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0, marginBottom: 8 }}
-          contentContainerStyle={{ gap: 6, alignItems: 'center' }}
-        >
-          <View style={s.suggestHead}>
-            <Ionicons name="sparkles" size={14} color={colors.accent} />
-            <Text style={s.suggestHeadText}>Suggested</Text>
-          </View>
-          {suggestions.map((sg, i) => (
-            <Pressable
-              key={sg.label}
-              testID={`suggestion-${i}`}
-              accessibilityRole="button"
-              accessibilityLabel={`Use reply: ${sg.label}`}
-              onPress={() => setText(sg.text)}
-              style={({ pressed }) => [s.suggestion, pressed && { opacity: 0.75 }]}
-            >
-              <Text style={s.suggestionText} numberOfLines={1}>
-                {sg.label}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
+      <TourSpot id="suggestions">
+        {suggestions.length ? (
+          <ScrollView
+            testID="suggestions"
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ flexGrow: 0, marginBottom: 8 }}
+            contentContainerStyle={{ gap: 6, alignItems: 'center' }}
+          >
+            <View style={s.suggestHead}>
+              <Ionicons name="sparkles" size={14} color={colors.accent} />
+              <Text style={s.suggestHeadText}>Suggested</Text>
+            </View>
+            {suggestions.map((sg, i) => (
+              <Pressable
+                key={sg.label}
+                testID={`suggestion-${i}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Use reply: ${sg.label}`}
+                onPress={() => setText(sg.text)}
+                style={({ pressed }) => [s.suggestion, pressed && { opacity: 0.75 }]}
+              >
+                <Text style={s.suggestionText} numberOfLines={1}>
+                  {sg.label}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+      </TourSpot>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 6 }}>
         <ModeTab
           label={isEmail ? 'Reply by email' : 'Reply on WhatsApp'}

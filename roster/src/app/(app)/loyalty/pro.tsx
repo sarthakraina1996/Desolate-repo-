@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BackRow, Screen } from '../../../components/chrome';
 import { TierPill } from '../../../components/loyalty';
 import { goToPro, ProBadge, ProLock, useIsPro } from '../../../components/pro';
+import { TourSpot } from '../../../components/tour';
 import {
   Avatar,
   Button,
@@ -169,40 +170,42 @@ export default function LoyaltyProScreen() {
       {header}
 
       {/* Tiers */}
-      <SectionHeader title="Membership tiers" />
-      <ToggleRow
-        testID="tiers-toggle"
-        icon="medal-outline"
-        label="Tiers by lifetime spend"
-        description="Higher tiers earn more points on every bill"
-        value={settings.tiers}
-        onChange={(v) => actions.setLoyaltyPro((p) => ({ ...p, tiers: v }))}
-      />
-      {tierCounts.map(({ tier, count }) => (
-        <View key={tier.id} style={s.row}>
-          <View style={{ width: 86 }}>
-            <TierPill tier={tier} />
+      <TourSpot id="tiers">
+        <SectionHeader title="Membership tiers" />
+        <ToggleRow
+          testID="tiers-toggle"
+          icon="medal-outline"
+          label="Tiers by lifetime spend"
+          description="Higher tiers earn more points on every bill"
+          value={settings.tiers}
+          onChange={(v) => actions.setLoyaltyPro((p) => ({ ...p, tiers: v }))}
+        />
+        {tierCounts.map(({ tier, count }) => (
+          <View key={tier.id} style={s.row}>
+            <View style={{ width: 86 }}>
+              <TierPill tier={tier} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[type.body, { fontWeight: '700' }]}>From ₹{groupIndian(tier.min)}</Text>
+              <Text style={type.small}>{tier.perk}</Text>
+            </View>
+            <Text style={[type.body, { fontWeight: '800' }]} testID={`tier-count-${tier.id}`}>
+              {count}
+            </Text>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[type.body, { fontWeight: '700' }]}>From ₹{groupIndian(tier.min)}</Text>
-            <Text style={type.small}>{tier.perk}</Text>
-          </View>
-          <Text style={[type.body, { fontWeight: '800' }]} testID={`tier-count-${tier.id}`}>
-            {count}
+        ))}
+        {close.length ? (
+          <Text style={[type.small, { marginTop: space.sm }]}>
+            Close to the next tier:{' '}
+            {close
+              .map(
+                (x) =>
+                  `${x.c.name} (₹${groupIndian(x.next!.min - x.c.totalSpend)} to ${x.next!.name})`,
+              )
+              .join(', ')}
           </Text>
-        </View>
-      ))}
-      {close.length ? (
-        <Text style={[type.small, { marginTop: space.sm }]}>
-          Close to the next tier:{' '}
-          {close
-            .map(
-              (x) =>
-                `${x.c.name} (₹${groupIndian(x.next!.min - x.c.totalSpend)} to ${x.next!.name})`,
-            )
-            .join(', ')}
-        </Text>
-      ) : null}
+        ) : null}
+      </TourSpot>
 
       {/* Birthdays */}
       <SectionHeader title="Birthday offers" />

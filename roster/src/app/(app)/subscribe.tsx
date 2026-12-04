@@ -1,8 +1,10 @@
-// Simulated checkout for Studio Monthly or Studio Pro. No payment is taken in the demo.
+// Simulated checkout for Studio Monthly or Studio Pro. No payment is taken in the demo: Pay walks
+// through the steps a real payment goes through, then turns the plan on. Studio Pro then opens the
+// welcome screen, which unlocks each Pro feature.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { BackRow, Screen } from '../../components/chrome';
 import { ProBadge } from '../../components/pro';
@@ -12,6 +14,14 @@ import { PLANS } from '../../store/plans';
 import { useNow, useStore } from '../../store/store';
 import type { PlanTier } from '../../store/types';
 import { colors, space, type } from '../../theme';
+
+/** What each payment method goes through before the money arrives. */
+const PAY_STEPS: Record<string, string[]> = {
+  UPI: ['Payment request sent to your UPI app', 'Approved in your UPI app', 'Payment received'],
+  Card: ['Card details checked', 'One-time password confirmed', 'Payment received'],
+  'Net banking': ['Opened your bank’s page', 'Payment approved by your bank', 'Payment received'],
+};
+const STEP_MS = 800;
 
 function rupees(n: number) {
   const whole = Math.floor(n);
@@ -32,16 +42,35 @@ export default function SubscribeScreen() {
   const renews = new Date(now);
   renews.setMonth(renews.getMonth() + 1);
   const upgrading = tier === 'pro' && state.subscription.status === 'active';
+  // Payment in progress: how many steps are done. Leaving the screen part-way cancels it.
+  const [done, setDone] = useState<number | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const steps = [
+    ...PAY_STEPS[method],
+    tier === 'pro' ? 'Turning on Studio Pro' : 'Activating Studio Monthly',
+  ];
 
   function pay() {
+    setDone(0);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    steps.forEach((_, i) => {
+      timers.current.push(setTimeout(() => setDone(i + 1), STEP_MS * (i + 1)));
+    });
+    timers.current.push(setTimeout(finish, STEP_MS * steps.length + 300));
+  }
+
+  function finish() {
     actions.activateSubscription(tier);
+    if (tier === 'pro') {
+      router.replace({ pathname: '/pro-welcome', params: { fresh: '1', method } });
+      return;
+    }
     showToast({
       icon: 'check',
       title: `${plan.name} is active`,
-      body:
-        tier === 'pro'
-          ? 'Pro features are unlocked across Collavue.'
-          : `Renews on ${fmtDate(renews.getTime())}`,
+      body: `Renews on ${fmtDate(renews.getTime())}`,
     });
     router.back();
   }
@@ -49,11 +78,13 @@ export default function SubscribeScreen() {
   return (
     <Screen
       tab="account"
+      scrollRef={scrollRef}
       footer={
         <Button
           testID="pay"
-          label={`Pay ${rupees(total)} · simulated`}
+          label={done == null ? `Pay ${rupees(total)} · simulated` : 'Processing payment…'}
           variant={tier === 'pro' ? 'pro' : 'primary'}
+          disabled={done != null}
           onPress={pay}
         />
       }
@@ -63,6 +94,42 @@ export default function SubscribeScreen() {
         icon={<Ionicons name="person-outline" size={18} color={colors.text} />}
       />
       <Title>{tier === 'pro' ? 'Upgrade to Studio Pro' : 'Activate Studio Monthly'}</Title>
+      {done != null ? (
+        <Card testID="payment-progress" style={{ marginBottom: space.md }}>
+          <Text style={[type.h3, { marginBottom: space.sm }]}>
+            Paying {rupees(total)} by {method}
+          </Text>
+          {steps.map((label, i) => (
+            <View
+              key={label}
+              testID={i < done ? `pay-step-done-${i}` : undefined}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}
+            >
+              <View style={{ width: 22, alignItems: 'center' }}>
+                {i < done ? (
+                  <Ionicons name="checkmark-circle" size={22} color={colors.successText} />
+                ) : i === done ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Ionicons name="ellipse-outline" size={20} color={colors.textFaint} />
+                )}
+              </View>
+              <Text
+                style={[
+                  type.body,
+                  i > done && { color: colors.textMuted },
+                  i < done && { fontWeight: '700' },
+                ]}
+              >
+                {label}
+              </Text>
+            </View>
+          ))}
+          <Text style={[type.tiny, { marginTop: 6 }]}>
+            Simulated: no money moves in the demo. Leaving this screen cancels the payment.
+          </Text>
+        </Card>
+      ) : null}
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={type.h2}>{plan.name}</Text>
@@ -93,8 +160,14 @@ export default function SubscribeScreen() {
       </Card>
       <Text style={[type.label, { marginTop: space.lg, marginBottom: 8 }]}>Pay with</Text>
       <View style={{ flexDirection: 'row' }}>
-        {['UPI', 'Card', 'Net banking'].map((m) => (
-          <Chip key={m} label={m} tone="green" active={method === m} onPress={() => setMethod(m)} />
+        {Object.keys(PAY_STEPS).map((m) => (
+          <Chip
+            key={m}
+            label={m}
+            tone="green"
+            active={method === m}
+            onPress={() => done == null && setMethod(m)}
+          />
         ))}
       </View>
       <Text style={[type.small, { marginTop: space.lg }]}>

@@ -6,9 +6,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../components/chrome';
 import { ProBadge, useIsPro } from '../../components/pro';
+import { startProTour } from '../../components/tour';
 import { Button, Pill, SectionHeader } from '../../components/ui';
 import { groupIndian } from '../../lib/format';
 import { PLANS, PRO_FEATURES, PRO_ROADMAP } from '../../store/plans';
+import { useStore } from '../../store/store';
 import { colors, GRADIENT_NAVY, radius, space, type } from '../../theme';
 
 const COMPARE: { label: string; studio: boolean }[] = [
@@ -27,6 +29,7 @@ const COMPARE: { label: string; studio: boolean }[] = [
 
 export default function ProScreen() {
   const pro = useIsPro();
+  const { actions } = useStore();
   return (
     <Screen
       tab="account"
@@ -82,7 +85,22 @@ export default function ProScreen() {
         </Text>
       </LinearGradient>
 
-      <SectionHeader title="What Pro adds" />
+      <SectionHeader
+        title="What Pro adds"
+        action={
+          pro ? (
+            <Pressable
+              testID="pro-tour-start"
+              onPress={() => startProTour(actions.setProTour)}
+              hitSlop={8}
+            >
+              <Text style={{ color: colors.proText, fontWeight: '800', fontSize: 15 }}>
+                Take the tour ›
+              </Text>
+            </Pressable>
+          ) : undefined
+        }
+      />
       {PRO_FEATURES.map((f) => (
         <Pressable
           key={f.key}

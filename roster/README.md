@@ -132,13 +132,17 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
    - **New customer:** a new mobile number joins with 100 welcome points. A bill under ₹100 earns nothing.
    - **Edit program:** the same four steps as Reelo (type → earning → rewards → review). Switch to **Visit based** or **Cashback**, add a reward level, and save. Points and the cashback wallet are kept apart, so switching never turns points into rupees.
 7. **Studio Pro (the premium plan, ₹4,999 a month).** The demo starts on Studio Monthly, where Pro features are shown locked with a short explanation.
-   - Go to Account and tap **Upgrade to Studio Pro**. The plan page lists what Pro adds. Tap through to checkout (₹4,999 + GST = ₹5,898.82, simulated) and pay.
-   - **Creator codes:** Record a bill for `9811120456` (Rohan, Gold tier, so ₹560 earns 700 pts) and enter code `AANYA10`. The visit counts for Aanya, and a Google review request is queued if that nudge is on.
-   - **Footfall:** Campaigns → **Monsoon Chai Week** → Report shows 23 visits and the return on spend per creator.
-   - **Scorecard:** Creators → **Sara Ali** shows on-time rate, cost per engagement and café visits, with "Worth booking again".
-   - **Reply assistant:** open **Kabir Mehta** in Inbox. Tap a suggested reply above the composer, or ··· → **Summarise conversation**.
-   - **Instagram results and reminders:** after Aanya's post is published, tap **Fetch from Instagram**. On Kabir's deliverable, turn on **Deadline reminders**.
-   - **Loyalty Pro:** Customer loyalty → **Loyalty Pro** shows tiers, birthdays this week and customers to win back. Send the offers.
+   - Go to Account and tap **Upgrade to Studio Pro**. The plan page lists what Pro adds. Tap through to checkout (₹4,999 + GST = ₹5,898.82, simulated), pick UPI, Card or Net banking, and pay.
+   - **Payment:** the checkout shows each step the payment goes through (for a card: card details checked → one-time password confirmed → payment received → turning on Studio Pro). Leaving checkout part-way cancels it.
+   - **Welcome:** "You’re on Studio Pro" shows the receipt, then unlocks the six Pro features one by one. Tap any unlocked row to open that feature.
+   - **Pro tour:** tap **Take the tour**. It opens each feature in your own data, scrolls to it and highlights it, with a bar to go Back, Next or close. Try **Fetch from Instagram** on step 3. Start it again any time from Account → Studio Pro → **Take the tour ›**.
+   - Or explore each feature yourself:
+     - **Creator codes:** Record a bill for `9811120456` (Rohan, Gold tier, so ₹560 earns 700 pts) and enter code `AANYA10`. The visit counts for Aanya, and a Google review request is queued if that nudge is on.
+     - **Footfall:** Campaigns → **Monsoon Chai Week** → Report shows 23 visits and the return on spend per creator.
+     - **Scorecard:** Creators → **Sara Ali** shows on-time rate, cost per engagement and café visits, with "Worth booking again".
+     - **Reply assistant:** open **Kabir Mehta** in Inbox. Tap a suggested reply above the composer, or ··· → **Summarise conversation**.
+     - **Instagram results and reminders:** after Aanya's post is published, tap **Fetch from Instagram**. On Kabir's deliverable, turn on **Deadline reminders**.
+     - **Loyalty Pro:** Customer loyalty → **Loyalty Pro** shows tiers, birthdays this week and customers to win back. Send the offers.
 8. **Collavue Guide (AI help, on every plan).** Tap **Ask Guide** at the top of any screen, or a question on the Today card.
    - Ask "How much should I pay a micro creator?" or, in Hinglish, "kya creator ko #ad likhna zaroori hai?". The answer names the guide notes it used, and buttons jump to the right screen.
    - Switch to **For creators** and ask "What makes a good café reel?". Tap **Send to a creator** and pick Aanya: the tip lands in her WhatsApp composer, ready to send.
@@ -222,6 +226,7 @@ src/app/            screens (Expo Router: one file per screen)
     channels.tsx    connected channels
     subscribe.tsx   simulated checkout (Studio Monthly or Studio Pro)
     pro.tsx         Studio Pro plan page
+    pro-welcome.tsx after paying for Studio Pro: receipt, features unlocking, start the tour
     guide/          Collavue Guide chat, and What Guide has learned
     research/       Check a creator, a creator's research report, what the business looks for
     auto-replies.tsx  auto-reply settings and activity
@@ -232,7 +237,8 @@ src/store/          data types, seed walkthrough, selectors, loyalty rules, stat
                     creator research and fit (research.ts) with sample public profiles (profiles.ts)
 knowledge/          Collavue Guide notes, one Markdown file each (also kept in Google Drive)
 src/knowledge/      articles.json, built from knowledge/ by `npm run knowledge`
-src/components/     shared UI (header, tab bar, buttons, dialogs); brand.tsx draws the logo
+src/components/     shared UI (header, tab bar, buttons, dialogs); brand.tsx draws the logo;
+                    tour.tsx runs the Studio Pro tour
 src/lib/            Indian number and date formatting, images
 scripts/pitch/      the pitch video: narration, on-screen text, clip recorder and renderer
 assets/             app icons (icon.png, android-icon-*.png, favicon.png) and splash-icon.png
