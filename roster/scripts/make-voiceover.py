@@ -3,10 +3,11 @@
 Usage:
   pip install kokoro-onnx soundfile
   # model files from the Hugging Face repo fastrtc/kokoro-onnx: kokoro-v1.0.onnx, voices-v1.0.bin
-  python scripts/make-voiceover.py <model-dir> <out-dir>
+  python scripts/make-voiceover.py <model-dir> <out-dir> [narration.json]
 
-Writes <out-dir>/<key>.wav for every line in scripts/demo-narration.json, plus durations.json,
-which scripts/record-demo-video.cjs reads to time each scene to its narration.
+Writes <out-dir>/<key>.wav for every line in the narration file (scripts/demo-narration.json by
+default; scripts/pitch/narration.json for the pitch video), plus durations.json, which the video
+scripts read to time each scene to its narration.
 """
 
 import json
@@ -22,7 +23,8 @@ model_dir = Path(sys.argv[1])
 out_dir = Path(sys.argv[2])
 out_dir.mkdir(parents=True, exist_ok=True)
 
-script = json.loads((here / "demo-narration.json").read_text(encoding="utf-8"))
+script_path = Path(sys.argv[3]) if len(sys.argv) > 3 else here / "demo-narration.json"
+script = json.loads(script_path.read_text(encoding="utf-8"))
 kokoro = Kokoro(str(model_dir / "kokoro-v1.0.onnx"), str(model_dir / "voices-v1.0.bin"))
 
 durations = {}

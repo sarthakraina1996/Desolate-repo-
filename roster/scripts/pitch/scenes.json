@@ -1,0 +1,167 @@
+{
+  "_note": "On-screen text for the Collavue pitch video, in scene order. Each scene's spoken line is in narration.json under the same key. A `cue` is a phrase from that line: the item appears when the voice reaches it. `clip` names an app recording made by record-clips.cjs. Rendered by render.cjs with pitch.html.",
+  "website": "www.brainADZlive.com",
+  "scenes": [
+    {
+      "key": "intro",
+      "layout": "intro",
+      "chrome": false,
+      "lead": 1.2,
+      "presents": "presents",
+      "logoCue": "Collavue.",
+      "title": "Influencer marketing *that works.*",
+      "titleCue": "Influencer marketing",
+      "sub": "For businesses, and the creators they work with.",
+      "subCue": "for businesses"
+    },
+    {
+      "key": "problem",
+      "layout": "problem",
+      "eyebrow": "The problem",
+      "line1": "Influencer marketing gets local businesses noticed.",
+      "line2": "But it still runs on *guesswork.*",
+      "line2Cue": "But for most brands",
+      "chips": [
+        { "icon": "logo-whatsapp", "color": "#25D366", "text": "WhatsApp chats", "cue": "WhatsApp chats" },
+        { "icon": "mail-outline", "color": "#0866E0", "text": "Emails", "cue": "emails" },
+        { "icon": "grid-outline", "color": "#1D8F52", "text": "Spreadsheets", "cue": "spreadsheets" },
+        { "icon": "help-circle-outline", "color": "#E08A00", "text": "Guesswork", "cue": "and guesswork" }
+      ],
+      "questions": [
+        { "text": "Who should we book?", "cue": "Who should we book?" },
+        { "text": "Are their followers even real?", "cue": "Are their followers even real?" },
+        { "text": "Did the post go live?", "cue": "Did the post go live?" },
+        { "text": "Did it bring in a single customer?", "cue": "And did it bring" }
+      ]
+    },
+    {
+      "key": "solution",
+      "layout": "solution",
+      "chrome": false,
+      "tail": 1.2,
+      "title": "All of it, in *one app.*",
+      "pillars": [
+        { "icon": "search-outline", "title": "Find the right creators", "sub": "Check every creator’s fit before you book", "cue": "Find the right creators" },
+        { "icon": "megaphone-outline", "title": "Run every campaign", "sub": "Messages, agreements, drafts and deadlines", "cue": "Run every campaign" },
+        { "icon": "trending-up-outline", "title": "Prove what it brought in", "sub": "Creator codes count real customers", "cue": "prove what it brought in" }
+      ]
+    },
+    {
+      "key": "inbox",
+      "layout": "product",
+      "clip": "inbox",
+      "num": "01",
+      "eyebrow": "Today & Inbox",
+      "title": "Know exactly what *needs you*, every day.",
+      "bullets": [
+        { "icon": "today-outline", "text": "Today: one work queue for messages, drafts and follow-ups", "cue": "exactly what needs you" },
+        { "icon": "logo-whatsapp", "text": "WhatsApp and email, in one inbox", "cue": "Creators message you" },
+        { "icon": "git-merge-outline", "text": "Every message matched to the right creator and campaign", "cue": "matching every message" }
+      ]
+    },
+    {
+      "key": "research",
+      "layout": "product",
+      "clip": "research",
+      "num": "02",
+      "eyebrow": "Creator research",
+      "title": "Check any creator *before you book.*",
+      "bullets": [
+        { "icon": "trending-up-outline", "text": "Followers, growth and engagement", "cue": "their followers and growth" },
+        { "icon": "pricetags-outline", "text": "Brands and products they’ve worked with", "cue": "the brands and products" },
+        { "icon": "location-outline", "text": "Where their audience lives, and if it’s real", "cue": "where their audience lives" },
+        { "icon": "speedometer-outline", "text": "A fit score out of 100, with every reason", "cue": "out of a hundred" },
+        { "icon": "checkmark-done-outline", "text": "Checks before booking, and a fair offer", "cue": "what to check before booking" },
+        { "icon": "warning-outline", "text": "Flags bought followers and risky brands", "cue": "Bought followers", "tone": "warn" }
+      ]
+    },
+    {
+      "key": "campaigns",
+      "layout": "product",
+      "clip": "campaigns",
+      "num": "03",
+      "eyebrow": "Campaigns",
+      "title": "Run every campaign, *start to finish.*",
+      "bullets": [
+        { "icon": "document-text-outline", "text": "A clear agreement: deliverables, fee or barter, deadline", "cue": "clear agreement" },
+        { "icon": "eye-outline", "text": "Drafts reviewed against what was agreed", "cue": "Drafts are reviewed" },
+        { "icon": "podium-outline", "text": "Every creator’s stage, from shortlisted to published", "cue": "where everyone stands" },
+        { "icon": "wallet-outline", "text": "Budget committed, at a glance", "cue": "how much of your budget" }
+      ]
+    },
+    {
+      "key": "results",
+      "layout": "product",
+      "clip": "results",
+      "num": "04",
+      "eyebrow": "Results",
+      "title": "Prove what it *brought in.*",
+      "bullets": [
+        { "icon": "ticket-outline", "text": "A creator code for every creator", "cue": "their own code" },
+        { "icon": "people-outline", "text": "Count the customers they actually bring in", "cue": "count the customers" },
+        { "icon": "stats-chart-outline", "text": "Scorecards on visits, engagement and cost", "cue": "Scorecards" },
+        { "icon": "repeat-outline", "text": "Know exactly who to book again", "cue": "who to book again" }
+      ]
+    },
+    {
+      "key": "guide",
+      "layout": "product",
+      "clip": "guide",
+      "num": "05",
+      "eyebrow": "Collavue Guide · AI",
+      "title": "An AI assistant that *knows your business.*",
+      "bullets": [
+        { "icon": "sparkles-outline", "text": "Knows your campaigns, creators and the rules, from ASCI to GST", "cue": "knows your campaigns" },
+        { "icon": "language-outline", "text": "Ask anything, in English or Hinglish", "cue": "Ask it anything" },
+        { "icon": "sunny-outline", "text": "Daily briefs and side-by-side creator comparisons", "cue": "briefs you" },
+        { "icon": "create-outline", "text": "Drafts replies in your team’s style", "cue": "drafts replies" },
+        { "icon": "chatbubbles-outline", "text": "Answers routine messages for you", "cue": "answer routine" }
+      ]
+    },
+    {
+      "key": "loyalty",
+      "layout": "product",
+      "clip": "loyalty",
+      "num": "06",
+      "eyebrow": "Loyalty",
+      "title": "Keep new customers *coming back.*",
+      "bullets": [
+        { "icon": "phone-portrait-outline", "text": "Rewards by mobile number, at the counter", "cue": "rewards them" },
+        { "icon": "gift-outline", "text": "Birthday offers", "cue": "birthday offers" },
+        { "icon": "logo-whatsapp", "text": "Win-back messages on WhatsApp", "cue": "win-back" }
+      ]
+    },
+    {
+      "key": "creators",
+      "layout": "creators",
+      "tail": 1.2,
+      "eyebrow": "For creators",
+      "title": "Brand work that’s simpler, *and fairer.*",
+      "cards": [
+        { "icon": "people-circle-outline", "title": "Found for your audience", "sub": "Not just your follower count", "cue": "Brands find you" },
+        { "icon": "logo-whatsapp", "title": "Nothing new to install", "sub": "Brands reach you on WhatsApp and email", "cue": "nothing new to install" },
+        { "icon": "document-text-outline", "title": "A clear brief, in writing", "sub": "A written agreement before you start", "cue": "clear brief" },
+        { "icon": "chatbubble-ellipses-outline", "title": "Quick feedback on drafts", "sub": "Know what to change, fast", "cue": "quick feedback" },
+        { "icon": "alarm-outline", "title": "A reminder before deadlines", "sub": "Never miss a posting date", "cue": "a reminder" },
+        { "icon": "ticket-outline", "title": "Your own creator code", "sub": "Your results speak for themselves", "cue": "your own creator code" }
+      ]
+    },
+    {
+      "key": "powered",
+      "layout": "powered",
+      "chrome": false,
+      "tail": 1.4,
+      "text": "*Collavue* is built and backed by"
+    },
+    {
+      "key": "cta",
+      "layout": "cta",
+      "chrome": false,
+      "tail": 4.6,
+      "title": "Book a free demo",
+      "sub": "See Collavue working for your brand.",
+      "subCue": "and see Collavue",
+      "powered": "Powered by"
+    }
+  ]
+}

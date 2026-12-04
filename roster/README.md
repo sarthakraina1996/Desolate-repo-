@@ -53,6 +53,41 @@ The walkthrough video (1080p MP4, about 3 minutes) is recorded from that preview
    - The music fades in, dips under the voice and fades out at the end, and the mix is levelled to about −16 LUFS.
    - This needs Playwright with Chromium, and ffmpeg.
 
+## Pitch video (powered by BrainADZ Live)
+
+A 3-minute pitch for businesses and creators (1080p MP4 with soft English subtitles). It covers the problem, the six product areas shown in the app, what creators get, "Powered by BrainADZ Live" and a "Book a free demo" call to action. Everything is in `scripts/pitch/`:
+
+| File | What it holds |
+|---|---|
+| `narration.json` | The spoken lines, one per scene |
+| `scenes.json` | The on-screen text, with cues that make each item appear when the voice reaches it, and the website shown at the end |
+| `record-clips.cjs` | Records the app clips shown on the phone |
+| `pitch.html` | Draws every scene |
+| `render.cjs` | Renders the frames, mixes voice and music, and writes the MP4 and an `.srt` |
+| `brainadz-live-logo.png` | The BrainADZ Live logo |
+
+Steps, with `<work>` as any scratch folder:
+
+1. Make the voice:
+   ```bash
+   python scripts/make-voiceover.py <model-dir> <work>/voice scripts/pitch/narration.json
+   ```
+2. Serve `dist-preview/roster-demo.html`, then record the app clips:
+   ```bash
+   node scripts/pitch/record-clips.cjs <url> <work>
+   ```
+   To redo one clip, add its name, for example `inbox`.
+3. Check a few frames, then render:
+   ```bash
+   node scripts/pitch/render.cjs <work> --review
+   ```
+   ```bash
+   node scripts/pitch/render.cjs <work> <work>/Collavue-pitch.mp4
+   ```
+   The music is made in `<work>/music.wav` if it isn't there already.
+
+Each scene lasts as long as its spoken line or its app clip, whichever is longer, and scenes crossfade. To change a line, edit `narration.json`, then remake the voice and render again. On-screen text changes only need a new render.
+
 ## Install it without Expo Go
 
 Use EAS Build, Expo's cloud build service. It needs a free Expo account.
@@ -199,6 +234,7 @@ knowledge/          Collavue Guide notes, one Markdown file each (also kept in G
 src/knowledge/      articles.json, built from knowledge/ by `npm run knowledge`
 src/components/     shared UI (header, tab bar, buttons, dialogs); brand.tsx draws the logo
 src/lib/            Indian number and date formatting, images
+scripts/pitch/      the pitch video: narration, on-screen text, clip recorder and renderer
 assets/             app icons (icon.png, android-icon-*.png, favicon.png) and splash-icon.png
 assets/images/      logo.png (full logo), logo-mark.png and logo-word.png (header), demo photos
 ```

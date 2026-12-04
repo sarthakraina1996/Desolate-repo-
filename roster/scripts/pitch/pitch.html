@@ -1,0 +1,457 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Collavue pitch</title>
+<!--
+  The stage for the Collavue pitch video, 1920×1080. render.cjs opens this page, calls
+  setup(data) with the scenes (scenes.json, with each cue already turned into seconds), then
+  calls render(t) for every frame and takes a screenshot. render(t) only sets opacity,
+  transforms and the phone's screen image, so any frame can be rendered on its own.
+-->
+<style>
+  :root {
+    --ink: #11142B; --muted: #5B607A; --primary: #4F44EC; --accent: #0866E0; --violet: #8A3FFC;
+    --grad: linear-gradient(135deg, #0866E0, #4F44EC 55%, #8A3FFC);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #F6F7FB; }
+  body { font-family: Inter, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .ico { font-family: Ionicons; font-style: normal; font-weight: normal; line-height: 1; display: inline-block; }
+  .layer { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
+  .abs { position: absolute; }
+  .fill { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  .bg-light {
+    background:
+      radial-gradient(900px 760px at 73% 50%, rgba(79, 68, 236, .17), transparent 70%),
+      radial-gradient(700px 600px at 98% 4%, rgba(138, 63, 252, .14), transparent 70%),
+      radial-gradient(900px 600px at 4% 104%, rgba(8, 102, 224, .10), transparent 70%),
+      #F6F7FB;
+  }
+  .bg-center {
+    background:
+      radial-gradient(1000px 700px at 50% 40%, rgba(79, 68, 236, .13), transparent 70%),
+      radial-gradient(700px 600px at 100% 100%, rgba(138, 63, 252, .10), transparent 70%),
+      radial-gradient(700px 600px at 0% 0%, rgba(8, 102, 224, .08), transparent 70%),
+      #F6F7FB;
+  }
+  .bg-navy {
+    color: #fff;
+    background:
+      radial-gradient(1000px 720px at 82% 18%, rgba(79, 68, 236, .38), transparent 70%),
+      radial-gradient(900px 700px at 0% 100%, rgba(8, 102, 224, .26), transparent 70%),
+      linear-gradient(160deg, #2A2F7A, #0E1748 55%, #080934);
+  }
+  .bg-white { background: radial-gradient(1300px 900px at 50% 45%, #FFFFFF 40%, #F1F2F9); }
+  .bg-brand {
+    color: #fff;
+    background:
+      radial-gradient(900px 640px at 18% 6%, rgba(255, 255, 255, .20), transparent 70%),
+      radial-gradient(900px 640px at 100% 100%, rgba(8, 9, 52, .28), transparent 70%),
+      linear-gradient(135deg, #0866E0, #4F44EC 55%, #8A3FFC);
+  }
+
+  h1 { font-family: 'Inter Display', Inter, sans-serif; font-weight: 800; letter-spacing: -.025em; line-height: 1.06; }
+  .g { background: linear-gradient(90deg, #0866E0, #4F44EC 50%, #8A3FFC); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bg-navy .g { background-image: linear-gradient(90deg, #7DC3FF, #B3A6FF 50%, #E2B4FF); }
+
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 14px; padding: 8px 24px 8px 8px; border-radius: 999px;
+    background: rgba(79, 68, 236, .10); color: var(--primary);
+    font: 700 22px Inter; letter-spacing: .09em; text-transform: uppercase; align-self: flex-start;
+  }
+  .eyebrow .num {
+    width: 44px; height: 44px; border-radius: 50%; background: var(--grad); color: #fff;
+    display: grid; place-items: center; font: 800 18px Inter; letter-spacing: 0;
+  }
+  .eyebrow.plain { padding: 12px 26px; }
+  .bg-navy .eyebrow { background: rgba(255, 255, 255, .12); color: #CFD2FF; }
+
+  /* Product scenes: text on the left, the phone on the right. */
+  .col { position: absolute; left: 132px; top: 0; bottom: 0; width: 900px; display: flex; flex-direction: column; justify-content: center; }
+  .col h1 { font-size: 70px; margin: 30px 0 46px; }
+  .bullets { display: flex; flex-direction: column; gap: 22px; }
+  .bullet { display: flex; align-items: center; gap: 24px; font: 600 31px/1.24 Inter; color: var(--ink); }
+  .dot {
+    flex: none; width: 62px; height: 62px; border-radius: 18px; background: var(--grad);
+    display: grid; place-items: center; color: #fff; font-size: 31px; box-shadow: 0 10px 24px rgba(79, 68, 236, .28);
+  }
+  .bullet.warn .dot { background: linear-gradient(135deg, #F2575C, #C82026); box-shadow: 0 10px 24px rgba(200, 32, 38, .25); }
+
+  /* The phone. Screen 410 wide: a status bar, then the app at 390×844 scaled up. */
+  #phone { position: absolute; left: 1169px; top: 53px; z-index: 20; opacity: 0; }
+  #phone .bezel {
+    padding: 14px; border-radius: 66px; background: #0C0D17;
+    box-shadow: 0 0 0 2px #2B2D3D inset, 0 50px 90px rgba(17, 20, 43, .30), 0 18px 36px rgba(17, 20, 43, .18);
+  }
+  #phone .screen { position: relative; width: 410px; height: 947px; border-radius: 52px; overflow: hidden; background: #fff; }
+  #phone .status {
+    height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 40px;
+    font: 700 16px Inter; color: #11142B; background: #fff; position: relative;
+  }
+  #phone .island { position: absolute; left: 50%; top: 9px; width: 116px; height: 30px; margin-left: -58px; border-radius: 16px; background: #000; }
+  #phone .icons { display: flex; gap: 6px; font-size: 17px; }
+  #phone .app { position: relative; height: 887px; background: #F6F7FB; }
+  #phone .app img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #phone .home { height: 22px; background: #fff; display: flex; justify-content: center; padding-top: 7px; }
+  #phone .home div { width: 136px; height: 5px; border-radius: 3px; background: #11142B; }
+
+  /* Corner marks shown on most scenes. */
+  .pill { position: absolute; z-index: 30; display: flex; align-items: center; background: #fff; border-radius: 999px; box-shadow: 0 8px 26px rgba(17, 20, 43, .14); opacity: 0; }
+  #brand { left: 52px; top: 40px; padding: 10px 24px 10px 12px; gap: 12px; }
+  #brand .mark { height: 46px; }
+  #brand .word { height: 30px; }
+  #powered { left: 52px; bottom: 40px; padding: 8px 24px 8px 26px; gap: 14px; border-radius: 26px; }
+  #powered span { font: 700 14px Inter; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+  #powered img { height: 66px; }
+
+  /* Problem */
+  .problem-head { position: absolute; left: 132px; top: 150px; width: 1150px; display: flex; flex-direction: column; }
+  .problem-head h1 { font-size: 64px; margin-top: 28px; }
+  .problem-head h1 > span { display: block; }
+  .chip {
+    position: absolute; display: flex; align-items: center; gap: 16px; padding: 22px 32px 22px 24px; border-radius: 28px;
+    background: #fff; color: var(--ink); font: 700 30px Inter; box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  }
+  .chip .ico { font-size: 42px; }
+  .questions { position: absolute; left: 132px; right: 132px; top: 640px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .q {
+    display: flex; align-items: center; gap: 24px; padding: 30px 36px; border-radius: 30px;
+    background: rgba(255, 255, 255, .08); border: 1.5px solid rgba(255, 255, 255, .16); font: 700 36px Inter; color: #fff;
+  }
+  .q .dot { width: 64px; height: 64px; border-radius: 50%; font-size: 36px; box-shadow: none; }
+
+  /* Solution */
+  .pillars { position: absolute; left: 0; right: 0; top: 600px; display: flex; justify-content: center; gap: 36px; }
+  .pillar { width: 500px; padding: 40px 40px 44px; border-radius: 34px; background: #fff; box-shadow: 0 24px 60px rgba(17, 20, 43, .10); }
+  .pillar .dot { width: 78px; height: 78px; border-radius: 24px; font-size: 40px; }
+  .pillar h3 { font: 800 36px/1.15 'Inter Display', Inter; letter-spacing: -.015em; margin-top: 28px; }
+  .pillar p { font: 500 25px/1.35 Inter; color: var(--muted); margin-top: 10px; }
+
+  /* Creators */
+  .creators-head { position: absolute; left: 0; right: 0; top: 120px; display: flex; flex-direction: column; align-items: center; }
+  .creators-head .eyebrow { align-self: center; }
+  .creators-head h1 { font-size: 72px; margin-top: 26px; }
+  .cards { position: absolute; left: 132px; right: 132px; top: 372px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .card {
+    height: 236px; padding: 34px 36px; border-radius: 32px;
+    background: rgba(255, 255, 255, .08); border: 1.5px solid rgba(255, 255, 255, .16);
+  }
+  .card .dot { width: 66px; height: 66px; border-radius: 20px; font-size: 34px; }
+  .card h3 { font: 800 33px/1.15 'Inter Display', Inter; letter-spacing: -.01em; color: #fff; margin-top: 24px; }
+  .card p { font: 500 24px/1.3 Inter; color: rgba(255, 255, 255, .74); margin-top: 8px; }
+
+  /* CTA */
+  .site {
+    display: inline-flex; align-items: center; gap: 16px; padding: 22px 44px; border-radius: 999px;
+    background: #fff; color: var(--primary); font: 800 40px Inter; box-shadow: 0 20px 50px rgba(8, 9, 52, .25);
+  }
+  .site .ico { font-size: 40px; }
+  .endcard {
+    display: flex; align-items: center; gap: 52px; padding: 30px 60px; border-radius: 38px; background: #fff;
+    box-shadow: 0 30px 70px rgba(8, 9, 52, .30);
+  }
+  .endcard .divider { width: 2px; height: 150px; background: #E3E5F0; }
+  .endcard .by { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .endcard .by span { font: 700 16px Inter; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="phone">
+  <div class="bezel">
+    <div class="screen">
+      <div class="status"><span>9:41</span><div class="island"></div><span class="icons" id="status-icons"></span></div>
+      <div class="app"><img id="scrA" alt=""><img id="scrB" alt=""></div>
+      <div class="home"><div></div></div>
+    </div>
+  </div>
+</div>
+<div class="pill" id="brand"><img class="mark" alt=""><img class="word" alt=""></div>
+<div class="pill" id="powered"><span>Powered by</span><img alt=""></div>
+
+<script>
+  let DATA, GLYPHS;
+  const $ = (sel, root = document) => root.querySelector(sel);
+
+  /** An element, with text set as text (never as markup). */
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function icon(name, color) {
+    const e = el('i', 'ico', String.fromCodePoint(GLYPHS[name]));
+    if (color) e.style.color = color;
+    return e;
+  }
+  /** Text where *words* are drawn in the brand gradient. */
+  function rich(tag, cls, text) {
+    const e = el(tag, cls);
+    text.split(/(\*[^*]+\*)/).forEach((part) => {
+      if (!part) return;
+      if (part.startsWith('*')) e.append(el('span', 'g', part.slice(1, -1)));
+      else e.append(document.createTextNode(part));
+    });
+    return e;
+  }
+  /** Marks an element to appear at `at` seconds into its scene. */
+  function cue(e, at, anim = 'up', out) {
+    e.dataset.at = at;
+    e.dataset.anim = anim;
+    if (out != null) e.dataset.out = out;
+    return e;
+  }
+  function dot(name, cls) {
+    const d = el('div', 'dot' + (cls ? ' ' + cls : ''));
+    d.append(icon(name));
+    return d;
+  }
+
+  const LAYOUTS = {
+    intro(s, L) {
+      L.classList.add('bg-center');
+      const a = el('div', 'fill');
+      const bz = el('img');
+      bz.src = DATA.assets.brainadz;
+      bz.style.height = '400px';
+      a.append(cue(bz, 0.15, 'zoom'), cue(el('div', '', s.presents), 0.6, 'up'));
+      a.lastChild.style.cssText = 'font:600 30px Inter;letter-spacing:.32em;text-transform:uppercase;color:#5B607A;margin-top:34px';
+      cue(a, -1, 'none', s.at.logoCue - 0.15);
+      const b = el('div', 'fill');
+      const logo = el('img');
+      logo.src = DATA.assets.logo;
+      logo.style.height = '360px';
+      const t = rich('h1', '', s.title);
+      t.style.cssText = 'font-size:80px;margin-top:44px';
+      const sub = el('p', '', s.sub);
+      sub.style.cssText = 'font:500 36px Inter;color:#5B607A;margin-top:20px';
+      b.append(cue(logo, s.at.logoCue, 'zoom'), cue(t, s.at.titleCue), cue(sub, s.at.subCue));
+      L.append(a, b);
+    },
+
+    problem(s, L) {
+      L.classList.add('bg-navy');
+      const head = el('div', 'problem-head');
+      const h = el('h1');
+      h.append(cue(el('span', '', s.line1), 0.35), cue(rich('span', '', s.line2), s.at.line2Cue));
+      head.append(cue(el('div', 'eyebrow plain', s.eyebrow), 0.15), h);
+      L.append(head);
+      const spots = [[1300, 150, -6], [1560, 268, 5], [1290, 410, 4], [1585, 520, -5]];
+      s.chips.forEach((c, i) => {
+        const chip = el('div', 'chip');
+        chip.append(icon(c.icon, c.color), el('span', '', c.text));
+        chip.style.left = spots[i][0] + 'px';
+        chip.style.top = spots[i][1] + 'px';
+        chip.dataset.rot = spots[i][2];
+        chip.dataset.float = i;
+        L.append(cue(chip, s.at.chips[i], 'pop'));
+      });
+      const qs = el('div', 'questions');
+      s.questions.forEach((q, i) => {
+        const card = el('div', 'q');
+        card.append(dot('help'), el('span', '', q.text));
+        qs.append(cue(card, s.at.questions[i]));
+      });
+      L.append(qs);
+    },
+
+    solution(s, L) {
+      L.classList.add('bg-center');
+      const top = el('div');
+      top.style.cssText = 'position:absolute;left:0;right:0;top:84px;display:flex;flex-direction:column;align-items:center';
+      const logo = el('img');
+      logo.src = DATA.assets.logo;
+      logo.style.height = '300px';
+      const t = rich('h1', '', s.title);
+      t.style.cssText = 'font-size:78px;margin-top:34px';
+      top.append(cue(logo, 0.1, 'zoom'), cue(t, 0.45));
+      const row = el('div', 'pillars');
+      s.pillars.forEach((p, i) => {
+        const card = el('div', 'pillar');
+        card.append(dot(p.icon), el('h3', '', p.title), el('p', '', p.sub));
+        row.append(cue(card, s.at.pillars[i]));
+      });
+      L.append(top, row);
+    },
+
+    product(s, L) {
+      L.classList.add('bg-light');
+      const col = el('div', 'col');
+      const eb = el('div', 'eyebrow');
+      eb.append(el('span', 'num', s.num), el('span', '', s.eyebrow));
+      const list = el('div', 'bullets');
+      s.bullets.forEach((b, i) => {
+        const row = el('div', 'bullet' + (b.tone ? ' ' + b.tone : ''));
+        row.append(dot(b.icon), el('span', '', b.text));
+        list.append(cue(row, s.at.bullets[i], 'left'));
+      });
+      col.append(cue(eb, 0.1), cue(rich('h1', '', s.title), 0.3), list);
+      L.append(col);
+    },
+
+    creators(s, L) {
+      L.classList.add('bg-navy');
+      const head = el('div', 'creators-head');
+      head.append(cue(el('div', 'eyebrow plain', s.eyebrow), 0.15), cue(rich('h1', '', s.title), 0.4));
+      const grid = el('div', 'cards');
+      s.cards.forEach((c, i) => {
+        const card = el('div', 'card');
+        card.append(dot(c.icon), el('h3', '', c.title), el('p', '', c.sub));
+        grid.append(cue(card, s.at.cards[i], 'pop'));
+      });
+      L.append(head, grid);
+    },
+
+    powered(s, L) {
+      L.classList.add('bg-white');
+      const f = el('div', 'fill');
+      const t = rich('p', '', s.text);
+      t.style.cssText = 'font:600 38px Inter;color:#5B607A';
+      const bz = el('img');
+      bz.src = DATA.assets.brainadz;
+      bz.style.cssText = 'height:450px;margin-top:46px';
+      f.append(cue(t, 0.25), cue(bz, 0.55, 'zoom'));
+      L.append(f);
+    },
+
+    cta(s, L) {
+      L.classList.add('bg-brand');
+      const top = el('div');
+      top.style.cssText = 'position:absolute;left:0;right:0;top:210px;display:flex;flex-direction:column;align-items:center';
+      const t = el('h1', '', s.title);
+      t.style.cssText = 'font-size:128px';
+      const sub = el('p', '', s.sub);
+      sub.style.cssText = 'font:500 42px Inter;color:rgba(255,255,255,.92);margin-top:22px';
+      const site = el('div', 'site');
+      site.append(icon('globe-outline'), el('span', '', DATA.website));
+      site.style.marginTop = '48px';
+      top.append(cue(t, 0.25, 'zoom'), cue(sub, s.at.subCue), cue(site, s.at.subCue + 0.7, 'pop'));
+      const bottom = el('div');
+      bottom.style.cssText = 'position:absolute;left:0;right:0;bottom:100px;display:flex;justify-content:center';
+      const card = el('div', 'endcard');
+      const logo = el('img');
+      logo.src = DATA.assets.logo;
+      logo.style.height = '168px';
+      const by = el('div', 'by');
+      const bz = el('img');
+      bz.src = DATA.assets.brainadz;
+      bz.style.height = '156px';
+      by.append(el('span', '', s.powered), bz);
+      card.append(logo, el('div', 'divider'), by);
+      bottom.append(cue(card, s.at.subCue + 1.4, 'up'));
+      L.append(top, bottom);
+    },
+  };
+
+  window.setup = async (data) => {
+    DATA = data;
+    GLYPHS = data.glyphs;
+    const face = new FontFace('Ionicons', `url(${data.ionicons})`);
+    document.fonts.add(await face.load());
+    const icons = $('#status-icons');
+    icons.append(icon('cellular'), icon('wifi'), icon('battery-full'));
+    $('#brand .mark').src = data.assets.mark;
+    $('#brand .word').src = data.assets.word;
+    $('#powered img').src = data.assets.brainadz;
+    const stage = $('#stage');
+    for (const s of data.scenes) {
+      const L = el('div', 'layer');
+      L.dataset.key = s.key;
+      LAYOUTS[s.layout](s, L);
+      stage.append(L);
+      s.el = L;
+      s.items = [...L.querySelectorAll('[data-at]')];
+    }
+    await document.fonts.ready;
+    await Promise.all([...document.images].filter((i) => i.src).map((i) => i.decode().catch(() => {})));
+  };
+
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const ease = (p) => 1 - Math.pow(1 - p, 3);
+  const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+  /** How far the scene has faded in at time t (0 before its start, 1 once the crossfade is done). */
+  function presence(s, t) {
+    if (t < s.start || t >= s.start + s.dur) return 0;
+    if (s.index === 0) return 1;
+    return easeInOut(clamp((t - s.start) / DATA.xf));
+  }
+
+  /** Blends a per-scene value (1 or 0) through the crossfade, bottom scene first. */
+  function blend(active, t, fn) {
+    let v = 0;
+    for (const s of active) v = v * (1 - s.p) + fn(s) * s.p;
+    return v;
+  }
+
+  function animate(e, lt) {
+    const at = Number(e.dataset.at);
+    const anim = e.dataset.anim;
+    let p = anim === 'none' ? 1 : ease(clamp((lt - at) / (anim === 'zoom' ? 0.8 : 0.55)));
+    if (e.dataset.out) p *= 1 - easeInOut(clamp((lt - Number(e.dataset.out)) / 0.5));
+    let tf = '';
+    if (anim === 'up') tf = `translateY(${(1 - p) * 26}px)`;
+    else if (anim === 'left') tf = `translateX(${(1 - p) * -34}px)`;
+    else if (anim === 'zoom') tf = `scale(${0.94 + 0.06 * p})`;
+    else if (anim === 'pop') tf = `scale(${0.86 + 0.14 * p})`;
+    if (e.dataset.rot) tf += ` rotate(${e.dataset.rot}deg)`;
+    if (e.dataset.float) tf += ` translateY(${Math.sin(lt * 1.3 + Number(e.dataset.float) * 1.7) * 7}px)`;
+    e.style.opacity = p;
+    e.style.transform = tf;
+  }
+
+  const shown = { A: '', B: '' };
+  function setScreen(img, key, src, alpha) {
+    img.style.opacity = alpha;
+    if (src && shown[key] !== src) {
+      img.src = src;
+      shown[key] = src;
+      return img.decode().catch(() => {});
+    }
+    return null;
+  }
+  function clipFrame(s, t) {
+    const lt = t - s.start - DATA.clipAt;
+    const n = Math.max(0, Math.min(s.clip.frames - 1, Math.floor(lt * DATA.fps)));
+    return s.clip.base + String(n).padStart(5, '0') + '.jpg';
+  }
+
+  window.render = async (t) => {
+    const active = [];
+    for (const s of DATA.scenes) {
+      const p = presence(s, t);
+      const on = t >= s.start && t < s.start + s.dur;
+      s.el.style.visibility = on ? 'visible' : 'hidden';
+      if (!on) continue;
+      s.p = p;
+      s.el.style.opacity = p;
+      active.push(s);
+      const lt = t - s.start;
+      for (const e of s.items) animate(e, lt);
+    }
+
+    // Phone: shown through the product scenes; its screen crossfades between their clips.
+    const phoneOn = blend(active, t, (s) => (s.clip ? 1 : 0));
+    const phone = $('#phone');
+    phone.style.opacity = phoneOn;
+    phone.style.transform = `translateY(${(1 - phoneOn) * 60}px)`;
+    const clips = active.filter((s) => s.clip);
+    const waits = [];
+    if (clips.length) {
+      waits.push(setScreen($('#scrA'), 'A', clipFrame(clips[0], t), 1));
+      if (clips[1]) waits.push(setScreen($('#scrB'), 'B', clipFrame(clips[1], t), clips[1].p));
+      else $('#scrB').style.opacity = 0;
+    }
+
+    const chromeOn = blend(active, t, (s) => (s.chrome === false ? 0 : 1));
+    $('#brand').style.opacity = chromeOn;
+    $('#powered').style.opacity = chromeOn;
+
+    await Promise.all(waits.filter(Boolean));
+  };
+</script>
+</body>
+</html>
