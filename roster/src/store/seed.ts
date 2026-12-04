@@ -283,7 +283,7 @@ const conversations: Conversation[] = [
         body: 'My reel draft is ready.',
         at: at(9, 10, 24),
         link: {
-          url: 'https://media.roster.demo/aanyaeats/coffee-reel-draft-1',
+          url: 'https://media.collavue.demo/aanyaeats/coffee-reel-draft-1',
           title: 'Coffee reel · Draft 1',
           thumb: 'cover',
         },

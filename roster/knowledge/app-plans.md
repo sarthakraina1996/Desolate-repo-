@@ -3,7 +3,7 @@ id: app-plans
 title: Collavue plans: Studio Monthly and Studio Pro
 audience: brand
 topic: Using Collavue
-keywords: plan, plans, price, subscription, pro, studio pro, studio monthly, upgrade, trial, billing, features, premium, cost of roster
+keywords: plan, plans, price, subscription, pro, studio pro, studio monthly, upgrade, trial, billing, features, premium, cost of collavue, cost of roster
 questions: What does Studio Pro add? | How much does Collavue cost? | How do I upgrade?
 actions: See Studio Pro -> /pro; Open Account -> /account
 ---

@@ -94,7 +94,7 @@ export function extractMemories(message: string): {
   return { memories, rest: rest.join(' ') };
 }
 
-const GENERIC = new Set(['creator', 'roster', 'campaign', 'brand', 'team', 'post']);
+const GENERIC = new Set(['creator', 'collavue', 'roster', 'campaign', 'brand', 'team', 'post']);
 
 /** Memories that bear on a question, best first. */
 export function relevantMemories(g: GuideLearning, question: string): GuideMemory[] {

@@ -3,7 +3,7 @@ id: app-getting-started
 title: Getting started with Collavue
 audience: brand
 topic: Using Collavue
-keywords: roster, app, how to use, getting started, start, tabs, today, creators, campaigns, inbox, account, help, tutorial, guide, overview, features, kaise use kare
+keywords: collavue, roster, app, how to use, getting started, start, tabs, today, creators, campaigns, inbox, account, help, tutorial, guide, overview, features, kaise use kare
 questions: How do I use Collavue? | What can Collavue do? | Where do I start? | What are the tabs for?
 actions: Open Today -> /; Open Campaigns -> /campaigns
 ---
