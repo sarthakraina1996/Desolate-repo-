@@ -1,8 +1,10 @@
 # How to train Collavue Guide
 
-Collavue Guide is the help assistant inside the Collavue app. It answers brand teams and the creators they work with. It knows only what is in this folder: one Google Doc per guide note.
+Collavue Guide is the AI assistant inside the Collavue app. It answers brand teams and the creators they work with, on any topic, the way Claude does. Its checked knowledge is this folder: one Google Doc per guide note. It also uses the brand's own data, what the team taught it, and the live web.
 
-"Training" means editing these notes. The AI model itself is not retrained. When someone asks a question, Collavue Guide finds the closest notes and answers from them. If AI is available, it writes the answer from those notes. If it is not, it shows the note itself.
+"Training" means editing these notes. The AI model itself is not retrained. When someone asks a question, Collavue Guide finds the closest notes and gives them to the AI, which prefers them over anything else it knows; for anything recent it also searches the web and shows the pages it used. If AI is not available, it shows the closest note, or the web's short answer when no note covers the question.
+
+Write a note whenever the team wants one answer given every time: your own advice, prices, rules and wording. Notes beat the web, because the Guide trusts them more and they never change unless you change them. Put sources and a "Checked" month at the end of any note with facts that can go out of date.
 
 ## How Collavue Guide also learns from each team
 
@@ -10,7 +12,8 @@ Besides these notes, the Guide learns inside each brand's workspace as people us
 
 - **Things the team tells it:** "We never pay more than ₹10,000 a reel", "Sign off emails as Priya". Used in every later answer, brief and reply.
 - **Answers the team teaches or likes:** 👎 then "Teach a better answer" saves the team's own answer; 👍 on an AI answer keeps it. Either is reused when someone asks the same thing in other words.
-- **Questions without a note:** logged for the team to answer, and a signal for BrainADZ to add a note here.
+- **What it finds on the web:** kept for three days with the pages it came from, so the next person who asks gets it at once; after that, or when someone asks for the latest, it looks again. 👍 keeps a web answer for good.
+- **Questions it couldn't answer:** logged for the team to answer, and a signal for BrainADZ to add a note here.
 - **How the team writes:** greeting, use of first names, tone, emoji and email sign-off, learned from the replies they send. Suggested replies and auto-replies follow it.
 
 None of this retrains the AI model. If several brands ask the same unanswered question, write a note for it here so every workspace gets the answer.
@@ -75,5 +78,5 @@ The answer:
 ## Files in this folder
 
 - **How to train Collavue Guide**: this doc.
-- **Topic · Title** docs: the 28 guide notes.
+- **Topic · Title** docs: the 36 guide notes.
 - **articles.json**: the notes in the exact form the app reads. It is rebuilt from the notes, so don't edit it by hand.

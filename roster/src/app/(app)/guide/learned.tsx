@@ -1,9 +1,9 @@
 // What Collavue Guide has learned in this workspace: what the team told it, answers they taught
-// or liked, questions it could not answer, and how the team writes to creators.
+// or liked, what it looked up on the web, questions it could not answer, and how the team writes.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { GuideOrb } from '../../../components/brand';
 import { BackRow, Screen } from '../../../components/chrome';
@@ -23,8 +23,10 @@ import {
   learningOf,
   memoryKind,
   replyStyle,
+  WEB_FRESH_MS,
 } from '../../../store/learning';
 import { useNow, useStore } from '../../../store/store';
+import { siteOf } from '../../../store/web';
 import { colors, radius, space, type } from '../../../theme';
 
 export default function LearnedScreen() {
@@ -36,6 +38,8 @@ export default function LearnedScreen() {
   const [teachFor, setTeachFor] = useState<string | null>(null);
   const [answer, setAnswer] = useState('');
   const auto = autoRepliesOf(state);
+  const team = g.learned.filter((l) => l.source !== 'web');
+  const web = g.learned.filter((l) => l.source === 'web');
 
   function addFact() {
     const text = fact.trim();
@@ -52,15 +56,16 @@ export default function LearnedScreen() {
       <BackRow label="What Guide has learned" icon={<GuideOrb size={22} />} />
 
       <Text style={[type.small, { marginBottom: space.md, color: colors.text }]}>
-        Collavue Guide learns from your team in this workspace and uses it in every answer, brief
-        and reply. It doesn’t retrain the AI model, and nothing here is shared with other brands.
+        Collavue Guide learns from your team and from what it looks up on the web, and uses it in
+        every answer, brief and reply. It doesn’t retrain the AI model, and nothing here is shared
+        with other brands.
       </Text>
 
       <View style={s.stats} testID="learned-stats">
         <Stat value={g.memories.length} label="things told" />
-        <Stat value={g.learned.length} label="answers learned" />
+        <Stat value={team.length} label="team answers" />
+        <Stat value={web.length} label="from the web" />
         <Stat value={g.asked} label="questions" />
-        <Stat value={g.liked} label="liked" />
       </View>
 
       {/* ── Told ─────────────────────────────────────────── */}
@@ -157,8 +162,8 @@ export default function LearnedScreen() {
       {/* ── Learned answers ─────────────────────────────── */}
       <Text style={s.label}>Answers your team taught or liked</Text>
       <Card style={{ marginBottom: space.lg }}>
-        {g.learned.length ? (
-          g.learned.map((l, i) => (
+        {team.length ? (
+          team.map((l, i) => (
             <View key={l.id} style={[s.row, i > 0 && s.rowBorder]} testID={`learned-answer-${i}`}>
               <View style={{ flex: 1 }}>
                 <View
@@ -190,6 +195,67 @@ export default function LearnedScreen() {
           <Text style={type.small}>
             Tap 👍 on an AI answer to keep it, or 👎 to write the answer your team wants. Guide
             reuses them when anyone asks the same thing in other words.
+          </Text>
+        )}
+      </Card>
+
+      {/* ── From the web ─────────────────────────────────── */}
+      <Text style={s.label}>Looked up on the web</Text>
+      <Card style={{ marginBottom: space.lg }} testID="learned-web">
+        {web.length ? (
+          web.map((l, i) => {
+            const fresh = now - l.at < WEB_FRESH_MS;
+            return (
+              <View key={l.id} style={[s.row, i > 0 && s.rowBorder]} testID={`learned-web-${i}`}>
+                <Ionicons
+                  name="globe-outline"
+                  size={18}
+                  color={colors.accent}
+                  style={{ marginTop: 2 }}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={[type.body, { fontWeight: '700' }]}>{l.question}</Text>
+                  <Text style={type.small} numberOfLines={3}>
+                    {l.answer.replace(/\*\*/g, '')}
+                  </Text>
+                  {l.links?.map((link) => (
+                    <Pressable
+                      key={link.url}
+                      accessibilityRole="link"
+                      onPress={() =>
+                        link.url.startsWith('https://') &&
+                        void Linking.openURL(link.url).catch(() => {})
+                      }
+                      hitSlop={4}
+                    >
+                      <Text style={s.webLink} numberOfLines={1}>
+                        {link.title} · {siteOf(link.url)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  <Text style={type.tiny}>
+                    {fmtShort(l.at)} ·{' '}
+                    {fresh ? 'reused for similar questions' : 'will look it up again next time'}
+                    {l.uses ? ` · used ${l.uses}×` : ''}
+                  </Text>
+                </View>
+                <Pressable
+                  testID={`learned-web-forget-${i}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Forget what the web said about ${l.question}`}
+                  onPress={() => actions.updateGuide((cur) => forgetLearned(cur, l.id))}
+                  hitSlop={10}
+                >
+                  <Ionicons name="close-circle-outline" size={22} color={colors.textMuted} />
+                </Pressable>
+              </View>
+            );
+          })
+        ) : (
+          <Text style={type.small}>
+            When Guide looks something up on the web, it keeps the answer and its sources here for a
+            few days, so the next person who asks gets it at once. Tap 👍 on a web answer to keep it
+            for good.
           </Text>
         )}
       </Card>
@@ -345,6 +411,7 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 10 },
+  webLink: { fontSize: 13, color: colors.accentText, fontWeight: '700', marginTop: 3 },
   rowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   bullet: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', paddingVertical: 3 },
   addRow: { flexDirection: 'row', gap: 8, marginTop: 10, alignItems: 'center' },

@@ -3,13 +3,15 @@ id: about-roster-guide
 title: About Collavue Guide
 audience: both
 topic: Using Collavue
-keywords: guide, roster guide, assistant, AI, help, chatbot, bot, who are you, what can you do, training, knowledge, google drive, sources, learn, learning, remember, memory, teach, brief me, daily brief
-questions: What can Collavue Guide do? | Where does the Guide get its answers? | Who trains the Guide? | Does the Guide learn from us? | How do I teach the Guide?
+keywords: guide, roster guide, assistant, AI, help, chatbot, bot, who are you, what can you do, training, knowledge, google drive, sources, learn, learning, remember, memory, teach, brief me, daily brief, web, internet, search, claude, anything
+questions: What can Collavue Guide do? | Where does the Guide get its answers? | Who trains the Guide? | Does the Guide learn from us? | How do I teach the Guide? | Can the Guide search the internet?
 actions: What Guide has learned -> /guide/learned; Auto-replies -> /auto-replies
 ---
 Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.
 
-- **Answers:** from guide notes written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.
+- **Answers anything:** captions, ideas, rules, trends, maths, translations. It works like Claude, using your data and guide notes first.
+- **Guide notes:** written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.
+- **The web:** for anything recent it searches the web and shows the pages it used. It keeps what it found for a few days.
 - **Briefs:** ask "Brief me on today", "How is Winter Coffee Edit doing?" or "Brief me on Aanya" for exact numbers from your workspace. "Write a creator brief" makes one you can send.
 - **Replies:** "Draft a reply to Kabir" writes one in your team's style; auto-replies can answer routine messages for you.
 - **Learning:** tell it things ("We never pay more than ₹10,000 a reel"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.

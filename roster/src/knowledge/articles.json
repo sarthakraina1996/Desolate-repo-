@@ -26,14 +26,20 @@
     "memory",
     "teach",
     "brief me",
-    "daily brief"
+    "daily brief",
+    "web",
+    "internet",
+    "search",
+    "claude",
+    "anything"
    ],
    "questions": [
     "What can Collavue Guide do?",
     "Where does the Guide get its answers?",
     "Who trains the Guide?",
     "Does the Guide learn from us?",
-    "How do I teach the Guide?"
+    "How do I teach the Guide?",
+    "Can the Guide search the internet?"
    ],
    "actions": [
     {
@@ -45,7 +51,41 @@
      "href": "/auto-replies"
     }
    ],
-   "body": "Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.\n\n- **Answers:** from guide notes written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.\n- **Briefs:** ask \"Brief me on today\", \"How is Winter Coffee Edit doing?\" or \"Brief me on Aanya\" for exact numbers from your workspace. \"Write a creator brief\" makes one you can send.\n- **Replies:** \"Draft a reply to Kabir\" writes one in your team's style; auto-replies can answer routine messages for you.\n- **Learning:** tell it things (\"We never pay more than ₹10,000 a reel\"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.\n- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
+   "body": "Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.\n\n- **Answers anything:** captions, ideas, rules, trends, maths, translations. It works like Claude, using your data and guide notes first.\n- **Guide notes:** written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.\n- **The web:** for anything recent it searches the web and shows the pages it used. It keeps what it found for a few days.\n- **Briefs:** ask \"Brief me on today\", \"How is Winter Coffee Edit doing?\" or \"Brief me on Aanya\" for exact numbers from your workspace. \"Write a creator brief\" makes one you can send.\n- **Replies:** \"Draft a reply to Kabir\" writes one in your team's style; auto-replies can answer routine messages for you.\n- **Learning:** tell it things (\"We never pay more than ₹10,000 a reel\"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.\n- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
+  },
+  {
+   "id": "ai-content-rules",
+   "title": "Using AI images and video in posts",
+   "audience": "both",
+   "topic": "Rules",
+   "keywords": [
+    "AI",
+    "AI generated",
+    "AI images",
+    "AI video",
+    "deepfake",
+    "synthetic",
+    "made with AI",
+    "AI label",
+    "virtual influencer",
+    "edited photos",
+    "filters",
+    "IT rules",
+    "MeitY"
+   ],
+   "questions": [
+    "Do I need to label AI-generated posts?",
+    "Can we use AI images of our food?",
+    "What are India's rules on deepfakes?",
+    "Do virtual influencers need to disclose?"
+   ],
+   "actions": [
+    {
+     "label": "Open Kabir's agreement",
+     "href": "/collab/col-kabir/agreement"
+    }
+   ],
+   "body": "India's IT Amendment Rules, 2026 (in force from 20 February 2026) cover \"synthetically generated information\": AI-made or AI-altered images, audio and video that look real. Text isn't covered.\n\n- **Label it:** platforms such as Instagram and YouTube must ask uploaders whether content is AI-made and label it. When you post AI-made or heavily altered visuals, say yes and use the platform's AI label.\n- **No fake people:** never make a real person appear to say or do something they didn't, and never use a celebrity's face or voice without permission.\n- **Food must look like the food:** an AI-perfected dish that doesn't match what customers get is a misleading ad under ASCI's code. Show the real plate.\n- **Virtual influencers** must disclose paid posts like any creator, and make clear they aren't a real person (ASCI).\n- Platforms must take down unlawful deepfakes quickly once told, so report fakes that use your brand.\n\nSources: IT (Intermediary Guidelines and Digital Media Ethics Code) Amendment Rules, 2026, notified by MeitY on 10 February 2026; Bar & Bench and Business Today summaries; ASCI Guidelines for Influencer Advertising. Checked December 2026."
   },
   {
    "id": "app-auto-replies",
@@ -445,6 +485,38 @@
    "body": "Hook people in the first two seconds, show the place and the food up close, and end with where to find it.\n\n- **Hook:** a pour, steam, a cheese pull or a bold line on screen, in the first 1–2 seconds.\n- **Show the space:** the entrance, the best table, the mood.\n- **Close-ups:** the signature item, in natural light near a window.\n- **People:** hands, a first sip, a reaction. It feels real.\n- **End card:** the café name, area and offer or creator code.\n- Shoot vertical (9:16) and keep it 15–30 seconds for most café reels.\n- Add on-screen captions; many people watch without sound.\n- For paid posts, use music that's allowed for branded content, or original audio."
   },
   {
+   "id": "creator-events",
+   "title": "Hosting a creator tasting or launch event",
+   "audience": "brand",
+   "topic": "Working with creators",
+   "keywords": [
+    "event",
+    "tasting",
+    "launch",
+    "meetup",
+    "influencer meet",
+    "bloggers meet",
+    "food walk",
+    "invite",
+    "opening",
+    "new menu launch",
+    "preview",
+    "table"
+   ],
+   "questions": [
+    "How do I host an influencer event at my café?",
+    "How many creators should I invite to a tasting?",
+    "How do I plan a menu launch with creators?"
+   ],
+   "actions": [
+    {
+     "label": "Start a new campaign",
+     "href": "/campaign/new"
+    }
+   ],
+   "body": "A tasting brings 8 to 15 local creators in one evening, so one effort gets you many posts.\n\n- **Pick a quiet slot** (a weekday, 4 to 7 pm) so the room and kitchen are yours and the light is good.\n- **Invite 2 to 3 weeks ahead** and confirm 2 days before. Invite 20 to 30% more than you need; some won't come.\n- **Plan for the camera:** daylight, one hero table, dishes plated to be filmed, and a short story from the chef or founder.\n- **Tasting menu:** 5 to 7 small plates and 2 or 3 drinks, led by what you want promoted.\n- **Brief in writing:** your handle, location tag, hashtag, what's new, the posting window (within 3 to 5 days), and the label: a free meal is a gift, so the post must say so.\n- **Give each creator a code** so you can see who brings customers in.\n- **After:** say thank you, collect the links, repost the best, and book again the creators whose posts brought visits.\n\nIn Collavue, make the event a campaign so every creator's stage, draft and link is tracked."
+  },
+  {
    "id": "creator-insights",
    "title": "For creators: sharing results with a brand",
    "audience": "creator",
@@ -548,6 +620,43 @@
    "body": "Price on what you deliver: your average views, the effort to shoot and edit, and the rights the brand wants.\n\n- Start from average views, not followers.\n- Charge for production: a styled shoot with editing is more work than a quick story.\n- Add extra for usage rights (the brand running your reel as an ad), exclusivity and rush deadlines.\n- Barter is fine to build your portfolio, but agree the value in writing.\n- Offer packages, for example 1 reel + 2 stories.\n- Send an invoice with your PAN, and GST if you're registered. Agree payment dates upfront."
   },
   {
+   "id": "customer-data-dpdp",
+   "title": "Customer phone numbers and India's data protection law",
+   "audience": "brand",
+   "topic": "Rules",
+   "keywords": [
+    "DPDP",
+    "data protection",
+    "privacy",
+    "personal data",
+    "consent",
+    "customer data",
+    "phone numbers",
+    "mobile numbers",
+    "loyalty",
+    "whatsapp list",
+    "opt out",
+    "unsubscribe",
+    "data breach",
+    "delete",
+    "privacy policy",
+    "DPDP rules"
+   ],
+   "questions": [
+    "Do I need consent to save customers' phone numbers?",
+    "What is the DPDP Act?",
+    "Can I send WhatsApp offers to my loyalty customers?",
+    "How long can I keep customer data?"
+   ],
+   "actions": [
+    {
+     "label": "Open Customer loyalty",
+     "href": "/loyalty"
+    }
+   ],
+   "body": "India's Digital Personal Data Protection Act, 2023 covers the names, phone numbers and bills you keep for loyalty points and WhatsApp offers. Its Rules were notified in November 2025 and come in over 18 months, so the main duties (notice, consent, security and deletion) apply from about May 2027. It's easiest to set things up right now.\n\n- **Ask clearly:** when you take a number, say what it's for (\"points and offers on WhatsApp\") and get a clear yes. A separate yes for marketing messages is best.\n- **Plain notice:** in simple words, say what you collect, why, and how to withdraw.\n- **Easy to leave:** withdrawing must be as easy as joining, for example replying STOP.\n- **Keep only what you need,** and delete customers who ask, or who have stopped visiting for a long time.\n- **Keep it safe:** limit who can export the customer list. A data breach must be reported.\n- **Children:** don't enrol under-18s without a parent's consent.\n- Penalties for serious failures can reach ₹250 crore.\n\nSources: Digital Personal Data Protection Act, 2023; DPDP Rules, 2025 (MeitY, notified 13–14 November 2025); summaries by India Briefing and SCC Online. General guidance only: get legal advice for your setup."
+  },
+  {
    "id": "disclosure-india",
    "title": "Labelling paid and gifted posts in India",
    "audience": "both",
@@ -577,6 +686,7 @@
    ],
    "questions": [
     "Do creators need to write #ad?",
+    "Do creators need to say #ad?",
     "How should a gifted post be labelled?",
     "What are the ASCI rules for influencers?",
     "Is barter also an ad?"
@@ -624,6 +734,43 @@
     }
    ],
    "body": "Engagement rate is the share of followers who interact with a post. Compare creators on engagement and average views rather than follower count.\n\n- **Formula:** (likes + comments + saves + shares) ÷ followers × 100, averaged over the last 10 posts. If you only see likes and comments, use those.\n- **Rough guide for Instagram:** under 1% is weak; 2–5% is healthy for nano and micro creators; very large accounts are often lower.\n- Compare average reel views with followers to see real reach.\n- **Warning signs:** sudden jumps in followers, lots of generic comments (\"Nice 🔥\"), followers mostly from other countries, and story views far below what the follower count suggests.\n- Ask for screenshots of Instagram Insights instead of relying on a media kit.\n\nThese ranges are a rough guide and vary by platform, niche and account size."
+  },
+  {
+   "id": "festive-calendar",
+   "title": "A content calendar for cafés in India",
+   "audience": "both",
+   "topic": "Content",
+   "keywords": [
+    "calendar",
+    "content calendar",
+    "festival",
+    "festive",
+    "diwali",
+    "holi",
+    "christmas",
+    "valentine",
+    "ipl",
+    "monsoon",
+    "navratri",
+    "new year",
+    "season",
+    "occasions",
+    "plan posts",
+    "when to post"
+   ],
+   "questions": [
+    "What festivals should a café post about?",
+    "How do I plan a content calendar?",
+    "What should we post for Diwali?",
+    "When should we book creators for festivals?"
+   ],
+   "actions": [
+    {
+     "label": "Start a new campaign",
+     "href": "/campaign/new"
+    }
+   ],
+   "body": "Plan posts and creator collabs around moments people already celebrate. Book creators 3 to 4 weeks before each one.\n\n- **Jan–Feb:** New Year, Republic Day, Valentine's week (tables for two, desserts).\n- **Mar–May:** Holi (thandai and colourful specials), summer drinks (cold coffee, mocktails), IPL season (screenings and combos).\n- **May–Jun:** mango season, exam-result treats, Father's Day.\n- **Jul–Sep:** monsoon (chai and pakoda, hot chocolate), Friendship Day, Independence Day, Raksha Bandhan, Ganesh Chaturthi.\n- **Oct–Nov:** Navratri and Durga Puja (fasting menus), Diwali (gift hampers and corporate orders), Children's Day.\n- **Dec:** Christmas, New Year's Eve and year-end parties.\n- **Your own dates:** your anniversary, menu launches and local food festivals.\n\nFor each moment: one hero offer, a reel that shows it in the first 3 seconds, and a creator code to see what worked."
   },
   {
    "id": "finding-creators",
@@ -696,6 +843,45 @@
    "body": "Keep it short, personal and specific: who you are, why them, what you offer, and when.\n\n- Mention one of their posts, so it doesn't read like a mass message.\n- Say upfront what is on offer: barter, a fee, or both.\n- Give the dates and the deliverables in one line.\n- Follow up once after 3–4 days. If there is still no reply, move on.\n\n**Example:** \"Hi Aanya! I'm Priya from June Street Café in Delhi. Loved your reel on winter drinks. We're launching a winter menu on 10 Dec and would love to host you for a tasting, with a fee for 1 reel and 2 stories. Would you be up for it?\""
   },
   {
+   "id": "india-market-trends",
+   "title": "Influencer marketing in India: size and trends",
+   "audience": "brand",
+   "topic": "Basics",
+   "keywords": [
+    "market size",
+    "industry",
+    "trends",
+    "statistics",
+    "stats",
+    "india influencer market",
+    "crore",
+    "growth",
+    "regional",
+    "tier 2",
+    "tier 3",
+    "small cities",
+    "micro",
+    "nano",
+    "barter",
+    "report",
+    "2025",
+    "2026"
+   ],
+   "questions": [
+    "How big is influencer marketing in India?",
+    "What are the influencer marketing trends in India?",
+    "Are regional creators worth it?",
+    "Is influencer marketing growing?"
+   ],
+   "actions": [
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    }
+   ],
+   "body": "**Size:** estimates differ a lot. Kofluence put the market at ₹3,000–3,500 crore in 2025; WPP's Goat Agency and Kantar put it at ₹3,600 crore in 2024, growing about 25% in 2025. Reports expect ₹4,500–5,000 crore by the end of 2026. KlugKlug argues real spend is over ₹10,000 crore, because most deals happen directly between brands and creators.\n\n**What's changing:**\n- **Smaller cities and regional languages** are where growth is. Kofluence calls Tier 3 and 4 cities the \"centre of gravity\". For a café, local creators who post in Hindi or the local language often beat big metro names.\n- **Micro and nano creators** win on trust and local reach, and their fees are falling as more accept barter.\n- **Few brands budget for regional** separately yet (about 17% in Kofluence's survey), so there's room to stand out.\n- **What works for food brands:** short reels, honest reviews, working with the same creators again, and tracking visits with creator codes.\n\nSources: Kofluence Influencer Marketing Report 2025; The Goat Agency (WPP Media) and Kantar India report; KlugKlug analysis (December 2025); The Tribune, IBEF and Campaign India coverage. Checked December 2026."
+  },
+  {
    "id": "influencer-marketing-basics",
    "title": "Influencer marketing for a café, in brief",
    "audience": "both",
@@ -738,6 +924,45 @@
    "body": "Influencer marketing means paying or gifting creators to show your café to their followers. For a local café, several small local creators usually work better than one big name: their followers live nearby, trust them, and can actually visit.\n\n- **Nano creators** have about 1,000–10,000 followers and often work for a meal or a hamper (barter).\n- **Micro creators** have about 10,000–1,00,000 followers and usually charge a fee as well.\n- **Macro** (1–10 lakh) and **mega** (over 10 lakh) creators reach more people, but fewer of them are near you.\n- Pick creators whose audience is mostly in your city.\n- Start with 4–6 creators per campaign and one clear goal: visits, a new menu, a festive offer.\n- Judge success by visits and bills, not only likes.\n\nFollower bands are a common rule of thumb, not fixed definitions."
   },
   {
+   "id": "instagram-reach",
+   "title": "How Instagram picks who sees your posts",
+   "audience": "both",
+   "topic": "Content",
+   "keywords": [
+    "algorithm",
+    "instagram algorithm",
+    "reach",
+    "views",
+    "watch time",
+    "sends",
+    "shares",
+    "explore",
+    "recommended",
+    "non-followers",
+    "trial reels",
+    "edits app",
+    "3 minute reels",
+    "mosseri",
+    "ranking",
+    "grow",
+    "growth",
+    "insights"
+   ],
+   "questions": [
+    "How does the Instagram algorithm work?",
+    "Why are my reels not getting views?",
+    "How do I get more reach on Instagram?",
+    "What are trial reels?"
+   ],
+   "actions": [
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    }
+   ],
+   "body": "Instagram says three signals matter most for reels: **watch time**, **likes per reach** and **sends per reach** (how many viewers send it to a friend in a DM). Adam Mosseri, who runs Instagram, has said sends count slightly more for reaching new people, and likes slightly more for reaching followers.\n\n- **Hook in the first second or two:** show the dish, the pour or the result first, then the story.\n- **Make it worth sending:** \"tag the friend you'd bring here\", a price reveal, a secret menu item.\n- **Length:** reels can now run up to 3 minutes, but only as long as they hold attention. Most café reels work best under 30 seconds.\n- **Post original video.** Instagram's advice is to post original content consistently; reposts of other people's clips are shown to fewer people.\n- **Trial Reels** show a reel to non-followers first; share it with followers only if it does well. Good for testing hooks.\n- **Edits** is Instagram's free editing app for reels.\n- Judge a post after 24 to 48 hours on reach, average watch time and shares, not just likes.\n\nSources: Adam Mosseri's posts on Instagram ranking (2025), Instagram's creators blog (\"Finding success on reels in 2025\"), Social Media Today and Buffer coverage. Checked December 2026; Instagram changes often."
+  },
+  {
    "id": "measuring-results",
    "title": "Measuring a campaign's results",
    "audience": "brand",
@@ -775,6 +1000,38 @@
     }
    ],
    "body": "Look at reach and engagement, and above all for a café, at visits and bills. Compare the cost of each result across creators.\n\n- **Reach or views:** how many people saw the post.\n- **Engagements:** likes, comments, saves and shares. Saves and shares show real interest.\n- Ask creators for Insights screenshots 48 hours and 7 days after posting.\n- **Cost per engagement** = what you spent ÷ engagements.\n- **Footfall:** give each creator a code (such as AANYA10) and count the bills that use it. Studio Pro does this inside Collavue.\n- Note what worked (format, timing, creator) for the next campaign."
+  },
+  {
+   "id": "partnership-ads",
+   "title": "Partnership ads: paying to boost a post",
+   "audience": "both",
+   "topic": "Working with creators",
+   "keywords": [
+    "partnership ads",
+    "boost",
+    "boosting",
+    "boost post",
+    "whitelisting",
+    "ad code",
+    "branded content ads",
+    "ads manager",
+    "meta ads",
+    "usage rights",
+    "promote"
+   ],
+   "questions": [
+    "Can I boost a creator's reel as an ad?",
+    "What is an Instagram ad code?",
+    "How do partnership ads work?",
+    "Should I pay extra to use a creator's post in ads?"
+   ],
+   "actions": [
+    {
+     "label": "Open Kabir's agreement",
+     "href": "/collab/col-kabir/agreement"
+    }
+   ],
+   "body": "Partnership ads (Meta's new name for branded content ads) let a brand pay to show a creator's post as an ad, with both handles at the top. They often do better than the brand's own ads because they look and feel like the creator's post.\n\n- **One post: ad code.** The creator makes an ad code for a post, reel or story in Instagram and sends it to you; you paste it into Meta Ads Manager. Instagram's help centre says a code lets the brand use that post for 180 days.\n- **All posts: account permission.** You send the creator a partnership request; once they accept, you can make ads from their handle without a code for each post.\n- The creator can switch a code off at any time; ads already running carry on.\n- **Instagram doesn't pay the creator for ads.** Agree it in writing: which posts, for how long, a budget cap, and the fee for ad use on top of the post fee.\n- The ad shows the paid-partnership label. Keep the disclosure in the caption too.\n\nSources: Instagram Help Centre (partnership ads and ad codes), Instagram for Creators (\"Partnership ads\"), Meta for Developers documentation on partnership ads. Checked December 2026."
   },
   {
    "id": "pr-kits",
@@ -882,6 +1139,41 @@
     }
    ],
    "body": "Check facts and rules first, taste second, and give one round of clear, specific feedback.\n\n- The disclosure label is visible at the start, not hidden among hashtags.\n- The café name, handle, location and offer are right.\n- Prices and claims are accurate. Avoid \"best coffee in Delhi\" unless you can prove it.\n- The product looks good and the key message comes through.\n- No competitor products in shot, and the music is allowed for a sponsored post.\n- Give feedback with timestamps: \"At 0:04, please show the menu board.\"\n- In Collavue, tap **Add to draft review** on the draft message, then **Approve** or **Request changes**."
+  },
+  {
+   "id": "reviews-rules",
+   "title": "Getting Google and Zomato reviews the right way",
+   "audience": "brand",
+   "topic": "Rules",
+   "keywords": [
+    "google reviews",
+    "zomato",
+    "swiggy",
+    "reviews",
+    "ratings",
+    "rating",
+    "google maps",
+    "business profile",
+    "fake reviews",
+    "5 star",
+    "review for discount",
+    "negative review",
+    "reply to reviews",
+    "incentive"
+   ],
+   "questions": [
+    "Can I give a discount for a Google review?",
+    "How do I get more Google reviews?",
+    "How should I reply to a bad review?",
+    "Should creators post on Zomato too?"
+   ],
+   "actions": [
+    {
+     "label": "Open Today",
+     "href": "/"
+    }
+   ],
+   "body": "Asking for reviews is fine. Offering anything for one is not.\n\n- **No rewards for reviews:** Google's policy bans reviews influenced by payment, a discount, free food or any other benefit, good or bad. It can remove the reviews and restrict your Business Profile. So no \"10% off for a 5-star review\" and no free dessert for a review.\n- **No fake reviews:** don't review your own place, and don't ask staff, family or agencies to.\n- **Ask everyone, neutrally:** a QR card on the table or bill saying \"We'd love your honest review\" works best.\n- **Creators:** a free meal makes their review an ad. If they also post on Google or Zomato, they should say it was a gifted meal. India's standard on online reviews (IS 19000:2022) covers restaurants and asks for paid reviews to be shown as paid.\n- **Reply to every review** within a day or two, especially bad ones: thank them, own the problem, and offer to fix it offline. Never offer a reward to change or remove a review.\n\nSources: Google's policies on fake engagement and incentivised reviews (Google Maps and Business Profile help); Department of Consumer Affairs and BIS framework on fake online reviews (November 2022). Checked December 2026."
   },
   {
    "id": "tax-gst-tds",

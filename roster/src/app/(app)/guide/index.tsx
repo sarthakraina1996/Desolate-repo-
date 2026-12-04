@@ -1,10 +1,12 @@
-// Collavue Guide: an assistant for the brand team and the creators they work with.
+// Collavue Guide: an assistant for the brand team and the creators they work with. It answers
+// like Claude, from the brand's own data, BrainADZ's guide notes and the live web.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -35,6 +37,7 @@ import { guideChat, useGuideChat, type GuideContext } from '../../../store/guide
 import { learnedCount, learningOf } from '../../../store/learning';
 import { isCampaignActive } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
+import { checkWeb, siteOf } from '../../../store/web';
 import { colors, GRADIENT, radius, space, type } from '../../../theme';
 
 const AUDIENCES: { value: GuideAudience; label: string; icon: 'people' | 'camera' }[] = [
@@ -51,6 +54,7 @@ export default function GuideScreen() {
   const chat = useGuideChat();
   const [text, setText] = useState('');
   const [ai, setAi] = useState<boolean | null>(null);
+  const [web, setWeb] = useState<boolean | null>(null);
   const [shareFor, setShareFor] = useState<GuideMessage | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const asked = useRef<string | undefined>(undefined);
@@ -78,6 +82,7 @@ export default function GuideScreen() {
   useEffect(() => {
     let live = true;
     prepareAi().then((sample) => live && setAi(!!sample));
+    checkWeb().then((ok) => live && setWeb(ok));
     return () => {
       live = false;
     };
@@ -117,9 +122,7 @@ export default function GuideScreen() {
           value={text}
           onChangeText={setText}
           placeholder={
-            chat.audience === 'creator'
-              ? 'Ask about reels, rates, kits…'
-              : 'Ask about creators or the app…'
+            chat.audience === 'creator' ? 'Ask about reels, rates, kits…' : 'Ask anything…'
           }
           placeholderTextColor={colors.textMuted}
           multiline
@@ -129,25 +132,39 @@ export default function GuideScreen() {
           returnKeyType="send"
           style={s.input}
         />
-        <Pressable
-          testID="guide-send"
-          accessibilityRole="button"
-          accessibilityLabel="Ask"
-          onPress={() => send()}
-          disabled={!text.trim() || chat.busy}
-          style={{ opacity: text.trim() && !chat.busy ? 1 : 0.45 }}
-        >
-          <LinearGradient
-            colors={GRADIENT}
-            start={{ x: 0, y: 1 }}
-            end={{ x: 1, y: 0 }}
-            style={s.send}
+        {chat.busy ? (
+          <Pressable
+            testID="guide-stop"
+            accessibilityRole="button"
+            accessibilityLabel="Stop answering"
+            onPress={() => guideChat.stop()}
+            style={[s.send, s.stop]}
           >
-            <Ionicons name="arrow-up" size={22} color={colors.white} />
-          </LinearGradient>
-        </Pressable>
+            <View style={s.stopSquare} />
+          </Pressable>
+        ) : (
+          <Pressable
+            testID="guide-send"
+            accessibilityRole="button"
+            accessibilityLabel="Ask"
+            onPress={() => send()}
+            disabled={!text.trim()}
+            style={{ opacity: text.trim() ? 1 : 0.45 }}
+          >
+            <LinearGradient
+              colors={GRADIENT}
+              start={{ x: 0, y: 1 }}
+              end={{ x: 1, y: 0 }}
+              style={s.send}
+            >
+              <Ionicons name="arrow-up" size={22} color={colors.white} />
+            </LinearGradient>
+          </Pressable>
+        )}
       </View>
-      <Text style={s.disclaimer}>General guidance, not legal or tax advice.</Text>
+      <Text style={s.disclaimer}>
+        AI can make mistakes. Check important facts. Not legal or tax advice.
+      </Text>
     </View>
   );
 
@@ -224,6 +241,7 @@ export default function GuideScreen() {
             name={name}
             audience={chat.audience}
             ai={ai}
+            web={web}
             onAsk={send}
             briefs={briefs}
             learned={learned}
@@ -287,6 +305,7 @@ function Welcome({
   name,
   audience,
   ai,
+  web,
   onAsk,
   briefs,
   learned,
@@ -294,6 +313,7 @@ function Welcome({
   name: string;
   audience: GuideAudience;
   ai: boolean | null;
+  web: boolean | null;
   onAsk: (q: string) => void;
   briefs: string[];
   learned: number;
@@ -309,14 +329,22 @@ function Welcome({
         <Text style={s.heroBody}>
           {audience === 'creator'
             ? 'Tips you can pass on to creators: reels that work, media kits, rates and a posting checklist. Send any answer straight to their chat.'
-            : 'Ask about creators, pricing, briefs, India’s disclosure rules or Collavue. I can brief you on your day, campaigns and creators, and draft replies in your style.'}
+            : 'Ask me anything: creators, pricing, captions, India’s ad rules, trends or Collavue itself. I brief you from your own data, look things up on the web and learn from your team.'}
         </Text>
-        <View style={s.heroMeta}>
-          <Ionicons name={ai ? 'flash' : 'book'} size={13} color={colors.white} />
+        <View style={s.heroMeta} testID="guide-sources-line">
+          <Ionicons
+            name={ai ? 'flash' : web ? 'globe-outline' : 'book'}
+            size={13}
+            color={colors.white}
+          />
           <Text style={s.heroMetaText}>
             {ai
-              ? 'AI answers, based on the guide notes'
-              : `Answers from ${ARTICLES.length} guide notes`}
+              ? web
+                ? 'AI answers from your data, the guide notes and the live web'
+                : 'AI answers from your data, the guide notes and what Claude knows'
+              : web
+                ? `Answers from ${ARTICLES.length} guide notes and the web`
+                : `Answers from ${ARTICLES.length} guide notes`}
           </Text>
         </View>
       </LinearGradient>
@@ -421,7 +449,13 @@ const MODE: Record<
   data: { label: 'From your data', icon: 'stats-chart', strong: true },
   learned: { label: 'Learned', icon: 'school', strong: true },
   memory: { label: 'Remembered', icon: 'bookmark', strong: true },
+  web: { label: 'From the web', icon: 'globe-outline', strong: true },
 };
+
+/** Opens a source page in the browser. Only https links, which is all the Guide keeps. */
+function openLink(url: string) {
+  if (url.startsWith('https://')) void Linking.openURL(url).catch(() => {});
+}
 
 function Answer({
   message: m,
@@ -441,7 +475,11 @@ function Answer({
   const done = m.status === 'done';
   const mode = m.mode ? MODE[m.mode] : undefined;
   const rateable =
-    done && !!m.question && (m.mode === 'ai' || m.mode === 'notes' || m.mode === 'learned');
+    done &&
+    !!m.question &&
+    (m.mode === 'ai' || m.mode === 'notes' || m.mode === 'learned' || m.mode === 'web');
+  const links = m.links ?? [];
+  const modeLabel = m.mode === 'ai' && links.length ? 'AI + web' : mode?.label;
   return (
     <View style={s.answer} testID="guide-answer">
       <View style={s.answerHead}>
@@ -458,7 +496,7 @@ function Answer({
               testID="guide-mode"
               style={[s.modeText, { color: mode.strong ? colors.primaryText : colors.textMuted }]}
             >
-              {mode.label}
+              {modeLabel}
             </Text>
           </View>
         ) : null}
@@ -467,10 +505,22 @@ function Answer({
       {m.status === 'thinking' ? (
         <View style={s.thinking} testID="guide-thinking">
           <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={type.small}>Thinking…</Text>
+          <Text style={[type.small, { flex: 1 }]} numberOfLines={2}>
+            {m.activity ?? 'Thinking…'}
+          </Text>
         </View>
       ) : (
-        <RichText text={m.text} />
+        <>
+          <RichText text={m.text} />
+          {m.status === 'streaming' && m.activity ? (
+            <View style={s.thinking} testID="guide-activity">
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text style={[type.small, { flex: 1 }]} numberOfLines={2}>
+                {m.activity}
+              </Text>
+            </View>
+          ) : null}
+        </>
       )}
 
       {m.note || m.memoryIds?.length ? (
@@ -525,6 +575,32 @@ function Answer({
                 <Ionicons name="document-text-outline" size={13} color={colors.primaryText} />
                 <Text style={s.chipText} numberOfLines={1}>
                   {a.title}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {done && links.length ? (
+        <View style={{ marginTop: 10 }} testID="guide-links">
+          <Text style={s.fromLabel}>From the web</Text>
+          <View style={s.chips}>
+            {links.map((l, i) => (
+              <Pressable
+                key={l.url}
+                testID={`guide-link-${i}`}
+                accessibilityRole="link"
+                accessibilityLabel={`${l.title}, ${siteOf(l.url)}`}
+                onPress={() => openLink(l.url)}
+                style={({ pressed }) => [s.chip, s.linkChip, pressed && { opacity: 0.7 }]}
+              >
+                <Ionicons name="globe-outline" size={13} color={colors.accentText} />
+                <Text style={[s.chipText, { color: colors.accentText }]} numberOfLines={1}>
+                  {l.title}
+                </Text>
+                <Text style={s.linkSite} numberOfLines={1}>
+                  {siteOf(l.url)}
                 </Text>
               </Pressable>
             ))}
@@ -825,6 +901,8 @@ const s = StyleSheet.create({
     paddingVertical: 5,
   },
   chipText: { color: colors.primaryText, fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  linkChip: { backgroundColor: colors.accentSoft, maxWidth: '100%' },
+  linkSite: { fontSize: 11.5, color: colors.textMuted, flexShrink: 0 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   action: {
     flexDirection: 'row',
@@ -930,5 +1008,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  stop: { backgroundColor: colors.text },
+  stopSquare: { width: 14, height: 14, borderRadius: 3, backgroundColor: colors.white },
   disclaimer: { fontSize: 11.5, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
 });

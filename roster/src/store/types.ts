@@ -297,13 +297,18 @@ export interface GuideMemory {
   kind: 'told' | 'style';
 }
 
-/** An answer the team taught the Guide, or an AI answer they liked, reused for similar questions. */
+/**
+ * An answer the team taught the Guide, an AI answer they liked, or what the Guide found on the
+ * web, reused for similar questions. Web answers are reused for a few days, then looked up again.
+ */
 export interface LearnedAnswer {
   id: string;
   question: string;
   answer: string;
   audience: 'brand' | 'creator';
-  source: 'taught' | 'liked';
+  source: 'taught' | 'liked' | 'web';
+  /** The pages a web answer came from. */
+  links?: { title: string; url: string }[];
   at: number;
   uses: number;
 }

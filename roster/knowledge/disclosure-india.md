@@ -4,7 +4,7 @@ title: Labelling paid and gifted posts in India
 audience: both
 topic: Rules
 keywords: disclosure, disclose, label, ad, #ad, sponsored, collaboration, partnership, paid partnership, free gift, gifted, ASCI, rules, law, legal, guidelines, compliance, consumer affairs, endorsement, hashtag, mention
-questions: Do creators need to write #ad? | How should a gifted post be labelled? | What are the ASCI rules for influencers? | Is barter also an ad?
+questions: Do creators need to write #ad? | Do creators need to say #ad? | How should a gifted post be labelled? | What are the ASCI rules for influencers? | Is barter also an ad?
 actions: Open Kabir's agreement -> /collab/col-kabir/agreement
 ---
 If a creator gets money, free products or any other benefit from a brand, the post must say so clearly and upfront. That includes barter.

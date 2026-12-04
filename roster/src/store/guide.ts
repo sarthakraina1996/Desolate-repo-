@@ -1,14 +1,18 @@
-// Collavue Guide: finds the right guide notes for a question and writes the answer.
+// Collavue Guide: an assistant that answers like Claude, grounded in the brand's own data,
+// BrainADZ's guide notes and the live web.
 //
 // The notes are in knowledge/*.md (edited in Google Drive, built into articles.json).
-// Answers come from Claude when the web demo runs inside a Claude viewer that allows it;
-// otherwise, and in the native demo, the Guide answers from the best-matching note.
-// In production the AI answer comes from BrainADZ's backend with the same notes.
+// Answers come from Claude when the web demo runs inside a Claude viewer that allows it, with
+// page tools for the workspace's numbers, the notes, memory and web search (see web.ts).
+// Without Claude (the native demo, tests) the Guide answers from the best-matching note, or a
+// web lookup when no note covers the question. In production the AI answer comes from
+// BrainADZ's backend with the same notes, tools and Claude's own web search.
 import knowledge from '../knowledge/articles.json';
 import { compactIndian, fmtDay, fmtShort } from '../lib/format';
 import { PLANS } from './plans';
 import { collabsForCampaign, isPro } from './selectors';
 import { STAGE_LABEL, type AppState } from './types';
+import type { WebSource } from './web';
 
 export type ArticleAudience = 'brand' | 'creator' | 'both';
 export type GuideAudience = 'brand' | 'creator';
@@ -129,6 +133,14 @@ export function tokens(text: string): string[] {
   return out;
 }
 
+/** The words of a question that carry its meaning, as written: for web search queries. */
+export function keywords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9₹#\u0900-\u097f]+/)
+    .filter((w) => w && !STOP.has(w));
+}
+
 interface Indexed {
   article: Article;
   fields: { set: Set<string>; weight: number }[];
@@ -198,13 +210,18 @@ export interface GuideMessage {
   text: string;
   /** Guide notes the answer drew on, best first. */
   sources?: string[];
+  /** Web pages the answer drew on. */
+  links?: WebSource[];
   actions?: GuideAction[];
   /**
    * ai: Claude wrote it. notes: a guide note. data: a brief from the workspace's own data.
-   * learned: an answer the team taught or liked. memory: the Guide noting what it was told.
+   * learned: an answer the team taught or liked, or one saved from a web search.
+   * memory: the Guide noting what it was told. web: a web lookup without AI.
    */
-  mode?: 'ai' | 'notes' | 'data' | 'learned' | 'memory';
+  mode?: 'ai' | 'notes' | 'data' | 'learned' | 'memory' | 'web';
   status?: 'thinking' | 'streaming' | 'done';
+  /** What the Guide is doing right now, e.g. "Searching the web for …". */
+  activity?: string;
   /** Short note under the answer, e.g. why it fell back to the guide notes. */
   note?: string;
   /** Whether the answer is worth sending to a creator. */
@@ -320,24 +337,33 @@ export function workspaceFacts(s: AppState, now: number): string {
 
 const APP_FACTS = `Collavue is a mobile app for Indian cafés and restaurants to run influencer PR. Tabs: Today (work queue: new messages, drafts to review, live links to add, follow-ups due), Creators (profiles, contacts, private notes, history; Add creator), Campaigns (New campaign; add creators; per-creator agreement; stages Shortlisted, Contacted, Confirmed, Draft received, Changes requested, Approved, Published; PR kits; report with spend, reach and engagements), Inbox (WhatsApp and email together; replies stay on the same channel; ··· menu has Add to draft review, Set follow-up, Mark as unread; private notes), Account (plan, connected channels, team). Customer loyalty: points, visits or cashback; Record a bill by mobile number; redeem rewards. Plans: ${PLANS.studio.name} ₹${PLANS.studio.price} a month; ${PLANS.pro.name} ₹${PLANS.pro.price} a month adds creator codes with footfall, creator scorecards, Instagram results, deadline reminders, suggested replies and summaries, and Loyalty Pro. Collavue Guide (you) is on every plan.`;
 
-function rules(audience: GuideAudience) {
-  return `You are Collavue Guide, the assistant inside Collavue, an influencer PR app made by BrainADZ for Indian cafés and restaurants. You guide two kinds of people: the brand's team using the app, and the creators (influencers) they work with. Right now you are answering ${
+function rules(audience: GuideAudience, web: boolean) {
+  return `You are Collavue Guide, the AI assistant inside Collavue, an influencer PR app made by BrainADZ for Indian cafés and restaurants. Work the way Claude does: help with whatever the person asks, clearly, warmly and accurately. That includes influencer marketing and social media, captions and messages, menus, offers and events, running a café, business and tax basics, general knowledge, maths, translation and anything else. Right now you are helping ${
     audience === 'creator'
       ? 'with creators in mind: the advice may be sent to a creator, so address the creator directly'
       : 'the brand team'
   }.
 
-How to answer:
-- WHAT THE TEAM TOLD YOU and TEAM ANSWERS come from this brand's own team: follow them over general advice.
-- Base the answer on the GUIDE NOTES below. If they don't cover the question, give careful general advice and say it is general.
-- Keep it under 130 words unless the person asks for a template or more detail. Plain text for a phone screen: short paragraphs, "- " bullets, **bold** for a few key words. No headings, tables or links.
-- Use Indian context: rupees (₹), Indian cities, ASCI and Indian rules.
-- For legal or tax questions, give the basics from the notes and suggest confirming with ASCI's current guidelines or a CA.
-- Only mention app features that are in APP FACTS. Never invent buttons or features.
-- You may use WORKSPACE facts to make the answer specific to this brand.
-- If the question has nothing to do with influencer marketing, social media, the brand's marketing or using Collavue, say briefly what you can help with.
+Where answers come from, most trusted first:
+1. WHAT THE TEAM TOLD YOU and TEAM ANSWERS come from this brand's own team: follow them over general advice.
+2. This brand's own data: the WORKSPACE facts, and the get_brief tool for exact numbers about its day, campaigns and creators. Never guess figures.
+3. GUIDE NOTES: BrainADZ's checked advice. Prefer them on the topics they cover; use search_guide_notes if the notes below don't cover the question.
+${
+  web
+    ? `4. The live web: call search_web for anything recent or that changes (news, trends, platform features, laws and rules, prices, dates, people, places, events, statistics) and for anything you aren't sure of. Call read_web_page when a result's snippet isn't enough. Say where a fact comes from in a few words ("Wikipedia says…"). Don't write links: the app lists the pages you used.
+5. What you already know. If search_web says live search isn't available, answer from what you know and say once, briefly, that it may be out of date.`
+    : `4. What you already know. Live web search isn't available here, so for anything recent or that changes (news, trends, platform features, rules, prices), answer from what you know and say once, briefly, that it may be out of date.`
+}
+
+How to write:
+- Answer the question first, then the detail. Match the length to the question: a sentence or two for a simple fact, up to about 200 words for advice, longer only for templates, plans or when asked.
+- Plain text for a phone screen: short paragraphs, "- " bullets, **bold** for a few key words. No headings, tables or links.
+- Use Indian context unless asked otherwise: rupees (₹), Indian cities, ASCI and Indian law.
+- For legal, tax or health questions, give the basics and suggest confirming with ASCI's current guidelines, a CA or a lawyer.
+- Be honest. If you don't know, or sources disagree, say so. Never make up numbers, names, handles, quotes or links.
+- Only mention Collavue features that are in APP FACTS. Never invent buttons or features.
 - Reply in the language and script the person writes in (English, Hindi or Hinglish).
-- If tools are available: use get_brief for numbers about this brand's day, campaigns or creators instead of guessing; use remember when the person states a lasting fact or preference about their brand (not a question); use search_guide_notes if the notes below don't cover the question.
+- When the person states a lasting fact or preference about their brand (not a question), call remember.
 
 APP FACTS:
 ${APP_FACTS}`;
@@ -351,6 +377,10 @@ export interface PromptExtras {
   style?: string[];
   /** Answers the team taught or liked, for similar questions. */
   learned?: { question: string; answer: string }[];
+  /** What earlier web searches found for similar questions. */
+  web?: { question: string; answer: string; at: number }[];
+  /** Whether live web search is available for this answer. */
+  live?: boolean;
 }
 
 export function buildPrompt(
@@ -369,7 +399,7 @@ export function buildPrompt(
     )
     .join('\n\n');
   const parts = [
-    rules(audience),
+    rules(audience, extras.live ?? true),
     `WORKSPACE:\n${workspaceFacts(s, now)}`,
     extras.memories?.length
       ? `WHAT THE TEAM TOLD YOU:\n${extras.memories.map((m) => `- ${m}`).join('\n')}`
@@ -379,6 +409,9 @@ export function buildPrompt(
       : '',
     extras.learned?.length
       ? `TEAM ANSWERS:\n${extras.learned.map((l) => `Q: ${l.question}\nA: ${l.answer}`).join('\n\n')}`
+      : '',
+    extras.web?.length
+      ? `FOUND ON THE WEB EARLIER (search again if it may have changed):\n${extras.web.map((l) => `Q: ${l.question} (${fmtDay(l.at)})\nA: ${l.answer}`).join('\n\n')}`
       : '',
     `GUIDE NOTES:\n${notesText || '(none matched)'}`,
   ];
@@ -407,25 +440,29 @@ export interface GuideTool {
     properties: Record<string, { type: string; description?: string; enum?: string[] }>;
     required?: string[];
   };
-  execute: (input: Record<string, unknown>) => unknown;
+  execute: (input: Record<string, unknown>, context?: { signal?: AbortSignal }) => unknown;
 }
+type Tier = 'quick' | 'default' | 'complex' | 'inherit';
 interface SampleOptions {
   onText?: (u: { text: string; delta: string }) => void;
-  modelTier?: 'quick' | 'default' | 'complex';
+  modelTier?: Tier;
   cache?: boolean;
   signal?: AbortSignal;
   tools?: GuideTool[];
 }
-type SampleFn = (
+type SampleFn = ((
   input: SampleInput,
   options?: SampleOptions,
-) => Promise<{ text: string; truncated: boolean }>;
+) => Promise<{ text: string; truncated: boolean }>) & {
+  limits?: () => Promise<{ modelTiers?: string[]; tools?: { maxCount: number } }>;
+};
 interface ClaudeHost {
   use(name: 'sample'): Promise<SampleFn | null>;
 }
 
 let sampler: Promise<SampleFn | null> | null = null;
 let aiOff: string | null = null;
+let view: Promise<{ tier: Tier; maxTools: number }> | null = null;
 
 /** Starts looking for Claude early; resolves null outside a Claude viewer (the native app, tests). */
 export function prepareAi(): Promise<SampleFn | null> {
@@ -437,6 +474,22 @@ export function prepareAi(): Promise<SampleFn | null> {
         : Promise.resolve(null);
   }
   return sampler;
+}
+
+/**
+ * What this viewer allows: the model that answers (the one the viewer is using in Claude where
+ * allowed, otherwise Claude's balanced everyday model) and how many page tools one call may offer.
+ */
+function viewLimits(sample: SampleFn): Promise<{ tier: Tier; maxTools: number }> {
+  if (!view) {
+    view = (sample.limits?.() ?? Promise.resolve(null))
+      .then((l) => ({
+        tier: (l?.modelTiers?.includes('inherit') ? 'inherit' : 'default') as Tier,
+        maxTools: l?.tools?.maxCount ?? 8,
+      }))
+      .catch(() => ({ tier: 'default' as Tier, maxTools: 8 }));
+  }
+  return view;
 }
 
 /** Why AI is off for the rest of this visit, if it is. */
@@ -458,15 +511,19 @@ let toolsOff = false;
 export async function askClaude(
   input: SampleInput,
   onText: (text: string) => void,
-  tools?: GuideTool[],
+  opts: { tools?: GuideTool[]; signal?: AbortSignal } = {},
 ): Promise<AiResult | null> {
   if (aiOff) return null;
   const sample = await prepareAi();
   if (!sample) return null;
+  const { tier, maxTools } = await viewLimits(sample);
+  // Tools come in order of importance, so a viewer that allows fewer keeps the first ones.
+  const tools = opts.tools?.slice(0, maxTools);
   const run = (withTools: boolean) =>
     sample(input, {
-      modelTier: 'quick',
+      modelTier: tier,
       cache: false,
+      signal: opts.signal,
       onText: ({ text: t }) => onText(t),
       ...(withTools && tools?.length ? { tools } : null),
     });

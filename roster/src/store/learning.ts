@@ -1,5 +1,5 @@
 // How Collavue Guide learns in a workspace: facts the team tells it, answers they teach or like,
-// questions it could not answer, and the way the team writes replies.
+// what it finds on the web, questions it could not answer, and the way the team writes replies.
 //
 // Nothing here retrains a model. What is learned is kept with the workspace (on the device in the
 // demo, on the server in production) and handed to every later answer, brief and reply.
@@ -132,9 +132,28 @@ export function similarLearned(
     .map((x) => x.a);
 }
 
-/** The taught or liked answer for a question asked before in other words, if there is one. */
-export const findLearned = (g: GuideLearning, question: string, audience: 'brand' | 'creator') =>
-  similarLearned(g, question, audience, 0.6)[0];
+/** How long an answer found on the web is reused before the Guide looks it up again. */
+export const WEB_FRESH_MS = 3 * 24 * 60 * 60 * 1000;
+/** Most web answers kept, so they never crowd out what the team taught. */
+const WEB_KEEP = 25;
+
+/** Questions about what is happening now, which always get a fresh look. */
+const FRESH = /\b(latest|today|now|current(ly)?|news|this (week|month|year)|abhi|aaj)\b/i;
+
+/**
+ * A taught, liked or recent web answer for a question asked before in other words, if any.
+ * Web answers older than a few days, or questions about "latest" or "today", are looked up again.
+ */
+export function findLearned(
+  g: GuideLearning,
+  question: string,
+  audience: 'brand' | 'creator',
+  now = Date.now(),
+): LearnedAnswer | undefined {
+  return similarLearned(g, question, audience, 0.6).find(
+    (a) => a.source !== 'web' || (now - a.at < WEB_FRESH_MS && !FRESH.test(question)),
+  );
+}
 
 // ── How the team writes ─────────────────────────────────────────────────
 
@@ -280,18 +299,30 @@ export const forgetMemories = (g: GuideLearning, ids: string[]): GuideLearning =
   memories: g.memories.filter((m) => !ids.includes(m.id)),
 });
 
-/** Saves a taught or liked answer, replacing an earlier one for the same question. */
+/**
+ * Saves a taught, liked or web answer, replacing an earlier one for the same question.
+ * A web answer never replaces one the team taught or liked.
+ */
 export function addLearned(
   g: GuideLearning,
-  item: Pick<LearnedAnswer, 'question' | 'answer' | 'audience' | 'source'>,
+  item: Pick<LearnedAnswer, 'question' | 'answer' | 'audience' | 'source' | 'links'>,
   at: number,
 ): GuideLearning {
   const key = norm(item.question);
+  const same = g.learned.find((l) => norm(l.question) === key);
+  if (item.source === 'web' && same && same.source !== 'web') return g;
   const rest = g.learned.filter((l) => norm(l.question) !== key);
+  let learned = [{ id: lid('ans'), uses: 0, at, ...item }, ...rest];
+  const web = learned.filter((l) => l.source === 'web');
+  if (web.length > WEB_KEEP) {
+    const drop = new Set(web.slice(WEB_KEEP).map((l) => l.id));
+    learned = learned.filter((l) => !drop.has(l.id));
+  }
   return {
     ...g,
-    learned: [{ id: lid('ans'), uses: 0, at, ...item }, ...rest].slice(0, 60),
-    unanswered: g.unanswered.filter((u) => norm(u.question) !== key),
+    learned: learned.slice(0, 60),
+    unanswered:
+      item.source === 'web' ? g.unanswered : g.unanswered.filter((u) => norm(u.question) !== key),
   };
 }
 
@@ -324,7 +355,7 @@ export function learningSummary(g: GuideLearning, st: ReplyStyle): string {
   const lines: string[] = [];
   if (!g.memories.length && !g.learned.length) {
     lines.push(
-      'Nothing yet. Tell me things about your brand (“We never pay more than ₹10,000 a reel”), correct my answers with 👎, or tap 👍 on answers you like, and I’ll use them from then on.',
+      'Nothing yet. Tell me things about your brand (“We never pay more than ₹10,000 a reel”), correct my answers with 👎, or tap 👍 on answers you like, and I’ll use them from then on. I also keep what I look up on the web for a few days.',
     );
   } else {
     if (g.memories.length) {
@@ -332,9 +363,15 @@ export function learningSummary(g: GuideLearning, st: ReplyStyle): string {
       for (const m of g.memories.slice(0, 5)) lines.push(`- ${m.text}`);
       if (g.memories.length > 5) lines.push(`- …and ${g.memories.length - 5} more`);
     }
-    if (g.learned.length) {
-      lines.push('', `**Answers your team taught or liked (${g.learned.length})**`);
-      for (const l of g.learned.slice(0, 3)) lines.push(`- ${l.question}`);
+    const team = g.learned.filter((l) => l.source !== 'web');
+    const web = g.learned.filter((l) => l.source === 'web');
+    if (team.length) {
+      lines.push('', `**Answers your team taught or liked (${team.length})**`);
+      for (const l of team.slice(0, 3)) lines.push(`- ${l.question}`);
+    }
+    if (web.length) {
+      lines.push('', `**Looked up on the web (${web.length})**`);
+      for (const l of web.slice(0, 3)) lines.push(`- ${l.question}`);
     }
   }
   lines.push('', `**How you write to creators** (from ${st.samples} sent replies)`);
