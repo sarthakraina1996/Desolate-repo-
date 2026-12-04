@@ -1,4 +1,4 @@
-// Roster Guide: an assistant for the brand team and the creators they work with.
+// Collavue Guide: an assistant for the brand team and the creators they work with.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -155,7 +155,7 @@ export default function GuideScreen() {
     <Screen scroll={false} header={false} footer={composer}>
       <View style={s.headerWrap}>
         <BackRow
-          label="Roster Guide"
+          label="Collavue Guide"
           icon={<GuideOrb size={22} />}
           right={
             <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -305,11 +305,11 @@ function Welcome({
         <View style={s.heroOrb}>
           <Ionicons name="sparkles" size={22} color={colors.primary} />
         </View>
-        <Text style={s.heroTitle}>Hi{name ? ` ${name}` : ''}, I’m Roster Guide</Text>
+        <Text style={s.heroTitle}>Hi{name ? ` ${name}` : ''}, I’m Collavue Guide</Text>
         <Text style={s.heroBody}>
           {audience === 'creator'
             ? 'Tips you can pass on to creators: reels that work, media kits, rates and a posting checklist. Send any answer straight to their chat.'
-            : 'Ask about creators, pricing, briefs, India’s disclosure rules or Roster. I can brief you on your day, campaigns and creators, and draft replies in your style.'}
+            : 'Ask about creators, pricing, briefs, India’s disclosure rules or Collavue. I can brief you on your day, campaigns and creators, and draft replies in your style.'}
         </Text>
         <View style={s.heroMeta}>
           <Ionicons name={ai ? 'flash' : 'book'} size={13} color={colors.white} />
@@ -446,7 +446,7 @@ function Answer({
     <View style={s.answer} testID="guide-answer">
       <View style={s.answerHead}>
         <GuideOrb size={22} />
-        <Text style={[type.label, { flex: 1 }]}>Roster Guide</Text>
+        <Text style={[type.label, { flex: 1 }]}>Collavue Guide</Text>
         {mode ? (
           <View style={[s.mode, mode.strong ? s.modeAi : s.modeNotes]}>
             <Ionicons

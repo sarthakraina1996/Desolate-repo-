@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Logo } from '../components/brand';
 import { ToastHost } from '../components/chrome';
 import { DialogHost } from '../components/dialog';
 import { PortalHost } from '../components/portal';
 import { StoreProvider, useStore } from '../store/store';
-import { colors, type } from '../theme';
+import { colors } from '../theme';
 
 function Splash() {
   return (
@@ -18,7 +19,7 @@ function Splash() {
         justifyContent: 'center',
       }}
     >
-      <Text style={[type.wordmark, { fontSize: 40 }]}>Roster</Text>
+      <Logo width={200} />
     </View>
   );
 }

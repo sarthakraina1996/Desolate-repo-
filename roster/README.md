@@ -1,6 +1,6 @@
-# Roster: influencer PR demo for BrainADZ
+# Collavue: influencer PR demo for BrainADZ
 
-Roster is a monthly-subscription app for a brand's PR manager. A creator's WhatsApp message or email arrives in one inbox. The manager links it to a campaign, reviews the creator's draft, follows up, and records the published result.
+Collavue is a monthly-subscription app for a brand's PR manager. A creator's WhatsApp message or email arrives in one inbox. The manager links it to a campaign, reviews the creator's draft, follows up, and records the published result.
 
 This folder is a **working demo app for iOS and Android**, built with React Native, Expo SDK 58 and TypeScript, so both platforms share one codebase. It opens in the fictional **June Street Café** workspace with the **Winter Coffee Edit** campaign and four creators. All accounts are fictional and message delivery is simulated.
 
@@ -104,7 +104,7 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
    - **Reply assistant:** open **Kabir Mehta** in Inbox. Tap a suggested reply above the composer, or ··· → **Summarise conversation**.
    - **Instagram results and reminders:** after Aanya's post is published, tap **Fetch from Instagram**. On Kabir's deliverable, turn on **Deadline reminders**.
    - **Loyalty Pro:** Customer loyalty → **Loyalty Pro** shows tiers, birthdays this week and customers to win back. Send the offers.
-8. **Roster Guide (AI help, on every plan).** Tap **Ask Guide** at the top of any screen, or a question on the Today card.
+8. **Collavue Guide (AI help, on every plan).** Tap **Ask Guide** at the top of any screen, or a question on the Today card.
    - Ask "How much should I pay a micro creator?" or, in Hinglish, "kya creator ko #ad likhna zaroori hai?". The answer names the guide notes it used, and buttons jump to the right screen.
    - Switch to **For creators** and ask "What makes a good café reel?". Tap **Send to a creator** and pick Aanya: the tip lands in her WhatsApp composer, ready to send.
    - The same help shows up in context: **How do I write a good brief?** on New campaign, **What should I check in a draft?** on draft review, and **What should a creator agreement include?** on the agreement.
@@ -112,7 +112,7 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
    - On Today, tap **Brief me on today**: the work queue, the running campaign's spend and posts, with exact numbers. Tap the follow-up **Brief me on Winter Coffee Edit**, then ask "Write a creator brief for Winter Coffee Edit" and send it to Kabir.
    - Ask "Draft a reply": the Guide asks who, then drafts it in the team's style. **Use this reply** fills the chat.
    - Teach it: type "We never pay more than ₹10,000 for a reel." and "Sign off emails as Priya, June Street Café". Tap 👎 on any answer and write the team's own; ask again and the Guide uses it. Open the 🎓 button to see **What Guide has learned**, with forget buttons.
-   - Account → **Auto-replies**: switch on. Simulate incoming WhatsApp twice: Dev's request to move his date is held with a note, Riya's collab enquiry gets an instant reply labelled **Auto-reply · Roster Guide**. Switch to **Draft for me to check** and simulate email twice: Neha's reply waits in the message box, signed off as Priya.
+   - Account → **Auto-replies**: switch on. Simulate incoming WhatsApp twice: Dev's request to move his date is held with a note, Riya's collab enquiry gets an instant reply labelled **Auto-reply · Collavue Guide**. Switch to **Draft for me to check** and simulate email twice: Neha's reply waits in the message box, signed off as Priya.
 
 ### Demo controls (Account tab)
 
@@ -127,11 +127,11 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
 
 Under **Connected channels** you can also disconnect and reconnect the WhatsApp number or the PR mailbox. While a channel is disconnected, replies on it fail with a clear message.
 
-## Roster Guide and its training notes
+## Collavue Guide and its training notes
 
-Roster Guide answers brand teams and creators from a small knowledge base of 28 guide notes: influencer basics, finding and vetting creators, pricing and barter, briefs and drafts, India's disclosure rules (ASCI, the 2023 Endorsements Know-hows), tax basics (GST, TDS under section 194R), results, tips to pass on to creators, and how to use Roster.
+Collavue Guide answers brand teams and creators from a small knowledge base of 28 guide notes: influencer basics, finding and vetting creators, pricing and barter, briefs and drafts, India's disclosure rules (ASCI, the 2023 Endorsements Know-hows), tax basics (GST, TDS under section 194R), results, tips to pass on to creators, and how to use Collavue.
 
-- **Where the notes live:** Google Drive, in the folder [Roster Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240). There is one Google Doc per note, a "How to train Roster Guide" doc, and `articles.json`. The same notes are in `knowledge/` here.
+- **Where the notes live:** Google Drive, in the folder [Collavue Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240). There is one Google Doc per note, a "How to train Collavue Guide" doc, and `articles.json`. The same notes are in `knowledge/` here.
 - **Training = editing notes.** The AI model is not retrained. The Guide finds the closest notes (English and Hinglish, with synonyms) and answers from them. Add wording people really use to a note's `questions` line to make it easier to find.
 - **Rebuilding the app's copy:** after editing, save the notes into `knowledge/` and run `npm run knowledge`. That rewrites `src/knowledge/articles.json`, which the app ships with.
 - **Briefs:** questions about the workspace itself ("Brief me on today", "How is Winter Coffee Edit doing?", "Brief me on Aanya", "Write a creator brief", "Draft a reply to Kabir") are answered from the app's data, so the numbers are exact with or without AI. If something is missing, the Guide asks back with choices.
@@ -150,7 +150,7 @@ Roster Guide answers brand teams and creators from a small knowledge base of 28 
 | Sign-in screen, field checks, staying signed in, sign out | Password check and Google sign-in (any team member's email works) |
 | Studio Pro locks, upgrade and downgrade | Instagram results (worked out from the creator's follower count) |
 | Creator codes, footfall, scorecards, loyalty tiers and win-back counts | Reply assistant (rules on the latest message; production uses an AI model) |
-| Roster Guide search over the 28 guide notes, sources, actions, Send to a creator | Roster Guide AI answers in the native demo app (the shared Claude preview uses Claude; production uses the BrainADZ backend) |
+| Collavue Guide search over the 28 guide notes, sources, actions, Send to a creator | Collavue Guide AI answers in the native demo app (the shared Claude preview uses Claude; production uses the BrainADZ backend) |
 | Guide briefs from the workspace data, memory, taught and liked answers, reply style | Auto-reply delivery (same simulated WhatsApp and email as manual replies) |
 | Auto-reply rules, the money and dates safety check, draft mode, activity log | |
 | | Birthday, win-back, review and reminder WhatsApp messages (logged, not sent) |
@@ -174,16 +174,24 @@ src/app/            screens (Expo Router: one file per screen)
     channels.tsx    connected channels
     subscribe.tsx   simulated checkout (Studio Monthly or Studio Pro)
     pro.tsx         Studio Pro plan page
-    guide/          Roster Guide chat, and What Guide has learned
+    guide/          Collavue Guide chat, and What Guide has learned
     auto-replies.tsx  auto-reply settings and activity
     loyalty/        customer loyalty: home, setup steps (edit/types…), record a bill, customers
 src/store/          data types, seed walkthrough, selectors, loyalty rules, state and simulated delivery,
-                    Roster Guide search and chat (guide.ts, guideChat.ts), briefs (briefs.ts),
+                    Collavue Guide search and chat (guide.ts, guideChat.ts), briefs (briefs.ts),
                     learning (learning.ts), suggested and auto-replies (assistant.ts)
-knowledge/          Roster Guide notes, one Markdown file each (also kept in Google Drive)
+knowledge/          Collavue Guide notes, one Markdown file each (also kept in Google Drive)
 src/knowledge/      articles.json, built from knowledge/ by `npm run knowledge`
-src/components/     shared UI (header, tab bar, buttons, dialogs)
+src/components/     shared UI (header, tab bar, buttons, dialogs); brand.tsx draws the logo
 src/lib/            Indian number and date formatting, images
+assets/             app icons (icon.png, android-icon-*.png, favicon.png) and splash-icon.png
+assets/images/      logo.png (full logo), logo-mark.png and logo-word.png (header), demo photos
 ```
+
+### Brand
+
+The phone icon (iOS, Android and the web favicon) comes from the dark Collavue app icon. The logo inside the app, on sign-in, in the header and on the loading screen, comes from the light Collavue logo, cut out on a transparent background. Both logo files are meant for light screens.
+
+Only the name people see changed from Roster to Collavue. The internal identifiers are unchanged: the app ID `com.brainadz.roster`, the link scheme `roster://`, the `roster/` folder and the saved-data key. Change the app ID before the first store release if the listing should read Collavue, because it can't be changed once the app is published.
 
 Check types with `npm run typecheck`.

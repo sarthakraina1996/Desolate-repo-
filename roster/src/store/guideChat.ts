@@ -1,4 +1,4 @@
-// The Roster Guide conversation. Kept in memory for this visit, so it survives moving
+// The Collavue Guide conversation. Kept in memory for this visit, so it survives moving
 // between screens; a new launch starts a fresh chat. What the Guide learns is kept with the
 // workspace (see learning.ts), so it carries over to every later chat.
 import { useSyncExternalStore } from 'react';
@@ -97,7 +97,7 @@ function toolsFor(ctx: GuideContext, audience: GuideAudience, saved: string[]): 
     {
       name: 'get_brief',
       description:
-        'Exact figures from this brand’s Roster workspace. about: "today" for the day’s work queue and running campaigns; "campaign" for one campaign’s spend, creators, stages and results; "creator" for one creator’s history, fees, results and last message; "creator_brief" for a ready-to-send brief for a campaign’s creators.',
+        'Exact figures from this brand’s Collavue workspace. about: "today" for the day’s work queue and running campaigns; "campaign" for one campaign’s spend, creators, stages and results; "creator" for one creator’s history, fees, results and last message; "creator_brief" for a ready-to-send brief for a campaign’s creators.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -125,7 +125,7 @@ function toolsFor(ctx: GuideContext, audience: GuideAudience, saved: string[]): 
     },
     {
       name: 'search_guide_notes',
-      description: 'Search the BrainADZ guide notes on influencer marketing and using Roster.',
+      description: 'Search the BrainADZ guide notes on influencer marketing and using Collavue.',
       inputSchema: {
         type: 'object',
         properties: { query: { type: 'string' } },

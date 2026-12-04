@@ -1,4 +1,4 @@
-// Roster design tokens: a creator-app look. Clean lilac-white surfaces, violet actions,
+// Collavue design tokens: a creator-app look. Clean lilac-white surfaces, violet actions,
 // hot-pink highlights and a violet → pink → orange "social" gradient for brand moments.
 export const colors = {
   bg: '#F8F6FC',

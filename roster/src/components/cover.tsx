@@ -90,7 +90,7 @@ export function CoverPicker({
     } catch {
       showDialog({
         title: 'Couldn’t open your photos',
-        body: 'Allow photo access for Roster in Settings, then try again.',
+        body: 'Allow photo access for Collavue in Settings, then try again.',
       });
     }
   }

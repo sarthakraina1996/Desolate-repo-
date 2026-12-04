@@ -56,7 +56,7 @@ export default function ConversationScreen() {
     }
   }, [prefill]);
 
-  // A reply Roster Guide drafted (auto-replies in draft mode) waits in the message box.
+  // A reply Collavue Guide drafted (auto-replies in draft mode) waits in the message box.
   // Adjusted while rendering, once per new draft, so it shows on the first paint.
   const drafted = conv?.draftReply;
   const [seenDraft, setSeenDraft] = useState<number | undefined>(undefined);
@@ -406,7 +406,7 @@ export default function ConversationScreen() {
         <View style={s.drafted} testID="draft-reply">
           <Ionicons name="sparkles" size={15} color={colors.primaryText} />
           <Text style={s.draftedText} numberOfLines={2}>
-            Roster Guide drafted this reply (
+            Collavue Guide drafted this reply (
             {AUTO_RULES.find((r) => r.id === drafted.rule)?.title ?? 'routine message'}) in your
             style. Check it and send.
           </Text>
@@ -717,7 +717,7 @@ function AutoLabel() {
   return (
     <View style={s.autoLabel} testID="auto-label">
       <Ionicons name="flash" size={11} color={colors.primaryText} />
-      <Text style={s.autoLabelText}>Auto-reply · Roster Guide</Text>
+      <Text style={s.autoLabelText}>Auto-reply · Collavue Guide</Text>
     </View>
   );
 }

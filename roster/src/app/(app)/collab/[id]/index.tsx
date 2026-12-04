@@ -172,7 +172,7 @@ export default function CollabScreen() {
     const name = creator?.name ?? 'The creator';
     showDialog({
       title: `Ask ${firstName(name)} to connect Instagram`,
-      body: `Roster sends ${name} a secure link on WhatsApp. Once they connect their Instagram creator account, results for this post can be fetched. Simulated in the demo.`,
+      body: `Collavue sends ${name} a secure link on WhatsApp. Once they connect their Instagram creator account, results for this post can be fetched. Simulated in the demo.`,
       actions: [
         { label: 'Cancel', style: 'cancel' },
         {

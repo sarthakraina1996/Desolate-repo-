@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Roster",
+    "name": "Collavue",
     "slug": "roster",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,7 +20,7 @@
     "android": {
       "package": "com.brainadz.roster",
       "adaptiveIcon": {
-        "backgroundColor": "#6D28D9",
+        "backgroundColor": "#080934",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -43,7 +43,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Roster uses your photos so you can add images to campaigns.",
+          "photosPermission": "Collavue uses your photos so you can add images to campaigns.",
           "cameraPermission": false
         }
       ]

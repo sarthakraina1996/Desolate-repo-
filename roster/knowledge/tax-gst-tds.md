@@ -13,6 +13,6 @@ Gifts a creator keeps can attract TDS, fees usually do, and creators above the G
 - Products returned after the shoot generally don't count.
 - **Fees:** the brand usually deducts TDS on these too; the rate depends on the type of payment.
 - **GST:** creators registered for GST usually add 18% to their invoice. Registration is needed once yearly turnover from services crosses ₹20 lakh (₹10 lakh in some states).
-- Keep invoices and record gift values. Roster logs gift and courier costs for each creator.
+- Keep invoices and record gift values. Collavue logs gift and courier costs for each creator.
 
 This is general information, not tax advice.

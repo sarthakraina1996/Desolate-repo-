@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { Wordmark } from '../components/brand';
+import { Logo } from '../components/brand';
 import { showDialog } from '../components/dialog';
 import { Avatar, Button, Field, Notice, OptionSheet } from '../components/ui';
 import { normaliseEmail } from '../lib/format';
@@ -87,7 +87,7 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
           <View style={s.inner}>
-            <Wordmark size={38} />
+            <Logo width={168} style={{ alignSelf: 'center' }} />
 
             <LinearGradient
               colors={GRADIENT}
@@ -229,7 +229,7 @@ export default function LoginScreen() {
             />
 
             <Text style={[type.tiny, { textAlign: 'center', marginTop: space.xl }]}>
-              Roster for BrainADZ · demo build. Sign-in is simulated.
+              Collavue for BrainADZ · demo build. Sign-in is simulated.
             </Text>
           </View>
         </ScrollView>

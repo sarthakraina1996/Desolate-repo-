@@ -16,7 +16,7 @@ const COMPARE: { label: string; studio: boolean }[] = [
   { label: 'Campaigns, drafts, PR kits', studio: true },
   { label: 'Spend and results report', studio: true },
   { label: 'Customer loyalty', studio: true },
-  { label: 'Roster Guide (AI help)', studio: true },
+  { label: 'Collavue Guide (AI help)', studio: true },
   { label: 'Creator codes and footfall', studio: false },
   { label: 'Creator scorecards', studio: false },
   { label: 'Results from Instagram', studio: false },

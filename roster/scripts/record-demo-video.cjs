@@ -1,4 +1,4 @@
-// Records a captioned walkthrough video of the Roster demo, how a brand's PR manager uses it.
+// Records a captioned walkthrough video of the Collavue demo, how a brand's PR manager uses it.
 //
 // Usage (needs Playwright with Chromium, and ffmpeg with libx264):
 //   npm run preview:web                     # builds dist-preview/roster-demo.html
@@ -56,7 +56,7 @@ const INIT = `(() => {
       const a = document.querySelector('.aside');
       if (!a) return;
       if (!a.querySelector('.cap')) {
-        a.innerHTML = '<div class="cap-brand">Roster<i></i></div><div class="cap"><div class="cap-step"></div><div class="cap-title"></div><div class="cap-body"></div></div><div class="cap-bar"><b></b></div>';
+        a.innerHTML = '<div class="cap-brand">Collavue<i></i></div><div class="cap"><div class="cap-step"></div><div class="cap-title"></div><div class="cap-body"></div></div><div class="cap-bar"><b></b></div>';
       }
       const cap = a.querySelector('.cap');
       cap.classList.add('fade');
@@ -82,7 +82,7 @@ const INIT = `(() => {
   };
   document.addEventListener('DOMContentLoaded', () => {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    window.__demo.card('<h1>Roster</h1><div class="u"></div><p>Influencer PR and customer loyalty for brands</p><p style="font-size:24px;opacity:.85">A day with June Street Café’s PR manager</p>');
+    window.__demo.card('<h1>Collavue</h1><div class="u"></div><p>Influencer PR and customer loyalty for brands</p><p style="font-size:24px;opacity:.85">A day with June Street Café’s PR manager</p>');
   });
   document.addEventListener('pointerdown', (e) => {
     const d = document.createElement('div');
@@ -105,7 +105,7 @@ const WHY_CARD =
   '<li>Gift kits tracked, so nothing goes missing</li></ul></div></div>';
 
 const END_CARD =
-  '<h1>Roster</h1><div class="u"></div>' +
+  '<h1>Collavue</h1><div class="u"></div>' +
   '<p>One app for influencer PR and customer loyalty</p>' +
   '<p style="font-size:24px;opacity:.9">WhatsApp and email in one inbox, campaigns, PR kits, reports and rewards</p>' +
   '<small>Demo build: fictional accounts, simulated WhatsApp, email and payments.</small>';

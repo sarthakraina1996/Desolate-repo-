@@ -1,4 +1,4 @@
-// Auto-replies: Roster Guide answers routine creator messages in the team's style, and leaves
+// Auto-replies: Collavue Guide answers routine creator messages in the team's style, and leaves
 // anything about money, dates or problems for a person.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -48,7 +48,7 @@ export default function AutoRepliesScreen() {
       <LinearGradient colors={GRADIENT} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={s.hero}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={s.heroTitle}>Roster Guide replies for you</Text>
+            <Text style={s.heroTitle}>Collavue Guide replies for you</Text>
             <Text style={s.heroBody}>
               Routine messages get an instant reply in your style. Anything about money, dates or a
               problem waits for you.

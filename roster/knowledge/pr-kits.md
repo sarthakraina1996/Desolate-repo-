@@ -13,4 +13,4 @@ A good kit is easy to film: it looks good on camera, says what it is, and arrive
 - Pack for the unboxing shot: a branded box or tissue, nothing that looks plain on camera.
 - For food, deliver the same day and say how to store or reheat it.
 - Message the creator when it ships, and ask them to confirm delivery.
-- Record gift and courier costs so the report shows true spend. Roster tracks each kit from packed to delivered.
+- Record gift and courier costs so the report shows true spend. Collavue tracks each kit from packed to delivered.

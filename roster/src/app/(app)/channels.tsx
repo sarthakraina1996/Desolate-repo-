@@ -67,7 +67,7 @@ function ChannelCard({
                   onPress={() =>
                     showDialog({
                       title: `Disconnect ${title}?`,
-                      body: 'New messages stop arriving and replies on this channel fail until you reconnect. Conversation history stays in Roster.',
+                      body: 'New messages stop arriving and replies on this channel fail until you reconnect. Conversation history stays in Collavue.',
                       actions: [
                         { label: 'Cancel', style: 'cancel' },
                         {

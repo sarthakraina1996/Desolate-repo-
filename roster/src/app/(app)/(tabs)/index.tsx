@@ -91,7 +91,7 @@ function GuideCard() {
       >
         <GuideOrb size={40} />
         <View style={{ flex: 1 }}>
-          <Text style={[type.h3, { fontWeight: '800' }]}>Ask Roster Guide</Text>
+          <Text style={[type.h3, { fontWeight: '800' }]}>Ask Collavue Guide</Text>
           <Text style={type.small} numberOfLines={2}>
             Briefs on your day, reply drafts, and help with creators and India’s ad rules
           </Text>

@@ -14,4 +14,4 @@ Two to three weeks is usual: a week to find and confirm creators, a few days for
 - **Days 8–12:** drafts arrive; review each within 24 hours.
 - **Days 12–18:** posting window. Spread the posts out so the buzz lasts.
 - **7 days after the last post:** collect results and pay what is left.
-- After 2–3 days of silence, follow up politely. Follow-ups you set in Roster appear in Today on the day they are due.
+- After 2–3 days of silence, follow up politely. Follow-ups you set in Collavue appear in Today on the day they are due.

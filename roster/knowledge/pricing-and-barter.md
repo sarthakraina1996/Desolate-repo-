@@ -14,4 +14,4 @@ Smaller creators often work for barter (a meal, a hamper); bigger ones charge a 
 - **A simple check:** fee ÷ average reel views × 1,000 = cost per 1,000 views. Compare creators on that.
 - Pay extra for usage rights (reposting, or running the reel as an ad), exclusivity and rush deadlines.
 - Pay on time. Creators talk to each other.
-- Roster adds fees, gifts and courier costs to the campaign's spend against budget.
+- Collavue adds fees, gifts and courier costs to the campaign's spend against budget.

@@ -3,9 +3,9 @@
  "articles": [
   {
    "id": "about-roster-guide",
-   "title": "About Roster Guide",
+   "title": "About Collavue Guide",
    "audience": "both",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "guide",
     "roster guide",
@@ -29,7 +29,7 @@
     "daily brief"
    ],
    "questions": [
-    "What can Roster Guide do?",
+    "What can Collavue Guide do?",
     "Where does the Guide get its answers?",
     "Who trains the Guide?",
     "Does the Guide learn from us?",
@@ -45,13 +45,13 @@
      "href": "/auto-replies"
     }
    ],
-   "body": "Roster Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.\n\n- **Answers:** from guide notes written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.\n- **Briefs:** ask \"Brief me on today\", \"How is Winter Coffee Edit doing?\" or \"Brief me on Aanya\" for exact numbers from your workspace. \"Write a creator brief\" makes one you can send.\n- **Replies:** \"Draft a reply to Kabir\" writes one in your team's style; auto-replies can answer routine messages for you.\n- **Learning:** tell it things (\"We never pay more than ₹10,000 a reel\"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.\n- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
+   "body": "Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.\n\n- **Answers:** from guide notes written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.\n- **Briefs:** ask \"Brief me on today\", \"How is Winter Coffee Edit doing?\" or \"Brief me on Aanya\" for exact numbers from your workspace. \"Write a creator brief\" makes one you can send.\n- **Replies:** \"Draft a reply to Kabir\" writes one in your team's style; auto-replies can answer routine messages for you.\n- **Learning:** tell it things (\"We never pay more than ₹10,000 a reel\"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.\n- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
   },
   {
    "id": "app-auto-replies",
    "title": "Auto-replies and reply drafts",
    "audience": "brand",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "auto reply",
     "auto-reply",
@@ -69,7 +69,7 @@
    ],
    "questions": [
     "How do auto-replies work?",
-    "Can Roster reply to creators for me?",
+    "Can Collavue reply to creators for me?",
     "Which messages does the Guide not auto-reply to?",
     "How do I make replies sound like us?"
    ],
@@ -83,13 +83,13 @@
      "href": "/guide/learned"
     }
    ],
-   "body": "Roster Guide can reply to routine creator messages for you, in your team's style, and leaves anything sensitive for a person.\n\n- Turn it on in **Account → Auto-replies**. Choose **Send automatically** or **Draft for me to check**.\n- Four routine rules: a draft link arrives, a PR kit arrived, someone new asks to collaborate, and a question about hashtags or tags. Switch each on or off.\n- **Always left for you:** money (fees, rates, invoices), changing a date, complaints or cancellations, contracts and exclusivity, and messages that name a specific date. The chat shows a line saying why.\n- Auto-replies are labelled \"Auto-reply · Roster Guide\" in the chat, and the Auto-replies screen lists every one sent, drafted or held.\n- Replies follow how your team writes: greeting, first names, exclamation marks, emoji and email sign-off, learned from replies you send. Tell the Guide a rule, like \"Sign off emails as Priya, June Street Café\".\n- For any chat, open **··· → Ask Guide to draft a reply**, or ask the Guide \"Draft a reply to Dev\"."
+   "body": "Collavue Guide can reply to routine creator messages for you, in your team's style, and leaves anything sensitive for a person.\n\n- Turn it on in **Account → Auto-replies**. Choose **Send automatically** or **Draft for me to check**.\n- Four routine rules: a draft link arrives, a PR kit arrived, someone new asks to collaborate, and a question about hashtags or tags. Switch each on or off.\n- **Always left for you:** money (fees, rates, invoices), changing a date, complaints or cancellations, contracts and exclusivity, and messages that name a specific date. The chat shows a line saying why.\n- Auto-replies are labelled \"Auto-reply · Collavue Guide\" in the chat, and the Auto-replies screen lists every one sent, drafted or held.\n- Replies follow how your team writes: greeting, first names, exclamation marks, emoji and email sign-off, learned from replies you send. Tell the Guide a rule, like \"Sign off emails as Priya, June Street Café\".\n- For any chat, open **··· → Ask Guide to draft a reply**, or ask the Guide \"Draft a reply to Dev\"."
   },
   {
    "id": "app-campaigns",
-   "title": "Running a campaign in Roster",
+   "title": "Running a campaign in Collavue",
    "audience": "brand",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "campaign",
     "new campaign",
@@ -126,9 +126,9 @@
   },
   {
    "id": "app-creators",
-   "title": "Adding creators in Roster and linking their messages",
+   "title": "Adding creators in Collavue and linking their messages",
    "audience": "brand",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "add creator",
     "new creator",
@@ -159,13 +159,13 @@
      "href": "/creators"
     }
    ],
-   "body": "Save each creator once with their WhatsApp number and email, and Roster matches their messages to them automatically.\n\n- **Creators → Add creator:** name, handle, city, niche, phone and email.\n- Messages from a saved number or email are linked to that creator, and to their campaign.\n- From an unknown sender, open the chat and choose **Link to creator** or **Create creator**.\n- Each profile shows contacts, private notes, campaigns and linked conversations.\n- Filter the list by niche, city or platform."
+   "body": "Save each creator once with their WhatsApp number and email, and Collavue matches their messages to them automatically.\n\n- **Creators → Add creator:** name, handle, city, niche, phone and email.\n- Messages from a saved number or email are linked to that creator, and to their campaign.\n- From an unknown sender, open the chat and choose **Link to creator** or **Create creator**.\n- Each profile shows contacts, private notes, campaigns and linked conversations.\n- Filter the list by niche, city or platform."
   },
   {
    "id": "app-getting-started",
-   "title": "Getting started with Roster",
+   "title": "Getting started with Collavue",
    "audience": "brand",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "roster",
     "app",
@@ -186,8 +186,8 @@
     "kaise use kare"
    ],
    "questions": [
-    "How do I use Roster?",
-    "What can Roster do?",
+    "How do I use Collavue?",
+    "What can Collavue do?",
     "Where do I start?",
     "What are the tabs for?"
    ],
@@ -201,13 +201,13 @@
      "href": "/campaigns"
     }
    ],
-   "body": "Roster keeps creators, campaigns and every WhatsApp and email with them in one place. The five tabs follow the work.\n\n- **Today:** your work queue: new messages, drafts to review, live links to add and follow-ups due.\n- **Creators:** everyone you work with, their contacts, notes and campaign history.\n- **Campaigns:** each campaign's creators, agreements, PR kits and report.\n- **Inbox:** WhatsApp chats and email threads together. Replies go out on the same channel.\n- **Account:** your plan, connected channels and team.\n- A good first run: add your creators, create a campaign, add creators to it, then work from Today."
+   "body": "Collavue keeps creators, campaigns and every WhatsApp and email with them in one place. The five tabs follow the work.\n\n- **Today:** your work queue: new messages, drafts to review, live links to add and follow-ups due.\n- **Creators:** everyone you work with, their contacts, notes and campaign history.\n- **Campaigns:** each campaign's creators, agreements, PR kits and report.\n- **Inbox:** WhatsApp chats and email threads together. Replies go out on the same channel.\n- **Account:** your plan, connected channels and team.\n- A good first run: add your creators, create a campaign, add creators to it, then work from Today."
   },
   {
    "id": "app-inbox",
    "title": "Using the Inbox",
    "audience": "brand",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "inbox",
     "messages",
@@ -241,9 +241,9 @@
   },
   {
    "id": "app-loyalty",
-   "title": "Customer loyalty in Roster",
+   "title": "Customer loyalty in Collavue",
    "audience": "brand",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "loyalty",
     "customer loyalty",
@@ -280,9 +280,9 @@
   },
   {
    "id": "app-plans",
-   "title": "Roster plans: Studio Monthly and Studio Pro",
+   "title": "Collavue plans: Studio Monthly and Studio Pro",
    "audience": "brand",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "plan",
     "plans",
@@ -300,7 +300,7 @@
    ],
    "questions": [
     "What does Studio Pro add?",
-    "How much does Roster cost?",
+    "How much does Collavue cost?",
     "How do I upgrade?"
    ],
    "actions": [
@@ -313,7 +313,7 @@
      "href": "/account"
     }
    ],
-   "body": "Roster has two plans for each brand workspace. Prices here are the demo's.\n\n- **Studio Monthly, ₹2,499 a month:** the inbox, creators, campaigns, draft reviews, PR kits, reports, customer loyalty, and Roster Guide.\n- **Studio Pro, ₹4,999 a month:** everything in Studio Monthly, plus creator codes with footfall, creator scorecards, results from Instagram, deadline reminders, suggested replies and summaries, and Loyalty Pro.\n- Upgrade or change plan from **Account**."
+   "body": "Collavue has two plans for each brand workspace. Prices here are the demo's.\n\n- **Studio Monthly, ₹2,499 a month:** the inbox, creators, campaigns, draft reviews, PR kits, reports, customer loyalty, and Collavue Guide.\n- **Studio Pro, ₹4,999 a month:** everything in Studio Monthly, plus creator codes with footfall, creator scorecards, results from Instagram, deadline reminders, suggested replies and summaries, and Loyalty Pro.\n- Upgrade or change plan from **Account**."
   },
   {
    "id": "campaign-timeline",
@@ -346,7 +346,7 @@
      "href": "/"
     }
    ],
-   "body": "Two to three weeks is usual: a week to find and confirm creators, a few days for drafts, then a posting window.\n\n- **Days 1–5:** shortlist, message creators, agree terms, send the brief.\n- **Days 5–8:** host creators at the café or send PR kits.\n- **Days 8–12:** drafts arrive; review each within 24 hours.\n- **Days 12–18:** posting window. Spread the posts out so the buzz lasts.\n- **7 days after the last post:** collect results and pay what is left.\n- After 2–3 days of silence, follow up politely. Follow-ups you set in Roster appear in Today on the day they are due."
+   "body": "Two to three weeks is usual: a week to find and confirm creators, a few days for drafts, then a posting window.\n\n- **Days 1–5:** shortlist, message creators, agree terms, send the brief.\n- **Days 5–8:** host creators at the café or send PR kits.\n- **Days 8–12:** drafts arrive; review each within 24 hours.\n- **Days 12–18:** posting window. Spread the posts out so the buzz lasts.\n- **7 days after the last post:** collect results and pay what is left.\n- After 2–3 days of silence, follow up politely. Follow-ups you set in Collavue appear in Today on the day they are due."
   },
   {
    "id": "creator-agreement",
@@ -772,7 +772,7 @@
      "href": "/campaign/cmp-winter/report"
     }
    ],
-   "body": "Look at reach and engagement, and above all for a café, at visits and bills. Compare the cost of each result across creators.\n\n- **Reach or views:** how many people saw the post.\n- **Engagements:** likes, comments, saves and shares. Saves and shares show real interest.\n- Ask creators for Insights screenshots 48 hours and 7 days after posting.\n- **Cost per engagement** = what you spent ÷ engagements.\n- **Footfall:** give each creator a code (such as AANYA10) and count the bills that use it. Studio Pro does this inside Roster.\n- Note what worked (format, timing, creator) for the next campaign."
+   "body": "Look at reach and engagement, and above all for a café, at visits and bills. Compare the cost of each result across creators.\n\n- **Reach or views:** how many people saw the post.\n- **Engagements:** likes, comments, saves and shares. Saves and shares show real interest.\n- Ask creators for Insights screenshots 48 hours and 7 days after posting.\n- **Cost per engagement** = what you spent ÷ engagements.\n- **Footfall:** give each creator a code (such as AANYA10) and count the bills that use it. Studio Pro does this inside Collavue.\n- Note what worked (format, timing, creator) for the next campaign."
   },
   {
    "id": "pr-kits",
@@ -804,7 +804,7 @@
      "href": "/campaign/cmp-winter/kits"
     }
    ],
-   "body": "A good kit is easy to film: it looks good on camera, says what it is, and arrives fresh.\n\n- Include the signature items, a handwritten note, and a small card with your handle, location tag and creator code.\n- Pack for the unboxing shot: a branded box or tissue, nothing that looks plain on camera.\n- For food, deliver the same day and say how to store or reheat it.\n- Message the creator when it ships, and ask them to confirm delivery.\n- Record gift and courier costs so the report shows true spend. Roster tracks each kit from packed to delivered."
+   "body": "A good kit is easy to film: it looks good on camera, says what it is, and arrives fresh.\n\n- Include the signature items, a handwritten note, and a small card with your handle, location tag and creator code.\n- Pack for the unboxing shot: a branded box or tissue, nothing that looks plain on camera.\n- For food, deliver the same day and say how to store or reheat it.\n- Message the creator when it ships, and ask them to confirm delivery.\n- Record gift and courier costs so the report shows true spend. Collavue tracks each kit from packed to delivered."
   },
   {
    "id": "pricing-and-barter",
@@ -847,7 +847,7 @@
      "href": "/campaign/cmp-winter"
     }
    ],
-   "body": "Smaller creators often work for barter (a meal, a hamper); bigger ones charge a fee. Agree the value in writing either way, and count gifts as campaign cost.\n\n- Barter suits nano creators and first collaborations. Make it a proper experience, not one free coffee.\n- Fees vary a lot by city, niche, format and usage rights, so compare quotes rather than trusting rate cards.\n- **A simple check:** fee ÷ average reel views × 1,000 = cost per 1,000 views. Compare creators on that.\n- Pay extra for usage rights (reposting, or running the reel as an ad), exclusivity and rush deadlines.\n- Pay on time. Creators talk to each other.\n- Roster adds fees, gifts and courier costs to the campaign's spend against budget."
+   "body": "Smaller creators often work for barter (a meal, a hamper); bigger ones charge a fee. Agree the value in writing either way, and count gifts as campaign cost.\n\n- Barter suits nano creators and first collaborations. Make it a proper experience, not one free coffee.\n- Fees vary a lot by city, niche, format and usage rights, so compare quotes rather than trusting rate cards.\n- **A simple check:** fee ÷ average reel views × 1,000 = cost per 1,000 views. Compare creators on that.\n- Pay extra for usage rights (reposting, or running the reel as an ad), exclusivity and rush deadlines.\n- Pay on time. Creators talk to each other.\n- Collavue adds fees, gifts and courier costs to the campaign's spend against budget."
   },
   {
    "id": "reviewing-drafts",
@@ -871,7 +871,7 @@
    "questions": [
     "What should I check in a draft?",
     "How do I give feedback to a creator?",
-    "How do I approve a draft in Roster?"
+    "How do I approve a draft in Collavue?"
    ],
    "actions": [
     {
@@ -879,7 +879,7 @@
      "href": "/conversation/cv-aanya"
     }
    ],
-   "body": "Check facts and rules first, taste second, and give one round of clear, specific feedback.\n\n- The disclosure label is visible at the start, not hidden among hashtags.\n- The café name, handle, location and offer are right.\n- Prices and claims are accurate. Avoid \"best coffee in Delhi\" unless you can prove it.\n- The product looks good and the key message comes through.\n- No competitor products in shot, and the music is allowed for a sponsored post.\n- Give feedback with timestamps: \"At 0:04, please show the menu board.\"\n- In Roster, tap **Add to draft review** on the draft message, then **Approve** or **Request changes**."
+   "body": "Check facts and rules first, taste second, and give one round of clear, specific feedback.\n\n- The disclosure label is visible at the start, not hidden among hashtags.\n- The café name, handle, location and offer are right.\n- Prices and claims are accurate. Avoid \"best coffee in Delhi\" unless you can prove it.\n- The product looks good and the key message comes through.\n- No competitor products in shot, and the music is allowed for a sponsored post.\n- Give feedback with timestamps: \"At 0:04, please show the menu board.\"\n- In Collavue, tap **Add to draft review** on the draft message, then **Approve** or **Request changes**."
   },
   {
    "id": "tax-gst-tds",
@@ -914,13 +914,13 @@
      "href": "/campaign/cmp-winter"
     }
    ],
-   "body": "Gifts a creator keeps can attract TDS, fees usually do, and creators above the GST threshold add GST. Confirm the details with your CA.\n\n- **Gifts and free products:** if what a creator keeps from one brand crosses ₹20,000 in a financial year, the brand deducts 10% TDS on the value. This was section 194R; from April 2026 it sits under section 393 of the Income-tax Act, 2025.\n- Products returned after the shoot generally don't count.\n- **Fees:** the brand usually deducts TDS on these too; the rate depends on the type of payment.\n- **GST:** creators registered for GST usually add 18% to their invoice. Registration is needed once yearly turnover from services crosses ₹20 lakh (₹10 lakh in some states).\n- Keep invoices and record gift values. Roster logs gift and courier costs for each creator.\n\nThis is general information, not tax advice."
+   "body": "Gifts a creator keeps can attract TDS, fees usually do, and creators above the GST threshold add GST. Confirm the details with your CA.\n\n- **Gifts and free products:** if what a creator keeps from one brand crosses ₹20,000 in a financial year, the brand deducts 10% TDS on the value. This was section 194R; from April 2026 it sits under section 393 of the Income-tax Act, 2025.\n- Products returned after the shoot generally don't count.\n- **Fees:** the brand usually deducts TDS on these too; the rate depends on the type of payment.\n- **GST:** creators registered for GST usually add 18% to their invoice. Registration is needed once yearly turnover from services crosses ₹20 lakh (₹10 lakh in some states).\n- Keep invoices and record gift values. Collavue logs gift and courier costs for each creator.\n\nThis is general information, not tax advice."
   },
   {
    "id": "whatsapp-rules",
    "title": "WhatsApp Business rules to know",
    "audience": "brand",
-   "topic": "Using Roster",
+   "topic": "Using Collavue",
    "keywords": [
     "WhatsApp",
     "WhatsApp Business",
@@ -945,7 +945,7 @@
      "href": "/inbox"
     }
    ],
-   "body": "You can reply freely within 24 hours of a person's last message. After that, the first message has to be an approved template.\n\n- **Inside 24 hours:** reply in your own words.\n- **Outside 24 hours:** start with an approved template. Meta charges per template message at its rates for India.\n- Only message people who have agreed to hear from you, and make it easy to stop.\n- Don't send bulk promotions to creators or customers who haven't opted in.\n- Roster keeps each reply on the channel it came from: WhatsApp stays WhatsApp, email stays email."
+   "body": "You can reply freely within 24 hours of a person's last message. After that, the first message has to be an approved template.\n\n- **Inside 24 hours:** reply in your own words.\n- **Outside 24 hours:** start with an approved template. Meta charges per template message at its rates for India.\n- Only message people who have agreed to hear from you, and make it easy to stop.\n- Don't send bulk promotions to creators or customers who haven't opted in.\n- Collavue keeps each reply on the channel it came from: WhatsApp stays WhatsApp, email stays email."
   },
   {
    "id": "writing-a-brief",

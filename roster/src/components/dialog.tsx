@@ -1,5 +1,5 @@
 // A small cross-platform dialog. React Native's Alert does nothing on web, and the
-// demo also runs in a browser preview, so Roster uses its own.
+// demo also runs in a browser preview, so Collavue uses its own.
 import { useEffect, useState } from 'react';
 import {
   BackHandler,

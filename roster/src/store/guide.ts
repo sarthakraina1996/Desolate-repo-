@@ -1,4 +1,4 @@
-// Roster Guide: finds the right guide notes for a question and writes the answer.
+// Collavue Guide: finds the right guide notes for a question and writes the answer.
 //
 // The notes are in knowledge/*.md (edited in Google Drive, built into articles.json).
 // Answers come from Claude when the web demo runs inside a Claude viewer that allows it;
@@ -33,15 +33,15 @@ export const ARTICLES: Article[] = knowledge.articles as Article[];
 export const KNOWLEDGE_UPDATED: string = knowledge.updated;
 /** Where the team edits the notes. Set when the Drive folder is created. */
 export const KNOWLEDGE_FOLDER = {
-  name: 'Roster Guide · training data',
+  name: 'Collavue Guide · training data',
   url: 'https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240',
 };
 
 export const articleById = (id: string) => ARTICLES.find((a) => a.id === id);
 
-/** Topics in note order, with the how-to-use-Roster notes last. */
+/** Topics in note order, with the how-to-use-Collavue notes last. */
 export const TOPICS: string[] = [...new Set(ARTICLES.map((a) => a.topic))].sort(
-  (a, b) => Number(a === 'Using Roster') - Number(b === 'Using Roster'),
+  (a, b) => Number(a === 'Using Collavue') - Number(b === 'Using Collavue'),
 );
 
 // ── Search ──────────────────────────────────────────────────────────────
@@ -252,8 +252,8 @@ export function noteAnswer(question: string, audience: GuideAudience): Omit<Guid
       status: 'done',
       text:
         audience === 'creator'
-          ? 'Hi! I’m Roster Guide. Ask me about reels, media kits, rates or posting checklists, and you can send any answer to a creator’s chat.'
-          : 'Hi! I’m Roster Guide. Ask me about finding creators, pricing, briefs, disclosure rules, results, or how to do something in Roster.',
+          ? 'Hi! I’m Collavue Guide. Ask me about reels, media kits, rates or posting checklists, and you can send any answer to a creator’s chat.'
+          : 'Hi! I’m Collavue Guide. Ask me about finding creators, pricing, briefs, disclosure rules, results, or how to do something in Collavue.',
     };
   }
   if (THANKS.test(trimmed)) {
@@ -271,7 +271,7 @@ export function noteAnswer(question: string, audience: GuideAudience): Omit<Guid
       role: 'guide',
       mode: 'notes',
       status: 'done',
-      text: 'I don’t have a guide note on that yet. I can help with finding creators, pricing and barter, briefs and drafts, disclosure rules, tax basics, results, and using Roster. Try one of these, or ask your BrainADZ team to add a note.',
+      text: 'I don’t have a guide note on that yet. I can help with finding creators, pricing and barter, briefs and drafts, disclosure rules, tax basics, results, and using Collavue. Try one of these, or ask your BrainADZ team to add a note.',
       sources: matches.slice(0, 2).map((m) => m.article.id),
     };
   }
@@ -318,10 +318,10 @@ export function workspaceFacts(s: AppState, now: number): string {
   ].join('\n');
 }
 
-const APP_FACTS = `Roster is a mobile app for Indian cafés and restaurants to run influencer PR. Tabs: Today (work queue: new messages, drafts to review, live links to add, follow-ups due), Creators (profiles, contacts, private notes, history; Add creator), Campaigns (New campaign; add creators; per-creator agreement; stages Shortlisted, Contacted, Confirmed, Draft received, Changes requested, Approved, Published; PR kits; report with spend, reach and engagements), Inbox (WhatsApp and email together; replies stay on the same channel; ··· menu has Add to draft review, Set follow-up, Mark as unread; private notes), Account (plan, connected channels, team). Customer loyalty: points, visits or cashback; Record a bill by mobile number; redeem rewards. Plans: ${PLANS.studio.name} ₹${PLANS.studio.price} a month; ${PLANS.pro.name} ₹${PLANS.pro.price} a month adds creator codes with footfall, creator scorecards, Instagram results, deadline reminders, suggested replies and summaries, and Loyalty Pro. Roster Guide (you) is on every plan.`;
+const APP_FACTS = `Collavue is a mobile app for Indian cafés and restaurants to run influencer PR. Tabs: Today (work queue: new messages, drafts to review, live links to add, follow-ups due), Creators (profiles, contacts, private notes, history; Add creator), Campaigns (New campaign; add creators; per-creator agreement; stages Shortlisted, Contacted, Confirmed, Draft received, Changes requested, Approved, Published; PR kits; report with spend, reach and engagements), Inbox (WhatsApp and email together; replies stay on the same channel; ··· menu has Add to draft review, Set follow-up, Mark as unread; private notes), Account (plan, connected channels, team). Customer loyalty: points, visits or cashback; Record a bill by mobile number; redeem rewards. Plans: ${PLANS.studio.name} ₹${PLANS.studio.price} a month; ${PLANS.pro.name} ₹${PLANS.pro.price} a month adds creator codes with footfall, creator scorecards, Instagram results, deadline reminders, suggested replies and summaries, and Loyalty Pro. Collavue Guide (you) is on every plan.`;
 
 function rules(audience: GuideAudience) {
-  return `You are Roster Guide, the assistant inside Roster, an influencer PR app made by BrainADZ for Indian cafés and restaurants. You guide two kinds of people: the brand's team using the app, and the creators (influencers) they work with. Right now you are answering ${
+  return `You are Collavue Guide, the assistant inside Collavue, an influencer PR app made by BrainADZ for Indian cafés and restaurants. You guide two kinds of people: the brand's team using the app, and the creators (influencers) they work with. Right now you are answering ${
     audience === 'creator'
       ? 'with creators in mind: the advice may be sent to a creator, so address the creator directly'
       : 'the brand team'
@@ -335,7 +335,7 @@ How to answer:
 - For legal or tax questions, give the basics from the notes and suggest confirming with ASCI's current guidelines or a CA.
 - Only mention app features that are in APP FACTS. Never invent buttons or features.
 - You may use WORKSPACE facts to make the answer specific to this brand.
-- If the question has nothing to do with influencer marketing, social media, the brand's marketing or using Roster, say briefly what you can help with.
+- If the question has nothing to do with influencer marketing, social media, the brand's marketing or using Collavue, say briefly what you can help with.
 - Reply in the language and script the person writes in (English, Hindi or Hinglish).
 - If tools are available: use get_brief for numbers about this brand's day, campaigns or creators instead of guessing; use remember when the person states a lasting fact or preference about their brand (not a question); use search_guide_notes if the notes below don't cover the question.
 

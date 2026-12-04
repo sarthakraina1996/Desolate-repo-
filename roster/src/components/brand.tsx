@@ -1,45 +1,63 @@
-// Brand pieces drawn with the social gradient: the logo mark, the wordmark and accent bars.
+// Brand pieces: the Collavue logo (mark, wordmark and the full stacked logo), the social
+// gradient accent bars and the Guide's button.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, GRADIENT, type } from '../theme';
+import { colors, GRADIENT } from '../theme';
 
-/** Rounded-square app mark: the social gradient with a white R. */
+/** The logo artwork, cut from the brand files on a transparent background (light screens). */
+const LOGO = {
+  mark: { src: require('../../assets/images/logo-mark.png'), ratio: 240 / 236 },
+  word: { src: require('../../assets/images/logo-word.png'), ratio: 600 / 119 },
+  full: { src: require('../../assets/images/logo.png'), ratio: 600 / 481 },
+};
+
+/** The C-and-V mark with the three people, without the name. */
 export function LogoMark({ size = 30 }: { size?: number }) {
   return (
-    <LinearGradient
-      colors={GRADIENT}
-      start={{ x: 0, y: 1 }}
-      end={{ x: 1, y: 0 }}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.3,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text
-        style={{ color: colors.white, fontWeight: '900', fontSize: size * 0.58, marginTop: -1 }}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      >
-        R
-      </Text>
-    </LinearGradient>
+    <Image
+      source={LOGO.mark.src}
+      style={{ width: size * LOGO.mark.ratio, height: size }}
+      resizeMode="contain"
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    />
   );
 }
 
+/** Mark and name side by side, for headers. `size` is roughly the name's font size. */
 export function Wordmark({ size = 26 }: { size?: number }) {
+  const wordHeight = size * 0.74;
   return (
     <View
-      style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.32 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.28 }}
       accessibilityRole="header"
-      accessibilityLabel="Roster"
+      accessibilityLabel="Collavue"
     >
-      <LogoMark size={size * 1.15} />
-      <Text style={[type.wordmark, { fontSize: size }]}>Roster</Text>
+      <LogoMark size={size * 1.45} />
+      <Image
+        source={LOGO.word.src}
+        style={{ width: wordHeight * LOGO.word.ratio, height: wordHeight }}
+        resizeMode="contain"
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+    </View>
+  );
+}
+
+/** The full logo, mark above the name, for sign-in and loading screens. */
+export function Logo({ width = 180, style }: { width?: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={style} accessibilityRole="header" accessibilityLabel="Collavue">
+      <Image
+        source={LOGO.full.src}
+        style={{ width, height: width / LOGO.full.ratio }}
+        resizeMode="contain"
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
     </View>
   );
 }

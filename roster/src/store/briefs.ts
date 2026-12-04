@@ -1,4 +1,4 @@
-// Briefs from the workspace's own data, written by Roster Guide: the day, a campaign, a creator,
+// Briefs from the workspace's own data, written by Collavue Guide: the day, a campaign, a creator,
 // a ready-to-send brief for creators, and a reply draft. Numbers come straight from the data,
 // so a brief is always exact and works without AI.
 import { DAY_MS, compactIndian, firstName, fmtDay, fmtShort, inr, startOfDay } from '../lib/format';

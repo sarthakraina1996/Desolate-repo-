@@ -1,8 +1,8 @@
 ---
 id: app-campaigns
-title: Running a campaign in Roster
+title: Running a campaign in Collavue
 audience: brand
-topic: Using Roster
+topic: Using Collavue
 keywords: campaign, new campaign, create campaign, add creators, stages, shortlisted, contacted, confirmed, draft received, approved, published, deliverable, agreement, budget, cover image
 questions: How do I create a campaign? | What do the stages mean? | How do I add creators to a campaign?
 actions: Start a new campaign -> /campaign/new; Open Winter Coffee Edit -> /campaign/cmp-winter

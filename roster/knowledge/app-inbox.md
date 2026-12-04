@@ -2,7 +2,7 @@
 id: app-inbox
 title: Using the Inbox
 audience: brand
-topic: Using Roster
+topic: Using Collavue
 keywords: inbox, messages, chat, email, whatsapp, reply, follow-up, follow up, reminder, private note, note, unread, mark as unread, draft review, thread
 questions: How do I reply to a creator? | How do I set a follow-up? | Can I add a private note? | How do I mark a chat unread?
 actions: Open Inbox -> /inbox

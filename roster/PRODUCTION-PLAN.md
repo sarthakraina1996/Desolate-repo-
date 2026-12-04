@@ -1,10 +1,10 @@
-# Roster: production scope and budget
+# Collavue: production scope and budget
 
-This plan turns the Roster demo into a production app for iOS and Android. It keeps three kinds of money separate:
+This plan turns the Collavue demo into a production app for iOS and Android. It keeps three kinds of money separate:
 
 1. **Development:** a one-time build cost.
 2. **Operating costs:** recurring, paid to providers.
-3. **The client's subscription price:** what each brand pays to use Roster.
+3. **The client's subscription price:** what each brand pays to use Collavue.
 
 ## Summary
 
@@ -15,8 +15,8 @@ This plan turns the Roster demo into a production app for iOS and Android. It ke
 | Customer loyalty module (Reelo-style), added at the client's request, itemised below | ₹22,000 |
 | Everything together | **₹1,11,000**, above the ₹90,000 ceiling |
 | **To stay under ₹90,000** | Choose one of the two phasings in [Fitting the ceiling](#fitting-the-₹90000-ceiling) |
-| **Client offer, budget under ₹1 lakh** | **₹99,000 Complete Roster** bundle: everything except the customer balance page (L5, ₹4,000, later). That is a ₹1,07,000 list price, less ₹5,000 of shared work and a ₹3,000 discount for the full scope. Also offered: ₹89,000 (PR app only) and ₹85,000 (loyalty first). |
-| Roster Guide, AI help on every plan: answers, briefs, learning and auto-replies, itemised below | ₹35,000, optional, can join phase 1 or phase 2 (₹18,000 for answers only, G1–G4) |
+| **Client offer, budget under ₹1 lakh** | **₹99,000 Complete Collavue** bundle: everything except the customer balance page (L5, ₹4,000, later). That is a ₹1,07,000 list price, less ₹5,000 of shared work and a ₹3,000 discount for the full scope. Also offered: ₹89,000 (PR app only) and ₹85,000 (loyalty first). |
+| Collavue Guide, AI help on every plan: answers, briefs, learning and auto-replies, itemised below | ₹35,000, optional, can join phase 1 or phase 2 (₹18,000 for answers only, G1–G4) |
 | Recurring operating costs | Separate; see [Operating costs](#operating-costs-recurring) |
 | Suggested client price | ₹2,499 per brand workspace per month (illustrative, configurable) |
 
@@ -48,7 +48,7 @@ With the core alone, the inbox works end to end against the simulated provider. 
 
 | # | Work | ₹ |
 |---|---|---|
-| A1 | **WhatsApp Business** through Meta's WhatsApp Business Platform (Cloud API), directly or through a Business Solution Provider. Covers: receiving messages by webhook with signature checks; ignoring duplicate events by provider message ID; delivery and read receipts; the 24-hour reply window (outside it, only pre-approved template messages can be sent, and Roster says so in the composer); media links; disconnect and reconnect. | 10,000 |
+| A1 | **WhatsApp Business** through Meta's WhatsApp Business Platform (Cloud API), directly or through a Business Solution Provider. Covers: receiving messages by webhook with signature checks; ignoring duplicate events by provider message ID; delivery and read receipts; the 24-hour reply window (outside it, only pre-approved template messages can be sent, and Collavue says so in the composer); media links; disconnect and reconnect. | 10,000 |
 | A2 | **Gmail / Google Workspace PR mailbox.** Covers: Google sign-in and consent; token refresh and revoked access; new-mail notifications (push, or polling as a fallback); keeping replies in the original thread with the same subject; Google's sending limits; disconnect and reconnect. | 9,000 |
 | | **Total** | **19,000** |
 
@@ -65,8 +65,8 @@ Reading and modifying Gmail through Google's API uses **restricted** permission 
 Before committing to A2, choose one of these:
 
 - **(a) Accept the Google review.** It adds time and an annual fee.
-- **(b) Forwarding-based mailbox.** The brand's PR mailbox auto-forwards to a Roster address, and replies go out through a sending service from the brand's verified domain. No Gmail scopes are needed. The trade-off is weaker threading with the original mailbox.
-- **(c) Google Workspace admin approval.** The brand's Workspace administrator grants Roster access for their own domain.
+- **(b) Forwarding-based mailbox.** The brand's PR mailbox auto-forwards to a Collavue address, and replies go out through a sending service from the brand's verified domain. No Gmail scopes are needed. The trade-off is weaker threading with the original mailbox.
+- **(c) Google Workspace admin approval.** The brand's Workspace administrator grants Collavue access for their own domain.
 
 Confirm the requirements against Google's current policy at that point. Options (b) and (c) may change the A2 estimate.
 
@@ -115,9 +115,9 @@ New running costs: AI model usage per request (estimated under ₹500 a month fo
 
 Planned after Studio Pro, not priced yet: inviting many creators at once, e-signed agreements, UPI payouts with TDS, branded PDF reports, Instagram DMs in the inbox, team roles and approvals, and more than one outlet per brand.
 
-## Add-on: Roster Guide, ₹35,000 (AI help on every plan)
+## Add-on: Collavue Guide, ₹35,000 (AI help on every plan)
 
-Roster Guide is a help assistant for brand teams and the creators they work with. It is included in Studio Monthly and Studio Pro. It answers from guide notes kept in Google Drive ([Roster Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240)), so BrainADZ can improve it by editing docs, without an app update. It also briefs the team on their own data, learns from each workspace, and answers routine creator messages. The demo has all of this, with 28 notes; production adds the server side.
+Collavue Guide is a help assistant for brand teams and the creators they work with. It is included in Studio Monthly and Studio Pro. It answers from guide notes kept in Google Drive ([Collavue Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240)), so BrainADZ can improve it by editing docs, without an app update. It also briefs the team on their own data, learns from each workspace, and answers routine creator messages. The demo has all of this, with 28 notes; production adds the server side.
 
 | # | Work | Days | ₹ |
 |---|---|---|---|
@@ -159,7 +159,7 @@ These are indicative and should be confirmed with each provider at the time.
 | Payment gateway | About 2% per transaction plus GST (Razorpay-type gateway) |
 | App Store / Play | USD 99 a year (Apple); USD 25 once (Google) |
 | EAS Build (Expo's cloud builds) | Free tier is usually enough; paid plans exist for more builds |
-| Roster Guide AI answers | Per question, estimated under ₹1 with a small, fast model; capped per workspace |
+| Collavue Guide AI answers | Per question, estimated under ₹1 with a small, fast model; capped per workspace |
 
 ## Production architecture (how the demo's rules carry over)
 

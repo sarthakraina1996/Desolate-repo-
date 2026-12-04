@@ -40,7 +40,7 @@ export default function SubscribeScreen() {
       title: `${plan.name} is active`,
       body:
         tier === 'pro'
-          ? 'Pro features are unlocked across Roster.'
+          ? 'Pro features are unlocked across Collavue.'
           : `Renews on ${fmtDate(renews.getTime())}`,
     });
     router.back();

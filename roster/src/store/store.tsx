@@ -427,7 +427,7 @@ function useActions(
     }
 
     /**
-     * Roster Guide's auto-reply for a message that just arrived: a routine answer sent (or drafted)
+     * Collavue Guide's auto-reply for a message that just arrived: a routine answer sent (or drafted)
      * in the team's style, or a note that it waits for a person because of money, dates or a problem.
      */
     function runAutoReply(conversationId: string, messageId: string) {
@@ -443,7 +443,7 @@ function useActions(
       if (d.kind === 'hold') {
         addEvent(
           conversationId,
-          `Roster Guide didn’t auto-reply: ${d.reason}, so it waits for you`,
+          `Collavue Guide didn’t auto-reply: ${d.reason}, so it waits for you`,
         );
         logAuto({ conversationId, outcome: 'held', reason: d.reason });
         return;
@@ -456,12 +456,12 @@ function useActions(
           conversationId,
           draftReply: { text: d.text, rule: d.rule, at: now() },
         });
-        addEvent(conversationId, `Roster Guide drafted a reply (${title}) for you to check`);
+        addEvent(conversationId, `Collavue Guide drafted a reply (${title}) for you to check`);
         logAuto({ conversationId, rule: d.rule, outcome: 'drafted' });
         showToast({
           icon: 'check',
           title: `Reply drafted for ${name}`,
-          body: 'Roster Guide wrote it in your style. Check it and send.',
+          body: 'Collavue Guide wrote it in your style. Check it and send.',
           href: `/conversation/${conversationId}`,
         });
         return;
@@ -472,7 +472,7 @@ function useActions(
       logAuto({ conversationId, rule: d.rule, outcome: 'sent' });
       showToast({
         icon: conv.channel,
-        title: `Roster Guide replied to ${name}`,
+        title: `Collavue Guide replied to ${name}`,
         body: `${title} · ${d.text.replace(/\s+/g, ' ').slice(0, 80)}`,
         href: `/conversation/${conversationId}`,
       });
@@ -562,7 +562,7 @@ function useActions(
         if (!member) {
           return {
             ok: false,
-            error: 'No Roster workspace uses this email. Ask your admin for an invite.',
+            error: 'No Collavue workspace uses this email. Ask your admin for an invite.',
           };
         }
         dispatch({ type: 'session', session: { ...member, method, signedInAt: now() } });
@@ -881,7 +881,7 @@ function useActions(
         deliver(conversationId, message.id);
       },
 
-      /** Roster Guide's learning: memories, taught and liked answers, unanswered questions. */
+      /** Collavue Guide's learning: memories, taught and liked answers, unanswered questions. */
       updateGuide(fn: (g: GuideLearning) => GuideLearning) {
         dispatch({ type: 'guide', fn });
       },

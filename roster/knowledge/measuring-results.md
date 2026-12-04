@@ -13,5 +13,5 @@ Look at reach and engagement, and above all for a café, at visits and bills. Co
 - **Engagements:** likes, comments, saves and shares. Saves and shares show real interest.
 - Ask creators for Insights screenshots 48 hours and 7 days after posting.
 - **Cost per engagement** = what you spent ÷ engagements.
-- **Footfall:** give each creator a code (such as AANYA10) and count the bills that use it. Studio Pro does this inside Roster.
+- **Footfall:** give each creator a code (such as AANYA10) and count the bills that use it. Studio Pro does this inside Collavue.
 - Note what worked (format, timing, creator) for the next campaign.

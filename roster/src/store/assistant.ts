@@ -1,4 +1,4 @@
-// Reply assistant: suggested replies, conversation summaries and Roster Guide's auto-replies.
+// Reply assistant: suggested replies, conversation summaries and Collavue Guide's auto-replies.
 // In the demo, replies are written from the conversation and its agreement by simple rules and put
 // into the team's own style; in production a language model drafts them.
 import { firstName, fmtDay, fmtShort, inr } from '../lib/format';
@@ -201,7 +201,7 @@ export function ruleFor(s: AppState, conv: Conversation, msg: Message): AutoRepl
 }
 
 /**
- * What Roster Guide should do with a message that just arrived: reply with a routine answer,
+ * What Collavue Guide should do with a message that just arrived: reply with a routine answer,
  * hold it for a person (money, dates, problems), or leave it.
  */
 export function autoReplyFor(s: AppState, conv: Conversation, msg: Message): AutoReplyDecision {

@@ -15,7 +15,7 @@ export const PLANS: Record<
       'Draft reviews, follow-ups and PR kit tracking',
       'Campaign spend and results report',
       'Customer loyalty: points, visits or cashback',
-      'Roster Guide: AI help on influencer marketing and the app',
+      'Collavue Guide: AI help on influencer marketing and the app',
     ],
   },
   pro: {
@@ -79,7 +79,7 @@ export const PRO_FEATURES: ProFeature[] = [
     key: 'reminders',
     icon: 'alarm-outline',
     title: 'Deadline reminders',
-    body: 'Roster reminds the creator on WhatsApp two days before the deadline and on the morning it is due.',
+    body: 'Collavue reminds the creator on WhatsApp two days before the deadline and on the morning it is due.',
     where: 'Creator in a campaign',
     href: '/collab/col-kabir',
   },

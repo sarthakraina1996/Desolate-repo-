@@ -1,4 +1,4 @@
-// Demo imagery. Portraits and photos are placeholders taken from the Roster design mockups;
+// Demo imagery. Portraits and photos are placeholders taken from the Collavue design mockups;
 // replace them with licensed images before any public release.
 import type { ImageSourcePropType } from 'react-native';
 

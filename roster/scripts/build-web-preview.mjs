@@ -1,4 +1,4 @@
-// Builds one self-contained HTML file of the Roster demo for sharing in a browser:
+// Builds one self-contained HTML file of the Collavue demo for sharing in a browser:
 // the web bundle, the demo photos and the two icon fonts are inlined, and on a laptop
 // the app sits in a phone frame. Output: dist-preview/roster-demo.html
 import { execFileSync } from 'node:child_process';
@@ -46,11 +46,17 @@ const STEPS = [
   'Today: the follow-up under “Coming up” reopens Kabir’s email thread.',
   'Account: “Simulate incoming WhatsApp” or “Simulate incoming email”.',
   'Today → Customer loyalty: “Record a bill” for 9811120456, or “Edit program” to switch type.',
-  'Roster Guide: tap “Ask Guide” at the top of any screen and ask about creators, disclosure, pricing or the app.',
+  'Collavue Guide: tap “Ask Guide” at the top of any screen and ask about creators, disclosure, pricing or the app.',
   'Studio Pro: Account → “Upgrade to Studio Pro” and pay (simulated). Then record a bill with code AANYA10, open the Monsoon Chai Week report, Sara’s scorecard and Loyalty Pro.',
 ];
 
-const html = `<title>Roster Demo</title>
+// The full logo heads the notes beside the phone on wide screens.
+const LOGO = `data:image/png;base64,${fs
+  .readFileSync(path.join(root, 'assets/images/logo.png'))
+  .toString('base64')}`;
+
+const html = `<meta charset="utf-8">
+<title>Collavue Demo</title>
 <meta name="color-scheme" content="light">
 <style>
 html,body{height:100%;margin:0;background:linear-gradient(135deg,#efe7fb,#fbe6ef 55%,#fdeedf);color-scheme:light}
@@ -62,8 +68,9 @@ body{display:flex;align-items:center;justify-content:center;gap:48px}
 #root{flex:none;width:390px;height:min(844px,calc(100% - 40px));border:10px solid #16121f;border-radius:46px;overflow:hidden;box-shadow:0 24px 60px rgba(60,20,90,.28)}
 }
 @media (min-width:900px) and (min-height:600px){
-.aside{display:block;width:300px;color:#16121f}
-.aside h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;background:linear-gradient(90deg,#6d28d9,#d61f69 60%,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
+.aside{display:block;width:300px;max-height:calc(100% - 40px);overflow:auto;color:#16121f}
+.aside h1{margin:0 0 14px;line-height:0}
+.aside h1 img{width:132px;height:auto}
 .aside p{margin:0 0 18px;color:#615a70;font-size:15px;line-height:1.5}
 .aside ol{margin:0;padding-left:20px;font-size:15px;line-height:1.5}
 .aside li{margin-bottom:10px}
@@ -71,7 +78,7 @@ body{display:flex;align-items:center;justify-content:center;gap:48px}
 }
 </style>
 <aside class="aside">
-<h1>Roster</h1>
+<h1><img src="${LOGO}" alt="Collavue"></h1>
 <p>Influencer PR demo for June Street Café. Fictional accounts; WhatsApp and email delivery is simulated. Reset it any time from Account.</p>
 <ol>${STEPS.map((s) => `<li>${s}</li>`).join('')}</ol>
 </aside>

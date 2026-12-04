@@ -1,4 +1,4 @@
-// Shared building blocks that keep every Roster screen consistent with the design.
+// Shared building blocks that keep every Collavue screen consistent with the design.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React from 'react';

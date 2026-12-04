@@ -1,8 +1,8 @@
 ---
 id: app-loyalty
-title: Customer loyalty in Roster
+title: Customer loyalty in Collavue
 audience: brand
-topic: Using Roster
+topic: Using Collavue
 keywords: loyalty, customer loyalty, points, visits, cashback, reward, rewards, redeem, record bill, bill, counter, customers, reelo, program, members
 questions: How does customer loyalty work? | How do I record a bill? | Points, visits or cashback: which should I pick?
 actions: Open Customer loyalty -> /loyalty; Record a bill -> /loyalty/bill

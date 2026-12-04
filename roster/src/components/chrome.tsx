@@ -1,4 +1,4 @@
-// Screen chrome shared by every screen: Roster header, back row, five-tab bar and toasts.
+// Screen chrome shared by every screen: Collavue header, back row, five-tab bar and toasts.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -118,7 +118,7 @@ export function AppHeader() {
       <Pressable
         testID="guide-button"
         accessibilityRole="button"
-        accessibilityLabel="Ask Roster Guide"
+        accessibilityLabel="Ask Collavue Guide"
         onPress={() => router.push('/guide' as Href)}
         hitSlop={8}
         style={({ pressed }) => [s.guideBtn, pressed && { opacity: 0.85 }]}
@@ -243,7 +243,7 @@ export function Screen({
   scrollRef,
 }: {
   tab?: TabName;
-  /** Hide the Roster header on screens that need the height, like a conversation. */
+  /** Hide the Collavue header on screens that need the height, like a conversation. */
   header?: boolean;
   children: React.ReactNode;
   scroll?: boolean;

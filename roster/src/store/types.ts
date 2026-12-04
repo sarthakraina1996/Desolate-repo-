@@ -127,7 +127,7 @@ export interface Message {
   from?: string;
   to?: string[];
   subject?: string;
-  /** Sent by Roster Guide's auto-replies, without a person pressing Send. */
+  /** Sent by Collavue Guide's auto-replies, without a person pressing Send. */
   auto?: boolean;
 }
 
@@ -141,7 +141,7 @@ export interface Conversation {
   messages: Message[];
   unread: boolean;
   updatedAt: number;
-  /** A reply Roster Guide drafted for the team to check and send (auto-replies in draft mode). */
+  /** A reply Collavue Guide drafted for the team to check and send (auto-replies in draft mode). */
   draftReply?: { text: string; rule: AutoReplyRule; at: number };
 }
 
@@ -288,7 +288,7 @@ export interface LoyaltyState {
   sends: LoyaltySend[];
 }
 
-/** Something the team told Roster Guide, kept for every later answer and reply. */
+/** Something the team told Collavue Guide, kept for every later answer and reply. */
 export interface GuideMemory {
   id: string;
   text: string;
@@ -308,7 +308,7 @@ export interface LearnedAnswer {
   uses: number;
 }
 
-/** What Roster Guide has learned in this workspace. Kept on the device in the demo. */
+/** What Collavue Guide has learned in this workspace. Kept on the device in the demo. */
 export interface GuideLearning {
   memories: GuideMemory[];
   learned: LearnedAnswer[];
@@ -321,7 +321,7 @@ export interface GuideLearning {
 
 export type AutoReplyRule = 'draft' | 'kit' | 'enquiry' | 'tags';
 
-/** Routine replies Roster Guide sends (or drafts) when a creator's message arrives. */
+/** Routine replies Collavue Guide sends (or drafts) when a creator's message arrives. */
 export interface AutoReplies {
   on: boolean;
   /** send: goes out straight away; draft: waits in the composer for the team. */

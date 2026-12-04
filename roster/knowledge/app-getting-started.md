@@ -1,13 +1,13 @@
 ---
 id: app-getting-started
-title: Getting started with Roster
+title: Getting started with Collavue
 audience: brand
-topic: Using Roster
+topic: Using Collavue
 keywords: roster, app, how to use, getting started, start, tabs, today, creators, campaigns, inbox, account, help, tutorial, guide, overview, features, kaise use kare
-questions: How do I use Roster? | What can Roster do? | Where do I start? | What are the tabs for?
+questions: How do I use Collavue? | What can Collavue do? | Where do I start? | What are the tabs for?
 actions: Open Today -> /; Open Campaigns -> /campaigns
 ---
-Roster keeps creators, campaigns and every WhatsApp and email with them in one place. The five tabs follow the work.
+Collavue keeps creators, campaigns and every WhatsApp and email with them in one place. The five tabs follow the work.
 
 - **Today:** your work queue: new messages, drafts to review, live links to add and follow-ups due.
 - **Creators:** everyone you work with, their contacts, notes and campaign history.

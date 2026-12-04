@@ -1,4 +1,4 @@
-// How Roster Guide learns in a workspace: facts the team tells it, answers they teach or like,
+// How Collavue Guide learns in a workspace: facts the team tells it, answers they teach or like,
 // questions it could not answer, and the way the team writes replies.
 //
 // Nothing here retrains a model. What is learned is kept with the workspace (on the device in the

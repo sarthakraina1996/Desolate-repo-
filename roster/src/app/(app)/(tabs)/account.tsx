@@ -95,7 +95,7 @@ export default function AccountScreen() {
             style={{ alignSelf: 'flex-start', marginTop: space.md }}
             onPress={() =>
               showDialog({
-                title: 'Sign out of Roster?',
+                title: 'Sign out of Collavue?',
                 body: 'Your demo data stays on this device. Sign in again to pick up where you left off.',
                 actions: [
                   { label: 'Cancel', style: 'cancel' },
@@ -225,7 +225,7 @@ export default function AccountScreen() {
         </Pressable>
       </Card>
 
-      <SectionHeader title="Roster Guide" />
+      <SectionHeader title="Collavue Guide" />
       <Card testID="account-guide" onPress={() => router.push('/guide' as Href)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <GuideOrb size={28} />
@@ -406,7 +406,7 @@ export default function AccountScreen() {
         />
       </Card>
       <Text style={[type.tiny, { textAlign: 'center', marginTop: space.lg }]}>
-        Roster demo for BrainADZ · v1.0
+        Collavue demo for BrainADZ · v1.0
       </Text>
     </Screen>
   );

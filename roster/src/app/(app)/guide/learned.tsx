@@ -1,4 +1,4 @@
-// What Roster Guide has learned in this workspace: what the team told it, answers they taught
+// What Collavue Guide has learned in this workspace: what the team told it, answers they taught
 // or liked, questions it could not answer, and how the team writes to creators.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
@@ -52,8 +52,8 @@ export default function LearnedScreen() {
       <BackRow label="What Guide has learned" icon={<GuideOrb size={22} />} />
 
       <Text style={[type.small, { marginBottom: space.md, color: colors.text }]}>
-        Roster Guide learns from your team in this workspace and uses it in every answer, brief and
-        reply. It doesn’t retrain the AI model, and nothing here is shared with other brands.
+        Collavue Guide learns from your team in this workspace and uses it in every answer, brief
+        and reply. It doesn’t retrain the AI model, and nothing here is shared with other brands.
       </Text>
 
       <View style={s.stats} testID="learned-stats">

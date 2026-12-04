@@ -1,4 +1,4 @@
-// Pieces of Roster Guide used across the app: rich answer text and "Ask Guide" links.
+// Pieces of Collavue Guide used across the app: rich answer text and "Ask Guide" links.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -56,7 +56,7 @@ export function GuideLink({ question, testID }: { question: string; testID?: str
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Ask Roster Guide: ${question}`}
+      accessibilityLabel={`Ask Collavue Guide: ${question}`}
       onPress={() =>
         router.push({ pathname: '/guide', params: { q: question } } as unknown as Href)
       }

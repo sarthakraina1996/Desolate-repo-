@@ -1,13 +1,13 @@
 ---
 id: about-roster-guide
-title: About Roster Guide
+title: About Collavue Guide
 audience: both
-topic: Using Roster
+topic: Using Collavue
 keywords: guide, roster guide, assistant, AI, help, chatbot, bot, who are you, what can you do, training, knowledge, google drive, sources, learn, learning, remember, memory, teach, brief me, daily brief
-questions: What can Roster Guide do? | Where does the Guide get its answers? | Who trains the Guide? | Does the Guide learn from us? | How do I teach the Guide?
+questions: What can Collavue Guide do? | Where does the Guide get its answers? | Who trains the Guide? | Does the Guide learn from us? | How do I teach the Guide?
 actions: What Guide has learned -> /guide/learned; Auto-replies -> /auto-replies
 ---
-Roster Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.
+Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.
 
 - **Answers:** from guide notes written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.
 - **Briefs:** ask "Brief me on today", "How is Winter Coffee Edit doing?" or "Brief me on Aanya" for exact numbers from your workspace. "Write a creator brief" makes one you can send.

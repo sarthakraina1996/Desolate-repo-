@@ -1,12 +1,12 @@
-# How to train Roster Guide
+# How to train Collavue Guide
 
-Roster Guide is the help assistant inside the Roster app. It answers brand teams and the creators they work with. It knows only what is in this folder: one Google Doc per guide note.
+Collavue Guide is the help assistant inside the Collavue app. It answers brand teams and the creators they work with. It knows only what is in this folder: one Google Doc per guide note.
 
-"Training" means editing these notes. The AI model itself is not retrained. When someone asks a question, Roster Guide finds the closest notes and answers from them. If AI is available, it writes the answer from those notes. If it is not, it shows the note itself.
+"Training" means editing these notes. The AI model itself is not retrained. When someone asks a question, Collavue Guide finds the closest notes and answers from them. If AI is available, it writes the answer from those notes. If it is not, it shows the note itself.
 
-## How Roster Guide also learns from each team
+## How Collavue Guide also learns from each team
 
-Besides these notes, the Guide learns inside each brand's workspace as people use it. This is kept with that workspace only (never shared with other brands), and the team can see and delete it under **Roster Guide → What Guide has learned**.
+Besides these notes, the Guide learns inside each brand's workspace as people use it. This is kept with that workspace only (never shared with other brands), and the team can see and delete it under **Collavue Guide → What Guide has learned**.
 
 - **Things the team tells it:** "We never pay more than ₹10,000 a reel", "Sign off emails as Priya". Used in every later answer, brief and reply.
 - **Answers the team teaches or likes:** 👎 then "Teach a better answer" saves the team's own answer; 👍 on an AI answer keeps it. Either is reused when someone asks the same thing in other words.
@@ -38,7 +38,7 @@ Smaller creators often work for barter; bigger ones charge a fee.
 - **id**: a short name with no spaces. It must be unique and must not change once used.
 - **title**: what people see in "Browse guide notes" and on source chips.
 - **audience**: `brand` (café or brand team), `creator` (tips to pass on to creators), or `both`.
-- **topic**: the group in "Browse guide notes", for example Basics, Creators, Money, Rules, Content, Results, Working with creators, For creators, Using Roster.
+- **topic**: the group in "Browse guide notes", for example Basics, Creators, Money, Rules, Content, Results, Working with creators, For creators, Using Collavue.
 - **keywords**: words people might type, separated by commas. Include Hinglish words people really use (kitna, paisa, likhna).
 - **questions**: two to five real ways people ask this, separated by `|`. These matter most for finding the right note.
 - **actions** (optional): buttons shown under the answer, as `Label -> /app/route`, separated by `;`.
@@ -64,7 +64,7 @@ The answer:
 ## How changes reach the app
 
 - **Demo build (now):** download the edited docs as plain text (.txt), save them into the app's `knowledge/` folder as `.md` files, and run `npm run knowledge`. This rebuilds the notes file the app ships with.
-- **Production (planned):** the Roster backend reads this folder on a schedule and re-indexes it, so edits go live without an app update.
+- **Production (planned):** the Collavue backend reads this folder on a schedule and re-indexes it, so edits go live without an app update.
 
 ## What not to put here
 
@@ -74,6 +74,6 @@ The answer:
 
 ## Files in this folder
 
-- **How to train Roster Guide**: this doc.
+- **How to train Collavue Guide**: this doc.
 - **Topic · Title** docs: the 28 guide notes.
 - **articles.json**: the notes in the exact form the app reads. It is rebuilt from the notes, so don't edit it by hand.
