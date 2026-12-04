@@ -4,7 +4,7 @@
 // learning.ts), so it carries over to every later chat.
 import { useSyncExternalStore } from 'react';
 
-import { fmtShort } from '../lib/format';
+import { firstName, fmtShort } from '../lib/format';
 import { briefFor, detectIntent, type Brief } from './briefs';
 import {
   articleById,
@@ -35,7 +35,26 @@ import {
   replyStyle,
   similarLearned,
 } from './learning';
-import type { AppState, GuideLearning } from './types';
+import {
+  businessLine,
+  businessOf,
+  fitSummary,
+  mentionsCreator,
+  reportForAi,
+  reportHref,
+  reportText,
+  researchCreator,
+  researchIntent,
+  compareIntent,
+  comparePrompt,
+  compareText,
+  researchPrompt,
+  researchSteps,
+  tryHandles,
+  type CreatorReport,
+  type FitSummary,
+} from './research';
+import type { AppState, GuideLearning, ResearchEntry } from './types';
 import { checkWeb, readPage, searchWeb, siteOf, WebUnavailable, type WebSource } from './web';
 
 interface ChatState {
@@ -49,6 +68,8 @@ export interface GuideContext {
   state: AppState;
   now: number;
   updateGuide: (fn: (g: GuideLearning) => GuideLearning) => void;
+  /** Adds a researched creator to "Recently checked". */
+  noteResearch?: (entry: Omit<ResearchEntry, 'at'>) => void;
 }
 
 let snap: ChatState = { messages: [], audience: 'brand', busy: false };
@@ -81,6 +102,10 @@ const WEB_OFF_NOTE =
 const LIVE =
   /\b(today|tonight|now|latest|current(ly)?|news|weather|score|live|this (week|month))\b/i;
 
+/** Questions about creators, where researching one is more useful than reading a web page. */
+const CREATORISH =
+  /@[a-z0-9._]{2,}|\b(creators?|influencers?|bloggers?|youtubers?|followers?|collab\w*)\b/i;
+
 const SMALL_TALK = /^(ok(ay)?|thanks?|thank you|great|cool|nice|got it|done|sure|shukriya)[!. ]*$/i;
 
 function fromBrief(b: Brief): Partial<GuideMessage> {
@@ -111,7 +136,44 @@ interface AnswerLog {
   webOff: boolean;
   /** The answer used this workspace's own figures, so it isn't saved as a general answer. */
   usedData: boolean;
+  /** Creators researched while answering. */
+  fits: FitSummary[];
 }
+
+const newLog = (): AnswerLog => ({ found: [], read: [], webOff: false, usedData: false, fits: [] });
+
+const SAMPLE_NOTE = 'Public numbers are sample data in this demo.';
+
+/** Full report, and the creator's profile or a prefilled "Add creator". */
+function researchActions(r: CreatorReport) {
+  if (r.creator)
+    return [
+      { label: 'Full report', href: reportHref(r.handle) },
+      { label: 'Open profile', href: `/creator/${r.creator.id}` },
+    ];
+  const q = Object.entries({
+    name: r.name,
+    handle: r.handle,
+    city: r.city,
+    niche: r.niche,
+    followers: String(r.followers),
+    email: r.email ?? '',
+  })
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&');
+  return [
+    { label: 'Full report', href: reportHref(r.handle) },
+    { label: 'Add to Creators', href: `/creator/new?${q}` },
+  ];
+}
+
+const noted = (r: CreatorReport): Omit<ResearchEntry, 'at'> => ({
+  handle: r.handle,
+  name: r.name,
+  score: r.fit.score,
+  label: r.fit.label,
+});
 
 /** The pages to show under an answer: those Claude read, else the top search results. */
 const linksOf = (log: AnswerLog) => (log.read.length ? log.read : log.found).slice(0, 3);
@@ -126,8 +188,9 @@ function toolsFor(
   saved: string[],
   log: AnswerLog,
   doing: (activity: string) => void,
+  aboutCreators = false,
 ): GuideTool[] {
-  return [
+  const tools: GuideTool[] = [
     {
       name: 'search_web',
       description:
@@ -162,6 +225,34 @@ function toolsFor(
           doing('Thinking…');
           throw e;
         }
+      },
+    },
+    {
+      name: 'research_creator',
+      description:
+        'Research one Instagram creator for this business: followers, engagement against accounts their size, reel views, posting, audience cities and ages, follower growth, the brands they have worked with (paid, gifted or unlabelled), comment quality, and Collavue’s fit score with reasons, checks and a suggested offer. Use it whenever someone asks about a creator’s numbers, brands, audience or fit, or to compare creators. Give an @handle or a full name.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          creator: {
+            type: 'string',
+            description: 'An @handle or full name, e.g. "@delhifoodwalks" or "Aanya Shah".',
+          },
+        },
+        required: ['creator'],
+      },
+      execute(input) {
+        const who = String(input.creator ?? '').trim();
+        if (!who) throw new Error('Give an @handle or a name.');
+        doing(`Researching ${who}…`);
+        log.usedData = true;
+        const r = researchCreator(ctx.state, who, ctx.now);
+        if (!r)
+          return `Collavue has no public profile for ${who}. Use search_web, and say figures may be out of date.`;
+        if (!log.fits.some((f) => f.handle === r.handle)) log.fits.push(fitSummary(r));
+        ctx.noteResearch?.(noted(r));
+        doing('Thinking…');
+        return { business: `${r.brandName}: ${businessLine(r.business)}`, ...reportForAi(r) };
       },
     },
     {
@@ -257,6 +348,11 @@ function toolsFor(
       },
     },
   ];
+  // Creator research comes second for questions about creators, else after the web tools.
+  const research = tools.findIndex((t) => t.name === 'research_creator');
+  const [tool] = tools.splice(research, 1);
+  tools.splice(aboutCreators ? 1 : 4, 0, tool);
+  return tools;
 }
 
 /**
@@ -285,6 +381,92 @@ async function quickWebAnswer(
       return { text: r.snippet, link: r };
   }
   return null;
+}
+
+/**
+ * Answers a question about researched creators: Claude explains the verdict from the research
+ * (and can search the web); without AI, the report itself, or the comparison, is the answer.
+ * Either way a fit card for each creator goes under it.
+ */
+async function answerResearch(
+  reports: CreatorReport[],
+  a: {
+    ctx: GuideContext;
+    replyId: string;
+    history: GuideMessage[];
+    asked: string;
+    audience: GuideAudience;
+    memories: string[];
+    memoryIds: string[];
+    rememberedNote?: string;
+    ctl: AbortController;
+    doing: (activity: string) => void;
+  },
+) {
+  const { ctx, replyId } = a;
+  const [report] = reports;
+  const several = reports.length > 1;
+  for (const r of reports) ctx.noteResearch?.(noted(r));
+  const cards = reports.map(fitSummary);
+  const pick = [...reports].sort((x, y) => y.fit.score - x.fit.score)[0];
+  a.doing(several ? 'Weighing them up…' : `Writing up what I found on ${firstName(report.name)}…`);
+  const live = await checkWeb();
+  const prompt = buildPrompt(ctx.state, ctx.now, a.history, a.asked, a.audience, [], {
+    memories: a.memories,
+    research: several ? comparePrompt(reports) : researchPrompt(report),
+    live,
+  });
+  const log = newLog();
+  const saved: string[] = [];
+  const tools = toolsFor(ctx, a.audience, saved, log, a.doing, true).filter(
+    (t) => live || (t.name !== 'search_web' && t.name !== 'read_web_page'),
+  );
+  const result = await askClaude(
+    prompt,
+    (text) =>
+      patch(replyId, { text, status: 'streaming', mode: 'ai', activity: undefined, fits: cards }),
+    { tools, signal: a.ctl.signal },
+  );
+  const written = result?.ok
+    ? result.text
+    : result?.code === 'cancelled' || (result?.partial && result.code !== 'refused')
+      ? result.partial?.trim()
+      : undefined;
+  const links = linksOf(log);
+  const first = firstName(pick.name);
+  const top = several ? pick : report;
+  patch(replyId, {
+    status: 'done',
+    activity: undefined,
+    mode: written ? 'ai' : 'data',
+    text: written || (several ? compareText(reports) : reportText(report)),
+    fits: [...cards, ...log.fits.filter((f) => !cards.some((c) => c.handle === f.handle))].slice(
+      0,
+      3,
+    ),
+    links: links.length ? links : undefined,
+    actions: several
+      ? reports.map((r) => ({
+          label: `${firstName(r.name)}’s report`,
+          href: reportHref(r.handle),
+        }))
+      : researchActions(report),
+    followups:
+      top.creator && !several
+        ? [`Brief me on ${top.creator.name}`, 'How do I spot fake followers?']
+        : top.fit.score >= 60
+          ? [
+              top.creator ? `Brief me on ${top.creator.name}` : `Write a first message to ${first}`,
+              'How much should I pay a micro influencer?',
+            ]
+          : ['How do I find the right creators?', 'How do I spot fake followers?'],
+    memoryIds: [...a.memoryIds, ...saved],
+    note:
+      a.rememberedNote ??
+      (result?.ok === false && result.code === 'cancelled'
+        ? 'Stopped. Ask again for the full answer.'
+        : SAMPLE_NOTE),
+  });
 }
 
 export const guideChat = {
@@ -348,6 +530,13 @@ export const guideChat = {
         { id: replyId, role: 'guide', text: '', status: 'thinking', audience, question: q },
       ],
     });
+    current?.abort();
+    const ctl = new AbortController();
+    current = ctl;
+    const doing = (activity: string) => {
+      if (!ctl.signal.aborted && snap.messages.find((m) => m.id === replyId)?.status !== 'done')
+        patch(replyId, { activity });
+    };
 
     // 1. Things to remember ("We never pay above ₹10,000 a reel").
     const { memories, rest } = extractMemories(q);
@@ -381,8 +570,73 @@ export const guideChat = {
       return;
     }
 
-    // 2. Questions about the workspace's own data get a brief with exact numbers.
-    const intent = detectIntent(ctx.state, asked);
+    // 2. Creator research: "Is @delhifoodwalks right for us?", "What brands has Aanya worked with?",
+    //    "Compare Aanya and Tara for our brunch launch".
+    const research = {
+      ctx,
+      replyId,
+      history,
+      asked,
+      audience,
+      memories: g.memories.slice(0, 12).map((m) => m.text),
+      memoryIds,
+      rememberedNote,
+      ctl,
+      doing,
+    };
+    const brandName = ctx.state.workspace.name;
+    const compared = compareIntent(ctx.state, asked);
+    const reports = (compared ?? [])
+      .map((h) => researchCreator(ctx.state, h, ctx.now))
+      .filter((r): r is CreatorReport => !!r);
+    if (reports.length >= 2) {
+      const steps = [
+        ...reports.map((r) => `Finding ${r.handle} on Instagram…`),
+        'Reading their recent posts and brand work…',
+        'Checking followers, audience and growth…',
+        `Comparing them for ${brandName}…`,
+      ];
+      for (const step of steps) {
+        doing(step);
+        await pause(280);
+        if (ctl.signal.aborted) break;
+      }
+      if (ctl.signal.aborted) {
+        patch(replyId, { status: 'done', activity: undefined, text: 'Okay, I stopped.' });
+        set({ busy: false });
+        return;
+      }
+      await answerResearch(reports, research);
+      if (current === ctl) current = null;
+      set({ busy: false });
+      return;
+    }
+    const wanted = researchIntent(ctx.state, asked);
+    let missing: string | undefined;
+    if (wanted) {
+      for (const step of researchSteps(wanted.query, brandName)) {
+        doing(step);
+        await pause(280);
+        if (ctl.signal.aborted) break;
+      }
+      const report = researchCreator(ctx.state, wanted.query, ctx.now);
+      if (ctl.signal.aborted) {
+        patch(replyId, { status: 'done', activity: undefined, text: 'Okay, I stopped.' });
+        set({ busy: false });
+        return;
+      }
+      if (report) {
+        await answerResearch([report], research);
+        if (current === ctl) current = null;
+        set({ busy: false });
+        return;
+      }
+      // No public profile: Claude can still look them up on the web (below).
+      missing = wanted.query;
+    }
+
+    // 3. Questions about the workspace's own data get a brief with exact numbers.
+    const intent = missing ? null : detectIntent(ctx.state, asked);
     if (intent?.kind === 'learned') {
       await pause(300);
       patch(replyId, {
@@ -417,8 +671,8 @@ export const guideChat = {
       return;
     }
 
-    // 3. An answer the team taught or liked, or one found on the web lately, asked before.
-    const learned = findLearned(g, asked, audience, ctx.now);
+    // 4. An answer the team taught or liked, or one found on the web lately, asked before.
+    const learned = missing ? undefined : findLearned(g, asked, audience, ctx.now);
     if (learned) {
       await pause(300);
       ctx.updateGuide((cur) => markUsed(cur, learned.id));
@@ -442,7 +696,7 @@ export const guideChat = {
       return;
     }
 
-    // 4. Claude, with the guide notes, this brand's data, what it learned, and the web.
+    // 5. Claude, with the guide notes, this brand's data, what it learned, and the web.
     const local = noteAnswer(asked, audience);
     const matches = search(asked, audience, 4);
     const best = matches[0];
@@ -451,17 +705,11 @@ export const guideChat = {
     const small = !local.sources;
     const covered = !!best && best.score >= MIN_SCORE && (best.coverage >= 0.6 || best.score >= 12);
 
-    current?.abort();
-    const ctl = new AbortController();
-    current = ctl;
-    const doing = (activity: string) => {
-      if (!ctl.signal.aborted && snap.messages.find((m) => m.id === replyId)?.status !== 'done')
-        patch(replyId, { activity });
-    };
-
     let result: Awaited<ReturnType<typeof askClaude>> = null;
     const savedByTool: string[] = [];
-    const log: AnswerLog = { found: [], read: [], webOff: false, usedData: false };
+    const log = newLog();
+    // About one creator: never saved as a general answer.
+    if (missing) log.usedData = true;
     if (!small) {
       // Web tools only where the web can be reached; otherwise Claude would spend a slow round
       // finding out (the Claude viewer, for one, closes the page's network).
@@ -483,8 +731,13 @@ export const guideChat = {
           .slice(0, 2)
           .map((l) => ({ question: l.question, answer: l.answer, at: l.at })),
         live,
+        research: missing
+          ? `CREATOR RESEARCH: Collavue has no public profile for ${missing} in this demo. Look them up with search_web if you can, and use what you know; say clearly that figures may be out of date. Judge fit against the business: ${ctx.state.workspace.name}, ${businessLine(businessOf(ctx.state))}.`
+          : undefined,
       });
-      const tools = toolsFor(ctx, audience, savedByTool, log, doing).filter(
+      const aboutCreators =
+        !!missing || CREATORISH.test(asked) || mentionsCreator(ctx.state, asked);
+      const tools = toolsFor(ctx, audience, savedByTool, log, doing, aboutCreators).filter(
         (t) => live || (t.name !== 'search_web' && t.name !== 'read_web_page'),
       );
       result = await askClaude(
@@ -528,6 +781,7 @@ export const guideChat = {
         actions: strong ? best.article.actions : undefined,
         shareable: audience === 'creator' || (strong && best.article.audience !== 'brand'),
         followups: covered ? followups : undefined,
+        fits: log.fits.length ? log.fits.slice(0, 3) : undefined,
         memoryIds: ids,
         note:
           rememberedNote ??
@@ -558,6 +812,19 @@ export const guideChat = {
         sources,
         links: links.length ? links : undefined,
         memoryIds: ids,
+      });
+    } else if (missing) {
+      // Without AI, an unknown creator can't be researched: say so and offer sample ones.
+      patch(replyId, {
+        status: 'done',
+        activity: undefined,
+        mode: 'data',
+        text: `I couldn’t find a public profile for **${missing}**. This demo has sample profiles for a few creators; the live app reads any public Instagram creator or business account.\n\nTry one of these:`,
+        choices: tryHandles(ctx.state)
+          .slice(0, 4)
+          .map((h) => ({ label: h, question: `Is ${h} right for us?` })),
+        memoryIds: ids,
+        note: rememberedNote,
       });
     } else {
       // Without AI: the guide note; if no note covers it, a quick look on the web.

@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 
 import { GuideOrb } from '../../../components/brand';
+import { FitCard } from '../../../components/fit';
 import { BackRow, Screen } from '../../../components/chrome';
 import { RichText } from '../../../components/guide';
 import { OptionSheet } from '../../../components/ui';
@@ -49,7 +50,12 @@ export default function GuideScreen() {
   const { q } = useLocalSearchParams<{ q?: string }>();
   const { state, actions } = useStore();
   const now = useNow();
-  const ctx: GuideContext = { state, now, updateGuide: actions.updateGuide };
+  const ctx: GuideContext = {
+    state,
+    now,
+    updateGuide: actions.updateGuide,
+    noteResearch: actions.noteResearch,
+  };
   const learned = learnedCount(learningOf(state));
   const chat = useGuideChat();
   const [text, setText] = useState('');
@@ -522,6 +528,14 @@ function Answer({
           ) : null}
         </>
       )}
+
+      {m.fits?.length && m.status !== 'thinking' ? (
+        <View testID="guide-fits">
+          {m.fits.map((f, i) => (
+            <FitCard key={f.handle} fit={f} testID={`guide-fit-${i}`} />
+          ))}
+        </View>
+      ) : null}
 
       {m.note || m.memoryIds?.length ? (
         <View style={s.noteRow2}>

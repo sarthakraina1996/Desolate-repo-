@@ -15,6 +15,7 @@ Besides these notes, the Guide learns inside each brand's workspace as people us
 - **What it finds on the web:** kept for three days with the pages it came from, so the next person who asks gets it at once; after that, or when someone asks for the latest, it looks again. 👍 keeps a web answer for good.
 - **Questions it couldn't answer:** logged for the team to answer, and a signal for BrainADZ to add a note here.
 - **How the team writes:** greeting, use of first names, tone, emoji and email sign-off, learned from the replies they send. Suggested replies and auto-replies follow it.
+- **What the business looks for:** what it sells, its cities, customer ages, usual budget and categories it never wants to be seen next to (set under **Check a creator → What you look for**). Creator research judges every creator's fit against it.
 
 None of this retrains the AI model. If several brands ask the same unanswered question, write a note for it here so every workspace gets the answer.
 

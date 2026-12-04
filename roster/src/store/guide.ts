@@ -12,6 +12,7 @@ import { compactIndian, fmtDay, fmtShort } from '../lib/format';
 import { PLANS } from './plans';
 import { collabsForCampaign, isPro } from './selectors';
 import { STAGE_LABEL, type AppState } from './types';
+import type { FitSummary } from './research';
 import type { WebSource } from './web';
 
 export type ArticleAudience = 'brand' | 'creator' | 'both';
@@ -238,6 +239,8 @@ export interface GuideMessage {
   teaching?: boolean;
   /** Memories saved from this message, for Undo. */
   memoryIds?: string[];
+  /** Creators researched for this answer, shown as fit cards. */
+  fits?: FitSummary[];
 }
 
 const GREETING =
@@ -246,10 +249,10 @@ const THANKS = /^(thanks?|thank you|thx|ty|shukriya|dhanyavaad|ok(ay)?|great|coo
 
 export const STARTERS: Record<GuideAudience, string[]> = {
   brand: [
+    'Is @delhifoodwalks right for us?',
     'How do I find the right creators?',
     'How much should I pay a micro influencer?',
     'How should a gifted post be labelled?',
-    'What should I check in a draft?',
   ],
   creator: [
     'How do I make a good café reel?',
@@ -381,6 +384,8 @@ export interface PromptExtras {
   web?: { question: string; answer: string; at: number }[];
   /** Whether live web search is available for this answer. */
   live?: boolean;
+  /** Creator research for the creator asked about, with instructions. */
+  research?: string;
 }
 
 export function buildPrompt(
@@ -401,6 +406,7 @@ export function buildPrompt(
   const parts = [
     rules(audience, extras.live ?? true),
     `WORKSPACE:\n${workspaceFacts(s, now)}`,
+    extras.research ?? '',
     extras.memories?.length
       ? `WHAT THE TEAM TOLD YOU:\n${extras.memories.map((m) => `- ${m}`).join('\n')}`
       : '',

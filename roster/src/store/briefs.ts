@@ -6,6 +6,7 @@ import { brandHandle, campaignTag, suggestReplies } from './assistant';
 import type { GuideAction } from './guide';
 import { inStyle, replyStyle } from './learning';
 import { loyaltyStats } from './loyalty';
+import { reportHref, researchCreator } from './research';
 import {
   campaignById,
   campaignFootfall,
@@ -206,6 +207,11 @@ export function creatorBrief(s: AppState, cr: Creator, now: number): Brief {
     `**${cr.name}** (${cr.handle}) · ${cr.niche} · ${cr.city}${cr.followers ? ` · ${compactIndian(cr.followers)} followers` : ''} on ${cr.platforms.join(' and ')}`,
   );
   if (cr.notes) lines.push(`Your notes: ${cr.notes}`);
+  const research = cr.handle ? researchCreator(s, cr.handle, now) : null;
+  if (research)
+    lines.push(
+      `**Fit for ${brand(s)}:** ${research.fit.score}/100 · ${research.fit.label}${research.fit.risks[0] && research.fit.label !== 'Strong fit' ? `. Watch: ${research.fit.risks[0].split('. ')[0].replace(/^./, (c) => c.toLowerCase())}` : ''}`,
+    );
 
   lines.push('', `**With you:** ${cols.length} campaign${cols.length === 1 ? '' : 's'}`);
   for (const x of cols) {
@@ -255,6 +261,7 @@ export function creatorBrief(s: AppState, cr: Creator, now: number): Brief {
     actions: [
       { label: 'Open profile', href: `/creator/${cr.id}` },
       ...(conv ? [{ label: 'Open chat', href: `/conversation/${conv.id}` }] : []),
+      ...(research ? [{ label: 'Fit report', href: reportHref(cr.handle) }] : []),
     ],
     followups: [
       conv ? `Draft a reply to ${firstName(cr.name)}` : '',

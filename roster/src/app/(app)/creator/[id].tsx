@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
+import { FitCard } from '../../../components/fit';
 import { ProBadge, ProLock, useIsPro } from '../../../components/pro';
 import {
   Avatar,
@@ -23,6 +24,7 @@ import {
   conversationsForCreator,
   creatorScorecard,
 } from '../../../store/selectors';
+import { fitSummary, reportHref, researchCreator } from '../../../store/research';
 import { useNow, useStore } from '../../../store/store';
 import { DEAL_LABEL } from '../../../store/types';
 import { colors, radius, space, type } from '../../../theme';
@@ -102,6 +104,13 @@ export default function CreatorProfile() {
           label="Followers"
           value={compactIndian(creator.followers)}
         />
+      ) : null}
+
+      {creator.handle ? (
+        <>
+          <SectionHeader title={`Right for ${state.workspace.name}?`} />
+          <FitSection handle={creator.handle} first={firstName(creator.name)} now={now} />
+        </>
       ) : null}
 
       <SectionHeader title="Scorecard" action={pro ? <ProBadge /> : undefined} />
@@ -207,6 +216,24 @@ export default function CreatorProfile() {
         })
       )}
     </Screen>
+  );
+}
+
+/** The creator's fit from their public profile, or a way to look them up. */
+function FitSection({ handle, first, now }: { handle: string; first: string; now: number }) {
+  const { state } = useStore();
+  const report = researchCreator(state, handle, now);
+  if (report) return <FitCard testID="creator-fit" fit={fitSummary(report)} />;
+  return (
+    <Card testID="creator-fit-check" onPress={() => router.push(reportHref(handle) as Href)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Ionicons name="sparkles" size={20} color={colors.primary} />
+        <Text style={[type.body, { flex: 1 }]}>
+          Check {first}’s public profile, brands and audience
+        </Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.text} />
+      </View>
+    </Card>
   );
 }
 

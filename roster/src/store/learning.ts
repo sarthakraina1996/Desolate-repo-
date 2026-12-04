@@ -43,7 +43,7 @@ const PREFERENCE =
 const IMPERATIVE =
   /^(?:please\s+)?(always|never|don'?t|do not|sign (?:off|emails|replies|messages)|use|avoid|keep|call me|address)\b/i;
 const QUESTION_START =
-  /^(how|what|why|when|where|which|who|whom|whose|can|could|should|would|will|do|does|did|is|are|am|was|were|have|has|kya|kaise|kitna|kitne|kab|kaun|kyun|kahan|brief|draft|write|tell|show|give|help)\b/i;
+  /^(how|what|why|when|where|which|who|whom|whose|can|could|should|would|will|do|does|did|is|are|am|was|were|have|has|kya|kaise|kitna|kitne|kab|kaun|kyun|kahan|brief|draft|write|tell|show|give|help|compare|check|research|find|look|rank|pick|choose|suggest|recommend|list|analy[sz]e|review|explain|summari[sz]e|evaluate|vet|search|shortlist|plan)\b/i;
 const STYLE =
   /\b(sign off|sign-off|signoff|tone|emoji|emojis|formal|casual|reply|replies|greet|hinglish|address|call me)\b/i;
 

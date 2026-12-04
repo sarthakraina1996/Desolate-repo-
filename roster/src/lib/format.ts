@@ -36,6 +36,11 @@ export function fmtDate(ts: number): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** Dec */
+export function fmtMonth(ts: number): string {
+  return MONTHS[new Date(ts).getMonth()];
+}
+
 /** 9 Dec */
 export function fmtShort(ts: number): string {
   const d = new Date(ts);

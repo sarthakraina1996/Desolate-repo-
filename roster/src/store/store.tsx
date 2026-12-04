@@ -47,6 +47,7 @@ import {
 import type {
   AppState,
   AutoReplies,
+  BusinessProfile,
   Campaign,
   Channel,
   ChannelAccount,
@@ -67,6 +68,7 @@ import type {
   Message,
   MessageStatus,
   PlanTier,
+  ResearchEntry,
   Session,
   Stage,
   Subscription,
@@ -132,7 +134,9 @@ type Action =
   | { type: 'prefs'; patch: NonNullable<AppState['prefs']> }
   | { type: 'guide'; fn: (g: GuideLearning) => GuideLearning }
   | { type: 'autoReplies'; fn: (a: AutoReplies) => AutoReplies }
-  | { type: 'draftReply'; conversationId: string; draftReply?: Conversation['draftReply'] };
+  | { type: 'draftReply'; conversationId: string; draftReply?: Conversation['draftReply'] }
+  | { type: 'business'; business: BusinessProfile }
+  | { type: 'research'; entry: ResearchEntry };
 
 function mapConv(s: AppState, id: string, fn: (c: Conversation) => Conversation): AppState {
   return { ...s, conversations: s.conversations.map((c) => (c.id === id ? fn(c) : c)) };
@@ -336,6 +340,18 @@ function reducer(s: AppState, a: Action): AppState {
 
     case 'draftReply':
       return mapConv(s, a.conversationId, (c) => ({ ...c, draftReply: a.draftReply }));
+
+    case 'business':
+      return { ...s, business: a.business };
+
+    case 'research':
+      return {
+        ...s,
+        research: [a.entry, ...(s.research ?? []).filter((e) => e.handle !== a.entry.handle)].slice(
+          0,
+          8,
+        ),
+      };
   }
 }
 
@@ -884,6 +900,16 @@ function useActions(
       /** Collavue Guide's learning: memories, taught and liked answers, unanswered questions. */
       updateGuide(fn: (g: GuideLearning) => GuideLearning) {
         dispatch({ type: 'guide', fn });
+      },
+
+      /** What the business looks for in creators, used by creator research. */
+      setBusiness(business: BusinessProfile) {
+        dispatch({ type: 'business', business });
+      },
+
+      /** Keeps a creator someone just researched at the top of "Recently checked". */
+      noteResearch(entry: Omit<ResearchEntry, 'at'>) {
+        dispatch({ type: 'research', entry: { ...entry, at: now() } });
       },
 
       setAutoReplies(patch: Partial<AutoReplies>) {

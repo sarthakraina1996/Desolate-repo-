@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { GuideOrb } from '../../../components/brand';
 import { Screen } from '../../../components/chrome';
 import { Avatar, Button, Card, Chip, EmptyState, OptionSheet, Title } from '../../../components/ui';
 import { compactIndian } from '../../../lib/format';
@@ -71,6 +72,16 @@ export default function CreatorsScreen() {
           style={s.searchInput}
         />
       </View>
+      <Card testID="open-research" onPress={() => router.push('/research')} style={s.research}>
+        <GuideOrb size={36} />
+        <View style={{ flex: 1 }}>
+          <Text style={type.h3}>Check a creator before you book</Text>
+          <Text style={type.small}>
+            Followers, brands they’ve worked with, and whether they’re right for you
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+      </Card>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
         {niches.map((n) => (
           <Chip key={n} label={n} tone="green" active={niche === n} onPress={() => setNiche(n)} />
@@ -106,11 +117,24 @@ export default function CreatorsScreen() {
       </View>
 
       {list.length === 0 ? (
-        <EmptyState
-          icon="people-outline"
-          title="No creators match"
-          body="Try another name, city, niche or platform."
-        />
+        <>
+          <EmptyState
+            icon="people-outline"
+            title="No creators match"
+            body="Try another name, city, niche or platform."
+          />
+          {/^@?[a-z0-9._]{3,30}$/i.test(q.trim()) ? (
+            <Button
+              testID="research-typed"
+              variant="secondary"
+              icon="sparkles"
+              label={`Check @${q.trim().replace(/^@/, '').toLowerCase()} on Instagram`}
+              onPress={() =>
+                router.push(`/research/${q.trim().replace(/^@/, '').toLowerCase()}` as Href)
+              }
+            />
+          ) : null}
+        </>
       ) : (
         list.map((c) => (
           <Card
@@ -173,4 +197,12 @@ const s = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 17, paddingVertical: 13, color: colors.text },
   card: { flexDirection: 'row', alignItems: 'center', marginBottom: space.md, paddingVertical: 14 },
+  research: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: space.md,
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primarySoft,
+  },
 });

@@ -342,6 +342,31 @@ export interface AutoReplies {
   }[];
 }
 
+/** What the business looks for in a creator, used to judge fit. */
+export interface BusinessProfile {
+  /** What the business is, e.g. "Café". */
+  kind: string;
+  /** Words for what it sells, matched against creators' posts. */
+  sells: string[];
+  /** Cities its customers come from. */
+  areas: string[];
+  /** Age bands of the customers it wants, e.g. "18-24". */
+  ages: string[];
+  /** Usual budget for one creator post, in ₹. */
+  budget: number;
+  /** Kinds of brand it won't be seen next to, e.g. "Betting". */
+  avoid: string[];
+}
+
+/** A creator someone checked with creator research, newest first. */
+export interface ResearchEntry {
+  handle: string;
+  name: string;
+  score?: number;
+  label?: string;
+  at: number;
+}
+
 export interface AppState {
   version: number;
   workspace: { name: string; city: string; team: TeamMember[] };
@@ -362,6 +387,10 @@ export interface AppState {
   /** Added after the first demo build, so older saved data may not have them. */
   guide?: GuideLearning;
   autoReplies?: AutoReplies;
+  /** What the business looks for in creators; defaults from the workspace until edited. */
+  business?: BusinessProfile;
+  /** Creators checked with creator research. */
+  research?: ResearchEntry[];
 }
 
 export const STAGES: Stage[] = [

@@ -29,12 +29,17 @@ export default function NewCreator() {
     name?: string;
     phone?: string;
     email?: string;
+    /** From creator research. */
+    handle?: string;
+    city?: string;
+    niche?: string;
+    followers?: string;
   }>();
   const { state, actions, showToast } = useStore();
   const [name, setName] = useState(params.name ?? '');
-  const [handle, setHandle] = useState('');
-  const [city, setCity] = useState('');
-  const [niche, setNiche] = useState('Food');
+  const [handle, setHandle] = useState(params.handle ?? '');
+  const [city, setCity] = useState(params.city ?? '');
+  const [niche, setNiche] = useState(params.niche ?? 'Food');
   const [platforms, setPlatforms] = useState<Platform[]>(['Instagram']);
   const [phone, setPhone] = useState(params.phone ?? '');
   const [email, setEmail] = useState(params.email ?? '');
@@ -68,6 +73,7 @@ export default function NewCreator() {
       phone: phone.trim() || undefined,
       email: email.trim() || undefined,
       notes: notes.trim(),
+      followers: Number(params.followers) || undefined,
     });
     if (params.fromConversation) {
       actions.linkConversation(params.fromConversation, id);
@@ -99,6 +105,13 @@ export default function NewCreator() {
         }
       />
       <Title>Add creator</Title>
+      {params.handle && !params.fromConversation ? (
+        <Notice
+          icon="sparkles"
+          title={`From your research on ${params.handle}`}
+          body="Name, handle, city and followers are filled in. Add a WhatsApp number or email so their messages match."
+        />
+      ) : null}
       {params.fromConversation ? (
         <Notice
           icon="link-outline"
@@ -114,6 +127,7 @@ export default function NewCreator() {
         placeholder="Full name"
       />
       <Field
+        testID="creator-handle"
         label="Handle"
         value={handle}
         onChangeText={setHandle}
@@ -124,7 +138,10 @@ export default function NewCreator() {
       <SelectField
         label="Niche"
         value={niche}
-        options={NICHES.map((n) => ({ value: n, label: n }))}
+        options={(NICHES.includes(niche) ? NICHES : [niche, ...NICHES]).map((n) => ({
+          value: n,
+          label: n,
+        }))}
         onChange={setNiche}
       />
       <Text style={[type.label, { marginBottom: 6 }]}>Platforms</Text>

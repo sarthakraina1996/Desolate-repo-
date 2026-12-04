@@ -3,7 +3,7 @@ id: about-roster-guide
 title: About Collavue Guide
 audience: both
 topic: Using Collavue
-keywords: guide, roster guide, assistant, AI, help, chatbot, bot, who are you, what can you do, training, knowledge, google drive, sources, learn, learning, remember, memory, teach, brief me, daily brief, web, internet, search, claude, anything
+keywords: guide, roster guide, assistant, AI, help, chatbot, bot, who are you, what can you do, training, knowledge, google drive, sources, learn, learning, remember, memory, teach, brief me, daily brief, web, internet, search, claude, anything, creator research, research creator, right for us, fit score
 questions: What can Collavue Guide do? | Where does the Guide get its answers? | Who trains the Guide? | Does the Guide learn from us? | How do I teach the Guide? | Can the Guide search the internet?
 actions: What Guide has learned -> /guide/learned; Auto-replies -> /auto-replies
 ---
@@ -13,6 +13,7 @@ Collavue Guide answers questions, briefs you on your own data, drafts replies, a
 - **Guide notes:** written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.
 - **The web:** for anything recent it searches the web and shows the pages it used. It keeps what it found for a few days.
 - **Briefs:** ask "Brief me on today", "How is Winter Coffee Edit doing?" or "Brief me on Aanya" for exact numbers from your workspace. "Write a creator brief" makes one you can send.
+- **Creator research:** ask "Is @delhifoodwalks right for us?" and it digs through their public profile and recent posts: followers, growth, the brands and products they've worked with, where their audience lives, whether their followers look real, and a fit score for your business with the reasons and a suggested offer. Name two or three creators ("Compare Aanya and Tara for our brunch launch") and it picks the better fit and says why.
 - **Replies:** "Draft a reply to Kabir" writes one in your team's style; auto-replies can answer routine messages for you.
 - **Learning:** tell it things ("We never pay more than ₹10,000 a reel"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.
 - See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.
