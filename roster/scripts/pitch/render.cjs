@@ -114,6 +114,7 @@ const SPOKEN = [
   [/Brain Ads Live/g, 'BrainADZ Live'],
   [/A-S-C-I/g, 'ASCI'],
   [/G-S-T/g, 'GST'],
+  [/U-P-I/g, 'UPI'],
 ];
 function phrases(text) {
   const out = [];

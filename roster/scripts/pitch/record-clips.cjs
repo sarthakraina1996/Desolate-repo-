@@ -18,6 +18,23 @@ const WORK = path.resolve(process.argv[3] || 'pitch-work');
 const ONLY = process.argv.slice(4);
 const FPS = 30;
 
+// Clips can be timed to their narration: said(key, phrase) is when, in seconds into the clip, the
+// voice reaches that phrase. It uses <work-dir>/voice/durations.json when the voiceover is already
+// made (make it first for exact timing), else an estimate.
+const NARRATION = JSON.parse(fs.readFileSync(path.join(__dirname, 'narration.json'), 'utf8'));
+let DURATIONS = {};
+try {
+  DURATIONS = JSON.parse(fs.readFileSync(path.join(WORK, 'voice', 'durations.json'), 'utf8'));
+} catch {}
+const VOICE_IN_CLIP = 0.3; // render.cjs: the voice starts at LEAD (0.6 s), the clip at CLIP_AT (0.3 s)
+function said(key, phrase) {
+  const line = NARRATION.lines[key];
+  const i = line.indexOf(phrase);
+  if (i < 0) throw new Error(`"${phrase}" is not in the ${key} line`);
+  const seconds = DURATIONS[key] ?? line.length / 17;
+  return VOICE_IN_CLIP + (seconds * i) / line.length;
+}
+
 // A ring where every tap lands, in the app's indigo.
 const INIT = `(() => {
   const css = '.tap-ring{position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(79,68,236,.22);border:3px solid rgba(79,68,236,.9);pointer-events:none;z-index:2147483647;animation:tapring .7s ease-out forwards}@keyframes tapring{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}';
@@ -86,6 +103,11 @@ async function openApp(browser) {
       const y = await tid(id).evaluate((el) => el.getBoundingClientRect().top);
       await h.scroll(y - top, ms);
     },
+    /** Waits until `seconds` into the clip being recorded. */
+    until: async (seconds) => {
+      const left = seconds * 1000 - (Date.now() - h.t0);
+      if (left > 0) await page.waitForTimeout(left);
+    },
     toastGone: async () => {
       await page.locator('[data-testid="toast"]').first().waitFor({ state: 'hidden', timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(300);
@@ -118,6 +140,7 @@ async function record(h, name, run) {
   await h.page.evaluate(() => document.body.style.setProperty('outline', '0 solid transparent'));
   await gotFirst;
   const wall0 = Date.now();
+  h.t0 = wall0;
   const t0 = frames[0].t;
   await run(h);
   const seconds = (Date.now() - wall0) / 1000;
@@ -320,6 +343,38 @@ const CLIPS = {
       await h.wait(700);
       // Stop on the win-back offers, above the demo-only "Messages sent" note.
       await h.scrollTo('winback-toggle', 170, 1200);
+      await h.wait(1300);
+    },
+  },
+  // "When you're ready to grow, upgrade to Studio Pro. Pay in seconds… every Pro feature unlocks…
+  // Then a guided tour…" Timed to the voice: each feature is on screen as it is named.
+  pro: {
+    setup: async (h) => {
+      await h.tap('tab-account');
+      await h.tap('upgrade-pro');
+      await h.tid('pro-upgrade').waitFor();
+      await h.wait(800);
+    },
+    run: async (h) => {
+      // The tour needs about a second to open a screen and scroll to the feature.
+      const at = (phrase, early = 0) => h.until(said('pro', phrase) - early);
+      await at('upgrade to');
+      await h.tap('pro-upgrade');
+      await at('Pay in seconds', -0.3);
+      await h.tap('pay'); // UPI: request sent, approved, payment received, turning on Studio Pro
+      await h.tid('start-tour').waitFor({ timeout: 15000 }); // the welcome screen unlocks each feature
+      await at('Then a guided', -0.7);
+      await h.tap('start-tour'); // footfall from creator codes
+      for (const phrase of ['Scorecards', 'Reach and', 'Reminders on', 'Suggested', 'And Loyalty']) {
+        await at(phrase, 1.0);
+        await h.tap('pro-tour-next');
+        if (phrase === 'Reach and') {
+          await at('fetched straight');
+          await h.tap('fetch-instagram');
+        }
+      }
+      await at('regulars', -0.3);
+      await h.tap('pro-tour-next'); // Finish: "That’s Studio Pro"
       await h.wait(1300);
     },
   },

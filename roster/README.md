@@ -55,7 +55,7 @@ The walkthrough video (1080p MP4, about 3 minutes) is recorded from that preview
 
 ## Pitch video (powered by BrainADZ Live)
 
-A 3-minute pitch for businesses and creators (1080p MP4 with soft English subtitles). It covers the problem, the six product areas shown in the app, what creators get, "Powered by BrainADZ Live" and a "Book a free demo" call to action. Everything is in `scripts/pitch/`:
+A 3½-minute pitch for businesses and creators (1080p MP4 with soft English subtitles). It covers the problem, the six product areas shown in the app, Studio Pro (paying, every Pro feature unlocking, and the tour through each one), what creators get, "Powered by BrainADZ Live" and a "Book a free demo" call to action. Everything is in `scripts/pitch/`:
 
 | File | What it holds |
 |---|---|
@@ -76,7 +76,7 @@ Steps, with `<work>` as any scratch folder:
    ```bash
    node scripts/pitch/record-clips.cjs <url> <work>
    ```
-   To redo one clip, add its name, for example `inbox`.
+   To redo one clip, add its name, for example `inbox`. Make the voice first: the `pro` clip waits for each phrase of its line, so the app shows each feature as it is named.
 3. Check a few frames, then render:
    ```bash
    node scripts/pitch/render.cjs <work> --review
@@ -84,9 +84,9 @@ Steps, with `<work>` as any scratch folder:
    ```bash
    node scripts/pitch/render.cjs <work> <work>/Collavue-pitch.mp4
    ```
-   The music is made in `<work>/music.wav` if it isn't there already.
+   The music is made in `<work>/music.wav` if it isn't there already. Delete it when the video's length changes.
 
-Each scene lasts as long as its spoken line or its app clip, whichever is longer, and scenes crossfade. To change a line, edit `narration.json`, then remake the voice and render again. On-screen text changes only need a new render.
+Each scene lasts as long as its spoken line or its app clip, whichever is longer, and scenes crossfade. To change a line, edit `narration.json`, then remake the voice and render again (and re-record the `pro` clip if its line changed). In `scenes.json`, `proTag` on a scene or `pro: true` on a bullet marks Studio Pro features with a gold tag. On-screen text changes only need a new render.
 
 ## Install it without Expo Go
 

@@ -1,5 +1,5 @@
 {
-  "_note": "On-screen text for the Collavue pitch video, in scene order. Each scene's spoken line is in narration.json under the same key. A `cue` is a phrase from that line: the item appears when the voice reaches it. `clip` names an app recording made by record-clips.cjs. Rendered by render.cjs with pitch.html.",
+  "_note": "On-screen text for the Collavue pitch video, in scene order. Each scene's spoken line is in narration.json under the same key. A `cue` is a phrase from that line: the item appears when the voice reaches it. `clip` names an app recording made by record-clips.cjs. `pro: true` on a bullet, or `proTag` on a scene, marks Studio Pro features. Rendered by render.cjs with pitch.html.",
   "website": "www.brainADZlive.com",
   "scenes": [
     {
@@ -101,7 +101,8 @@
         { "icon": "people-outline", "text": "Count the customers they actually bring in", "cue": "count the customers" },
         { "icon": "stats-chart-outline", "text": "Scorecards on visits, engagement and cost", "cue": "Scorecards" },
         { "icon": "repeat-outline", "text": "Know exactly who to book again", "cue": "who to book again" }
-      ]
+      ],
+      "proTag": "Studio Pro"
     },
     {
       "key": "guide",
@@ -127,8 +128,29 @@
       "title": "Keep new customers *coming back.*",
       "bullets": [
         { "icon": "phone-portrait-outline", "text": "Rewards by mobile number, at the counter", "cue": "rewards them" },
-        { "icon": "gift-outline", "text": "Birthday offers", "cue": "birthday offers" },
-        { "icon": "logo-whatsapp", "text": "Win-back messages on WhatsApp", "cue": "win-back" }
+        { "icon": "gift-outline", "text": "Birthday offers", "cue": "birthday offers", "pro": true },
+        { "icon": "logo-whatsapp", "text": "Win-back messages on WhatsApp", "cue": "win-back", "pro": true }
+      ]
+    },
+    {
+      "key": "pro",
+      "layout": "pro",
+      "clip": "pro",
+      "num": "07",
+      "eyebrow": "Studio Pro",
+      "title": "Grow with *Studio Pro.*",
+      "steps": [
+        { "icon": "card-outline", "title": "Pay", "sub": "UPI, card or net banking", "cue": "Pay in seconds" },
+        { "icon": "lock-open-outline", "title": "Unlock", "sub": "Every Pro feature, for the whole team", "cue": "every Pro feature" },
+        { "icon": "map-outline", "title": "Take the tour", "sub": "Each feature, in your own data", "cue": "Then a guided" }
+      ],
+      "features": [
+        { "icon": "ticket-outline", "text": "Footfall from creator codes", "cue": "Footfall" },
+        { "icon": "ribbon-outline", "text": "Creator scorecards", "cue": "Scorecards" },
+        { "icon": "logo-instagram", "text": "Results from Instagram", "cue": "Reach and" },
+        { "icon": "alarm-outline", "text": "Deadline reminders on WhatsApp", "cue": "Reminders on" },
+        { "icon": "sparkles-outline", "text": "Suggested replies and summaries", "cue": "Suggested" },
+        { "icon": "diamond-outline", "text": "Loyalty Pro membership tiers", "cue": "And Loyalty" }
       ]
     },
     {

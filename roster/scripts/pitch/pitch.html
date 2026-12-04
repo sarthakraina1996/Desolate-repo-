@@ -13,6 +13,7 @@
   :root {
     --ink: #11142B; --muted: #5B607A; --primary: #4F44EC; --accent: #0866E0; --violet: #8A3FFC;
     --grad: linear-gradient(135deg, #0866E0, #4F44EC 55%, #8A3FFC);
+    --gold: linear-gradient(135deg, #F5B544, #E08A00 45%, #B45309);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1920px; height: 1080px; overflow: hidden; background: #F6F7FB; }
@@ -78,6 +79,39 @@
     display: grid; place-items: center; color: #fff; font-size: 31px; box-shadow: 0 10px 24px rgba(79, 68, 236, .28);
   }
   .bullet.warn .dot { background: linear-gradient(135deg, #F2575C, #C82026); box-shadow: 0 10px 24px rgba(200, 32, 38, .25); }
+
+  /* Studio Pro: the app's gold. A tag marks Pro features in other scenes. */
+  .tag {
+    display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 999px; background: var(--gold);
+    color: #fff; font: 800 16px Inter; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap;
+  }
+  .eyebrow .tag { margin-left: 4px; }
+  .dot.gold, .eyebrow.gold .num { background: var(--gold); box-shadow: 0 10px 24px rgba(180, 83, 9, .26); }
+  .eyebrow.gold { background: rgba(224, 138, 0, .13); color: #9A5A05; }
+  .bg-gold {
+    background:
+      radial-gradient(900px 760px at 73% 50%, rgba(224, 138, 0, .16), transparent 70%),
+      radial-gradient(700px 600px at 98% 4%, rgba(138, 63, 252, .10), transparent 70%),
+      radial-gradient(900px 600px at 4% 104%, rgba(245, 181, 68, .14), transparent 70%),
+      #FAF8F4;
+  }
+  .bg-gold .g { background-image: linear-gradient(90deg, #E08A00, #B45309); }
+  .bg-gold .col h1 { margin-bottom: 34px; }
+  .steps { display: flex; gap: 18px; }
+  .step {
+    flex: 1; display: flex; align-items: flex-start; gap: 16px; padding: 20px 20px 22px; border-radius: 24px;
+    background: #FFF6E5; border: 1.5px solid #F1C37A;
+  }
+  .step .dot { width: 52px; height: 52px; border-radius: 16px; font-size: 26px; }
+  .step h4 { font: 800 27px/1.1 'Inter Display', Inter; letter-spacing: -.01em; margin-top: 2px; }
+  .step p { font: 500 19px/1.3 Inter; color: var(--muted); margin-top: 6px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
+  .tile {
+    display: flex; align-items: center; gap: 18px; min-height: 92px; padding: 16px 22px; border-radius: 22px;
+    background: #fff; border: 2.5px solid transparent; box-shadow: 0 10px 30px rgba(17, 20, 43, .07);
+    font: 700 25px/1.2 Inter;
+  }
+  .tile .dot { width: 54px; height: 54px; border-radius: 16px; font-size: 27px; }
 
   /* The phone. Screen 410 wide: a status bar, then the app at 390×844 scaled up. */
   #phone { position: absolute; left: 1169px; top: 53px; z-index: 20; opacity: 0; }
@@ -282,13 +316,41 @@
       const col = el('div', 'col');
       const eb = el('div', 'eyebrow');
       eb.append(el('span', 'num', s.num), el('span', '', s.eyebrow));
+      if (s.proTag) eb.append(el('span', 'tag', s.proTag));
       const list = el('div', 'bullets');
       s.bullets.forEach((b, i) => {
         const row = el('div', 'bullet' + (b.tone ? ' ' + b.tone : ''));
         row.append(dot(b.icon), el('span', '', b.text));
+        if (b.pro) row.append(el('span', 'tag', 'Pro'));
         list.append(cue(row, s.at.bullets[i], 'left'));
       });
       col.append(cue(eb, 0.1), cue(rich('h1', '', s.title), 0.3), list);
+      L.append(col);
+    },
+
+    // Studio Pro: pay, unlock, tour; then each feature lights up as the tour (and the voice) reaches it.
+    pro(s, L) {
+      L.classList.add('bg-gold');
+      const col = el('div', 'col');
+      const eb = el('div', 'eyebrow gold');
+      eb.append(el('span', 'num', s.num), el('span', '', s.eyebrow));
+      const steps = el('div', 'steps');
+      s.steps.forEach((st, i) => {
+        const card = el('div', 'step');
+        const text = el('div');
+        text.append(el('h4', '', st.title), el('p', '', st.sub));
+        card.append(dot(st.icon, 'gold'), text);
+        steps.append(cue(card, s.at.steps[i], 'pop'));
+      });
+      const tiles = el('div', 'tiles');
+      s.features.forEach((f, i) => {
+        const tile = el('div', 'tile');
+        tile.append(dot(f.icon, 'gold'), el('span', '', f.text));
+        cue(tile, s.at.features[i], 'pop');
+        tile.dataset.hl = s.at.features[i + 1] ?? s.dur;
+        tiles.append(tile);
+      });
+      col.append(cue(eb, 0.1), cue(rich('h1', '', s.title), 0.3), steps, tiles);
       L.append(col);
     },
 
@@ -401,6 +463,12 @@
     if (e.dataset.float) tf += ` translateY(${Math.sin(lt * 1.3 + Number(e.dataset.float) * 1.7) * 7}px)`;
     e.style.opacity = p;
     e.style.transform = tf;
+    if (e.dataset.hl) {
+      // Glows from its cue until the next item's.
+      const k = clamp((lt - at) / 0.35) * (1 - clamp((lt - Number(e.dataset.hl)) / 0.35));
+      e.style.borderColor = `rgba(224, 138, 0, ${k})`;
+      e.style.boxShadow = `0 10px 30px rgba(17, 20, 43, .07), 0 0 0 ${(7 * k).toFixed(2)}px rgba(245, 181, 68, ${(0.3 * k).toFixed(3)})`;
+    }
   }
 
   const shown = { A: '', B: '' };
