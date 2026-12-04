@@ -252,7 +252,7 @@ const frameAt = (page, t) => page.evaluate((t) => window.render(t), t);
     ['-y', '-loglevel', 'error', '-i', silent, '-i', audio, '-i', srt,
       '-map', '0:v', '-map', '1:a', '-map', '2', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-c:s', 'mov_text',
       '-metadata:s:s:0', 'language=eng', '-metadata', 'title=Collavue, powered by BrainADZ Live',
-      '-shortest', '-movflags', '+faststart', OUT],
+      '-movflags', '+faststart', OUT],
     { stdio: 'inherit' },
   );
   console.log(`Wrote ${OUT} and ${srt}`);
