@@ -15,11 +15,11 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { GuideOrb } from '../../components/brand';
-import { BackRow, Screen } from '../../components/chrome';
-import { RichText } from '../../components/guide';
-import { OptionSheet } from '../../components/ui';
-import { firstName, fmtDate } from '../../lib/format';
+import { GuideOrb } from '../../../components/brand';
+import { BackRow, Screen } from '../../../components/chrome';
+import { RichText } from '../../../components/guide';
+import { OptionSheet } from '../../../components/ui';
+import { firstName, fmtDate } from '../../../lib/format';
 import {
   ARTICLES,
   articleById,
@@ -30,10 +30,12 @@ import {
   TOPICS,
   type GuideAudience,
   type GuideMessage,
-} from '../../store/guide';
-import { guideChat, useGuideChat } from '../../store/guideChat';
-import { useNow, useStore } from '../../store/store';
-import { colors, GRADIENT, radius, space, type } from '../../theme';
+} from '../../../store/guide';
+import { guideChat, useGuideChat, type GuideContext } from '../../../store/guideChat';
+import { learnedCount, learningOf } from '../../../store/learning';
+import { isCampaignActive } from '../../../store/selectors';
+import { useNow, useStore } from '../../../store/store';
+import { colors, GRADIENT, radius, space, type } from '../../../theme';
 
 const AUDIENCES: { value: GuideAudience; label: string; icon: 'people' | 'camera' }[] = [
   { value: 'brand', label: 'For my team', icon: 'people' },
@@ -42,8 +44,10 @@ const AUDIENCES: { value: GuideAudience; label: string; icon: 'people' | 'camera
 
 export default function GuideScreen() {
   const { q } = useLocalSearchParams<{ q?: string }>();
-  const { state } = useStore();
+  const { state, actions } = useStore();
   const now = useNow();
+  const ctx: GuideContext = { state, now, updateGuide: actions.updateGuide };
+  const learned = learnedCount(learningOf(state));
   const chat = useGuideChat();
   const [text, setText] = useState('');
   const [ai, setAi] = useState<boolean | null>(null);
@@ -83,7 +87,7 @@ export default function GuideScreen() {
   useEffect(() => {
     if (q && asked.current !== q) {
       asked.current = q;
-      void guideChat.ask(q, state, now);
+      void guideChat.ask(q, ctx);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
@@ -91,8 +95,17 @@ export default function GuideScreen() {
   function send(question = text) {
     if (!question.trim() || chat.busy) return;
     setText('');
-    void guideChat.ask(question, state, now);
+    void guideChat.ask(question, ctx);
   }
+
+  // Quick briefs from the workspace's own data.
+  const running = state.campaigns.find((c) => isCampaignActive(c, now));
+  const waiting = state.conversations.find((c) => c.unread);
+  const briefs = [
+    'Brief me on today',
+    running ? `How is ${running.name} doing?` : 'Brief me on my campaigns',
+    waiting ? `Draft a reply to ${firstName(waiting.contact.name)}` : 'Write a creator brief',
+  ];
 
   const conversations = state.conversations.filter((c) => c.creatorId);
 
@@ -145,19 +158,32 @@ export default function GuideScreen() {
           label="Roster Guide"
           icon={<GuideOrb size={22} />}
           right={
-            chat.messages.length ? (
+            <View style={{ flexDirection: 'row', gap: 6 }}>
               <Pressable
-                testID="guide-new"
+                testID="guide-learned"
                 accessibilityRole="button"
-                accessibilityLabel="New chat"
-                onPress={() => guideChat.clear()}
+                accessibilityLabel={`What Guide has learned, ${learned} things`}
+                onPress={() => router.push('/guide/learned')}
                 hitSlop={8}
-                style={s.newChat}
+                style={[s.newChat, !learned && { paddingRight: 8 }]}
               >
-                <Ionicons name="add" size={18} color={colors.primaryText} />
-                <Text style={s.newChatText}>New</Text>
+                <Ionicons name="school-outline" size={16} color={colors.primaryText} />
+                {learned ? <Text style={s.newChatText}> {learned}</Text> : null}
               </Pressable>
-            ) : undefined
+              {chat.messages.length ? (
+                <Pressable
+                  testID="guide-new"
+                  accessibilityRole="button"
+                  accessibilityLabel="New chat"
+                  onPress={() => guideChat.clear()}
+                  hitSlop={8}
+                  style={s.newChat}
+                >
+                  <Ionicons name="add" size={18} color={colors.primaryText} />
+                  <Text style={s.newChatText}>New</Text>
+                </Pressable>
+              ) : null}
+            </View>
           }
         />
         <View style={s.segment} accessibilityRole="tablist">
@@ -194,7 +220,14 @@ export default function GuideScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {chat.messages.length === 0 ? (
-          <Welcome name={name} audience={chat.audience} ai={ai} onAsk={send} />
+          <Welcome
+            name={name}
+            audience={chat.audience}
+            ai={ai}
+            onAsk={send}
+            briefs={briefs}
+            learned={learned}
+          />
         ) : (
           chat.messages.map((m) =>
             m.role === 'user' ? (
@@ -209,7 +242,14 @@ export default function GuideScreen() {
                 <Text style={s.userText}>{m.text}</Text>
               </View>
             ) : (
-              <Answer key={m.id} message={m} onShare={() => setShareFor(m)} />
+              <Answer
+                key={m.id}
+                message={m}
+                ctx={ctx}
+                busy={chat.busy}
+                onAsk={send}
+                onShare={() => setShareFor(m)}
+              />
             ),
           )
         )}
@@ -228,10 +268,12 @@ export default function GuideScreen() {
           const conv = conversations.find((c) => c.id === id);
           if (!conv || !shareFor) return;
           const body = shareText(shareFor.text);
+          const intro =
+            shareFor.mode === 'data' ? 'Here’s the brief:' : 'A few tips for our collab:';
           const prefill =
             conv.channel === 'email'
               ? `Hi ${firstName(conv.contact.name)},\n\n${body}\n\nWarm regards,\n${state.workspace.name} PR`
-              : `Hi ${firstName(conv.contact.name)}! A few tips for our collab:\n\n${body}`;
+              : `Hi ${firstName(conv.contact.name)}! ${intro}\n\n${body}`;
           setShareFor(null);
           router.push({ pathname: '/conversation/[id]', params: { id, prefill } });
         }}
@@ -246,11 +288,15 @@ function Welcome({
   audience,
   ai,
   onAsk,
+  briefs,
+  learned,
 }: {
   name: string;
   audience: GuideAudience;
   ai: boolean | null;
   onAsk: (q: string) => void;
+  briefs: string[];
+  learned: number;
 }) {
   const notes = ARTICLES.filter((a) => a.audience === 'both' || a.audience === audience);
   return (
@@ -263,7 +309,7 @@ function Welcome({
         <Text style={s.heroBody}>
           {audience === 'creator'
             ? 'Tips you can pass on to creators: reels that work, media kits, rates and a posting checklist. Send any answer straight to their chat.'
-            : 'Ask me about finding creators, pricing and barter, briefs, India’s disclosure rules, results, or how to do something in Roster.'}
+            : 'Ask about creators, pricing, briefs, India’s disclosure rules or Roster. I can brief you on your day, campaigns and creators, and draft replies in your style.'}
         </Text>
         <View style={s.heroMeta}>
           <Ionicons name={ai ? 'flash' : 'book'} size={13} color={colors.white} />
@@ -274,6 +320,32 @@ function Welcome({
           </Text>
         </View>
       </LinearGradient>
+
+      {audience === 'brand' ? (
+        <>
+          <Text style={s.label}>Quick briefs</Text>
+          <View style={[s.chips, { marginBottom: space.md }]}>
+            {briefs.map((b, i) => (
+              <Pressable
+                key={b}
+                testID={`guide-brief-${i}`}
+                accessibilityRole="button"
+                onPress={() => onAsk(b)}
+                style={({ pressed }) => [s.briefChip, pressed && { opacity: 0.75 }]}
+              >
+                <Ionicons
+                  name={
+                    i === 0 ? 'sunny-outline' : i === 1 ? 'stats-chart-outline' : 'create-outline'
+                  }
+                  size={14}
+                  color={colors.primaryText}
+                />
+                <Text style={s.chipText}>{b}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : null}
 
       <Text style={s.label}>Try asking</Text>
       {STARTERS[audience].map((q, i) => (
@@ -312,6 +384,26 @@ function Welcome({
           </View>
         );
       })}
+      <Pressable
+        testID="guide-teach-hint"
+        accessibilityRole="button"
+        onPress={() => router.push('/guide/learned')}
+        style={({ pressed }) => [s.learnCard, pressed && { opacity: 0.8 }]}
+      >
+        <Ionicons name="school-outline" size={20} color={colors.accent} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.body, { fontWeight: '800' }]}>
+            {learned
+              ? `Guide has learned ${learned} things from your team`
+              : 'Teach Guide about your brand'}
+          </Text>
+          <Text style={type.small}>
+            Tell it things like “We never pay more than ₹10,000 a reel”. Tap 👍 on good answers, 👎
+            to correct one. It also learns how you write replies.
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+      </Pressable>
       <Text style={[type.tiny, { marginTop: space.md, textAlign: 'center' }]}>
         {ARTICLES.length} guide notes · updated {fmtDate(Date.parse(KNOWLEDGE_UPDATED))} · kept in
         Google Drive
@@ -320,29 +412,53 @@ function Welcome({
   );
 }
 
-function Answer({ message: m, onShare }: { message: GuideMessage; onShare: () => void }) {
+const MODE: Record<
+  NonNullable<GuideMessage['mode']>,
+  { label: string; icon: React.ComponentProps<typeof Ionicons>['name']; strong: boolean }
+> = {
+  ai: { label: 'AI answer', icon: 'flash', strong: true },
+  notes: { label: 'Guide note', icon: 'book-outline', strong: false },
+  data: { label: 'From your data', icon: 'stats-chart', strong: true },
+  learned: { label: 'Learned', icon: 'school', strong: true },
+  memory: { label: 'Remembered', icon: 'bookmark', strong: true },
+};
+
+function Answer({
+  message: m,
+  ctx,
+  busy,
+  onAsk,
+  onShare,
+}: {
+  message: GuideMessage;
+  ctx: GuideContext;
+  busy: boolean;
+  onAsk: (q: string) => void;
+  onShare: () => void;
+}) {
+  const [draft, setDraft] = useState('');
   const sources = (m.sources ?? []).map(articleById).filter((a) => !!a);
   const done = m.status === 'done';
+  const mode = m.mode ? MODE[m.mode] : undefined;
+  const rateable =
+    done && !!m.question && (m.mode === 'ai' || m.mode === 'notes' || m.mode === 'learned');
   return (
     <View style={s.answer} testID="guide-answer">
       <View style={s.answerHead}>
         <GuideOrb size={22} />
         <Text style={[type.label, { flex: 1 }]}>Roster Guide</Text>
-        {m.mode ? (
-          <View style={[s.mode, m.mode === 'ai' ? s.modeAi : s.modeNotes]}>
+        {mode ? (
+          <View style={[s.mode, mode.strong ? s.modeAi : s.modeNotes]}>
             <Ionicons
-              name={m.mode === 'ai' ? 'flash' : 'book-outline'}
+              name={mode.icon}
               size={11}
-              color={m.mode === 'ai' ? colors.primaryText : colors.textMuted}
+              color={mode.strong ? colors.primaryText : colors.textMuted}
             />
             <Text
               testID="guide-mode"
-              style={[
-                s.modeText,
-                { color: m.mode === 'ai' ? colors.primaryText : colors.textMuted },
-              ]}
+              style={[s.modeText, { color: mode.strong ? colors.primaryText : colors.textMuted }]}
             >
-              {m.mode === 'ai' ? 'AI answer' : 'Guide note'}
+              {mode.label}
             </Text>
           </View>
         ) : null}
@@ -357,7 +473,42 @@ function Answer({ message: m, onShare }: { message: GuideMessage; onShare: () =>
         <RichText text={m.text} />
       )}
 
-      {m.note ? <Text style={s.note}>{m.note}</Text> : null}
+      {m.note || m.memoryIds?.length ? (
+        <View style={s.noteRow2}>
+          {m.note ? (
+            <Text style={[s.note, { flex: 1 }]}>{m.note}</Text>
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+          {m.memoryIds?.length ? (
+            <Pressable
+              testID="guide-undo"
+              accessibilityRole="button"
+              onPress={() => guideChat.undoMemory(m.id, ctx)}
+              hitSlop={8}
+            >
+              <Text style={s.undo}>Undo</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      {done && m.choices?.length ? (
+        <View style={[s.chips, { marginTop: 10 }]}>
+          {m.choices.map((c, i) => (
+            <Pressable
+              key={c.label}
+              testID={`guide-choice-${i}`}
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => onAsk(c.question)}
+              style={({ pressed }) => [s.choice, pressed && { opacity: 0.75 }]}
+            >
+              <Text style={s.choiceText}>{c.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {done && sources.length ? (
         <View style={{ marginTop: 10 }}>
@@ -403,9 +554,117 @@ function Answer({ message: m, onShare }: { message: GuideMessage; onShare: () =>
               style={({ pressed }) => [s.action, s.shareAction, pressed && { opacity: 0.75 }]}
             >
               <Ionicons name="paper-plane" size={14} color={colors.white} />
-              <Text style={[s.actionText, { color: colors.white }]}>Send to a creator</Text>
+              <Text style={[s.actionText, { color: colors.white }]}>
+                {m.mode === 'data' ? 'Send to creators' : 'Send to a creator'}
+              </Text>
             </Pressable>
           ) : null}
+        </View>
+      ) : null}
+
+      {rateable ? (
+        <View style={s.feedback}>
+          <Pressable
+            testID="guide-like"
+            accessibilityRole="button"
+            accessibilityLabel="Good answer"
+            accessibilityState={{ selected: m.feedback === 'up' }}
+            onPress={() => guideChat.rate(m.id, 'up', ctx)}
+            hitSlop={6}
+            style={[s.thumb, m.feedback === 'up' && s.thumbOn]}
+          >
+            <Ionicons
+              name={m.feedback === 'up' ? 'thumbs-up' : 'thumbs-up-outline'}
+              size={16}
+              color={m.feedback === 'up' ? colors.primaryText : colors.textMuted}
+            />
+          </Pressable>
+          <Pressable
+            testID="guide-dislike"
+            accessibilityRole="button"
+            accessibilityLabel="Not right, teach a better answer"
+            accessibilityState={{ selected: m.feedback === 'down' }}
+            onPress={() => guideChat.rate(m.id, 'down', ctx)}
+            hitSlop={6}
+            style={[s.thumb, m.feedback === 'down' && s.thumbOn]}
+          >
+            <Ionicons
+              name={m.feedback === 'down' ? 'thumbs-down' : 'thumbs-down-outline'}
+              size={16}
+              color={m.feedback === 'down' ? colors.primaryText : colors.textMuted}
+            />
+          </Pressable>
+          {!m.teaching ? (
+            <Pressable
+              testID="guide-teach"
+              accessibilityRole="button"
+              onPress={() => {
+                setDraft(m.mode === 'ai' || m.mode === 'learned' ? m.text : '');
+                guideChat.rate(m.id, 'down', ctx);
+              }}
+              hitSlop={6}
+              style={s.teachLink}
+            >
+              <Ionicons name="create-outline" size={14} color={colors.textMuted} />
+              <Text style={s.teachLinkText}>Teach a better answer</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      {m.teaching ? (
+        <View style={s.teachBox}>
+          <Text style={[type.small, { color: colors.text, fontWeight: '700' }]}>
+            How should Guide answer “{m.question}”?
+          </Text>
+          <TextInput
+            testID="guide-teach-input"
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Write the answer your team wants. Guide will use it next time."
+            placeholderTextColor={colors.textMuted}
+            multiline
+            style={s.teachInput}
+          />
+          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+            <Pressable
+              testID="guide-teach-cancel"
+              accessibilityRole="button"
+              onPress={() => guideChat.closeTeaching(m.id)}
+              style={[s.action, { borderColor: colors.borderStrong }]}
+            >
+              <Text style={[s.actionText, { color: colors.textMuted }]}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              testID="guide-teach-save"
+              accessibilityRole="button"
+              disabled={!draft.trim()}
+              onPress={() => guideChat.teach(m.id, draft, ctx)}
+              style={[s.action, s.saveAction, !draft.trim() && { opacity: 0.45 }]}
+            >
+              <Ionicons name="school" size={14} color={colors.white} />
+              <Text style={[s.actionText, { color: colors.white }]}>Teach Guide</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      {done && m.followups?.length ? (
+        <View style={{ marginTop: 12 }}>
+          <Text style={s.fromLabel}>Ask next</Text>
+          {m.followups.map((f, i) => (
+            <Pressable
+              key={f}
+              testID={`guide-followup-${i}`}
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => onAsk(f)}
+              style={({ pressed }) => [s.followup, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="return-down-forward" size={14} color={colors.accent} />
+              <Text style={s.followupText}>{f}</Text>
+            </Pressable>
+          ))}
         </View>
       ) : null}
     </View>
@@ -579,6 +838,82 @@ const s = StyleSheet.create({
   },
   shareAction: { backgroundColor: colors.accent, borderColor: colors.accent },
   actionText: { color: colors.primary, fontWeight: '800', fontSize: 14 },
+  briefChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.primarySoft,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  learnCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.accentSoft,
+    borderRadius: radius.md,
+    padding: 14,
+    marginTop: space.sm,
+  },
+  noteRow2: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  undo: { color: colors.primary, fontWeight: '800', fontSize: 14, marginTop: 8 },
+  choice: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  choiceText: { color: colors.white, fontWeight: '800', fontSize: 14 },
+  feedback: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  thumb: {
+    width: 34,
+    height: 30,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt,
+  },
+  thumbOn: { backgroundColor: colors.primarySoft },
+  teachLink: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
+  teachLinkText: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
+  teachBox: {
+    marginTop: 10,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
+    padding: 12,
+    gap: 8,
+  },
+  teachInput: {
+    minHeight: 80,
+    maxHeight: 180,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    padding: 10,
+    fontSize: 15,
+    color: colors.text,
+    textAlignVertical: 'top',
+  },
+  saveAction: { backgroundColor: colors.primary, borderColor: colors.primary },
+  followup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 7,
+  },
+  followupText: { color: colors.accentText, fontSize: 14.5, fontWeight: '700', flex: 1 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: {
     flex: 1,

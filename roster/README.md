@@ -108,6 +108,11 @@ After sign-in, the demo opens on **Today**, Wed 9 Dec 2026, 10:24 am (a demo clo
    - Ask "How much should I pay a micro creator?" or, in Hinglish, "kya creator ko #ad likhna zaroori hai?". The answer names the guide notes it used, and buttons jump to the right screen.
    - Switch to **For creators** and ask "What makes a good café reel?". Tap **Send to a creator** and pick Aanya: the tip lands in her WhatsApp composer, ready to send.
    - The same help shows up in context: **How do I write a good brief?** on New campaign, **What should I check in a draft?** on draft review, and **What should a creator agreement include?** on the agreement.
+9. **Guide briefs, learning and auto-replies (every plan).**
+   - On Today, tap **Brief me on today**: the work queue, the running campaign's spend and posts, with exact numbers. Tap the follow-up **Brief me on Winter Coffee Edit**, then ask "Write a creator brief for Winter Coffee Edit" and send it to Kabir.
+   - Ask "Draft a reply": the Guide asks who, then drafts it in the team's style. **Use this reply** fills the chat.
+   - Teach it: type "We never pay more than ₹10,000 for a reel." and "Sign off emails as Priya, June Street Café". Tap 👎 on any answer and write the team's own; ask again and the Guide uses it. Open the 🎓 button to see **What Guide has learned**, with forget buttons.
+   - Account → **Auto-replies**: switch on. Simulate incoming WhatsApp twice: Dev's request to move his date is held with a note, Riya's collab enquiry gets an instant reply labelled **Auto-reply · Roster Guide**. Switch to **Draft for me to check** and simulate email twice: Neha's reply waits in the message box, signed off as Priya.
 
 ### Demo controls (Account tab)
 
@@ -124,12 +129,15 @@ Under **Connected channels** you can also disconnect and reconnect the WhatsApp 
 
 ## Roster Guide and its training notes
 
-Roster Guide answers brand teams and creators from a small knowledge base of 27 guide notes: influencer basics, finding and vetting creators, pricing and barter, briefs and drafts, India's disclosure rules (ASCI, the 2023 Endorsements Know-hows), tax basics (GST, TDS under section 194R), results, tips to pass on to creators, and how to use Roster.
+Roster Guide answers brand teams and creators from a small knowledge base of 28 guide notes: influencer basics, finding and vetting creators, pricing and barter, briefs and drafts, India's disclosure rules (ASCI, the 2023 Endorsements Know-hows), tax basics (GST, TDS under section 194R), results, tips to pass on to creators, and how to use Roster.
 
 - **Where the notes live:** Google Drive, in the folder [Roster Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240). There is one Google Doc per note, a "How to train Roster Guide" doc, and `articles.json`. The same notes are in `knowledge/` here.
 - **Training = editing notes.** The AI model is not retrained. The Guide finds the closest notes (English and Hinglish, with synonyms) and answers from them. Add wording people really use to a note's `questions` line to make it easier to find.
 - **Rebuilding the app's copy:** after editing, save the notes into `knowledge/` and run `npm run knowledge`. That rewrites `src/knowledge/articles.json`, which the app ships with.
-- **AI answers:** in the shared Claude preview, the Guide asks Claude to write each answer from the matching notes and the workspace's data (campaigns, creators, plan). The first question asks the viewer's permission and uses their Claude account. Without it, and in the native demo app, the Guide shows the best matching note. In production the BrainADZ backend calls the model and reads the Drive folder directly.
+- **Briefs:** questions about the workspace itself ("Brief me on today", "How is Winter Coffee Edit doing?", "Brief me on Aanya", "Write a creator brief", "Draft a reply to Kabir") are answered from the app's data, so the numbers are exact with or without AI. If something is missing, the Guide asks back with choices.
+- **Learning in each workspace:** the Guide remembers what the team tells it, reuses answers the team teaches (👎) or likes (👍), logs questions it had no note for, and learns the team's reply style (greeting, names, tone, emoji, sign-off) from replies they send. It is all listed, and can be deleted, under **What Guide has learned**. This is memory kept with the workspace, not retraining: the model itself never changes. In the demo it is saved on the device; in production it is stored per workspace on the BrainADZ backend.
+- **Auto-replies:** routine messages (draft received, kit arrived, new collab enquiry, hashtag question) get a reply in the team's style, sent or left as a draft. Anything about money, a date change, a problem, the contract, or a specific date is held for a person, with a note in the chat. Every action is logged on the Auto-replies screen.
+- **AI answers:** in the shared Claude preview, the Guide asks Claude to write each answer from the matching notes and the workspace's data (campaigns, creators, plan), plus what the team taught it. Claude can also call three page tools while answering: `get_brief` for exact figures, `search_guide_notes`, and `remember` to save a fact the person states. The first question asks the viewer's permission and uses their Claude account. Without it, and in the native demo app, the Guide shows the best matching note. In production the BrainADZ backend calls the model and reads the Drive folder directly.
 
 ## What is real and what is simulated
 
@@ -142,7 +150,9 @@ Roster Guide answers brand teams and creators from a small knowledge base of 27 
 | Sign-in screen, field checks, staying signed in, sign out | Password check and Google sign-in (any team member's email works) |
 | Studio Pro locks, upgrade and downgrade | Instagram results (worked out from the creator's follower count) |
 | Creator codes, footfall, scorecards, loyalty tiers and win-back counts | Reply assistant (rules on the latest message; production uses an AI model) |
-| Roster Guide search over the 27 guide notes, sources, actions, Send to a creator | Roster Guide AI answers in the native demo app (the shared Claude preview uses Claude; production uses the BrainADZ backend) |
+| Roster Guide search over the 28 guide notes, sources, actions, Send to a creator | Roster Guide AI answers in the native demo app (the shared Claude preview uses Claude; production uses the BrainADZ backend) |
+| Guide briefs from the workspace data, memory, taught and liked answers, reply style | Auto-reply delivery (same simulated WhatsApp and email as manual replies) |
+| Auto-reply rules, the money and dates safety check, draft mode, activity log | |
 | | Birthday, win-back, review and reminder WhatsApp messages (logged, not sent) |
 
 The creator portraits and café photos are placeholders taken from the design mockups. Replace them with licensed images before any public release.
@@ -164,10 +174,12 @@ src/app/            screens (Expo Router: one file per screen)
     channels.tsx    connected channels
     subscribe.tsx   simulated checkout (Studio Monthly or Studio Pro)
     pro.tsx         Studio Pro plan page
-    guide.tsx       Roster Guide chat
+    guide/          Roster Guide chat, and What Guide has learned
+    auto-replies.tsx  auto-reply settings and activity
     loyalty/        customer loyalty: home, setup steps (edit/types…), record a bill, customers
 src/store/          data types, seed walkthrough, selectors, loyalty rules, state and simulated delivery,
-                    Roster Guide search and chat (guide.ts, guideChat.ts)
+                    Roster Guide search and chat (guide.ts, guideChat.ts), briefs (briefs.ts),
+                    learning (learning.ts), suggested and auto-replies (assistant.ts)
 knowledge/          Roster Guide notes, one Markdown file each (also kept in Google Drive)
 src/knowledge/      articles.json, built from knowledge/ by `npm run knowledge`
 src/components/     shared UI (header, tab bar, buttons, dialogs)

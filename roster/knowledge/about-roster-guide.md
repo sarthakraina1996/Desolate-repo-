@@ -3,12 +3,15 @@ id: about-roster-guide
 title: About Roster Guide
 audience: both
 topic: Using Roster
-keywords: guide, roster guide, assistant, AI, help, chatbot, bot, who are you, what can you do, training, knowledge, google drive, sources
-questions: What can Roster Guide do? | Where does the Guide get its answers? | Who trains the Guide?
+keywords: guide, roster guide, assistant, AI, help, chatbot, bot, who are you, what can you do, training, knowledge, google drive, sources, learn, learning, remember, memory, teach, brief me, daily brief
+questions: What can Roster Guide do? | Where does the Guide get its answers? | Who trains the Guide? | Does the Guide learn from us? | How do I teach the Guide?
+actions: What Guide has learned -> /guide/learned; Auto-replies -> /auto-replies
 ---
-Roster Guide answers questions about influencer marketing, working with creators and using Roster. It is on every plan.
+Roster Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.
 
-- It answers from guide notes written for Indian cafés and restaurants: finding creators, pricing, briefs, disclosure rules, results, and how-tos for the app.
-- The notes live in a Google Drive folder that your team can edit. Update a note and the Guide uses it.
-- Answers for creators can be sent straight to a creator's chat.
+- **Answers:** from guide notes written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.
+- **Briefs:** ask "Brief me on today", "How is Winter Coffee Edit doing?" or "Brief me on Aanya" for exact numbers from your workspace. "Write a creator brief" makes one you can send.
+- **Replies:** "Draft a reply to Kabir" writes one in your team's style; auto-replies can answer routine messages for you.
+- **Learning:** tell it things ("We never pay more than ₹10,000 a reel"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.
+- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.
 - It gives general guidance, not legal or tax advice, and says where a rule comes from.

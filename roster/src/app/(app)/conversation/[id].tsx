@@ -18,9 +18,9 @@ import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
 import { askForPro, useIsPro } from '../../../components/pro';
 import { Avatar, Button, EmptyState, OptionSheet, type IconName } from '../../../components/ui';
-import { domainOf, fmtDayLabel, fmtTime, sameDay } from '../../../lib/format';
+import { domainOf, firstName, fmtDayLabel, fmtTime, sameDay } from '../../../lib/format';
 import { photos } from '../../../lib/images';
-import { suggestReplies, summarise } from '../../../store/assistant';
+import { autoRepliesOf, AUTO_RULES, suggestReplies, summarise } from '../../../store/assistant';
 import {
   activeCollabsForCreator,
   campaignById,
@@ -55,6 +55,16 @@ export default function ConversationScreen() {
       setMode('reply');
     }
   }, [prefill]);
+
+  // A reply Roster Guide drafted (auto-replies in draft mode) waits in the message box.
+  // Adjusted while rendering, once per new draft, so it shows on the first paint.
+  const drafted = conv?.draftReply;
+  const [seenDraft, setSeenDraft] = useState<number | undefined>(undefined);
+  if (drafted && drafted.at !== seenDraft && !prefill) {
+    setSeenDraft(drafted.at);
+    if (!text.trim()) setText(drafted.text);
+    setMode('reply');
+  }
 
   // Opening a conversation marks it read, including messages that arrive while it is open.
   useEffect(() => {
@@ -389,8 +399,30 @@ export default function ConversationScreen() {
 
   // Studio Pro: replies that fit the latest message, shown while the composer is empty.
   const suggestions = pro && mode === 'reply' && !text.trim() ? suggestReplies(state, conv) : [];
+  const showDrafted = !!drafted && mode === 'reply' && text === drafted.text;
   const composer = (
     <View>
+      {showDrafted && drafted ? (
+        <View style={s.drafted} testID="draft-reply">
+          <Ionicons name="sparkles" size={15} color={colors.primaryText} />
+          <Text style={s.draftedText} numberOfLines={2}>
+            Roster Guide drafted this reply (
+            {AUTO_RULES.find((r) => r.id === drafted.rule)?.title ?? 'routine message'}) in your
+            style. Check it and send.
+          </Text>
+          <Pressable
+            testID="draft-reply-discard"
+            accessibilityRole="button"
+            onPress={() => {
+              setText('');
+              actions.clearDraftReply(conv.id);
+            }}
+            hitSlop={8}
+          >
+            <Text style={s.draftedAction}>Discard</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {suggestions.length ? (
         <ScrollView
           testID="suggestions"
@@ -575,6 +607,18 @@ export default function ConversationScreen() {
                 },
               ]),
           {
+            value: 'guide',
+            label: 'Ask Guide to draft a reply',
+            description: 'In your team’s style, on every plan',
+            left: <Ionicons name="color-wand-outline" size={20} color={colors.primary} />,
+          },
+          {
+            value: 'auto',
+            label: 'Auto-replies',
+            description: autoRepliesOf(state).on ? 'On' : 'Off',
+            left: <Ionicons name="flash-outline" size={20} color={colors.primary} />,
+          },
+          {
             value: 'unread',
             label: 'Mark as unread',
             left: <Ionicons name="mail-unread-outline" size={20} color={colors.text} />,
@@ -612,6 +656,12 @@ export default function ConversationScreen() {
           if (v === 'link') router.push(`/link/${conv.id}` as Href);
           if (v === 'collab' && collab) router.push(`/collab/${collab.id}` as Href);
           if (v === 'profile') openProfile();
+          if (v === 'guide')
+            router.push({
+              pathname: '/guide',
+              params: { q: `Draft a reply to ${firstName(conv.contact.name)}` },
+            } as unknown as Href);
+          if (v === 'auto') router.push('/auto-replies' as Href);
         }}
       />
     </Screen>
@@ -659,6 +709,15 @@ function DayDivider({ label }: { label: string }) {
       <View style={s.dayLine} />
       <Text style={s.dayLabel}>{label}</Text>
       <View style={s.dayLine} />
+    </View>
+  );
+}
+
+function AutoLabel() {
+  return (
+    <View style={s.autoLabel} testID="auto-label">
+      <Ionicons name="flash" size={11} color={colors.primaryText} />
+      <Text style={s.autoLabelText}>Auto-reply · Roster Guide</Text>
     </View>
   );
 }
@@ -747,6 +806,7 @@ function Bubble({
   return (
     <View style={{ alignItems: out ? 'flex-end' : 'flex-start', marginBottom: 10 }}>
       <View style={[s.bubble, out ? s.bubbleOut : s.bubbleIn, message.link && { width: '86%' }]}>
+        {message.auto ? <AutoLabel /> : null}
         <Text style={[type.body, { fontSize: 17 }]}>{message.body}</Text>
         <View style={s.meta}>
           <Text style={type.tiny}>{fmtTime(message.at)}</Text>
@@ -838,6 +898,7 @@ function EmailCard({
         <Text style={type.small}>{fmtTime(message.at)}</Text>
       </View>
       <View style={[s.emailBody, out && { backgroundColor: '#F8F4FF' }]}>
+        {message.auto ? <AutoLabel /> : null}
         {message.subject ? (
           <Text style={[type.tiny, { marginBottom: 8 }]}>Subject: {message.subject}</Text>
         ) : null}
@@ -1026,6 +1087,20 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   send: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  drafted: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.md,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 8,
+  },
+  draftedText: { flex: 1, fontSize: 13, color: colors.primaryText, fontWeight: '600' },
+  draftedAction: { fontSize: 13.5, fontWeight: '800', color: colors.primary },
+  autoLabel: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 },
+  autoLabelText: { fontSize: 11.5, fontWeight: '800', color: colors.primaryText },
   suggestHead: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 },
   suggestHeadText: { fontSize: 12.5, fontWeight: '800', color: colors.accentText },
   suggestion: {

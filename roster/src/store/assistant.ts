@@ -1,9 +1,28 @@
-// Studio Pro reply assistant. In the demo, replies and summaries are written from the
-// conversation and its agreement by simple rules; in production a language model drafts them.
+// Reply assistant: suggested replies, conversation summaries and Roster Guide's auto-replies.
+// In the demo, replies are written from the conversation and its agreement by simple rules and put
+// into the team's own style; in production a language model drafts them.
 import { firstName, fmtDay, fmtShort, inr } from '../lib/format';
+import { inStyle, replyStyle } from './learning';
 import { campaignById, collabById, creatorById, openTasks } from './selectors';
-import type { AppState, Conversation } from './types';
+import type {
+  AppState,
+  AutoReplies,
+  AutoReplyRule,
+  Campaign,
+  Collab,
+  Conversation,
+  Message,
+} from './types';
 import { STAGE_LABEL } from './types';
+
+/** The brand's Instagram handle, from the workspace name: June Street Café → @junestreetcafe. */
+export const brandHandle = (s: AppState) =>
+  `@${s.workspace.name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/gi, '')
+    .toLowerCase()}`;
+export const campaignTag = (c: Campaign) => `#${c.name.replace(/[^a-z0-9]/gi, '')}`;
 
 export interface Suggestion {
   /** Short text on the chip. */
@@ -14,6 +33,13 @@ export interface Suggestion {
 
 const DATE_RE =
   /\b(\d{1,2})(?:st|nd|rd|th)?\s?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*/i;
+
+/** "Your reel is due 12 Dec" / "Your 3 Instagram stories are due 13 Dec". */
+function dueLine(deliverable: string, deadline: string) {
+  const what = deliverable.replace(/^1 /, '');
+  const plural = /^\d+ /.test(what) || /\+/.test(what);
+  return `Your ${what} ${plural ? 'are' : 'is'} due ${deadline}.`;
+}
 
 function context(s: AppState, conv: Conversation) {
   const creator = creatorById(s, conv.creatorId);
@@ -30,7 +56,8 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
   if (!last || last.direction !== 'in') return [];
   const { collab, campaign, name } = context(s, conv);
   const deadline = collab ? fmtShort(collab.deadline) : undefined;
-  const tag = campaign ? `#${campaign.name.replace(/[^a-z0-9]/gi, '')}` : '#JuneStreetCafe';
+  const handle = brandHandle(s);
+  const tag = campaign ? campaignTag(campaign) : `#${handle.slice(1)}`;
   const body = last.body.toLowerCase();
   let lines: string[];
 
@@ -38,7 +65,7 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
     lines = [
       `Thanks ${name}! Reviewing the draft now. I’ll come back to you today.`,
       `Love it, ${name}! Approved.${deadline ? ` Please post by ${deadline}.` : ''}`,
-      'Looks great. One small change: please tag @junestreetcafe in the first frame.',
+      `Looks great. One small change: please tag ${handle} in the first frame.`,
     ];
   } else if (/\bbrief\b/.test(body)) {
     const first = campaign?.brief.split('. ')[0];
@@ -50,8 +77,8 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
     ];
   } else if (/hashtag|\btag\b/.test(body)) {
     lines = [
-      `Please use ${tag} and tag @junestreetcafe.`,
-      `${tag} please, and a location tag for June Street Café.`,
+      `Please use ${tag} and tag ${handle}.`,
+      `${tag} please, and a location tag for ${s.workspace.name}.`,
     ];
   } else if (/instead|reschedul|post on|move it|extend|another date/.test(body)) {
     const asked = last.body.match(DATE_RE);
@@ -67,9 +94,7 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
   } else if (/arrived|received|got the kit|delivered/.test(body)) {
     lines = [
       'So glad it arrived! Can’t wait to see what you make.',
-      collab
-        ? `Great! Your ${collab.deliverable.replace(/^1 /, '')} is due ${deadline}.`
-        : 'Great!',
+      collab && deadline ? `Great! ${dueLine(collab.deliverable, deadline)}` : 'Great!',
     ];
   } else if (/plan|does that work|okay\?|ok\?/.test(body)) {
     lines = ['That plan works. Thank you!', 'Love it. Please add a shot of the café counter too.'];
@@ -83,14 +108,150 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
     lines = [`Thanks ${name}, noted!`, 'Let me check and come back to you today.'];
   }
 
-  return lines.map((line) => ({
-    label: line,
-    text:
-      conv.channel === 'email'
-        ? `Hi ${name},\n\n${line}\n\nWarm regards,\nJune Street Café PR`
-        : line,
-  }));
+  const st = replyStyle(s);
+  return lines.map((line) => {
+    const styled = inStyle(st, line, { channel: 'whatsapp', name });
+    return {
+      label: styled,
+      text: conv.channel === 'email' ? inStyle(st, line, { channel: 'email', name }) : styled,
+    };
+  });
 }
+
+// ── Auto-replies ────────────────────────────────────────────────────────
+
+export const AUTO_RULES: { id: AutoReplyRule; title: string; when: string }[] = [
+  {
+    id: 'draft',
+    title: 'Draft received',
+    when: 'A creator sends a draft link',
+  },
+  {
+    id: 'kit',
+    title: 'PR kit arrived',
+    when: 'A creator says the kit or gift arrived',
+  },
+  {
+    id: 'enquiry',
+    title: 'New collab enquiry',
+    when: 'Someone new asks to collaborate',
+  },
+  {
+    id: 'tags',
+    title: 'Hashtags and tags',
+    when: 'A creator asks which hashtag or handle to use',
+  },
+];
+
+export const DEFAULT_AUTO_REPLIES: AutoReplies = {
+  on: false,
+  mode: 'send',
+  rules: { draft: true, kit: true, enquiry: true, tags: true },
+  log: [],
+};
+
+export const autoRepliesOf = (s: AppState): AutoReplies => s.autoReplies ?? DEFAULT_AUTO_REPLIES;
+
+/** Messages about money, dates or problems always wait for a person. */
+const NEEDS_PERSON: { re: RegExp; reason: string }[] = [
+  {
+    re: /\b(fee|fees|rate|rates|pay|paid|payment|invoice|budget|price|pricing|charges?|money|paisa|paise)\b|₹|\brs\.?\s?\d/i,
+    reason: 'it is about money',
+  },
+  {
+    re: /\b(instead|reschedul\w*|postpone\w*|another date|extend\w*|move it|delay\w*|late)\b/i,
+    reason: 'it asks to change a date',
+  },
+  {
+    re: /\b(cancel\w*|complain\w*|refund\w*|unhappy|disappoint\w*|problem|issue|wrong|broken|damaged)\b/i,
+    reason: 'it may be a problem',
+  },
+  {
+    re: /\b(contract|exclusiv\w*|agreement|legal|usage rights?)\b/i,
+    reason: 'it is about the agreement',
+  },
+  {
+    re: /\b\d{1,2}(st|nd|rd|th)?\s?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*/i,
+    reason: 'it mentions a date',
+  },
+];
+
+export type AutoReplyDecision =
+  | { kind: 'reply'; rule: AutoReplyRule; text: string }
+  | { kind: 'hold'; reason: string }
+  | { kind: 'none' };
+
+/** The routine rule a message matches, if any, before the safety check. */
+export function ruleFor(s: AppState, conv: Conversation, msg: Message): AutoReplyRule | undefined {
+  const body = msg.body.toLowerCase();
+  if (msg.link) return 'draft';
+  if (
+    /\b(arrived|received|got the (kit|box|hamper|gift)|kit (came|is here)|delivered)\b/.test(body)
+  )
+    return 'kit';
+  if (/hashtag|\btag\b|\bhandle\b|which # /.test(body)) return 'tags';
+  if (
+    !conv.collabId &&
+    /\b(collab\w*|work with|feature|enquir\w*|partner\w*|open to|talk this week|work together)\b/.test(
+      body,
+    )
+  )
+    return 'enquiry';
+  return undefined;
+}
+
+/**
+ * What Roster Guide should do with a message that just arrived: reply with a routine answer,
+ * hold it for a person (money, dates, problems), or leave it.
+ */
+export function autoReplyFor(s: AppState, conv: Conversation, msg: Message): AutoReplyDecision {
+  const settings = autoRepliesOf(s);
+  if (!settings.on || msg.direction !== 'in') return { kind: 'none' };
+  const rule = ruleFor(s, conv, msg);
+  const guard = NEEDS_PERSON.find((g) => g.re.test(msg.body));
+  // A draft link that also says "posting tomorrow" is still a draft; anything else with a guard waits.
+  if (guard && !(rule === 'draft' && guard.reason === 'it mentions a date'))
+    return { kind: 'hold', reason: guard.reason };
+  if (!rule || !settings.rules[rule]) return { kind: 'none' };
+
+  const { collab, campaign, name } = context(s, conv);
+  return {
+    kind: 'reply',
+    rule,
+    text: autoReplyText(s, rule, { name, channel: conv.channel, collab, campaign }),
+  };
+}
+
+/** The routine reply for a rule, in the team's style. */
+export function autoReplyText(
+  s: AppState,
+  rule: AutoReplyRule,
+  c: { name: string; channel: Conversation['channel']; collab?: Collab; campaign?: Campaign },
+): string {
+  const deadline = c.collab ? fmtShort(c.collab.deadline) : undefined;
+  const handle = brandHandle(s);
+  const tag = c.campaign ? campaignTag(c.campaign) : `#${handle.slice(1)}`;
+  const core: Record<AutoReplyRule, string> = {
+    draft: `Thanks ${c.name}! Got your draft. We’ll review it and come back to you by tomorrow.`,
+    kit: `So glad it arrived, ${c.name}! Can’t wait to see what you make.${c.collab && deadline ? ` ${dueLine(c.collab.deliverable, deadline)}` : ''}`,
+    enquiry: `Thanks for reaching out, ${c.name}! Could you share your media kit, rates and two or three recent posts? We’ll get back to you within two days.`,
+    tags: `Please use ${tag}, tag ${handle} and add our location. ${
+      c.collab?.dealType === 'barter'
+        ? 'Add the Paid partnership label and #gifted too.'
+        : 'Turn on the Paid partnership label and add #ad too.'
+    } Thank you!`,
+  };
+  return inStyle(replyStyle(s), core[rule], { channel: c.channel, name: c.name });
+}
+
+/** What the team is told about the safety check, word for word. */
+export const ALWAYS_HELD = [
+  'Money: fees, rates, payments, invoices',
+  'Changing a date or deadline',
+  'Complaints, problems, cancellations or refunds',
+  'Contracts, exclusivity and usage rights',
+  'Any message that names a specific date',
+];
 
 /** A few lines on where this conversation stands, for someone picking it up. */
 export function summarise(s: AppState, conv: Conversation): string[] {

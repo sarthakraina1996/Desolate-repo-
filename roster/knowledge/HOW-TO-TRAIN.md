@@ -4,6 +4,17 @@ Roster Guide is the help assistant inside the Roster app. It answers brand teams
 
 "Training" means editing these notes. The AI model itself is not retrained. When someone asks a question, Roster Guide finds the closest notes and answers from them. If AI is available, it writes the answer from those notes. If it is not, it shows the note itself.
 
+## How Roster Guide also learns from each team
+
+Besides these notes, the Guide learns inside each brand's workspace as people use it. This is kept with that workspace only (never shared with other brands), and the team can see and delete it under **Roster Guide → What Guide has learned**.
+
+- **Things the team tells it:** "We never pay more than ₹10,000 a reel", "Sign off emails as Priya". Used in every later answer, brief and reply.
+- **Answers the team teaches or likes:** 👎 then "Teach a better answer" saves the team's own answer; 👍 on an AI answer keeps it. Either is reused when someone asks the same thing in other words.
+- **Questions without a note:** logged for the team to answer, and a signal for BrainADZ to add a note here.
+- **How the team writes:** greeting, use of first names, tone, emoji and email sign-off, learned from the replies they send. Suggested replies and auto-replies follow it.
+
+None of this retrains the AI model. If several brands ask the same unanswered question, write a note for it here so every workspace gets the answer.
+
 ## What each note looks like
 
 Every note starts with a short block between two `---` lines, then the answer.
@@ -64,5 +75,5 @@ The answer:
 ## Files in this folder
 
 - **How to train Roster Guide**: this doc.
-- **Topic · Title** docs: the 27 guide notes.
+- **Topic · Title** docs: the 28 guide notes.
 - **articles.json**: the notes in the exact form the app reads. It is rebuilt from the notes, so don't edit it by hand.

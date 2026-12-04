@@ -79,7 +79,7 @@ function LoyaltyCard() {
   );
 }
 
-const TODAY_QUESTIONS = ['How much should I pay a micro creator?', 'Do creators need to say #ad?'];
+const TODAY_QUESTIONS = ['Brief me on today', 'Do creators need to say #ad?'];
 
 function GuideCard() {
   return (
@@ -93,7 +93,7 @@ function GuideCard() {
         <View style={{ flex: 1 }}>
           <Text style={[type.h3, { fontWeight: '800' }]}>Ask Roster Guide</Text>
           <Text style={type.small} numberOfLines={2}>
-            Help with creators, pricing, India’s ad rules and the app
+            Briefs on your day, reply drafts, and help with creators and India’s ad rules
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.text} />

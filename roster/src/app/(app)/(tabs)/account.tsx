@@ -18,7 +18,9 @@ import {
   ToggleRow,
 } from '../../../components/ui';
 import { fmtDate, fmtDay, fmtTime, inr } from '../../../lib/format';
+import { autoRepliesOf } from '../../../store/assistant';
 import { ARTICLES, KNOWLEDGE_FOLDER, KNOWLEDGE_UPDATED } from '../../../store/guide';
+import { learnedCount, learningOf } from '../../../store/learning';
 import { earnRule, loyaltyStats, TYPE_INFO } from '../../../store/loyalty';
 import { PLANS } from '../../../store/plans';
 import { isPro, unreadCount } from '../../../store/selectors';
@@ -228,7 +230,7 @@ export default function AccountScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <GuideOrb size={28} />
           <View style={{ flex: 1 }}>
-            <Text style={[type.body, { fontWeight: '700' }]}>Ask about creators and the app</Text>
+            <Text style={[type.body, { fontWeight: '700' }]}>Ask, get briefs, draft replies</Text>
             <Text style={type.small}>
               {ARTICLES.length} guide notes · updated {fmtDate(Date.parse(KNOWLEDGE_UPDATED))}
             </Text>
@@ -248,6 +250,32 @@ export default function AccountScreen() {
           </Text>
           <Ionicons name="open-outline" size={14} color={colors.primary} />
         </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: space.md }}>
+          <Pressable
+            testID="account-guide-learned"
+            accessibilityRole="button"
+            onPress={() => router.push('/guide/learned' as Href)}
+            style={({ pressed }) => [acc.mini, pressed && { opacity: 0.75 }]}
+          >
+            <Ionicons name="school-outline" size={16} color={colors.primaryText} />
+            <Text style={acc.miniText} numberOfLines={1}>
+              {learnedCount(learningOf(state))
+                ? `Learned ${learnedCount(learningOf(state))} things`
+                : 'Teach Guide'}
+            </Text>
+          </Pressable>
+          <Pressable
+            testID="account-auto-replies"
+            accessibilityRole="button"
+            onPress={() => router.push('/auto-replies' as Href)}
+            style={({ pressed }) => [acc.mini, pressed && { opacity: 0.75 }]}
+          >
+            <Ionicons name="flash-outline" size={16} color={colors.primaryText} />
+            <Text style={acc.miniText} numberOfLines={1}>
+              Auto-replies {autoRepliesOf(state).on ? 'on' : 'off'}
+            </Text>
+          </Pressable>
+        </View>
       </Card>
 
       <SectionHeader title="Customer loyalty" />
@@ -432,6 +460,20 @@ function ChannelSummary({
     </View>
   );
 }
+
+const acc = StyleSheet.create({
+  mini: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  miniText: { color: colors.primaryText, fontWeight: '800', fontSize: 13.5, flexShrink: 1 },
+});
 
 const s = StyleSheet.create({
   wsIcon: {

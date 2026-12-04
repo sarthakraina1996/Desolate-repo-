@@ -127,6 +127,8 @@ export interface Message {
   from?: string;
   to?: string[];
   subject?: string;
+  /** Sent by Roster Guide's auto-replies, without a person pressing Send. */
+  auto?: boolean;
 }
 
 export interface Conversation {
@@ -139,6 +141,8 @@ export interface Conversation {
   messages: Message[];
   unread: boolean;
   updatedAt: number;
+  /** A reply Roster Guide drafted for the team to check and send (auto-replies in draft mode). */
+  draftReply?: { text: string; rule: AutoReplyRule; at: number };
 }
 
 export interface Task {
@@ -284,6 +288,55 @@ export interface LoyaltyState {
   sends: LoyaltySend[];
 }
 
+/** Something the team told Roster Guide, kept for every later answer and reply. */
+export interface GuideMemory {
+  id: string;
+  text: string;
+  at: number;
+  /** told: said in the Guide chat; style: about how replies should sound. */
+  kind: 'told' | 'style';
+}
+
+/** An answer the team taught the Guide, or an AI answer they liked, reused for similar questions. */
+export interface LearnedAnswer {
+  id: string;
+  question: string;
+  answer: string;
+  audience: 'brand' | 'creator';
+  source: 'taught' | 'liked';
+  at: number;
+  uses: number;
+}
+
+/** What Roster Guide has learned in this workspace. Kept on the device in the demo. */
+export interface GuideLearning {
+  memories: GuideMemory[];
+  learned: LearnedAnswer[];
+  /** Questions with no guide note, for the team to answer or add to the notes. */
+  unanswered: { id: string; question: string; at: number }[];
+  asked: number;
+  liked: number;
+  disliked: number;
+}
+
+export type AutoReplyRule = 'draft' | 'kit' | 'enquiry' | 'tags';
+
+/** Routine replies Roster Guide sends (or drafts) when a creator's message arrives. */
+export interface AutoReplies {
+  on: boolean;
+  /** send: goes out straight away; draft: waits in the composer for the team. */
+  mode: 'send' | 'draft';
+  rules: Record<AutoReplyRule, boolean>;
+  log: {
+    id: string;
+    at: number;
+    conversationId: string;
+    rule?: AutoReplyRule;
+    outcome: 'sent' | 'drafted' | 'held';
+    reason?: string;
+  }[];
+}
+
 export interface AppState {
   version: number;
   workspace: { name: string; city: string; team: TeamMember[] };
@@ -301,6 +354,9 @@ export interface AppState {
   loyalty: LoyaltyState;
   codeRedemptions: CodeRedemption[];
   demo: DemoState;
+  /** Added after the first demo build, so older saved data may not have them. */
+  guide?: GuideLearning;
+  autoReplies?: AutoReplies;
 }
 
 export const STAGES: Stage[] = [

@@ -199,14 +199,28 @@ export interface GuideMessage {
   /** Guide notes the answer drew on, best first. */
   sources?: string[];
   actions?: GuideAction[];
-  /** 'ai' when Claude wrote it; 'notes' when it is a guide note. */
-  mode?: 'ai' | 'notes';
+  /**
+   * ai: Claude wrote it. notes: a guide note. data: a brief from the workspace's own data.
+   * learned: an answer the team taught or liked. memory: the Guide noting what it was told.
+   */
+  mode?: 'ai' | 'notes' | 'data' | 'learned' | 'memory';
   status?: 'thinking' | 'streaming' | 'done';
   /** Short note under the answer, e.g. why it fell back to the guide notes. */
   note?: string;
   /** Whether the answer is worth sending to a creator. */
   shareable?: boolean;
   audience?: GuideAudience;
+  /** The question this answers, kept so a liked or corrected answer can be learned. */
+  question?: string;
+  /** Pick one to carry on, e.g. which campaign. */
+  choices?: { label: string; question: string }[];
+  /** Suggested next questions. */
+  followups?: string[];
+  feedback?: 'up' | 'down';
+  /** Show the box where the team writes the answer they want instead. */
+  teaching?: boolean;
+  /** Memories saved from this message, for Undo. */
+  memoryIds?: string[];
 }
 
 const GREETING =
@@ -314,6 +328,7 @@ function rules(audience: GuideAudience) {
   }.
 
 How to answer:
+- WHAT THE TEAM TOLD YOU and TEAM ANSWERS come from this brand's own team: follow them over general advice.
 - Base the answer on the GUIDE NOTES below. If they don't cover the question, give careful general advice and say it is general.
 - Keep it under 130 words unless the person asks for a template or more detail. Plain text for a phone screen: short paragraphs, "- " bullets, **bold** for a few key words. No headings, tables or links.
 - Use Indian context: rupees (₹), Indian cities, ASCI and Indian rules.
@@ -322,12 +337,22 @@ How to answer:
 - You may use WORKSPACE facts to make the answer specific to this brand.
 - If the question has nothing to do with influencer marketing, social media, the brand's marketing or using Roster, say briefly what you can help with.
 - Reply in the language and script the person writes in (English, Hindi or Hinglish).
+- If tools are available: use get_brief for numbers about this brand's day, campaigns or creators instead of guessing; use remember when the person states a lasting fact or preference about their brand (not a question); use search_guide_notes if the notes below don't cover the question.
 
 APP FACTS:
 ${APP_FACTS}`;
 }
 
 /** The turns sent to Claude: instructions and notes first, then the recent chat, ending on the question. */
+export interface PromptExtras {
+  /** Facts and preferences the team told the Guide. */
+  memories?: string[];
+  /** How the team writes replies. */
+  style?: string[];
+  /** Answers the team taught or liked, for similar questions. */
+  learned?: { question: string; answer: string }[];
+}
+
 export function buildPrompt(
   s: AppState,
   now: number,
@@ -335,6 +360,7 @@ export function buildPrompt(
   question: string,
   audience: GuideAudience,
   notes: Article[],
+  extras: PromptExtras = {},
 ): { role: 'user' | 'assistant'; content: string }[] {
   const notesText = notes
     .map(
@@ -342,7 +368,21 @@ export function buildPrompt(
         `[${i + 1}] ${a.title} (for ${a.audience === 'both' ? 'everyone' : a.audience})\n${a.body}`,
     )
     .join('\n\n');
-  const lead = `${rules(audience)}\n\nWORKSPACE:\n${workspaceFacts(s, now)}\n\nGUIDE NOTES:\n${notesText || '(none matched)'}`;
+  const parts = [
+    rules(audience),
+    `WORKSPACE:\n${workspaceFacts(s, now)}`,
+    extras.memories?.length
+      ? `WHAT THE TEAM TOLD YOU:\n${extras.memories.map((m) => `- ${m}`).join('\n')}`
+      : '',
+    extras.style?.length
+      ? `HOW THE TEAM WRITES TO CREATORS (match it when drafting messages):\n${extras.style.map((m) => `- ${m}`).join('\n')}`
+      : '',
+    extras.learned?.length
+      ? `TEAM ANSWERS:\n${extras.learned.map((l) => `Q: ${l.question}\nA: ${l.answer}`).join('\n\n')}`
+      : '',
+    `GUIDE NOTES:\n${notesText || '(none matched)'}`,
+  ];
+  const lead = parts.filter(Boolean).join('\n\n');
   const turns = history
     .filter((m) => m.status === 'done' && m.text.trim())
     .slice(-6)
@@ -358,11 +398,23 @@ export function buildPrompt(
 // ── Claude in the web demo ──────────────────────────────────────────────
 
 type SampleInput = string | { role: 'user' | 'assistant'; content: string }[];
+/** A page function Claude can call while answering. */
+export interface GuideTool {
+  name: string;
+  description: string;
+  inputSchema: {
+    type: 'object';
+    properties: Record<string, { type: string; description?: string; enum?: string[] }>;
+    required?: string[];
+  };
+  execute: (input: Record<string, unknown>) => unknown;
+}
 interface SampleOptions {
   onText?: (u: { text: string; delta: string }) => void;
   modelTier?: 'quick' | 'default' | 'complex';
   cache?: boolean;
   signal?: AbortSignal;
+  tools?: GuideTool[];
 }
 type SampleFn = (
   input: SampleInput,
@@ -401,24 +453,42 @@ const PERMANENT = new Set([
 
 export type AiResult = { ok: true; text: string } | { ok: false; code: string; partial?: string };
 
+let toolsOff = false;
+
 export async function askClaude(
   input: SampleInput,
   onText: (text: string) => void,
+  tools?: GuideTool[],
 ): Promise<AiResult | null> {
   if (aiOff) return null;
   const sample = await prepareAi();
   if (!sample) return null;
-  try {
-    const { text } = await sample(input, {
+  const run = (withTools: boolean) =>
+    sample(input, {
       modelTier: 'quick',
       cache: false,
       onText: ({ text: t }) => onText(t),
+      ...(withTools && tools?.length ? { tools } : null),
     });
+  try {
+    const { text } = await run(!toolsOff);
     return { ok: true, text };
   } catch (e) {
-    const code = String((e as { code?: string })?.code ?? 'upstream_error');
+    let err = e;
+    const first = String((e as { code?: string })?.code ?? '');
+    // Some viewers can't run page tools; answer without them.
+    if (first === 'tools_unavailable' && !toolsOff) {
+      toolsOff = true;
+      try {
+        const { text } = await run(false);
+        return { ok: true, text };
+      } catch (e2) {
+        err = e2;
+      }
+    }
+    const code = String((err as { code?: string })?.code ?? 'upstream_error');
     if (PERMANENT.has(code)) aiOff = code;
-    return { ok: false, code, partial: (e as { text?: string })?.text };
+    return { ok: false, code, partial: (err as { text?: string })?.text };
   }
 }
 

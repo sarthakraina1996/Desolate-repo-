@@ -20,6 +20,8 @@ import {
   normaliseEmail,
   normalisePhone,
 } from '../lib/format';
+import { autoRepliesOf, autoReplyFor, AUTO_RULES } from './assistant';
+import { learningOf } from './learning';
 import { createSeed, EMAIL_SCRIPT, SEED_VERSION, WHATSAPP_SCRIPT } from './seed';
 import {
   balanceOf,
@@ -44,6 +46,7 @@ import {
 } from './selectors';
 import type {
   AppState,
+  AutoReplies,
   Campaign,
   Channel,
   ChannelAccount,
@@ -54,6 +57,7 @@ import type {
   DemoState,
   Draft,
   GiftKit,
+  GuideLearning,
   LoyaltyCustomer,
   LoyaltyPro,
   LoyaltyProgram,
@@ -125,7 +129,10 @@ type Action =
   | { type: 'session'; session?: Session }
   | { type: 'loyalty'; loyalty: LoyaltyState }
   | { type: 'redemption'; redemption: CodeRedemption }
-  | { type: 'prefs'; patch: NonNullable<AppState['prefs']> };
+  | { type: 'prefs'; patch: NonNullable<AppState['prefs']> }
+  | { type: 'guide'; fn: (g: GuideLearning) => GuideLearning }
+  | { type: 'autoReplies'; fn: (a: AutoReplies) => AutoReplies }
+  | { type: 'draftReply'; conversationId: string; draftReply?: Conversation['draftReply'] };
 
 function mapConv(s: AppState, id: string, fn: (c: Conversation) => Conversation): AppState {
   return { ...s, conversations: s.conversations.map((c) => (c.id === id ? fn(c) : c)) };
@@ -320,6 +327,15 @@ function reducer(s: AppState, a: Action): AppState {
 
     case 'prefs':
       return { ...s, prefs: { ...s.prefs, ...a.patch } };
+
+    case 'guide':
+      return { ...s, guide: a.fn(learningOf(s)) };
+
+    case 'autoReplies':
+      return { ...s, autoReplies: a.fn(autoRepliesOf(s)) };
+
+    case 'draftReply':
+      return mapConv(s, a.conversationId, (c) => ({ ...c, draftReply: a.draftReply }));
   }
 }
 
@@ -379,6 +395,86 @@ function useActions(
         type: 'append',
         conversationId,
         message: { id: uid('ev'), direction: 'event', body, at: now() },
+      });
+    }
+
+    /** A reply on the conversation's own channel: email replies get a subject, sender and recipient. */
+    function outMessage(conv: Conversation, body: string, extra: Partial<Message> = {}): Message {
+      const base: Message = {
+        id: uid('out'),
+        direction: 'out',
+        body: body.trim(),
+        at: now(),
+        status: 'sending',
+        ...extra,
+      };
+      return conv.channel === 'email'
+        ? {
+            ...base,
+            subject: conv.subject ? `Re: ${conv.subject.replace(/^re:\s*/i, '')}` : undefined,
+            from: BRAND_EMAIL,
+            to: [`${conv.contact.name} <${conv.contact.email}>`],
+          }
+        : base;
+    }
+
+    function logAuto(entry: Omit<AutoReplies['log'][number], 'id' | 'at'>) {
+      const at = now();
+      dispatch({
+        type: 'autoReplies',
+        fn: (a) => ({ ...a, log: [{ id: uid('ar'), at, ...entry }, ...a.log].slice(0, 30) }),
+      });
+    }
+
+    /**
+     * Roster Guide's auto-reply for a message that just arrived: a routine answer sent (or drafted)
+     * in the team's style, or a note that it waits for a person because of money, dates or a problem.
+     */
+    function runAutoReply(conversationId: string, messageId: string) {
+      const s = get();
+      const conv = conversationById(s, conversationId);
+      const msg = conv?.messages.find((m) => m.id === messageId);
+      if (!conv || !msg) return;
+      // Someone already answered while the Guide was waiting.
+      if (conv.messages[conv.messages.length - 1]?.direction === 'out') return;
+      const d = autoReplyFor(s, conv, msg);
+      if (d.kind === 'none') return;
+      const name = firstName(conv.contact.name);
+      if (d.kind === 'hold') {
+        addEvent(
+          conversationId,
+          `Roster Guide didn’t auto-reply: ${d.reason}, so it waits for you`,
+        );
+        logAuto({ conversationId, outcome: 'held', reason: d.reason });
+        return;
+      }
+      const title = AUTO_RULES.find((r) => r.id === d.rule)?.title ?? 'Auto-reply';
+      const settings = autoRepliesOf(s);
+      if (settings.mode === 'draft' || s.channels[conv.channel].status !== 'connected') {
+        dispatch({
+          type: 'draftReply',
+          conversationId,
+          draftReply: { text: d.text, rule: d.rule, at: now() },
+        });
+        addEvent(conversationId, `Roster Guide drafted a reply (${title}) for you to check`);
+        logAuto({ conversationId, rule: d.rule, outcome: 'drafted' });
+        showToast({
+          icon: 'check',
+          title: `Reply drafted for ${name}`,
+          body: 'Roster Guide wrote it in your style. Check it and send.',
+          href: `/conversation/${conversationId}`,
+        });
+        return;
+      }
+      const message = outMessage(conv, d.text, { auto: true });
+      dispatch({ type: 'append', conversationId, message });
+      deliver(conversationId, message.id);
+      logAuto({ conversationId, rule: d.rule, outcome: 'sent' });
+      showToast({
+        icon: conv.channel,
+        title: `Roster Guide replied to ${name}`,
+        body: `${title} · ${d.text.replace(/\s+/g, ' ').slice(0, 80)}`,
+        href: `/conversation/${conversationId}`,
       });
     }
 
@@ -765,6 +861,7 @@ function useActions(
           subject,
         });
         const target = after.conversations.find((c) => c.messages.some((m) => m.id === id));
+        if (target && autoRepliesOf(s).on) setTimeout(() => runAutoReply(target.id, id), 1600);
         showToast({
           icon: channel,
           title:
@@ -778,25 +875,23 @@ function useActions(
       sendReply(conversationId: string, body: string) {
         const conv = conversationById(get(), conversationId);
         if (!conv || !body.trim()) return;
-        const id = uid('out');
-        const base: Message = {
-          id,
-          direction: 'out',
-          body: body.trim(),
-          at: now(),
-          status: 'sending',
-        };
-        const message: Message =
-          conv.channel === 'email'
-            ? {
-                ...base,
-                subject: conv.subject ? `Re: ${conv.subject.replace(/^re:\s*/i, '')}` : undefined,
-                from: BRAND_EMAIL,
-                to: [`${conv.contact.name} <${conv.contact.email}>`],
-              }
-            : base;
+        const message = outMessage(conv, body);
         dispatch({ type: 'append', conversationId, message, markRead: true });
-        deliver(conversationId, id);
+        if (conv.draftReply) dispatch({ type: 'draftReply', conversationId });
+        deliver(conversationId, message.id);
+      },
+
+      /** Roster Guide's learning: memories, taught and liked answers, unanswered questions. */
+      updateGuide(fn: (g: GuideLearning) => GuideLearning) {
+        dispatch({ type: 'guide', fn });
+      },
+
+      setAutoReplies(patch: Partial<AutoReplies>) {
+        dispatch({ type: 'autoReplies', fn: (a) => ({ ...a, ...patch }) });
+      },
+
+      clearDraftReply(conversationId: string) {
+        dispatch({ type: 'draftReply', conversationId });
       },
 
       /** Retries the same message in place, so the creator never receives a duplicate. */

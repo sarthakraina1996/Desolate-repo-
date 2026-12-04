@@ -16,7 +16,7 @@ This plan turns the Roster demo into a production app for iOS and Android. It ke
 | Everything together | **₹1,11,000**, above the ₹90,000 ceiling |
 | **To stay under ₹90,000** | Choose one of the two phasings in [Fitting the ceiling](#fitting-the-₹90000-ceiling) |
 | **Client offer, budget under ₹1 lakh** | **₹99,000 Complete Roster** bundle: everything except the customer balance page (L5, ₹4,000, later). That is a ₹1,07,000 list price, less ₹5,000 of shared work and a ₹3,000 discount for the full scope. Also offered: ₹89,000 (PR app only) and ₹85,000 (loyalty first). |
-| Roster Guide, AI help on every plan, itemised below | ₹18,000, optional, can join phase 1 or phase 2 |
+| Roster Guide, AI help on every plan: answers, briefs, learning and auto-replies, itemised below | ₹35,000, optional, can join phase 1 or phase 2 (₹18,000 for answers only, G1–G4) |
 | Recurring operating costs | Separate; see [Operating costs](#operating-costs-recurring) |
 | Suggested client price | ₹2,499 per brand workspace per month (illustrative, configurable) |
 
@@ -115,9 +115,9 @@ New running costs: AI model usage per request (estimated under ₹500 a month fo
 
 Planned after Studio Pro, not priced yet: inviting many creators at once, e-signed agreements, UPI payouts with TDS, branded PDF reports, Instagram DMs in the inbox, team roles and approvals, and more than one outlet per brand.
 
-## Add-on: Roster Guide, ₹18,000 (AI help on every plan)
+## Add-on: Roster Guide, ₹35,000 (AI help on every plan)
 
-Roster Guide is a help assistant for brand teams and the creators they work with. It is included in Studio Monthly and Studio Pro. It answers from guide notes kept in Google Drive ([Roster Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240)), so BrainADZ can improve it by editing docs, without an app update. The demo has the full screen and 27 notes; production adds the server side.
+Roster Guide is a help assistant for brand teams and the creators they work with. It is included in Studio Monthly and Studio Pro. It answers from guide notes kept in Google Drive ([Roster Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240)), so BrainADZ can improve it by editing docs, without an app update. It also briefs the team on their own data, learns from each workspace, and answers routine creator messages. The demo has all of this, with 28 notes; production adds the server side.
 
 | # | Work | Days | ₹ |
 |---|---|---|---|
@@ -125,9 +125,12 @@ Roster Guide is a help assistant for brand teams and the creators they work with
 | G2 | Drive sync: the backend reads the Drive folder on a schedule, checks each note and re-indexes; a Refresh button for admins | 2 | 5,000 |
 | G3 | AI answers from a hosted model, using the matching notes and the workspace's own data; answers stream in, show their sources, and fall back to the note if the model is unavailable; rate limits and a monthly cap per workspace | 3 | 7,000 |
 | G4 | Notes review with the BrainADZ team: rules and numbers checked, Hinglish wording added, first 30 days of questions reviewed for gaps | 1 | 2,000 |
-| | **Total** | **8** | **18,000** |
+| G5 | Learning per workspace, stored on the server: things the team tells it, taught (👎) and liked (👍) answers reused for similar questions, unanswered questions logged, reply style learned from sent replies; What Guide has learned screen with forget controls. No model retraining. | 3 | 7,000 |
+| G6 | Briefs from live data: today, a campaign, a creator, a ready-to-send creator brief, and reply drafts; choice chips and follow-up questions; the model can call the same briefs as tools | 2 | 5,000 |
+| G7 | Auto-replies on live WhatsApp and Gmail: four routine rules, send or draft mode, the money and dates safety check, labels in the chat and an activity log; respects WhatsApp's 24-hour reply window | 2 | 5,000 |
+| | **Total** | **15** | **35,000** |
 
-Running cost: model usage per question, estimated under ₹1 with a small, fast model, so a few hundred rupees a month for a busy brand. Confirm current model pricing when choosing the provider. The monthly cap in G3 keeps it predictable. Guide notes are general guidance, not legal or tax advice, and the app says so under every answer.
+Running cost: model usage per question, estimated under ₹1 with a small, fast model, so a few hundred rupees a month for a busy brand. Confirm current model pricing when choosing the provider. The monthly cap in G3 keeps it predictable. Briefs and the auto-reply rules run without the model, so they add no model cost. Guide notes are general guidance, not legal or tax advice, and the app says so under every answer.
 
 ## Separate cost and dependency items (not in the development totals)
 
