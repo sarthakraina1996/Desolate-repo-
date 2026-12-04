@@ -1,11 +1,19 @@
 // How Collavue Guide learns in a workspace: facts the team tells it, answers they teach or like,
-// what it finds on the web, questions it could not answer, and the way the team writes replies.
+// what it finds on the web, questions it could not answer (which it then studies by itself),
+// phrasings that belong to a guide note, and the way the team writes replies.
 //
 // Nothing here retrains a model. What is learned is kept with the workspace (on the device in the
 // demo, on the server in production) and handed to every later answer, brief and reply.
 import { firstName } from '../lib/format';
-import { tokens } from './guide';
-import type { AppState, Conversation, GuideLearning, GuideMemory, LearnedAnswer } from './types';
+import { overlap, tokens, type Route } from './guide';
+import type {
+  AppState,
+  Conversation,
+  GuideLearning,
+  GuideMemory,
+  LearnedAnswer,
+  StudyItem,
+} from './types';
 
 let seq = 0;
 const lid = (prefix: string) =>
@@ -29,7 +37,12 @@ export const EMPTY_LEARNING: GuideLearning = {
 export const learningOf = (s: AppState): GuideLearning => s.guide ?? EMPTY_LEARNING;
 
 /** How many things the Guide has learned, for badges and summaries. */
-export const learnedCount = (g: GuideLearning) => g.memories.length + g.learned.length;
+export const learnedCount = (g: GuideLearning) =>
+  g.memories.length + g.learned.length + (g.routes?.length ?? 0);
+
+/** Share of rated answers the team liked, or undefined before anything was rated. */
+export const likedRate = (g: GuideLearning) =>
+  g.liked + g.disliked ? Math.round((g.liked / (g.liked + g.disliked)) * 100) : undefined;
 
 // ── Things the team tells the Guide ─────────────────────────────────────
 
@@ -121,10 +134,7 @@ export function similarLearned(
   return g.learned
     .map((a) => {
       const l = new Set(tokens(a.question));
-      const shared = [...q].filter((t) => l.has(t)).length;
-      const score = l.size
-        ? Math.min(shared / q.size, shared / l.size) + (a.audience === audience ? 0.05 : 0)
-        : 0;
+      const score = l.size ? overlap(q, l) + (a.audience === audience ? 0.05 : 0) : 0;
       return { a, score };
     })
     .filter((x) => x.score >= min)
@@ -141,8 +151,9 @@ const WEB_KEEP = 25;
 const FRESH = /\b(latest|today|now|current(ly)?|news|this (week|month|year)|abhi|aaj)\b/i;
 
 /**
- * A taught, liked or recent web answer for a question asked before in other words, if any.
- * Web answers older than a few days, or questions about "latest" or "today", are looked up again.
+ * A taught, liked, studied or recent web answer for a question asked before in other words, if
+ * any. Web answers older than a few days, or questions about "latest" or "today", are looked up
+ * again.
  */
 export function findLearned(
   g: GuideLearning,
@@ -299,18 +310,20 @@ export const forgetMemories = (g: GuideLearning, ids: string[]): GuideLearning =
   memories: g.memories.filter((m) => !ids.includes(m.id)),
 });
 
+export const byTeam = (l?: LearnedAnswer) => l?.source === 'taught' || l?.source === 'liked';
+
 /**
- * Saves a taught, liked or web answer, replacing an earlier one for the same question.
- * A web answer never replaces one the team taught or liked.
+ * Saves a taught, liked, studied or web answer, replacing an earlier one for the same question.
+ * What the Guide found or studied by itself never replaces an answer the team taught or liked.
  */
 export function addLearned(
   g: GuideLearning,
-  item: Pick<LearnedAnswer, 'question' | 'answer' | 'audience' | 'source' | 'links'>,
+  item: Pick<LearnedAnswer, 'question' | 'answer' | 'audience' | 'source' | 'links' | 'via'>,
   at: number,
 ): GuideLearning {
   const key = norm(item.question);
   const same = g.learned.find((l) => norm(l.question) === key);
-  if (item.source === 'web' && same && same.source !== 'web') return g;
+  if (!byTeam(item as LearnedAnswer) && byTeam(same)) return g;
   const rest = g.learned.filter((l) => norm(l.question) !== key);
   let learned = [{ id: lid('ans'), uses: 0, at, ...item }, ...rest];
   const web = learned.filter((l) => l.source === 'web');
@@ -336,23 +349,144 @@ export const markUsed = (g: GuideLearning, id: string): GuideLearning => ({
   learned: g.learned.map((l) => (l.id === id ? { ...l, uses: l.uses + 1 } : l)),
 });
 
-export function addUnanswered(g: GuideLearning, question: string, at: number): GuideLearning {
+/** The team keeps what the Guide studied by itself: from then on it counts as a liked answer. */
+export const keepStudied = (g: GuideLearning, id: string, answer?: string): GuideLearning => ({
+  ...g,
+  learned: g.learned.map((l) =>
+    l.id === id ? { ...l, source: 'liked', answer: answer?.trim() || l.answer } : l,
+  ),
+});
+
+// ── Studying by itself ──────────────────────────────────────────────────
+
+/** Gives up on a question after this many tries; the team can still answer it. */
+export const MAX_TRIES = 3;
+/** Waits this long before trying a question again. */
+export const RETRY_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Puts a question on the study list: one it couldn't answer, or one whose answer the team
+ * marked 👎 (kept, so the Guide doesn't give that answer again).
+ */
+export function queueStudy(
+  g: GuideLearning,
+  question: string,
+  at: number,
+  opts: { reason?: StudyItem['reason']; audience?: StudyItem['audience']; bad?: string } = {},
+): GuideLearning {
   const key = norm(question);
-  if (!key || g.unanswered.some((u) => norm(u.question) === key)) return g;
-  return {
-    ...g,
-    unanswered: [{ id: lid('q'), question: question.trim(), at }, ...g.unanswered].slice(0, 20),
+  if (!key) return g;
+  const same = g.unanswered.find((u) => norm(u.question) === key);
+  if (same) {
+    // Disliked beats unanswered: it carries the answer to avoid. A new reason means a fresh start.
+    if (opts.reason !== 'disliked') return g;
+    return {
+      ...g,
+      unanswered: g.unanswered.map((u) =>
+        u.id === same.id
+          ? { ...u, reason: 'disliked', bad: opts.bad ?? u.bad, tries: 0, lastTry: undefined }
+          : u,
+      ),
+    };
+  }
+  const item: StudyItem = {
+    id: lid('q'),
+    question: question.trim(),
+    at,
+    reason: opts.reason ?? 'unanswered',
+    audience: opts.audience,
+    bad: opts.bad,
   };
+  return { ...g, unanswered: [item, ...g.unanswered].slice(0, 20) };
 }
+
+export const addUnanswered = (g: GuideLearning, question: string, at: number) =>
+  queueStudy(g, question, at, { reason: 'unanswered' });
 
 export const dismissUnanswered = (g: GuideLearning, id: string): GuideLearning => ({
   ...g,
   unanswered: g.unanswered.filter((u) => u.id !== id),
 });
 
+/** Questions due for study now, oldest first. */
+export function dueForStudy(g: GuideLearning, now: number): StudyItem[] {
+  return g.unanswered
+    .filter((u) => (u.tries ?? 0) < MAX_TRIES && (!u.lastTry || now - u.lastTry >= RETRY_MS))
+    .sort((a, b) => a.at - b.at);
+}
+
+/** Notes a try that found nothing, so it waits before trying again. */
+export const markTried = (g: GuideLearning, id: string, now: number): GuideLearning => ({
+  ...g,
+  lastStudyAt: now,
+  unanswered: g.unanswered.map((u) =>
+    u.id === id ? { ...u, tries: (u.tries ?? 0) + 1, lastTry: now } : u,
+  ),
+});
+
+/** Saves what the Guide worked out for a study item, and takes it off the list. */
+export function learnStudied(
+  g: GuideLearning,
+  item: StudyItem,
+  found: { answer: string; via: LearnedAnswer['via']; links?: LearnedAnswer['links'] },
+  now: number,
+): GuideLearning {
+  const next = addLearned(
+    g,
+    {
+      question: item.question,
+      answer: found.answer,
+      audience: item.audience ?? 'brand',
+      source: 'studied',
+      via: found.via,
+      links: found.links,
+    },
+    now,
+  );
+  return {
+    ...next,
+    studied: (g.studied ?? 0) + 1,
+    lastStudyAt: now,
+    unanswered: next.unanswered.filter((u) => u.id !== item.id),
+  };
+}
+
+// ── Phrasings that belong to a note ─────────────────────────────────────
+
+/** Remembers that a question, in these words, is answered by a note. */
+export function addRoute(g: GuideLearning, q: string, article: string, at: number): GuideLearning {
+  const key = norm(q);
+  if (!key || !tokens(q).length) return g;
+  const rest = (g.routes ?? []).filter((r) => norm(r.q) !== key);
+  return {
+    ...g,
+    routes: [{ id: lid('rt'), q: q.trim(), article, at }, ...rest].slice(0, 40),
+    // It now knows the answer, so the question comes off the study list.
+    unanswered: g.unanswered.filter((u) => norm(u.question) !== key),
+  };
+}
+
+export const forgetRoute = (g: GuideLearning, id: string): GuideLearning => ({
+  ...g,
+  routes: (g.routes ?? []).filter((r) => r.id !== id),
+});
+
+/** The workspace's learned phrasings, for search(). */
+export const routesOf = (g: GuideLearning): Route[] =>
+  (g.routes ?? []).map(({ q, article }) => ({ q, article }));
+
 /** A short summary of what has been learned, for the chat. */
-export function learningSummary(g: GuideLearning, st: ReplyStyle): string {
+export function learningSummary(
+  g: GuideLearning,
+  st: ReplyStyle,
+  insights: { text: string }[] = [],
+): string {
   const lines: string[] = [];
+  if (insights.length) {
+    lines.push(`**Worked out from your data (${insights.length})**`);
+    for (const i of insights.slice(0, 3)) lines.push(`- ${i.text}`);
+    lines.push('');
+  }
   if (!g.memories.length && !g.learned.length) {
     lines.push(
       'Nothing yet. Tell me things about your brand (“We never pay more than ₹10,000 a reel”), correct my answers with 👎, or tap 👍 on answers you like, and I’ll use them from then on. I also keep what I look up on the web for a few days.',
@@ -363,11 +497,16 @@ export function learningSummary(g: GuideLearning, st: ReplyStyle): string {
       for (const m of g.memories.slice(0, 5)) lines.push(`- ${m.text}`);
       if (g.memories.length > 5) lines.push(`- …and ${g.memories.length - 5} more`);
     }
-    const team = g.learned.filter((l) => l.source !== 'web');
+    const team = g.learned.filter(byTeam);
     const web = g.learned.filter((l) => l.source === 'web');
+    const studied = g.learned.filter((l) => l.source === 'studied');
     if (team.length) {
       lines.push('', `**Answers your team taught or liked (${team.length})**`);
       for (const l of team.slice(0, 3)) lines.push(`- ${l.question}`);
+    }
+    if (studied.length) {
+      lines.push('', `**Studied by myself, for you to check (${studied.length})**`);
+      for (const l of studied.slice(0, 3)) lines.push(`- ${l.question}`);
     }
     if (web.length) {
       lines.push('', `**Looked up on the web (${web.length})**`);

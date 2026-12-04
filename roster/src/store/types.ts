@@ -300,30 +300,69 @@ export interface GuideMemory {
 }
 
 /**
- * An answer the team taught the Guide, an AI answer they liked, or what the Guide found on the
- * web, reused for similar questions. Web answers are reused for a few days, then looked up again.
+ * An answer the team taught the Guide, an AI answer they liked, what the Guide found on the web,
+ * or what it worked out by studying a question on its own, reused for similar questions. Web
+ * answers are reused for a few days, then looked up again.
  */
 export interface LearnedAnswer {
   id: string;
   question: string;
   answer: string;
   audience: 'brand' | 'creator';
-  source: 'taught' | 'liked' | 'web';
-  /** The pages a web answer came from. */
+  /** studied: the Guide studied it by itself; it waits for the team to keep or discard it. */
+  source: 'taught' | 'liked' | 'web' | 'studied';
+  /** The pages a web or studied answer came from. */
   links?: { title: string; url: string }[];
+  /** For a studied answer: where it came from (AI, the web, a guide note). */
+  via?: 'ai' | 'web' | 'notes';
   at: number;
   uses: number;
+}
+
+/**
+ * A question for the Guide to study by itself: one it couldn't answer, or whose answer the team
+ * marked 👎.
+ */
+export interface StudyItem {
+  id: string;
+  question: string;
+  at: number;
+  /** Added after the first demo build, so older saved items have none (they were unanswered). */
+  reason?: 'unanswered' | 'disliked';
+  audience?: 'brand' | 'creator';
+  /** The answer the team disliked, so the Guide doesn't give it again. */
+  bad?: string;
+  /** How often it has tried, and when it last did. */
+  tries?: number;
+  lastTry?: number;
+}
+
+/** A phrasing learned to belong to a guide note (see Route in guide.ts). */
+export interface LearnedRoute {
+  id: string;
+  q: string;
+  article: string;
+  at: number;
 }
 
 /** What Collavue Guide has learned in this workspace. Kept on the device in the demo. */
 export interface GuideLearning {
   memories: GuideMemory[];
   learned: LearnedAnswer[];
-  /** Questions with no guide note, for the team to answer or add to the notes. */
-  unanswered: { id: string; question: string; at: number }[];
+  /** Questions to study: ones it couldn't answer, and answers the team disliked. */
+  unanswered: StudyItem[];
   asked: number;
   liked: number;
   disliked: number;
+  /** Phrasings learned from 👍 on note answers and from studying. */
+  routes?: LearnedRoute[];
+  /** Insights from the workspace's data that the team hid. */
+  hiddenInsights?: string[];
+  /** Each insight's text when the team last saw it, to mark new and changed ones. */
+  seenInsights?: Record<string, string>;
+  /** Questions the Guide studied by itself, ever. */
+  studied?: number;
+  lastStudyAt?: number;
 }
 
 export type AutoReplyRule = 'draft' | 'kit' | 'enquiry' | 'tags';

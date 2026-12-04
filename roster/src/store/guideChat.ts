@@ -1,12 +1,14 @@
 // The Collavue Guide conversation. Kept in memory for this visit, so it survives moving
 // between screens; a new launch starts a fresh chat. What the Guide learns (what the team tells
-// it, answers they teach or like, and what it finds on the web) is kept with the workspace (see
-// learning.ts), so it carries over to every later chat.
+// it, answers they teach or like, what it finds on the web, and what it studies by itself) is kept
+// with the workspace (see learning.ts), so it carries over to every later chat. What it works out
+// from the workspace's own data is in insights.ts.
 import { useSyncExternalStore } from 'react';
 
 import { firstName, fmtShort } from '../lib/format';
 import { briefFor, detectIntent, type Brief } from './briefs';
 import {
+  aiHasWorked,
   articleById,
   askClaude,
   buildPrompt,
@@ -20,21 +22,38 @@ import {
   type GuideTool,
 } from './guide';
 import {
+  INSIGHT_QUESTION,
+  markInsightsSeen,
+  relevantInsights,
+  unseenInsights,
+  visibleInsights,
+  type Insight,
+} from './insights';
+import {
   addLearned,
   addMemories,
-  addUnanswered,
+  addRoute,
   describeStyle,
+  dueForStudy,
   extractMemories,
   findLearned,
+  forgetLearned,
   forgetMemories,
+  forgetRoute,
+  keepStudied,
   learningOf,
   learningSummary,
+  learnStudied,
+  markTried,
   markUsed,
   mergeMemories,
+  queueStudy,
   relevantMemories,
   replyStyle,
+  routesOf,
   similarLearned,
 } from './learning';
+import { isPro } from './selectors';
 import {
   businessLine,
   businessOf,
@@ -54,13 +73,15 @@ import {
   type CreatorReport,
   type FitSummary,
 } from './research';
-import type { AppState, GuideLearning, ResearchEntry } from './types';
+import type { AppState, GuideLearning, LearnedAnswer, ResearchEntry, StudyItem } from './types';
 import { checkWeb, readPage, searchWeb, siteOf, WebUnavailable, type WebSource } from './web';
 
 interface ChatState {
   messages: GuideMessage[];
   audience: GuideAudience;
   busy: boolean;
+  /** The question the Guide is studying by itself right now. */
+  studying?: string;
 }
 
 /** What the chat needs from the app: the data now, and a way to save what it learns. */
@@ -469,6 +490,101 @@ async function answerResearch(
   });
 }
 
+/** "What have you noticed?": what the Guide worked out from the workspace's own data. */
+function insightsText(list: Insight[], fresh: Set<string>, pro: boolean): string {
+  if (!list.length)
+    return 'I haven’t got enough of your data to spot patterns yet. As your team records bills, creator codes, drafts and replies, I work things out by myself and list them here.';
+  const lines = [
+    'Here’s what I’ve worked out from your own data. It updates by itself as your team works.',
+    '',
+  ];
+  for (const i of list.slice(0, 6)) {
+    lines.push(`- ${fresh.has(i.id) ? '**New:** ' : ''}${i.text}${i.tip ? ` ${i.tip}` : ''}`);
+  }
+  if (!pro)
+    lines.push(
+      '',
+      'With Studio Pro I also work out which creators bring customers in for the least, from creator codes.',
+    );
+  return lines.join('\n');
+}
+
+const VIA: Record<NonNullable<LearnedAnswer['via']>, string> = {
+  ai: 'with AI',
+  web: 'on the web',
+  notes: 'in the guide notes',
+};
+
+/** The note under an answer the Guide saved earlier and is using again. */
+function reuseNote(l: LearnedAnswer): string {
+  if (l.source === 'taught') return 'Your team taught me this answer.';
+  if (l.source === 'liked') return 'You liked this answer before, so I’m using it again.';
+  if (l.source === 'studied')
+    return `I studied this by myself${l.via ? ` ${VIA[l.via]}` : ''} on ${fmtShort(l.at)}. Tap 👍 to keep it, or 👎 and I’ll look again.`;
+  return `I looked this up on the web on ${fmtShort(l.at)} and saved it. Ask for the latest to look again.`;
+}
+
+/** Tools the Guide may use while studying by itself: never "remember" or creator research. */
+const STUDY_TOOLS = new Set(['search_web', 'read_web_page', 'search_guide_notes', 'get_brief']);
+const NOT_SURE = /\bNOT_SURE\b/;
+
+/**
+ * Studies one question by itself: AI (with the web, the notes and the workspace's data) where it
+ * may, otherwise the closest guide note, otherwise a quick look on the web.
+ */
+async function studyOne(
+  item: StudyItem,
+  ctx: GuideContext,
+  useAi: boolean,
+  signal: AbortSignal,
+): Promise<{ answer: string; via: LearnedAnswer['via']; links?: LearnedAnswer['links'] } | null> {
+  const audience = item.audience ?? 'brand';
+  const g = learningOf(ctx.state);
+  const matches = search(item.question, audience, 3, routesOf(g)).filter(
+    (m) => m.score >= MIN_SCORE,
+  );
+  if (useAi) {
+    const live = await checkWeb();
+    const log = newLog();
+    const tools = toolsFor(ctx, audience, [], log, () => {}).filter(
+      (t) =>
+        STUDY_TOOLS.has(t.name) &&
+        (live || (t.name !== 'search_web' && t.name !== 'read_web_page')),
+    );
+    const prompt = buildPrompt(
+      ctx.state,
+      ctx.now,
+      [],
+      item.question,
+      audience,
+      matches.map((m) => m.article),
+      {
+        memories: g.memories.slice(0, 12).map((m) => m.text),
+        live,
+        study:
+          item.reason === 'disliked'
+            ? `The team marked your earlier answer to this question as unhelpful:\n“${(item.bad ?? '').slice(0, 600)}”\nWork out a better, more accurate answer.`
+            : 'You could not answer this question when it was asked.',
+      },
+    );
+    const result = await askClaude(prompt, () => {}, { tools, signal });
+    if (result?.ok && !NOT_SURE.test(result.text) && result.text.trim().length > 20) {
+      const links = linksOf(log).map(({ title, url }) => ({ title, url }));
+      return { answer: result.text.trim(), via: 'ai', links: links.length ? links : undefined };
+    }
+  }
+  // The closest note, if it covers most of the question and isn't the answer they disliked.
+  const best = matches[0];
+  if (best && best.coverage >= 0.5 && best.article.body !== item.bad)
+    return { answer: best.article.body, via: 'notes' };
+  const web = await quickWebAnswer(item.question, signal);
+  if (web && web.text !== item.bad)
+    return { answer: web.text, via: 'web', links: [{ title: web.link.title, url: web.link.url }] };
+  return null;
+}
+
+let studyCtl: AbortController | null = null;
+
 export const guideChat = {
   subscribe(l: () => void) {
     listeners.add(l);
@@ -486,15 +602,63 @@ export const guideChat = {
     set({ messages: [], busy: false });
   },
 
+  /**
+   * Studies the questions the Guide couldn't answer, or whose answers got 👎, by itself, and
+   * saves what it finds as "studied" answers for the team to keep or discard. On its own it
+   * studies a couple that are due, without AI unless AI has already answered this visit (so it
+   * never asks for permission by itself); "Study now" studies the rest at once, with AI.
+   * Returns how many it learned.
+   */
+  async study(ctx: GuideContext, opts: { now?: boolean } = {}): Promise<number> {
+    if (snap.studying !== undefined || (snap.busy && !opts.now)) return 0;
+    const g = learningOf(ctx.state);
+    const due = opts.now
+      ? [...g.unanswered].sort((a, b) => a.at - b.at).slice(0, 5)
+      : dueForStudy(g, ctx.now).slice(0, 2);
+    if (!due.length) return 0;
+    const useAi = !!opts.now || aiHasWorked();
+    const ctl = new AbortController();
+    studyCtl = ctl;
+    let learned = 0;
+    for (const item of due) {
+      set({ studying: item.question });
+      const found = await studyOne(item, ctx, useAi, ctl.signal).catch(() => null);
+      if (ctl.signal.aborted) break;
+      const at = ctx.now;
+      if (found) learned += 1;
+      ctx.updateGuide((cur) =>
+        found ? learnStudied(cur, item, found, at) : markTried(cur, item.id, at),
+      );
+    }
+    if (studyCtl === ctl) studyCtl = null;
+    set({ studying: undefined });
+    return learned;
+  },
+
+  stopStudy() {
+    studyCtl?.abort();
+  },
+
   /** Stops the answer being written. What was written so far stays. */
   stop() {
     current?.abort();
   },
 
-  /** Shows a guide note as an answer, e.g. from "Browse guide notes" or a source chip. */
-  showArticle(articleId: string) {
+  /**
+   * Shows a guide note as an answer, e.g. from "Browse guide notes" or a source chip. Opened from
+   * an answer that missed, 👍 on it teaches the Guide that the question means this note.
+   */
+  showArticle(articleId: string, from?: GuideMessage) {
     const a = articleById(articleId);
     if (!a) return;
+    const asked = from?.question;
+    // Only when the notes didn't already answer that question with this note.
+    const top = asked ? search(asked, from?.audience ?? snap.audience, 1)[0] : undefined;
+    const covers =
+      top?.article.id === a.id &&
+      top.score >= MIN_SCORE &&
+      (top.coverage >= 0.6 || top.score >= 12);
+    const routeFrom = asked && !covers ? asked : undefined;
     set({
       messages: [
         ...snap.messages,
@@ -509,7 +673,11 @@ export const guideChat = {
           actions: a.actions,
           shareable: a.audience !== 'brand',
           audience: snap.audience,
-          question: a.questions[0] ?? a.title,
+          question: routeFrom ?? a.questions[0] ?? a.title,
+          routeFrom,
+          note: routeFrom
+            ? `Is this what you were asking? Tap 👍 and I’ll come straight here when someone asks “${routeFrom}”.`
+            : undefined,
           followups: a.questions.slice(1, 3),
         },
       ],
@@ -541,6 +709,7 @@ export const guideChat = {
     // 1. Things to remember ("We never pay above ₹10,000 a reel").
     const { memories, rest } = extractMemories(q);
     let g = learningOf(ctx.state);
+    const routes = routesOf(g);
     let memoryIds: string[] = [];
     let rememberedNote: string | undefined;
     if (memories.length) {
@@ -635,14 +804,36 @@ export const guideChat = {
       missing = wanted.query;
     }
 
-    // 3. Questions about the workspace's own data get a brief with exact numbers.
+    // 3. What it has worked out from the data ("What have you noticed?"), and questions about the
+    //    workspace's own data, which get a brief with exact numbers.
+    const insights = visibleInsights(ctx.state, g, ctx.now);
+    if (!missing && INSIGHT_QUESTION.test(asked)) {
+      await pause(350);
+      const fresh = new Set(
+        Object.keys(g.seenInsights ?? {}).length
+          ? unseenInsights(insights, g).map((i) => i.id)
+          : [],
+      );
+      ctx.updateGuide((cur) => markInsightsSeen(cur, insights));
+      patch(replyId, {
+        status: 'done',
+        mode: 'data',
+        text: insightsText(insights, fresh, isPro(ctx.state)),
+        actions: [{ label: 'See everything Guide has learned', href: '/guide/learned' }],
+        followups: ['Which creator should we book again?', 'Brief me on today'],
+        memoryIds,
+        note: rememberedNote ?? (insights.length ? 'Worked out from your own data.' : undefined),
+      });
+      set({ busy: false });
+      return;
+    }
     const intent = missing ? null : detectIntent(ctx.state, asked);
     if (intent?.kind === 'learned') {
       await pause(300);
       patch(replyId, {
         status: 'done',
         mode: 'learned',
-        text: learningSummary(g, replyStyle(ctx.state)),
+        text: learningSummary(g, replyStyle(ctx.state), insights),
         actions: [{ label: 'See everything Guide has learned', href: '/guide/learned' }],
         memoryIds,
         note: rememberedNote,
@@ -657,9 +848,28 @@ export const guideChat = {
         intent?.kind === 'campaign' || intent?.kind === 'creator' || intent?.kind === 'forCreators'
           ? relevantMemories(g, `${asked} ${brief.text.slice(0, 200)}`).slice(0, 2)
           : [];
-      const text = told.length
-        ? `${brief.text}\n\n**You told me:**\n${told.map((m) => `- ${m.text}`).join('\n')}`
-        : brief.text;
+      // What it noticed in the data about this creator or campaign; on the daily brief, the
+      // newest thing it worked out.
+      const noticed =
+        intent?.kind === 'daily'
+          ? unseenInsights(insights, g).slice(0, 1)
+          : intent?.kind === 'creator' || intent?.kind === 'campaign'
+            ? relevantInsights(
+                insights,
+                `${asked} ${brief.text.slice(0, 200)}`,
+                intent.kind === 'creator' ? intent.creator?.id : undefined,
+              ).slice(0, 2)
+            : [];
+      if (noticed.length) ctx.updateGuide((cur) => markInsightsSeen(cur, noticed));
+      const text = [
+        brief.text,
+        told.length ? `**You told me:**\n${told.map((m) => `- ${m.text}`).join('\n')}` : '',
+        noticed.length
+          ? `**I noticed in your data:**\n${noticed.map((i) => `- ${i.text}`).join('\n')}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
       patch(replyId, {
         status: 'done',
         ...fromBrief(brief),
@@ -683,13 +893,8 @@ export const guideChat = {
         links: learned.links,
         shareable: audience === 'creator',
         memoryIds,
-        note:
-          rememberedNote ??
-          (learned.source === 'taught'
-            ? 'Your team taught me this answer.'
-            : learned.source === 'liked'
-              ? 'You liked this answer before, so I’m using it again.'
-              : `I looked this up on the web on ${fmtShort(learned.at)} and saved it. Ask for the latest to look again.`),
+        learnedId: learned.id,
+        note: rememberedNote ?? reuseNote(learned),
         followups: noteFollowups(asked, audience, []),
       });
       set({ busy: false });
@@ -697,8 +902,8 @@ export const guideChat = {
     }
 
     // 5. Claude, with the guide notes, this brand's data, what it learned, and the web.
-    const local = noteAnswer(asked, audience);
-    const matches = search(asked, audience, 4);
+    const local = noteAnswer(asked, audience, routes);
+    const matches = search(asked, audience, 4, routes);
     const best = matches[0];
     const relevant = matches.filter((m) => m.score >= MIN_SCORE);
     // Greetings and thanks get an instant reply; everything else is a real question.
@@ -717,17 +922,21 @@ export const guideChat = {
       const notes = (relevant.length ? relevant : matches).slice(0, 3).map((m) => m.article);
       const st = replyStyle(ctx.state);
       const similar = similarLearned(g, asked, audience);
+      const noticed = relevantInsights(insights, asked).slice(0, 3);
+      // An answer drawing on this brand's own figures isn't saved as a general web answer.
+      if (noticed.length) log.usedData = true;
       const prompt = buildPrompt(ctx.state, ctx.now, history, asked, audience, notes, {
+        insights: noticed.map((i) => `${i.text} (${i.evidence})`),
         memories: g.memories.slice(0, 12).map((m) => m.text),
         style: /reply|message|write|draft|email|whatsapp|caption|dm/i.test(asked)
           ? describeStyle(st)
           : undefined,
         learned: similar
-          .filter((l) => l.source !== 'web')
+          .filter((l) => l.source === 'taught' || l.source === 'liked')
           .slice(0, 2)
           .map((l) => ({ question: l.question, answer: l.answer })),
         web: similar
-          .filter((l) => l.source === 'web')
+          .filter((l) => l.source === 'web' || l.source === 'studied')
           .slice(0, 2)
           .map((l) => ({ question: l.question, answer: l.answer, at: l.at })),
         live,
@@ -862,7 +1071,8 @@ export const guideChat = {
         });
       } else {
         // Nothing could answer it: list it for the team to answer or add to the notes.
-        if (!small && !covered) ctx.updateGuide((cur) => addUnanswered(cur, asked, ctx.now));
+        if (!small && !covered)
+          ctx.updateGuide((cur) => queueStudy(cur, asked, ctx.now, { audience }));
         patch(replyId, {
           ...local,
           id: replyId,
@@ -871,7 +1081,12 @@ export const guideChat = {
           question: q,
           followups: small ? undefined : followups,
           memoryIds: ids,
-          note: rememberedNote ?? why,
+          note:
+            rememberedNote ??
+            why ??
+            (!small && !covered
+              ? 'I’ve added this to my study list and will look into it by myself.'
+              : undefined),
         });
       }
     }
@@ -879,37 +1094,79 @@ export const guideChat = {
     set({ busy: false });
   },
 
-  /** 👍 saves an AI answer for similar questions; 👎 opens the box to teach a better one. */
+  /**
+   * 👍 keeps an answer: an AI or web answer is saved for similar questions, an answer the Guide
+   * studied or looked up becomes one the team approved, and a note opened after a miss teaches
+   * the Guide that phrasing. 👎 drops a saved answer (unless the team taught it), puts the
+   * question on the study list with the answer to avoid, and opens the box to teach a better one.
+   */
   rate(id: string, value: 'up' | 'down', ctx: GuideContext) {
     const m = snap.messages.find((x) => x.id === id);
     if (!m || m.feedback === value) return;
     const audience = m.audience ?? snap.audience;
+    const reused = m.learnedId
+      ? learningOf(ctx.state).learned.find((l) => l.id === m.learnedId)
+      : undefined;
     if (value === 'up') {
-      const save = (m.mode === 'ai' || m.mode === 'web') && m.question;
+      const save = (m.mode === 'ai' || m.mode === 'web') && !!m.question;
+      const keep = !!reused && (reused.source === 'web' || reused.source === 'studied');
+      const route = m.routeFrom && m.sources?.[0];
       ctx.updateGuide((g) => {
-        const next = { ...g, liked: g.liked + 1 };
-        return save
-          ? addLearned(
-              next,
-              {
-                question: m.question!,
-                answer: m.text,
-                audience,
-                source: 'liked',
-                links: m.links?.map(({ title, url }) => ({ title, url })),
-              },
-              ctx.now,
-            )
-          : next;
+        let next: GuideLearning = { ...g, liked: g.liked + 1 };
+        if (save)
+          next = addLearned(
+            next,
+            {
+              question: m.question!,
+              answer: m.text,
+              audience,
+              source: 'liked',
+              links: m.links?.map(({ title, url }) => ({ title, url })),
+            },
+            ctx.now,
+          );
+        if (keep) next = keepStudied(next, reused!.id);
+        if (route) next = addRoute(next, m.routeFrom!, route, ctx.now);
+        return next;
       });
       patch(id, {
         feedback: 'up',
         teaching: false,
-        note: save ? 'Saved. I’ll use this answer when someone asks this again.' : 'Thanks!',
+        note: save
+          ? 'Saved. I’ll use this answer when someone asks this again.'
+          : keep
+            ? 'Kept. It’s now an answer your team approved.'
+            : route
+              ? `Learned. I’ll come straight to this note when someone asks “${m.routeFrom}”.`
+              : 'Thanks!',
       });
     } else {
-      ctx.updateGuide((g) => ({ ...g, disliked: g.disliked + 1 }));
-      patch(id, { feedback: 'down', teaching: true, note: undefined });
+      // Briefs, memories and the "what have you learned" summary come from the workspace itself.
+      const restudy =
+        !!m.question &&
+        (m.mode === 'ai' || m.mode === 'notes' || m.mode === 'web' || !!m.learnedId);
+      ctx.updateGuide((g) => {
+        let next: GuideLearning = { ...g, disliked: g.disliked + 1 };
+        if (reused && reused.source !== 'taught') next = forgetLearned(next, reused.id);
+        const taught = (next.routes ?? []).find(
+          (r) => r.q === m.question && r.article === m.sources?.[0],
+        );
+        if (taught) next = forgetRoute(next, taught.id);
+        if (restudy)
+          next = queueStudy(next, m.routeFrom ?? m.question!, ctx.now, {
+            reason: 'disliked',
+            audience,
+            bad: m.text.slice(0, 1200),
+          });
+        return next;
+      });
+      patch(id, {
+        feedback: 'down',
+        teaching: true,
+        note: restudy
+          ? 'I’ll study this again by myself. Or write the answer you want below.'
+          : undefined,
+      });
     }
   },
 

@@ -1,5 +1,6 @@
 // Collavue Guide: an assistant for the brand team and the creators they work with. It answers
-// like Claude, from the brand's own data, BrainADZ's guide notes and the live web.
+// like Claude, from the brand's own data, BrainADZ's guide notes and the live web, and between
+// questions it studies what it couldn't answer by itself.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -35,7 +36,8 @@ import {
   type GuideMessage,
 } from '../../../store/guide';
 import { guideChat, useGuideChat, type GuideContext } from '../../../store/guideChat';
-import { learnedCount, learningOf } from '../../../store/learning';
+import { unseenInsights, visibleInsights } from '../../../store/insights';
+import { dueForStudy, learnedCount, learningOf } from '../../../store/learning';
 import { isCampaignActive } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import { checkWeb, siteOf } from '../../../store/web';
@@ -56,7 +58,11 @@ export default function GuideScreen() {
     updateGuide: actions.updateGuide,
     noteResearch: actions.noteResearch,
   };
-  const learned = learnedCount(learningOf(state));
+  const g = learningOf(state);
+  const learned = learnedCount(g);
+  const toCheck = g.learned.filter((l) => l.source === 'studied').length;
+  const newInsights = unseenInsights(visibleInsights(state, g, now), g).length;
+  const due = dueForStudy(g, now).length;
   const chat = useGuideChat();
   const [text, setText] = useState('');
   const [ai, setAi] = useState<boolean | null>(null);
@@ -94,6 +100,12 @@ export default function GuideScreen() {
     };
   }, []);
 
+  // Between questions, the Guide studies what it couldn't answer (or got 👎) by itself.
+  useEffect(() => {
+    if (!chat.busy && due) void guideChat.study(ctx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat.busy, due]);
+
   // A question passed in from another screen ("Ask Guide" links) is asked once.
   useEffect(() => {
     if (q && asked.current !== q) {
@@ -116,6 +128,7 @@ export default function GuideScreen() {
     'Brief me on today',
     running ? `How is ${running.name} doing?` : 'Brief me on my campaigns',
     waiting ? `Draft a reply to ${firstName(waiting.contact.name)}` : 'Write a creator brief',
+    'What have you noticed in our data?',
   ];
 
   const conversations = state.conversations.filter((c) => c.creatorId);
@@ -251,6 +264,9 @@ export default function GuideScreen() {
             onAsk={send}
             briefs={briefs}
             learned={learned}
+            newInsights={newInsights}
+            toCheck={toCheck}
+            studying={chat.studying}
           />
         ) : (
           chat.messages.map((m) =>
@@ -315,6 +331,9 @@ function Welcome({
   onAsk,
   briefs,
   learned,
+  newInsights,
+  toCheck,
+  studying,
 }: {
   name: string;
   audience: GuideAudience;
@@ -323,6 +342,9 @@ function Welcome({
   onAsk: (q: string) => void;
   briefs: string[];
   learned: number;
+  newInsights: number;
+  toCheck: number;
+  studying?: string;
 }) {
   const notes = ARTICLES.filter((a) => a.audience === 'both' || a.audience === audience);
   return (
@@ -355,6 +377,27 @@ function Welcome({
         </View>
       </LinearGradient>
 
+      {studying !== undefined || toCheck ? (
+        <Pressable
+          testID="guide-studied"
+          accessibilityRole="button"
+          onPress={() => router.push('/guide/learned')}
+          style={({ pressed }) => [s.studied, pressed && { opacity: 0.8 }]}
+        >
+          {studying !== undefined ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <Ionicons name="school" size={18} color={colors.primary} />
+          )}
+          <Text style={[type.small, { flex: 1, color: colors.text }]} numberOfLines={2}>
+            {studying !== undefined
+              ? `Studying “${studying}” by myself…`
+              : `I studied ${toCheck} question${toCheck > 1 ? 's' : ''} I couldn’t answer. Check my answers.`}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
+
       {audience === 'brand' ? (
         <>
           <Text style={s.label}>Quick briefs</Text>
@@ -369,12 +412,24 @@ function Welcome({
               >
                 <Ionicons
                   name={
-                    i === 0 ? 'sunny-outline' : i === 1 ? 'stats-chart-outline' : 'create-outline'
+                    (
+                      [
+                        'sunny-outline',
+                        'stats-chart-outline',
+                        'create-outline',
+                        'bulb-outline',
+                      ] as const
+                    )[i] ?? 'create-outline'
                   }
                   size={14}
                   color={colors.primaryText}
                 />
                 <Text style={s.chipText}>{b}</Text>
+                {i === 3 && newInsights ? (
+                  <View style={s.newDot} testID="guide-insights-new">
+                    <Text style={s.newDotText}>{newInsights} new</Text>
+                  </View>
+                ) : null}
               </Pressable>
             ))}
           </View>
@@ -428,12 +483,13 @@ function Welcome({
         <View style={{ flex: 1 }}>
           <Text style={[type.body, { fontWeight: '800' }]}>
             {learned
-              ? `Guide has learned ${learned} things from your team`
+              ? `Guide has learned ${learned} things in your workspace`
               : 'Teach Guide about your brand'}
           </Text>
           <Text style={type.small}>
             Tell it things like “We never pay more than ₹10,000 a reel”. Tap 👍 on good answers, 👎
-            to correct one. It also learns how you write replies.
+            to correct one. It also learns how you write replies, studies what it couldn’t answer
+            and works out patterns in your data by itself.
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
@@ -583,7 +639,7 @@ function Answer({
                 key={a.id}
                 testID={`guide-source-${a.id}`}
                 accessibilityRole="button"
-                onPress={() => guideChat.showArticle(a.id)}
+                onPress={() => guideChat.showArticle(a.id, m)}
                 style={({ pressed }) => [s.chip, pressed && { opacity: 0.7 }]}
               >
                 <Ionicons name="document-text-outline" size={13} color={colors.primaryText} />
@@ -930,6 +986,25 @@ const s = StyleSheet.create({
   },
   shareAction: { backgroundColor: colors.accent, borderColor: colors.accent },
   actionText: { color: colors.primary, fontWeight: '800', fontSize: 14 },
+  studied: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    marginBottom: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  newDot: {
+    backgroundColor: colors.primary,
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    marginLeft: 2,
+  },
+  newDotText: { color: colors.white, fontSize: 11, fontWeight: '800' },
   briefChip: {
     flexDirection: 'row',
     alignItems: 'center',

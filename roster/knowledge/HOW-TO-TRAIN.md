@@ -4,6 +4,8 @@ Collavue Guide is the AI assistant inside the Collavue app. It answers brand tea
 
 "Training" means editing these notes. The AI model itself is not retrained. When someone asks a question, Collavue Guide finds the closest notes and gives them to the AI, which prefers them over anything else it knows; for anything recent it also searches the web and shows the pages it used. If AI is not available, it shows the closest note, or the web's short answer when no note covers the question.
 
+Every time the app starts, the Guide also tests itself on these notes: it asks itself each note's sample **questions** and checks that the closest note is the one the question belongs to. Where it isn't, it learns that wording, so the question is answered right from then on. The result is shown under **What Guide has learned → How Guide trains itself** (in December 2026: 160 sample questions in 44 notes, 155 found first time and the other 5 learned). If a note's questions keep needing to be learned, reword its title or keywords.
+
 Write a note whenever the team wants one answer given every time: your own advice, prices, rules and wording. Notes beat the web, because the Guide trusts them more and they never change unless you change them. Put sources and a "Checked" month at the end of any note with facts that can go out of date.
 
 ## How Collavue Guide also learns from each team
@@ -13,11 +15,14 @@ Besides these notes, the Guide learns inside each brand's workspace as people us
 - **Things the team tells it:** "We never pay more than ₹10,000 a reel", "Sign off emails as Priya". Used in every later answer, brief and reply.
 - **Answers the team teaches or likes:** 👎 then "Teach a better answer" saves the team's own answer; 👍 on an AI answer keeps it. Either is reused when someone asks the same thing in other words.
 - **What it finds on the web:** kept for three days with the pages it came from, so the next person who asks gets it at once; after that, or when someone asks for the latest, it looks again. 👍 keeps a web answer for good.
-- **Questions it couldn't answer:** logged for the team to answer, and a signal for BrainADZ to add a note here.
+- **Questions it couldn't answer:** go on its study list, with the questions whose answers got 👎 (and the answer to avoid). Between questions the Guide studies them by itself: with AI and the web where it can, otherwise the closest note or the web's short answer. What it finds is saved as **Studied by itself** for the team to **Keep** or **Discard**, and reused meanwhile with a note saying so. It tries each question up to three times, six hours apart; **Study now** tries at once. The team can also answer any question on the list, and it's a signal for BrainADZ to add a note here.
+- **Wordings:** when a question misses and someone opens the right note from the answer and taps 👍, the Guide learns that wording for the note. 👎 on it forgets it.
+- **What it works out from the data:** patterns in the workspace's own records, worked out afresh each time so they keep up: which creators bring customers in for the least (creator codes, Studio Pro), how many code visits are new customers, engagement for the money, posts on time, what the team usually pays, how fast creators get a reply, drafts approved first time, the busiest loyalty day, the average bill and the favourite reward. Each shows its evidence and how sure the Guide is; the team can hide any. The Guide uses them in answers, mentions them in briefs, and lists them when asked "What have you noticed?".
+- **How often it's right:** every 👍 and 👎 is counted, and the share of answers the team liked is shown under **What Guide has learned**.
 - **How the team writes:** greeting, use of first names, tone, emoji and email sign-off, learned from the replies they send. Suggested replies and auto-replies follow it.
 - **What the business looks for:** what it sells, its cities, customer ages, usual budget and categories it never wants to be seen next to (set under **Check a creator → What you look for**). Creator research judges every creator's fit against it.
 
-None of this retrains the AI model. If several brands ask the same unanswered question, write a note for it here so every workspace gets the answer.
+None of this retrains the AI model. If several brands ask the same unanswered question, or keep keeping the same studied answer, write a note for it here so every workspace gets the answer.
 
 ## What each note looks like
 
@@ -79,5 +84,5 @@ The answer:
 ## Files in this folder
 
 - **How to train Collavue Guide**: this doc.
-- **Topic · Title** docs: the 36 guide notes.
+- **Topic · Title** docs: the 44 guide notes.
 - **articles.json**: the notes in the exact form the app reads. It is rebuilt from the notes, so don't edit it by hand.

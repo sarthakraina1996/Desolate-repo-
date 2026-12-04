@@ -180,11 +180,36 @@ export interface Match {
 /** Below this the Guide says it has no note on the question. */
 export const MIN_SCORE = 2.2;
 
-export function search(question: string, audience: GuideAudience, limit = 4): Match[] {
+/**
+ * A phrasing the Guide has learned belongs to a note: from a 👍 on an answer that used it, from
+ * studying a question, or from testing itself on the notes' own sample questions.
+ */
+export interface Route {
+  q: string;
+  article: string;
+}
+
+/** How alike two questions are: the share of words they have in common, from both sides. */
+export function overlap(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  const shared = [...a].filter((t) => b.has(t)).length;
+  return Math.min(shared / a.size, shared / b.size);
+}
+
+/** A route counts when the question shares this much with it. */
+const ROUTE_MIN = 0.6;
+
+function rank(question: string, audience: GuideAudience, routes: Route[]): Match[] {
   const q = [...new Set(tokens(question))];
   const joined = ` ${tokens(question).join(' ')} `;
   if (!q.length) return [];
-  const scored = INDEX.map((it) => {
+  const qs = new Set(q);
+  const boost = new Map<string, number>();
+  for (const r of routes) {
+    const sim = overlap(qs, new Set(tokens(r.q)));
+    if (sim >= ROUTE_MIN) boost.set(r.article, Math.max(boost.get(r.article) ?? 0, sim));
+  }
+  return INDEX.map((it) => {
     let score = 0;
     let hit = 0;
     for (const t of q) {
@@ -195,12 +220,67 @@ export function search(question: string, audience: GuideAudience, limit = 4): Ma
     for (const p of it.phrases) if (joined.includes(` ${p} `)) score += 3;
     const a = it.article.audience;
     if (a !== 'both') score *= a === audience ? 1.1 : 0.8;
-    return { article: it.article, score, coverage: hit / q.length };
-  });
-  return scored
+    let coverage = hit / q.length;
+    const learned = boost.get(it.article.id);
+    if (learned) {
+      // A learned phrasing lifts its note above the rest and counts as covering the question.
+      score += 8 * learned;
+      coverage = Math.max(coverage, learned);
+    }
+    return { article: it.article, score, coverage };
+  })
     .filter((m) => m.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
+    .sort((a, b) => b.score - a.score);
+}
+
+// ── Self-check ──────────────────────────────────────────────────────────
+// When the app starts, the Guide tests itself on every note's own sample questions. Where the
+// closest note isn't the one the question belongs to, it learns that phrasing, so the next person
+// who asks it gets the right note.
+
+const audienceOf = (a: Article): GuideAudience => (a.audience === 'creator' ? 'creator' : 'brand');
+
+function selfCheck() {
+  const misses: (Route & { got?: string })[] = [];
+  let total = 0;
+  for (const a of ARTICLES)
+    for (const q of a.questions) {
+      total += 1;
+      const top = rank(q, audienceOf(a), [])[0];
+      if (top?.article.id !== a.id) misses.push({ q, article: a.id, got: top?.article.id });
+    }
+  const routes: Route[] = misses.map(({ q, article }) => ({ q, article }));
+  let still = 0;
+  for (const m of misses) {
+    const a = articleById(m.article)!;
+    if (rank(m.q, audienceOf(a), routes)[0]?.article.id !== a.id) still += 1;
+  }
+  return {
+    notes: ARTICLES.length,
+    total,
+    /** Sample questions the notes answered correctly on their own. */
+    right: total - misses.length,
+    /** Ones the Guide fixed by learning the phrasing. */
+    fixed: misses.length - still,
+    misses,
+    routes,
+  };
+}
+
+/** The Guide's test of itself on the notes' sample questions, run once at start-up. */
+export const SELF_CHECK = selfCheck();
+
+/**
+ * The notes closest to a question, best first. `routes` are phrasings this workspace taught the
+ * Guide; the ones it learned from testing itself always apply.
+ */
+export function search(
+  question: string,
+  audience: GuideAudience,
+  limit = 4,
+  routes: Route[] = [],
+): Match[] {
+  return rank(question, audience, [...SELF_CHECK.routes, ...routes]).slice(0, limit);
 }
 
 // ── Answers ─────────────────────────────────────────────────────────────
@@ -216,7 +296,8 @@ export interface GuideMessage {
   actions?: GuideAction[];
   /**
    * ai: Claude wrote it. notes: a guide note. data: a brief from the workspace's own data.
-   * learned: an answer the team taught or liked, or one saved from a web search.
+   * learned: an answer the team taught or liked, one saved from a web search, or one the Guide
+   * studied by itself.
    * memory: the Guide noting what it was told. web: a web lookup without AI.
    */
   mode?: 'ai' | 'notes' | 'data' | 'learned' | 'memory' | 'web';
@@ -241,6 +322,10 @@ export interface GuideMessage {
   memoryIds?: string[];
   /** Creators researched for this answer, shown as fit cards. */
   fits?: FitSummary[];
+  /** The saved answer this reuses, so 👍 or 👎 can keep or demote it. */
+  learnedId?: string;
+  /** A note opened from an answer that missed this question: 👍 teaches the Guide the phrasing. */
+  routeFrom?: string;
 }
 
 const GREETING =
@@ -263,7 +348,11 @@ export const STARTERS: Record<GuideAudience, string[]> = {
 };
 
 /** The answer straight from the notes: used offline, and whenever AI is unavailable. */
-export function noteAnswer(question: string, audience: GuideAudience): Omit<GuideMessage, 'id'> {
+export function noteAnswer(
+  question: string,
+  audience: GuideAudience,
+  routes: Route[] = [],
+): Omit<GuideMessage, 'id'> {
   const trimmed = question.trim();
   if (GREETING.test(trimmed)) {
     return {
@@ -284,7 +373,7 @@ export function noteAnswer(question: string, audience: GuideAudience): Omit<Guid
       text: 'Happy to help. Ask me anything else.',
     };
   }
-  const matches = search(trimmed, audience);
+  const matches = search(trimmed, audience, 4, routes);
   const best = matches[0];
   if (!best || best.score < MIN_SCORE || (best.coverage < 0.6 && best.score < 12)) {
     return {
@@ -386,6 +475,10 @@ export interface PromptExtras {
   live?: boolean;
   /** Creator research for the creator asked about, with instructions. */
   research?: string;
+  /** Patterns Collavue worked out from this brand's own records. */
+  insights?: string[];
+  /** Set when the Guide is studying a question by itself, with why it's studying it. */
+  study?: string;
 }
 
 export function buildPrompt(
@@ -416,10 +509,16 @@ export function buildPrompt(
     extras.learned?.length
       ? `TEAM ANSWERS:\n${extras.learned.map((l) => `Q: ${l.question}\nA: ${l.answer}`).join('\n\n')}`
       : '',
+    extras.insights?.length
+      ? `WHAT COLLAVUE HAS NOTICED IN THIS BRAND'S OWN RECORDS (worked out from its data; use when relevant and say it's from their data):\n${extras.insights.map((m) => `- ${m}`).join('\n')}`
+      : '',
     extras.web?.length
       ? `FOUND ON THE WEB EARLIER (search again if it may have changed):\n${extras.web.map((l) => `Q: ${l.question} (${fmtDay(l.at)})\nA: ${l.answer}`).join('\n\n')}`
       : '',
     `GUIDE NOTES:\n${notesText || '(none matched)'}`,
+    extras.study
+      ? `SELF-STUDY: ${extras.study} Research it now (search the web where you can) and write the best answer you can for the team; it is saved for them to check and reused when someone asks again. Write for anyone who asks, without referring to this study. If you can't find a reliable answer, reply with just NOT_SURE.`
+      : '',
   ];
   const lead = parts.filter(Boolean).join('\n\n');
   const turns = history
@@ -501,6 +600,13 @@ function viewLimits(sample: SampleFn): Promise<{ tier: Tier; maxTools: number }>
 /** Why AI is off for the rest of this visit, if it is. */
 export const aiUnavailableReason = () => aiOff;
 
+let aiWorked = false;
+/**
+ * Whether AI has answered at least once this visit. Studying in the background only uses AI
+ * then, so it never asks the viewer for permission by itself.
+ */
+export const aiHasWorked = () => aiWorked && !aiOff;
+
 const PERMANENT = new Set([
   'not_granted',
   'sampling_disabled',
@@ -535,6 +641,7 @@ export async function askClaude(
     });
   try {
     const { text } = await run(!toolsOff);
+    aiWorked = true;
     return { ok: true, text };
   } catch (e) {
     let err = e;
@@ -544,6 +651,7 @@ export async function askClaude(
       toolsOff = true;
       try {
         const { text } = await run(false);
+        aiWorked = true;
         return { ok: true, text };
       } catch (e2) {
         err = e2;

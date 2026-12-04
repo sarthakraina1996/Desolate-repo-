@@ -35,7 +35,15 @@
     "creator research",
     "research creator",
     "right for us",
-    "fit score"
+    "fit score",
+    "study",
+    "studies",
+    "self-study",
+    "insights",
+    "noticed",
+    "patterns",
+    "train itself",
+    "learn by itself"
    ],
    "questions": [
     "What can Collavue Guide do?",
@@ -43,7 +51,9 @@
     "Who trains the Guide?",
     "Does the Guide learn from us?",
     "How do I teach the Guide?",
-    "Can the Guide search the internet?"
+    "Can the Guide search the internet?",
+    "Does the Guide learn by itself?",
+    "What has the Guide noticed in our data?"
    ],
    "actions": [
     {
@@ -55,7 +65,7 @@
      "href": "/auto-replies"
     }
    ],
-   "body": "Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.\n\n- **Answers anything:** captions, ideas, rules, trends, maths, translations. It works like Claude, using your data and guide notes first.\n- **Guide notes:** written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.\n- **The web:** for anything recent it searches the web and shows the pages it used. It keeps what it found for a few days.\n- **Briefs:** ask \"Brief me on today\", \"How is Winter Coffee Edit doing?\" or \"Brief me on Aanya\" for exact numbers from your workspace. \"Write a creator brief\" makes one you can send.\n- **Creator research:** ask \"Is @delhifoodwalks right for us?\" and it digs through their public profile and recent posts: followers, growth, the brands and products they've worked with, where their audience lives, whether their followers look real, and a fit score for your business with the reasons and a suggested offer. Name two or three creators (\"Compare Aanya and Tara for our brunch launch\") and it picks the better fit and says why.\n- **Replies:** \"Draft a reply to Kabir\" writes one in your team's style; auto-replies can answer routine messages for you.\n- **Learning:** tell it things (\"We never pay more than ₹10,000 a reel\"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.\n- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
+   "body": "Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.\n\n- **Answers anything:** captions, ideas, rules, trends, maths, translations. It works like Claude, using your data and guide notes first.\n- **Guide notes:** written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.\n- **The web:** for anything recent it searches the web and shows the pages it used. It keeps what it found for a few days.\n- **Briefs:** ask \"Brief me on today\", \"How is Winter Coffee Edit doing?\" or \"Brief me on Aanya\" for exact numbers from your workspace. \"Write a creator brief\" makes one you can send.\n- **Creator research:** ask \"Is @delhifoodwalks right for us?\" and it digs through their public profile and recent posts: followers, growth, the brands and products they've worked with, where their audience lives, whether their followers look real, and a fit score for your business with the reasons and a suggested offer. Name two or three creators (\"Compare Aanya and Tara for our brunch launch\") and it picks the better fit and says why.\n- **Replies:** \"Draft a reply to Kabir\" writes one in your team's style; auto-replies can answer routine messages for you.\n- **Learning:** tell it things (\"We never pay more than ₹10,000 a reel\"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.\n- **Learning by itself:** questions it couldn't answer, or whose answer got 👎, go on its study list. Between questions it looks them up by itself and saves what it finds for your team to keep or discard. It also tests itself on its guide notes every time it starts.\n- **Noticing patterns:** ask \"What have you noticed in our data?\" and it lists what it worked out from your own records, such as your busiest loyalty day, what you usually pay creators and, on Studio Pro, which creator brings customers in for the least. It keeps up as your data changes.\n- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
   },
   {
    "id": "ai-content-rules",
@@ -90,6 +100,46 @@
     }
    ],
    "body": "India's IT Amendment Rules, 2026 (in force from 20 February 2026) cover \"synthetically generated information\": AI-made or AI-altered images, audio and video that look real. Text isn't covered.\n\n- **Label it:** platforms such as Instagram and YouTube must ask uploaders whether content is AI-made and label it. When you post AI-made or heavily altered visuals, say yes and use the platform's AI label.\n- **No fake people:** never make a real person appear to say or do something they didn't, and never use a celebrity's face or voice without permission.\n- **Food must look like the food:** an AI-perfected dish that doesn't match what customers get is a misleading ad under ASCI's code. Show the real plate.\n- **Virtual influencers** must disclose paid posts like any creator, and make clear they aren't a real person (ASCI).\n- Platforms must take down unlawful deepfakes quickly once told, so report fakes that use your brand.\n\nSources: IT (Intermediary Guidelines and Digital Media Ethics Code) Amendment Rules, 2026, notified by MeitY on 10 February 2026; Bar & Bench and Business Today summaries; ASCI Guidelines for Influencer Advertising. Checked December 2026."
+  },
+  {
+   "id": "ambassador-and-affiliate",
+   "title": "Long-term creators: ambassadors and commission deals",
+   "audience": "both",
+   "topic": "Working with creators",
+   "keywords": [
+    "ambassador",
+    "brand ambassador",
+    "long term",
+    "long-term",
+    "retainer",
+    "monthly",
+    "repeat",
+    "rebook",
+    "affiliate",
+    "commission",
+    "revenue share",
+    "per sale",
+    "creator code commission",
+    "exclusivity",
+    "loyalty to creators"
+   ],
+   "questions": [
+    "Should we make a creator our brand ambassador?",
+    "How do commission or affiliate deals work?",
+    "How much should we pay a creator every month?",
+    "Is it better to work with the same creators again?"
+   ],
+   "actions": [
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    },
+    {
+     "label": "Open the campaign report",
+     "href": "/campaign/cmp-winter/report"
+    }
+   ],
+   "body": "One post is easy to forget. The same creator talking about you every month builds trust, and repeat creators cost less effort: they know your menu, your team and your rules.\n\n**Ambassador (retainer) deals**\n- A fixed monthly fee, or barter plus a smaller fee, for a set amount of content: for example two reels and four stories a month for three to six months.\n- Start with a one-month trial. Make it long-term only after they deliver on time and their posts bring people in (Collavue's scorecard shows both).\n- Agree on exclusivity carefully: no direct competitors in your city for the period is fair. Blocking a whole category for a year should cost more.\n\n**Commission (affiliate) deals**\n- The creator earns a share of each sale made with their code or link, usually on top of a lower fixed fee.\n- For a café or shop, the creator code at the counter is the simplest way to count sales (Collavue counts visits and bills for each code).\n- Agree on four things: the rate, what counts as a sale (with or without discounts), how long the code works, and when you pay (monthly, with a statement).\n- Some creators won't do commission-only deals; for small creators a fixed fee plus commission is fairer.\n\n**Who to keep:** rebook the ones with good scorecards (on time, low cost per visit, sensible comments). Pause the ones who bring reach but no customers.\n\nChecked December 2026."
   },
   {
    "id": "app-auto-replies",
@@ -869,6 +919,89 @@
    "body": "Keep it short, personal and specific: who you are, why them, what you offer, and when.\n\n- Mention one of their posts, so it doesn't read like a mass message.\n- Say upfront what is on offer: barter, a fee, or both.\n- Give the dates and the deliverables in one line.\n- Follow up once after 3–4 days. If there is still no reply, move on.\n\n**Example:** \"Hi Aanya! I'm Priya from June Street Café in Delhi. Loved your reel on winter drinks. We're launching a winter menu on 10 Dec and would love to host you for a tasting, with a fee for 1 reel and 2 stories. Would you be up for it?\""
   },
   {
+   "id": "giveaways-and-contests",
+   "title": "Running a giveaway or contest with creators",
+   "audience": "both",
+   "topic": "Rules",
+   "keywords": [
+    "giveaway",
+    "giveaways",
+    "contest",
+    "contests",
+    "competition",
+    "lucky draw",
+    "prize",
+    "prizes",
+    "winner",
+    "winners",
+    "tag a friend",
+    "follow like comment",
+    "sweepstakes",
+    "promotion rules",
+    "prize tax",
+    "tds on prize",
+    "fake accounts",
+    "scam"
+   ],
+   "questions": [
+    "How do we run a giveaway with a creator?",
+    "What are Instagram's rules for giveaways?",
+    "Is a lucky draw legal in India?",
+    "Do we pay tax on giveaway prizes?",
+    "Can we ask people to tag friends?"
+   ],
+   "actions": [
+    {
+     "label": "Open Kabir's agreement",
+     "href": "/collab/col-kabir/agreement"
+    },
+    {
+     "label": "Open Campaigns",
+     "href": "/campaigns"
+    }
+   ],
+   "body": "A giveaway with a creator is still an ad, so the post needs a clear label like \"Ad\" or \"Collaboration\" (see the note on labelling). Beyond that:\n\n- **Instagram's rules:** the host is responsible for running it lawfully: official rules, who can enter (age, city) and terms. The post must say the giveaway isn't sponsored, endorsed or run by Instagram, and that entrants release Instagram from liability. Don't ask people to tag themselves in photos they aren't in. Asking them to tag friends in the comments is fine.\n- **Skill beats luck in India:** consumer law can treat a contest run to push sales as an unfair trade practice, and a pure lucky draw can count as a lottery, which states regulate. The safer format is free to enter, with a small skill element judged on stated criteria: best caption, best photo, a quiz. Never make people pay or \"buy to enter\" online; the 2025 online gaming law bans online games played for money.\n- **Prize tax:** a prize worth more than ₹10,000 (cash, or the market value of a gift) needs 30% tax deducted at source by the host before handing it over. Keep prizes under ₹10,000 or budget for the tax. Since 1 April 2026 this sits under section 393 of the Income-tax Act, 2025 (it was section 194B); the rate and threshold didn't change.\n- **Write the steps down:** how to enter, start and end date and time (IST), how and when winners are picked, and where they'll be announced.\n- **Warn about fakes:** copycat accounts DM \"winners\" asking for payment. Say in the post that winners are only contacted from the brand's and creator's real accounts, and that nobody will ask for money.\n\nFor big prizes or anything unusual, check with a lawyer first. This note is general guidance, not legal advice.\n\nSources: Instagram Help Centre, Promotion Guidelines; law-firm commentary on the Consumer Protection Act, 2019 and the Promotion and Regulation of Online Gaming Act, 2025 (Mondaq, Nishith Desai Associates); Income Tax Department pages on section 194B and the Income-tax Act, 2025 TDS FAQ. Checked December 2026."
+  },
+  {
+   "id": "google-business-profile",
+   "title": "Google Business Profile and creator campaigns",
+   "audience": "brand",
+   "topic": "Results",
+   "keywords": [
+    "google business profile",
+    "google maps",
+    "google my business",
+    "gmb",
+    "gbp",
+    "maps listing",
+    "local seo",
+    "near me",
+    "location tag",
+    "reviews on google",
+    "photos on google",
+    "ask maps",
+    "opening hours",
+    "menu on google"
+   ],
+   "questions": [
+    "How do we get more people from Google Maps?",
+    "Should creators tag our location?",
+    "How do we use Google Business Profile with influencers?",
+    "What is Ask Maps?"
+   ],
+   "actions": [
+    {
+     "label": "Open Customer loyalty",
+     "href": "/loyalty"
+    },
+    {
+     "label": "Open Campaigns",
+     "href": "/campaigns"
+    }
+   ],
+   "body": "When someone sees a creator's reel about your café, they usually search for you on Google Maps next. Make sure what they find matches the reel.\n\n- **Complete and current:** right name, category, address pin, phone, menu, and opening hours. Add special hours for festivals and holidays.\n- **Fresh photos and posts:** add photos of the dishes the creators feature, and post the campaign offer or event as a Google post. Google has added AI backgrounds and better event and deal posts.\n- **Reviews matter more now.** Google removed the questions-and-answers section from Business Profiles in 2025. When people ask Maps a question, AI answers it from your reviews, photos and description instead (\"Ask Maps\"). Detailed reviews that name dishes help.\n- **Ask for reviews honestly:** ask happy customers, for example after a loyalty reward. Never pay for reviews or offer a discount in return (see the note on review rules).\n- **Reply to reviews,** especially the critical ones, calmly and within a day or two.\n- **Ask creators to tag your exact location** on Instagram and say the name exactly as it appears on Google, so people can find you.\n\nChanging your profile's name or address often can get it suspended. Change only what's wrong.\n\nSources: Google Business Profile Help, \"What's new\" (2025); local-search coverage of the Q&A removal (Search Engine Roundtable, Whitespark, 2025). Checked December 2026."
+  },
+  {
    "id": "india-market-trends",
    "title": "Influencer marketing in India: size and trends",
    "audience": "brand",
@@ -1028,6 +1161,49 @@
    "body": "Look at reach and engagement, and above all for a café, at visits and bills. Compare the cost of each result across creators.\n\n- **Reach or views:** how many people saw the post.\n- **Engagements:** likes, comments, saves and shares. Saves and shares show real interest.\n- Ask creators for Insights screenshots 48 hours and 7 days after posting.\n- **Cost per engagement** = what you spent ÷ engagements.\n- **Footfall:** give each creator a code (such as AANYA10) and count the bills that use it. Studio Pro does this inside Collavue.\n- Note what worked (format, timing, creator) for the next campaign."
   },
   {
+   "id": "negative-comments-and-crisis",
+   "title": "Negative comments and when a creator post goes wrong",
+   "audience": "both",
+   "topic": "Working with creators",
+   "keywords": [
+    "negative comments",
+    "bad comments",
+    "trolls",
+    "hate",
+    "criticism",
+    "complaint",
+    "crisis",
+    "controversy",
+    "backlash",
+    "brand safety",
+    "delete comment",
+    "hidden words",
+    "restrict",
+    "limits",
+    "apology",
+    "statement",
+    "pause campaign",
+    "morality clause"
+   ],
+   "questions": [
+    "How do we handle negative comments on a creator's post?",
+    "What if a creator we booked gets into a controversy?",
+    "Should we delete bad comments?",
+    "How do I stop trolls on my reel?"
+   ],
+   "actions": [
+    {
+     "label": "Open Kabir's agreement",
+     "href": "/collab/col-kabir/agreement"
+    },
+    {
+     "label": "Check a creator",
+     "href": "/research"
+    }
+   ],
+   "body": "**Negative comments on a collab post**\n- Don't delete honest criticism. It looks like hiding, and people screenshot it. Delete or hide only spam, abuse and personal attacks.\n- Reply once, calmly, from the brand account: thank them, say you'll look into it, and move it to a DM or phone call with the order details. Never argue in the comments.\n- A complaint about food, hygiene or a bad experience goes to the owner the same day, with a real fix.\n- Agree with the creator beforehand who replies to what: usually they answer fans and you answer complaints about the business.\n- Instagram's own tools: **Hidden Words** filters offensive comments and DMs, **Restrict** quietly limits one person, and **Limits** pauses comments from new or non-followers during a pile-on.\n\n**If a creator you booked gets into a controversy**\n1. Pause anything not yet posted. Don't post a statement before you know the facts.\n2. Check what was said or done, and whether it touches your brand.\n3. Read your agreement: a good one lets you pause or end the deal and take posts down if the creator's conduct harms the brand. Add that clause to every agreement from now on.\n4. If you need to say something, keep it short and factual, and say it once.\n5. Next time, check the creator before booking: past brand deals, comments and old posts (Collavue's creator check flags risky brands).\n\nSources: Instagram Help Centre (Hidden Words, Restrict and Limits); common practice in brand community management. Checked December 2026."
+  },
+  {
    "id": "partnership-ads",
    "title": "Partnership ads: paying to boost a post",
    "audience": "both",
@@ -1058,6 +1234,47 @@
     }
    ],
    "body": "Partnership ads (Meta's new name for branded content ads) let a brand pay to show a creator's post as an ad, with both handles at the top. They often do better than the brand's own ads because they look and feel like the creator's post.\n\n- **One post: ad code.** The creator makes an ad code for a post, reel or story in Instagram and sends it to you; you paste it into Meta Ads Manager. Instagram's help centre says a code lets the brand use that post for 180 days.\n- **All posts: account permission.** You send the creator a partnership request; once they accept, you can make ads from their handle without a code for each post.\n- The creator can switch a code off at any time; ads already running carry on.\n- **Instagram doesn't pay the creator for ads.** Agree it in writing: which posts, for how long, a budget cap, and the fee for ad use on top of the post fee.\n- The ad shows the paid-partnership label. Keep the disclosure in the caption too.\n\nSources: Instagram Help Centre (partnership ads and ad codes), Instagram for Creators (\"Partnership ads\"), Meta for Developers documentation on partnership ads. Checked December 2026."
+  },
+  {
+   "id": "platforms-beyond-instagram",
+   "title": "Instagram, YouTube or something else?",
+   "audience": "both",
+   "topic": "Content",
+   "keywords": [
+    "platform",
+    "platforms",
+    "youtube",
+    "youtube shorts",
+    "shorts",
+    "long form",
+    "linkedin",
+    "facebook",
+    "sharechat",
+    "moj",
+    "josh",
+    "which platform",
+    "where to post",
+    "cross post",
+    "repurpose",
+    "connected tv"
+   ],
+   "questions": [
+    "Should we use YouTube or Instagram?",
+    "Are YouTube Shorts worth it?",
+    "Which platform is best for influencer marketing in India?",
+    "Can a creator post the same video on Shorts and Reels?"
+   ],
+   "actions": [
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    },
+    {
+     "label": "Check a creator",
+     "href": "/research"
+    }
+   ],
+   "body": "Go where your customers already watch. For a café, restaurant or local shop, that's usually **Instagram Reels** first. Other platforms earn a place when they reach people Instagram doesn't:\n\n- **YouTube Shorts:** Google says more than 650 million people in India watch Shorts each month while signed in (2025). Ask creators to post the same vertical video as a Short too; it costs little extra and lasts longer in search.\n- **YouTube long videos:** best for reviews, recipes, \"I tried every…\" and explainers, which people search for weeks later. A YouTube-commissioned survey found Indian adults spend about 72 minutes a day on YouTube, and more of it is now watched on TV screens.\n- **LinkedIn:** for selling to businesses, offices and corporate catering; founders and professionals work better there than lifestyle creators.\n- **Regional apps and creators:** for small towns and non-Hindi markets, regional-language creators often reach further (see the note on regional creators).\n\n**Tips:**\n- Pay for one main platform and ask for the others as extras. Write down every platform you'll get in the agreement.\n- Check the creator's audience on each platform separately; a big Instagram following doesn't mean a big YouTube one.\n- Each platform labels ads its own way: use YouTube's \"paid promotion\" setting, and Instagram's \"Paid partnership\" label.\n\nSources: Google India, Brandcast 2025; YouTube-commissioned viewing survey reported by Storyboard18 and Free Press Journal (2025). Checked December 2026."
   },
   {
    "id": "pr-kits",
@@ -1133,6 +1350,51 @@
     }
    ],
    "body": "Smaller creators often work for barter (a meal, a hamper); bigger ones charge a fee. Agree the value in writing either way, and count gifts as campaign cost.\n\n- Barter suits nano creators and first collaborations. Make it a proper experience, not one free coffee.\n- Fees vary a lot by city, niche, format and usage rights, so compare quotes rather than trusting rate cards.\n- **A simple check:** fee ÷ average reel views × 1,000 = cost per 1,000 views. Compare creators on that.\n- Pay extra for usage rights (reposting, or running the reel as an ad), exclusivity and rush deadlines.\n- Pay on time. Creators talk to each other.\n- Collavue adds fees, gifts and courier costs to the campaign's spend against budget."
+  },
+  {
+   "id": "regional-language-creators",
+   "title": "Regional-language creators",
+   "audience": "both",
+   "topic": "Creators",
+   "keywords": [
+    "regional",
+    "regional language",
+    "vernacular",
+    "hindi",
+    "hinglish",
+    "tamil",
+    "telugu",
+    "malayalam",
+    "kannada",
+    "bengali",
+    "marathi",
+    "gujarati",
+    "punjabi",
+    "indic",
+    "local language",
+    "tier 2",
+    "tier 3",
+    "small towns",
+    "translation",
+    "subtitles"
+   ],
+   "questions": [
+    "Should we work with Hindi or regional creators?",
+    "Do regional-language creators work for brands?",
+    "How do we brief a creator who posts in Tamil?",
+    "Is Hinglish okay for a brand post?"
+   ],
+   "actions": [
+    {
+     "label": "Check a creator",
+     "href": "/research"
+    },
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    }
+   ],
+   "body": "Most Indians online prefer their own language. The IAMAI–Kantar *Internet in India 2024* report counted 886 million active internet users. 98% of them used the internet in an Indian language, and 57% of urban users said they prefer content in one. Rural India has 488 million users, more than half the total.\n\n**When to use them:**\n- To reach customers outside the big English-speaking metros, or a city where most people speak one language: Tamil in Chennai, Marathi in Pune, Bengali in Kolkata.\n- In Delhi NCR, **Hinglish** reads as natural; pure English can feel distant.\n- For trust: people believe someone who sounds like them.\n\n**How to work with them:**\n- Check where the audience actually lives (Collavue's creator check shows it), not just the language of the captions.\n- Brief in whatever language is easiest, but let them script and speak in their own words. Ask for a short English summary of the final script so you can review it.\n- Ask for on-screen subtitles: they help people who watch with the sound off and people from other states.\n- Put the ad label in the post's language or in English, where viewers will see it at once.\n- Pay by reach and results, not by language; regional creators are not \"cheaper\" by default.\n\nSources: IAMAI and Kantar, *Internet in India 2024* (released January 2025), as reported by Business Standard and Business Today. Checked December 2026."
   },
   {
    "id": "reviewing-drafts",
@@ -1235,6 +1497,90 @@
     }
    ],
    "body": "Gifts a creator keeps can attract TDS, fees usually do, and creators above the GST threshold add GST. Confirm the details with your CA.\n\n- **Gifts and free products:** if what a creator keeps from one brand crosses ₹20,000 in a financial year, the brand deducts 10% TDS on the value. This was section 194R; from April 2026 it sits under section 393 of the Income-tax Act, 2025.\n- Products returned after the shoot generally don't count.\n- **Fees:** the brand usually deducts TDS on these too; the rate depends on the type of payment.\n- **GST:** creators registered for GST usually add 18% to their invoice. Registration is needed once yearly turnover from services crosses ₹20 lakh (₹10 lakh in some states).\n- Keep invoices and record gift values. Collavue logs gift and courier costs for each creator.\n\nThis is general information, not tax advice."
+  },
+  {
+   "id": "tracking-links-and-codes",
+   "title": "Tracking links, QR codes and creator codes",
+   "audience": "both",
+   "topic": "Results",
+   "keywords": [
+    "tracking",
+    "track",
+    "utm",
+    "utm link",
+    "link in bio",
+    "link sticker",
+    "story link",
+    "qr code",
+    "promo code",
+    "discount code",
+    "coupon",
+    "creator code",
+    "attribution",
+    "clicks",
+    "website visits",
+    "orders",
+    "google analytics",
+    "offline tracking"
+   ],
+   "questions": [
+    "How do we track sales from an influencer?",
+    "What is a UTM link?",
+    "How do we track footfall from a creator?",
+    "Should creators use a promo code or a link?"
+   ],
+   "actions": [
+    {
+     "label": "Open the campaign report",
+     "href": "/campaign/cmp-winter/report"
+    },
+    {
+     "label": "Record a bill",
+     "href": "/loyalty/bill"
+    }
+   ],
+   "body": "Give every creator their own way to be counted, so you know who actually brought customers.\n\n**Walk-in customers (cafés, restaurants, shops)**\n- **Creator code:** each creator gets a code (for example AANYA10) that customers say or show at the counter for a small treat. Collavue records the code with the bill, so the report shows visits, new customers and sales per creator (Studio Pro).\n- **QR codes** on a poster or table card can open a menu or an offer page with the creator's link (below).\n\n**Online (website, ordering page, delivery app)**\n- **UTM link:** add tags to your web address so Google Analytics knows where a visit came from, for example `yourcafe.in/menu?utm_source=instagram&utm_medium=creator&utm_campaign=monsoon-chai&utm_content=aanya`. Use a different `utm_content` for each creator and keep the names lower-case.\n- Creators can put the link in a **story link sticker** or their bio. Shorten long links with a link shortener.\n- **Promo codes** work on delivery apps and websites. Make each creator's code unique and easy to say.\n\n**Also ask creators for:** screenshots of story link taps, reach and shares 2 to 7 days after posting (Collavue can fetch post results from Instagram on Studio Pro).\n\nCodes and links undercount, since some people just walk in after seeing a post. Compare the weeks before and during a campaign too.\n\nChecked December 2026."
+  },
+  {
+   "id": "ugc-content",
+   "title": "UGC: paying creators for videos you post yourself",
+   "audience": "both",
+   "topic": "Working with creators",
+   "keywords": [
+    "ugc",
+    "user generated content",
+    "ugc creator",
+    "ugc video",
+    "content creation",
+    "content only",
+    "ads",
+    "ad creative",
+    "usage rights",
+    "raw footage",
+    "paid ads rights",
+    "whitelisting",
+    "testimonial",
+    "unboxing",
+    "rate",
+    "price"
+   ],
+   "questions": [
+    "What is UGC?",
+    "How much does a UGC video cost in India?",
+    "What is the difference between UGC and an influencer post?",
+    "What usage rights should we ask for?"
+   ],
+   "actions": [
+    {
+     "label": "Open Creators",
+     "href": "/creators"
+    },
+    {
+     "label": "Start a new campaign",
+     "href": "/campaign/new"
+    }
+   ],
+   "body": "**UGC (user-generated content)** is a video a creator makes for you to post on your own accounts or run as an ad. Unlike an influencer post, it doesn't go out to the creator's followers, so you pay for the content, not their reach. Good UGC creators don't need a big following; they need to look natural on camera.\n\n**Use it for:** ads (real people convert better than polished brand videos), your own reels, your website and delivery-app listings.\n\n**What it costs in India (2025–26, rates reported by agencies and platforms, so treat them as rough):**\n- New UGC creators: about ₹500 to ₹2,000 a video.\n- Experienced ones: about ₹3,000 to ₹15,000.\n- Top UGC creators: ₹20,000 and up.\n- Packs of several videos cost less per video.\n- **Paid-ad rights are extra:** often 30 to 50% on top of the fee, or priced per 30 days of ads. Posting it on your own feed is usually included.\n\n**Agree in writing:**\n- How many videos, length, and how many hooks or versions.\n- Whether you get the raw footage.\n- Where you can use it (your feed, ads, website), for how long, and on which platforms.\n- How many rounds of changes.\n- Format: vertical 9:16, with no copyrighted music if it will run as an ad.\n\n**Brief well:** give the one thing to show, the feeling you want, and two or three must-say points; let them say it in their own words. Scripts read word for word look like ads.\n\nSources: UGC rate guides from Indian agencies and UGC platforms (Boss Wallah, Influencers Time, Billo, Influee), 2025–26. Checked December 2026; rates vary widely."
   },
   {
    "id": "whatsapp-rules",
