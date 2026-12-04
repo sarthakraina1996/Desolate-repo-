@@ -108,7 +108,7 @@ const s = StyleSheet.create({
     padding: space.lg,
     marginBottom: space.md,
   },
-  cardOn: { borderColor: colors.primary, backgroundColor: '#F8F4FF' },
+  cardOn: { borderColor: colors.primary, backgroundColor: '#F4F4FF' },
   radio: {
     width: 26,
     height: 26,

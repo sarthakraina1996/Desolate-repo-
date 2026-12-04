@@ -1,24 +1,26 @@
-// Collavue design tokens: a creator-app look. Clean lilac-white surfaces, violet actions,
-// hot-pink highlights and a violet → pink → orange "social" gradient for brand moments.
+// Collavue design tokens, taken from the logo: navy text like the wordmark, cool white
+// surfaces, indigo actions (the people in the mark), logo-blue highlights, and the
+// blue → indigo → violet gradient of the C and V for brand moments.
 export const colors = {
-  bg: '#F8F6FC',
+  bg: '#F6F7FB',
   surface: '#FFFFFF',
-  surfaceAlt: '#F1EDF8',
-  border: '#E7E2F0',
-  borderStrong: '#D3CBE2',
-  text: '#16121F',
-  textMuted: '#615A70',
-  textFaint: '#9A93A8',
-  /** Main actions, selected tabs and links. */
-  primary: '#6D28D9',
-  primaryPressed: '#5B21B6',
-  primarySoft: '#EEE6FD',
-  primaryText: '#5B21B6',
-  bubbleOut: '#EEE6FD',
-  /** Highlights: unread badges, counts, attention pills, decorative icons. */
-  accent: '#D61F69',
-  accentSoft: '#FDE7F0',
-  accentText: '#A3134D',
+  surfaceAlt: '#EEF0F8',
+  border: '#E1E4F0',
+  borderStrong: '#C9CEE3',
+  /** The wordmark's navy. */
+  text: '#11142B',
+  textMuted: '#585E7D',
+  textFaint: '#9298B4',
+  /** Main actions, selected tabs and links: the indigo of the people in the mark. */
+  primary: '#4F44EC',
+  primaryPressed: '#3E33D1',
+  primarySoft: '#ECEBFE',
+  primaryText: '#3A2FC4',
+  bubbleOut: '#E8EAFE',
+  /** Highlights: unread badges, counts, attention pills, decorative icons. The logo's blue. */
+  accent: '#0866E0',
+  accentSoft: '#E2EEFF',
+  accentText: '#0753C2',
   /** Done and healthy states: approved, published, connected. */
   success: '#15803D',
   successSoft: '#DCF5E5',
@@ -33,11 +35,19 @@ export const colors = {
   whatsapp: '#25D366',
   google: '#4285F4',
   white: '#FFFFFF',
-  overlay: 'rgba(22, 18, 31, 0.5)',
+  /** The app icon's navy, for dark brand surfaces. */
+  navy: '#0B1445',
+  overlay: 'rgba(17, 20, 43, 0.5)',
 };
 
-/** The social gradient: logo mark, sign-in, the Guide and other brand moments. */
-export const GRADIENT = ['#6D28D9', '#D61F69', '#F97316'] as const;
+/** The logo gradient, deep enough for white text: blue → indigo → violet. */
+export const GRADIENT = ['#0866E0', '#4F44EC', '#8A3FFC'] as const;
+
+/** The logo gradient at full brightness, cyan → blue → violet, for accents without text. */
+export const GRADIENT_BRIGHT = ['#3CDBFC', '#0A84FF', '#8A3FFC'] as const;
+
+/** The app icon's dark background: navy with a lift of indigo. */
+export const GRADIENT_NAVY = ['#2A2F7A', '#0E1748', '#080934'] as const;
 
 export const radius = { sm: 8, md: 14, lg: 18, pill: 999 };
 

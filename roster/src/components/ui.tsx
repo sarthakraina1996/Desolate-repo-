@@ -29,6 +29,13 @@ import { colors, radius, space, type } from '../theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
+/**
+ * The knob colour of a switch that is on. Phones use `thumbColor` for both states; the web
+ * build has its own prop for the on state and would otherwise show its default teal.
+ */
+export function onThumb(color: string): object {
+  return Platform.OS === 'web' ? { activeThumbColor: color } : {};
+}
 export function Icon({
   name,
   size = 20,
@@ -138,7 +145,7 @@ export function Chip({
   active?: boolean;
   onPress?: () => void;
   icon?: React.ReactNode;
-  /** `green` is the main selection colour (violet); `accent` is the pink highlight. */
+  /** `green` is the main selection colour (indigo); `accent` is the logo-blue highlight. */
   tone?: 'accent' | 'green';
 }) {
   const activeBg = tone === 'green' ? colors.primary : colors.accent;
@@ -172,7 +179,7 @@ export function Pill({
     green: { bg: colors.successSoft, fg: colors.successText },
     accent: { bg: colors.accentSoft, fg: colors.accentText },
     violet: { bg: colors.primarySoft, fg: colors.primaryText },
-    grey: { bg: '#ECE9F2', fg: colors.textMuted },
+    grey: { bg: '#ECEEF6', fg: colors.textMuted },
     red: { bg: colors.dangerSoft, fg: colors.danger },
     beige: { bg: colors.surfaceAlt, fg: colors.text },
     solidGreen: { bg: colors.success, fg: colors.white },
@@ -678,6 +685,7 @@ export function ToggleRow({
         onValueChange={onChange}
         trackColor={{ false: colors.borderStrong, true: colors.primary }}
         thumbColor={colors.white}
+        {...onThumb(colors.white)}
         accessibilityLabel={label}
       />
     </View>
@@ -946,7 +954,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: space.md,
   },
-  progressTrack: { height: 14, borderRadius: 7, backgroundColor: '#E4DEEE', overflow: 'hidden' },
+  progressTrack: { height: 14, borderRadius: 7, backgroundColor: '#E1E4F0', overflow: 'hidden' },
   progressFill: { height: 14, borderRadius: 7, backgroundColor: colors.primary },
   tlDot: {
     width: 26,

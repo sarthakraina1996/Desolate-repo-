@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../components/chrome';
-import { Card } from '../../components/ui';
+import { Card, onThumb } from '../../components/ui';
 import { firstName, fmtDay, fmtTime } from '../../lib/format';
 import { ALWAYS_HELD, AUTO_RULES, autoRepliesOf, autoReplyText } from '../../store/assistant';
 import { campaignById, conversationById } from '../../store/selectors';
@@ -60,6 +60,7 @@ export default function AutoRepliesScreen() {
             onValueChange={(on) => actions.setAutoReplies({ on })}
             trackColor={{ false: 'rgba(255,255,255,0.35)', true: colors.white }}
             thumbColor={auto.on ? colors.primary : colors.white}
+            {...onThumb(colors.primary)}
             accessibilityLabel="Auto-replies"
           />
         </View>
@@ -113,6 +114,7 @@ export default function AutoRepliesScreen() {
               onValueChange={(v) => actions.setAutoReplies({ rules: { ...auto.rules, [r.id]: v } })}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
               thumbColor={colors.white}
+              {...onThumb(colors.white)}
               accessibilityLabel={r.title}
             />
           </View>

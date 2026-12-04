@@ -1,10 +1,10 @@
-// Brand pieces: the Collavue logo (mark, wordmark and the full stacked logo), the social
+// Brand pieces: the Collavue logo (mark, wordmark and the full stacked logo), the logo
 // gradient accent bars and the Guide's button.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, GRADIENT } from '../theme';
+import { colors, GRADIENT, GRADIENT_BRIGHT } from '../theme';
 
 /** The logo artwork, cut from the brand files on a transparent background (light screens). */
 const LOGO = {
@@ -74,7 +74,7 @@ export function GradientBar({
 }) {
   return (
     <LinearGradient
-      colors={GRADIENT}
+      colors={GRADIENT_BRIGHT}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 0 }}
       style={[{ width, height, borderRadius: height / 2 }, style]}

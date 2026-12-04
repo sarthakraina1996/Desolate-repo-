@@ -7,11 +7,11 @@
     "icon": "./assets/icon.png",
     "scheme": "roster",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F8F6FC",
+    "backgroundColor": "#F6F7FB",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F8F6FC"
+      "backgroundColor": "#F6F7FB"
     },
     "ios": {
       "supportsTablet": false,

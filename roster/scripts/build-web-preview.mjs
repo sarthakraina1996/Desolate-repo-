@@ -59,22 +59,22 @@ const html = `<meta charset="utf-8">
 <title>Collavue Demo</title>
 <meta name="color-scheme" content="light">
 <style>
-html,body{height:100%;margin:0;background:linear-gradient(135deg,#efe7fb,#fbe6ef 55%,#fdeedf);color-scheme:light}
+html,body{height:100%;margin:0;background:linear-gradient(135deg,#e4f6fe,#eceafe 55%,#f1e8fe);color-scheme:light}
 body{overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-#root{display:flex;height:100%;flex:1;background:#f8f6fc}
+#root{display:flex;height:100%;flex:1;background:#f6f7fb}
 .aside{display:none}
 @media (min-width:640px) and (min-height:600px){
 body{display:flex;align-items:center;justify-content:center;gap:48px}
-#root{flex:none;width:390px;height:min(844px,calc(100% - 40px));border:10px solid #16121f;border-radius:46px;overflow:hidden;box-shadow:0 24px 60px rgba(60,20,90,.28)}
+#root{flex:none;width:390px;height:min(844px,calc(100% - 40px));border:10px solid #11142b;border-radius:46px;overflow:hidden;box-shadow:0 24px 60px rgba(17,20,80,.26)}
 }
 @media (min-width:900px) and (min-height:600px){
-.aside{display:block;width:300px;max-height:calc(100% - 40px);overflow:auto;color:#16121f}
+.aside{display:block;width:300px;max-height:calc(100% - 40px);overflow:auto;color:#11142b}
 .aside h1{margin:0 0 14px;line-height:0}
 .aside h1 img{width:132px;height:auto}
-.aside p{margin:0 0 18px;color:#615a70;font-size:15px;line-height:1.5}
+.aside p{margin:0 0 18px;color:#585e7d;font-size:15px;line-height:1.5}
 .aside ol{margin:0;padding-left:20px;font-size:15px;line-height:1.5}
 .aside li{margin-bottom:10px}
-.aside li::marker{color:#d61f69;font-weight:700}
+.aside li::marker{color:#4f44ec;font-weight:700}
 }
 </style>
 <aside class="aside">

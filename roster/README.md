@@ -190,6 +190,8 @@ assets/images/      logo.png (full logo), logo-mark.png and logo-word.png (heade
 
 ### Brand
 
+The app's colours come from the logo: navy text like the wordmark, indigo buttons and links like the people in the mark, the logo's blue for badges and highlights, and its blue → indigo → violet gradient on brand surfaces (all tokens are in `src/theme.ts`). Studio Pro keeps its gold so the paid plan stands out.
+
 The phone icon (iOS, Android and the web favicon) comes from the dark Collavue app icon. The logo inside the app, on sign-in, in the header and on the loading screen, comes from the light Collavue logo, cut out on a transparent background. Both logo files are meant for light screens.
 
 Only the name people see changed from Roster to Collavue. The internal identifiers are unchanged: the app ID `com.brainadz.roster`, the link scheme `roster://`, the `roster/` folder and the saved-data key. Change the app ID before the first store release if the listing should read Collavue, because it can't be changed once the app is published.

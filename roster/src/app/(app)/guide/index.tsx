@@ -708,7 +708,7 @@ const s = StyleSheet.create({
   },
   segOn: {
     backgroundColor: colors.surface,
-    shadowColor: '#2A1446',
+    shadowColor: colors.text,
     shadowOpacity: 0.1,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },

@@ -897,7 +897,7 @@ function EmailCard({
         </View>
         <Text style={type.small}>{fmtTime(message.at)}</Text>
       </View>
-      <View style={[s.emailBody, out && { backgroundColor: '#F8F4FF' }]}>
+      <View style={[s.emailBody, out && { backgroundColor: '#F4F4FF' }]}>
         {message.auto ? <AutoLabel /> : null}
         {message.subject ? (
           <Text style={[type.tiny, { marginBottom: 8 }]}>Subject: {message.subject}</Text>
@@ -996,7 +996,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     gap: 6,
-    backgroundColor: '#ECE7F4',
+    backgroundColor: '#E9ECF6',
     borderRadius: radius.pill,
     paddingHorizontal: 12,
     paddingVertical: 5,

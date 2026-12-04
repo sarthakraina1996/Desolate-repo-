@@ -9,7 +9,7 @@ import { ProBadge, useIsPro } from '../../components/pro';
 import { Button, Pill, SectionHeader } from '../../components/ui';
 import { groupIndian } from '../../lib/format';
 import { PLANS, PRO_FEATURES, PRO_ROADMAP } from '../../store/plans';
-import { colors, radius, space, type } from '../../theme';
+import { colors, GRADIENT_NAVY, radius, space, type } from '../../theme';
 
 const COMPARE: { label: string; studio: boolean }[] = [
   { label: 'WhatsApp + email inbox', studio: true },
@@ -56,7 +56,7 @@ export default function ProScreen() {
       />
 
       <LinearGradient
-        colors={['#3B1773', '#1E0B3A', '#120724']}
+        colors={GRADIENT_NAVY}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={s.hero}

@@ -149,7 +149,7 @@ export default function TodayScreen() {
             resizeMode="cover"
           >
             <LinearGradient
-              colors={['rgba(30,12,48,0.82)', 'rgba(30,12,48,0.12)']}
+              colors={['rgba(11,20,69,0.82)', 'rgba(11,20,69,0.12)']}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={s.heroShade}

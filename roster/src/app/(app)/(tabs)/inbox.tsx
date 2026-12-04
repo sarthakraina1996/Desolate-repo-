@@ -10,6 +10,7 @@ import {
   ChannelLabel,
   Chip,
   EmptyState,
+  onThumb,
   Pill,
   Title,
 } from '../../../components/ui';
@@ -85,6 +86,7 @@ export default function InboxScreen() {
           onValueChange={setUnreadOnly}
           trackColor={{ false: colors.borderStrong, true: colors.accent }}
           thumbColor={colors.white}
+          {...onThumb(colors.white)}
           accessibilityLabel="Unread only"
         />
       </ScrollView>
