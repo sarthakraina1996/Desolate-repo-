@@ -5,3 +5,6 @@ data
 *.log
 .env
 demo/dist
+loopcue/client/dist
+loopcue/android-player/build
+loopcue/android-player/.gradle

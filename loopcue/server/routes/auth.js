@@ -1,8 +1,32 @@
-import { createSession, destroySession, verifyPassword, loginThrottle, hashPassword, checkPasswordStrength } from '../auth.js';
+import {
+  createSession,
+  destroySession,
+  verifyPassword,
+  loginThrottle,
+  hashPassword,
+  checkPasswordStrength,
+} from '../auth.js';
 import { fail, str, getSettings, can, isSandbox, now } from '../core.js';
 import { providerConfig } from '../services/messaging.js';
 
-const PERM_LIST = ['hub', 'clients.read', 'clients.write', 'screens.all', 'publish.all', 'billing.all', 'plans', 'studio', 'screens.manage', 'content', 'publish', 'publish.any', 'approve', 'billing.own', 'users.manage', 'modules'];
+const PERM_LIST = [
+  'hub',
+  'clients.read',
+  'clients.write',
+  'screens.all',
+  'publish.all',
+  'billing.all',
+  'plans',
+  'studio',
+  'screens.manage',
+  'content',
+  'publish',
+  'publish.any',
+  'approve',
+  'billing.own',
+  'users.manage',
+  'modules',
+];
 
 export default function authRoutes(r, { db }) {
   r.post('/auth/login', (req, res) => {
@@ -13,7 +37,8 @@ export default function authRoutes(r, { db }) {
       guard.failed();
       fail(401, 'Email or password is incorrect');
     }
-    if (u.access_expires_at && u.access_expires_at < new Date().toISOString()) fail(403, 'Your event access has ended');
+    if (u.access_expires_at && u.access_expires_at < new Date().toISOString())
+      fail(403, 'Your event access has ended');
     guard.succeeded();
     db.run('UPDATE users SET last_login = ? WHERE id = ?', new Date().toISOString(), u.id);
     createSession(db, req, res, u.id);
@@ -34,7 +59,9 @@ export default function authRoutes(r, { db }) {
       perms: PERM_LIST.filter((p) => can(req.user, p)),
       sandbox: isSandbox(),
       serverTime: new Date(now(db)).toISOString(),
-      clockOffsetMs: Number(db.value("SELECT value FROM settings WHERE key = 'clock_offset_ms'") || 0),
+      clockOffsetMs: Number(
+        db.value("SELECT value FROM settings WHERE key = 'clock_offset_ms'") || 0,
+      ),
       company: s.companyName,
       payments: providerConfig().payments.provider,
     });
@@ -43,9 +70,14 @@ export default function authRoutes(r, { db }) {
   r.post('/auth/password', (req, res) => {
     if (!req.user) fail(401, 'Please sign in');
     const u = db.get('SELECT * FROM users WHERE id = ?', req.user.id);
-    if (!verifyPassword(req.body.current || '', u.password_hash)) fail(400, 'Current password is incorrect');
+    if (!verifyPassword(req.body.current || '', u.password_hash))
+      fail(400, 'Current password is incorrect');
     checkPasswordStrength(req.body.password);
-    db.run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(req.body.password), u.id);
+    db.run(
+      'UPDATE users SET password_hash = ? WHERE id = ?',
+      hashPassword(req.body.password),
+      u.id,
+    );
     res.json({ ok: true });
   });
 }

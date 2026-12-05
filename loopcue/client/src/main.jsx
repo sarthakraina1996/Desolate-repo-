@@ -1,10 +1,30 @@
 import { StrictMode, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { ArrowRight, Lock, Mail } from 'lucide-react';
 import './styles.css';
 import { api, post } from './api.js';
-import { AuthCtx, Button, Field, HexArt, Input, LoopMark, Product, ToastProvider, Wordmark, useAuth } from './ui.jsx';
+import {
+  AuthCtx,
+  Button,
+  Field,
+  HexArt,
+  Input,
+  LoopMark,
+  Product,
+  ToastProvider,
+  Wordmark,
+  useAuth,
+} from './ui.jsx';
 
 const Hub = lazy(() => import('./hub/Hub.jsx'));
 const Studio = lazy(() => import('./studio/Studio.jsx'));
@@ -58,7 +78,15 @@ function Login({ mobile }) {
                 <span className="addon">
                   <Mail size={16} />
                 </span>
-                <input className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" required />
+                <input
+                  className="input"
+                  type="email"
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@company.com"
+                  required
+                />
               </div>
             </Field>
             <Field label="Password">
@@ -66,7 +94,14 @@ function Login({ mobile }) {
                 <span className="addon">
                   <Lock size={16} />
                 </span>
-                <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <input
+                  className="input"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
               </div>
             </Field>
             {error && <div className="error-box">{error}</div>}
@@ -96,25 +131,74 @@ function Login({ mobile }) {
         <HexArt size={520} style={{ right: -140, top: -120, opacity: 0.12 }} />
         <HexArt size={300} style={{ left: -60, bottom: -40 }} />
         <div style={{ margin: 'auto', position: 'relative', width: '100%', maxWidth: 520 }}>
-          <div className="row" style={{ alignItems: 'flex-end', gap: 18, justifyContent: 'center' }}>
-            <div className="arch" style={{ width: 150, height: 250, background: 'linear-gradient(180deg,#F6E7D3,#E7C9A5)', display: 'grid', placeItems: 'center', boxShadow: 'var(--shadow)' }}>
+          <div
+            className="row"
+            style={{ alignItems: 'flex-end', gap: 18, justifyContent: 'center' }}
+          >
+            <div
+              className="arch"
+              style={{
+                width: 150,
+                height: 250,
+                background: 'linear-gradient(180deg,#F6E7D3,#E7C9A5)',
+                display: 'grid',
+                placeItems: 'center',
+                boxShadow: 'var(--shadow)',
+              }}
+            >
               <div style={{ textAlign: 'center', color: '#2B1B12' }}>
                 <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em' }}>TODAY</div>
-                <div className="slab" style={{ fontSize: 26, fontWeight: 800 }}>Iced Latte</div>
-                <div className="slab" style={{ fontSize: 34, fontWeight: 800, color: '#C8202A' }}>₹180</div>
+                <div className="slab" style={{ fontSize: 26, fontWeight: 800 }}>
+                  Iced Latte
+                </div>
+                <div className="slab" style={{ fontSize: 34, fontWeight: 800, color: '#C8202A' }}>
+                  ₹180
+                </div>
               </div>
             </div>
-            <div className="arch" style={{ width: 170, height: 300, background: 'var(--brand)', display: 'grid', placeItems: 'center', boxShadow: 'var(--shadow-lg)' }}>
+            <div
+              className="arch"
+              style={{
+                width: 170,
+                height: 300,
+                background: 'var(--brand)',
+                display: 'grid',
+                placeItems: 'center',
+                boxShadow: 'var(--shadow-lg)',
+              }}
+            >
               <div style={{ textAlign: 'center', color: '#fff' }}>
                 <LoopMark size={56} />
-                <div className="slab" style={{ fontSize: 24, fontWeight: 800, marginTop: 8 }}>LoopCue</div>
+                <div className="slab" style={{ fontSize: 24, fontWeight: 800, marginTop: 8 }}>
+                  LoopCue
+                </div>
                 <div style={{ fontSize: 12, opacity: 0.8 }}>by BrainADZ Live</div>
               </div>
             </div>
-            <div className="arch" style={{ width: 150, height: 250, background: '#fff', border: '1px solid var(--line)', display: 'grid', placeItems: 'center', boxShadow: 'var(--shadow)' }}>
+            <div
+              className="arch"
+              style={{
+                width: 150,
+                height: 250,
+                background: '#fff',
+                border: '1px solid var(--line)',
+                display: 'grid',
+                placeItems: 'center',
+                boxShadow: 'var(--shadow)',
+              }}
+            >
               <div style={{ textAlign: 'center' }}>
                 <div className="kicker">Welcome</div>
-                <div className="slab" style={{ fontSize: 20, fontWeight: 800, color: 'var(--navy)', lineHeight: 1.1, marginTop: 4 }}>
+                <div
+                  className="slab"
+                  style={{
+                    fontSize: 20,
+                    fontWeight: 800,
+                    color: 'var(--navy)',
+                    lineHeight: 1.1,
+                    marginTop: 4,
+                  }}
+                >
                   Grand
                   <br />
                   Ballroom
@@ -128,7 +212,8 @@ function Login({ mobile }) {
               One loop. Every screen.
             </div>
             <p className="ink2" style={{ maxWidth: 420, margin: '8px auto 0' }}>
-              Change a price on your phone and watch it reach the counter menu, the standee and the outlet across town, even when one of them is offline.
+              Change a price on your phone and watch it reach the counter menu, the standee and the
+              outlet across town, even when one of them is offline.
             </p>
           </div>
         </div>
@@ -155,7 +240,9 @@ function Home() {
 // QR codes shown by players: a pairing code, or a paired screen's code for quick targeting.
 function PairRedirect() {
   const [params] = useSearchParams();
-  return <Navigate to={`/m/screens?pair=${encodeURIComponent(params.get('code') || '')}`} replace />;
+  return (
+    <Navigate to={`/m/screens?pair=${encodeURIComponent(params.get('code') || '')}`} replace />
+  );
 }
 function ScreenRedirect() {
   const { code } = useParams();

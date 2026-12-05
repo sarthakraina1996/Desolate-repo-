@@ -13,9 +13,15 @@ process.env.LOOPCUE_VIRTUAL_PLAYERS = 'false';
 // tests drive the worker explicitly with ctx.tick().
 export async function boot({ dir } = {}) {
   dir = dir || fs.mkdtempSync(path.join(os.tmpdir(), 'loopcue-test-'));
-  const { app, db, ctx } = createApp({ dbFile: path.join(dir, 'test.db'), dataDir: dir, serveClient: false, workers: false });
+  const { app, db, ctx } = createApp({
+    dbFile: path.join(dir, 'test.db'),
+    dataDir: dir,
+    serveClient: false,
+    workers: false,
+  });
   await ctx.seeding;
-  for (const m of db.all("SELECT id FROM media WHERE status = 'processing'")) await processMedia(ctx, m.id);
+  for (const m of db.all("SELECT id FROM media WHERE status = 'processing'"))
+    await processMedia(ctx, m.id);
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
@@ -56,7 +62,10 @@ export function client(base) {
       else jar[pair.slice(0, i)] = pair.slice(i + 1);
     }
     const type = res.headers.get('content-type') || '';
-    return { status: res.status, body: type.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()) };
+    return {
+      status: res.status,
+      body: type.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()),
+    };
   };
   return {
     get: (p) => call('GET', p),
@@ -77,9 +86,20 @@ export function player(base, info = {}) {
   let token;
   const cache = new Map();
   const req = async (method, p, body) => {
-    const res = await fetch(base + '/player' + p, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const res = await fetch(base + '/player' + p, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
     const type = res.headers.get('content-type') || '';
-    return { status: res.status, headers: res.headers, body: type.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()) };
+    return {
+      status: res.status,
+      headers: res.headers,
+      body: type.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()),
+    };
   };
   return {
     cache,
@@ -87,7 +107,19 @@ export function player(base, info = {}) {
       const r = await fetch(base + '/player/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hardwareId: crypto.randomUUID(), model: 'Test Lite', os: 'Android 9 Go', playerKind: 'android-lite', ramMb: 512, storageTotalMb: 2048, storageFreeMb: 900, appStorageMb: 60, resolution: { w: 1920, h: 1080 }, capabilities: { video720: true, capture: true, remoteRestart: true }, ...info }),
+        body: JSON.stringify({
+          hardwareId: crypto.randomUUID(),
+          model: 'Test Lite',
+          os: 'Android 9 Go',
+          playerKind: 'android-lite',
+          ramMb: 512,
+          storageTotalMb: 2048,
+          storageFreeMb: 900,
+          appStorageMb: 60,
+          resolution: { w: 1920, h: 1080 },
+          capabilities: { video720: true, capture: true, remoteRestart: true },
+          ...info,
+        }),
       }).then((x) => x.json());
       token = r.token;
       return r;
@@ -103,7 +135,13 @@ export function player(base, info = {}) {
         if (sum !== a.sha256) throw new Error('checksum mismatch');
         cache.set(a.id, r.body);
       }
-      await req('POST', '/report', { cacheReady: true, activeVersion: m.version, cachedAssets: [...cache.keys()], storageFreeMb: 880, cues: m.entries.map((e) => ({ cueId: e.cueId, state: 'saved' })) });
+      await req('POST', '/report', {
+        cacheReady: true,
+        activeVersion: m.version,
+        cachedAssets: [...cache.keys()],
+        storageFreeMb: 880,
+        cues: m.entries.map((e) => ({ cueId: e.cueId, state: 'saved' })),
+      });
       return m;
     },
     report: (body) => req('POST', '/report', body),

@@ -13,18 +13,42 @@ export function snapshotItems(db, orgId, items) {
   if (!Array.isArray(items) || !items.length) fail(400, 'Add at least one item to publish');
   if (items.length > 100) fail(400, 'A loop can hold up to 100 items');
   return items.map((it) => {
-    const durationMs = Math.round(Math.min(Math.max(Number(it.durationMs) || 10000, 2000), 3600000));
+    const durationMs = Math.round(
+      Math.min(Math.max(Number(it.durationMs) || 10000, 2000), 3600000),
+    );
     if (it.type === 'design') {
-      const d = it.designId ? db.get('SELECT * FROM designs WHERE id = ? AND org_id = ?', it.designId, orgId) : null;
+      const d = it.designId
+        ? db.get('SELECT * FROM designs WHERE id = ? AND org_id = ?', it.designId, orgId)
+        : null;
       if (it.designId && !d) fail(400, 'A design in this loop was not found');
       const doc = it.doc || json(d.doc, null);
       if (!doc || !Array.isArray(doc.zones)) fail(400, 'Design is incomplete');
-      return { type: 'design', designId: d?.id || null, doc, durationMs, label: it.label || d?.name || 'Design', creative: it.creative || d?.name || 'Design' };
+      return {
+        type: 'design',
+        designId: d?.id || null,
+        doc,
+        durationMs,
+        label: it.label || d?.name || 'Design',
+        creative: it.creative || d?.name || 'Design',
+      };
     }
-    const m = db.get('SELECT id, name, status FROM media WHERE id = ? AND org_id = ?', it.mediaId, orgId);
+    const m = db.get(
+      'SELECT id, name, status FROM media WHERE id = ? AND org_id = ?',
+      it.mediaId,
+      orgId,
+    );
     if (!m) fail(400, 'A photo or video in this loop was not found');
-    if (m.status !== 'ready') fail(400, `"${m.name}" is still being processed. Try again in a moment.`);
-    return { type: 'media', mediaId: m.id, fit: it.fit === 'fit' ? 'fit' : 'fill', focal: it.focal || null, durationMs, label: m.name, creative: it.creative || m.name };
+    if (m.status !== 'ready')
+      fail(400, `"${m.name}" is still being processed. Try again in a moment.`);
+    return {
+      type: 'media',
+      mediaId: m.id,
+      fit: it.fit === 'fit' ? 'fit' : 'fill',
+      focal: it.focal || null,
+      durationMs,
+      label: m.name,
+      creative: it.creative || m.name,
+    };
   });
 }
 
@@ -33,11 +57,26 @@ export function resolveTargets(db, orgId, target = {}) {
   const set = new Set();
   const add = (rows) => rows.forEach((r) => set.add(r.id));
   if (target.all) add(db.all('SELECT id FROM screens WHERE org_id = ?', orgId));
-  for (const sid of target.screenIds || []) add(db.all('SELECT id FROM screens WHERE id = ? AND org_id = ?', sid, orgId));
-  for (const code of target.screenCodes || []) add(db.all('SELECT id FROM screens WHERE code = ? AND org_id = ?', String(code).toUpperCase(), orgId));
-  for (const bid of target.branchIds || []) add(db.all('SELECT id FROM screens WHERE branch_id = ? AND org_id = ?', bid, orgId));
+  for (const sid of target.screenIds || [])
+    add(db.all('SELECT id FROM screens WHERE id = ? AND org_id = ?', sid, orgId));
+  for (const code of target.screenCodes || [])
+    add(
+      db.all(
+        'SELECT id FROM screens WHERE code = ? AND org_id = ?',
+        String(code).toUpperCase(),
+        orgId,
+      ),
+    );
+  for (const bid of target.branchIds || [])
+    add(db.all('SELECT id FROM screens WHERE branch_id = ? AND org_id = ?', bid, orgId));
   for (const gid of target.groupIds || [])
-    add(db.all('SELECT m.screen_id AS id FROM screen_group_members m JOIN screen_groups g ON g.id = m.group_id WHERE g.id = ? AND g.org_id = ?', gid, orgId));
+    add(
+      db.all(
+        'SELECT m.screen_id AS id FROM screen_group_members m JOIN screen_groups g ON g.id = m.group_id WHERE g.id = ? AND g.org_id = ?',
+        gid,
+        orgId,
+      ),
+    );
   if (target.orientation) {
     for (const sid of [...set]) {
       const s = db.get('SELECT orientation FROM screens WHERE id = ?', sid);
@@ -46,7 +85,10 @@ export function resolveTargets(db, orgId, target = {}) {
   }
   if (target.city) {
     for (const sid of [...set]) {
-      const s = db.get('SELECT b.city FROM screens s LEFT JOIN branches b ON b.id = s.branch_id WHERE s.id = ?', sid);
+      const s = db.get(
+        'SELECT b.city FROM screens s LEFT JOIN branches b ON b.id = s.branch_id WHERE s.id = ?',
+        sid,
+      );
       if ((s?.city || '').toLowerCase() !== String(target.city).toLowerCase()) set.delete(sid);
     }
   }
@@ -58,9 +100,15 @@ export function resolveTargets(db, orgId, target = {}) {
 // publish across more than one branch; head-office admins publish anywhere.
 export function approvalRule(db, user, screenIds) {
   const allowed = allowedScreenIds(db, user);
-  if (allowed && screenIds.some((s) => !allowed.includes(s))) fail(403, 'You can only publish to screens in your own outlet');
-  const org = db.get('SELECT * FROM orgs WHERE id = (SELECT org_id FROM screens WHERE id = ?)', screenIds[0]);
-  const branches = new Set(screenIds.map((s) => db.value('SELECT branch_id FROM screens WHERE id = ?', s)));
+  if (allowed && screenIds.some((s) => !allowed.includes(s)))
+    fail(403, 'You can only publish to screens in your own outlet');
+  const org = db.get(
+    'SELECT * FROM orgs WHERE id = (SELECT org_id FROM screens WHERE id = ?)',
+    screenIds[0],
+  );
+  const branches = new Set(
+    screenIds.map((s) => db.value('SELECT branch_id FROM screens WHERE id = ?', s)),
+  );
   if (user.role === 'client_admin' || user.staff) return false;
   if (user.role === 'hq_editor') return branches.size > 1;
   if (user.role === 'branch_manager') return Boolean(org?.branch_publish_needs_approval);
@@ -75,20 +123,30 @@ export function publish(ctx, user, orgId, spec, extra = {}) {
   const items = spec.itemsSnapshot || snapshotItems(db, orgId, spec.items);
   const mode = ['now', 'schedule', 'override'].includes(spec.mode) ? spec.mode : 'now';
   const t = now(db);
-  let startsAt = spec.startsAt ? new Date(Date.parse(spec.startsAt)).toISOString() : new Date(t).toISOString();
+  let startsAt = spec.startsAt
+    ? new Date(Date.parse(spec.startsAt)).toISOString()
+    : new Date(t).toISOString();
   let expiresAt = spec.expiresAt ? new Date(Date.parse(spec.expiresAt)).toISOString() : null;
-  if (Number.isNaN(Date.parse(startsAt)) || (expiresAt && Number.isNaN(Date.parse(expiresAt)))) fail(400, 'Start or end time is invalid');
+  if (Number.isNaN(Date.parse(startsAt)) || (expiresAt && Number.isNaN(Date.parse(expiresAt))))
+    fail(400, 'Start or end time is invalid');
   if (mode === 'override' && !expiresAt) fail(400, 'Choose when the temporary override ends');
-  if (expiresAt && Date.parse(expiresAt) <= Date.parse(startsAt)) fail(400, 'The end time must be after the start');
+  if (expiresAt && Date.parse(expiresAt) <= Date.parse(startsAt))
+    fail(400, 'The end time must be after the start');
   if (expiresAt && Date.parse(expiresAt) <= t) fail(400, 'The end time has already passed');
   let recurrence = null;
   if (mode === 'schedule') {
     const r = spec.recurrence || {};
-    if (!/^\d{2}:\d{2}$/.test(r.start || '') || !/^\d{2}:\d{2}$/.test(r.end || '')) fail(400, 'Choose the daily start and end times');
-    recurrence = { days: (r.days || [0, 1, 2, 3, 4, 5, 6]).map(Number).filter((d) => d >= 0 && d <= 6), start: r.start, end: r.end };
+    if (!/^\d{2}:\d{2}$/.test(r.start || '') || !/^\d{2}:\d{2}$/.test(r.end || ''))
+      fail(400, 'Choose the daily start and end times');
+    recurrence = {
+      days: (r.days || [0, 1, 2, 3, 4, 5, 6]).map(Number).filter((d) => d >= 0 && d <= 6),
+      start: r.start,
+      end: r.end,
+    };
   }
   const needsApproval = extra.skipApproval ? false : approvalRule(db, user, screenIds);
-  const summary = spec.targetSummary || `${screenIds.length} screen${screenIds.length === 1 ? '' : 's'}`;
+  const summary =
+    spec.targetSummary || `${screenIds.length} screen${screenIds.length === 1 ? '' : 's'}`;
   const cueId = db.tx(() => {
     const cid = db.insert('cues', {
       org_id: orgId,
@@ -119,10 +177,22 @@ export function publish(ctx, user, orgId, spec, extra = {}) {
         cue_id: cid,
         screen_id: sid,
         state: needsApproval ? 'awaiting_approval' : 'queued',
-        detail: per[sid] ? JSON.stringify({ items: per[sid] }) : needsApproval ? 'Waiting for head office approval' : 'Waiting for the screen to collect it',
+        detail: per[sid]
+          ? JSON.stringify({ items: per[sid] })
+          : needsApproval
+            ? 'Waiting for head office approval'
+            : 'Waiting for the screen to collect it',
         updated_at: nowIso(db),
       });
-    audit(db, user, needsApproval ? 'publish.submitted' : 'publish', 'cue', cid, { title: spec.title, mode, screens: screenIds.length, via: spec.via || 'web' }, orgId);
+    audit(
+      db,
+      user,
+      needsApproval ? 'publish.submitted' : 'publish',
+      'cue',
+      cid,
+      { title: spec.title, mode, screens: screenIds.length, via: spec.via || 'web' },
+      orgId,
+    );
     return cid;
   });
   if (!needsApproval && !extra.noWarm) warmCue(ctx, cueId);
@@ -134,7 +204,10 @@ export function warmCue(ctx, cueId) {
   const { db } = ctx;
   const cue = db.get('SELECT * FROM cues WHERE id = ?', cueId);
   if (!cue) return;
-  const targets = db.all('SELECT t.*, s.* FROM cue_targets t JOIN screens s ON s.id = t.screen_id WHERE t.cue_id = ?', cueId);
+  const targets = db.all(
+    'SELECT t.*, s.* FROM cue_targets t JOIN screens s ON s.id = t.screen_id WHERE t.cue_id = ?',
+    cueId,
+  );
   return (async () => {
     for (const t of targets) {
       try {
@@ -142,7 +215,13 @@ export function warmCue(ctx, cueId) {
       } catch (e) {
         if (!db.raw.isOpen) return;
         console.error('Prepare failed', e.message);
-        db.run("UPDATE cue_targets SET state = 'failed', detail = ?, updated_at = ? WHERE cue_id = ? AND screen_id = ?", `Could not prepare content: ${e.message}`, nowIso(db), cueId, t.screen_id);
+        db.run(
+          "UPDATE cue_targets SET state = 'failed', detail = ?, updated_at = ? WHERE cue_id = ? AND screen_id = ?",
+          `Could not prepare content: ${e.message}`,
+          nowIso(db),
+          cueId,
+          t.screen_id,
+        );
       }
     }
   })();
@@ -159,7 +238,11 @@ export function approve(ctx, user, cue, approveIt) {
   if (!can(user, 'approve')) fail(403, 'Only head office can approve');
   if (cue.status !== 'pending_approval') fail(400, 'This publish is not waiting for approval');
   db.tx(() => {
-    db.update('cues', cue.id, { status: approveIt ? 'active' : 'rejected', approved_by_name: user.name, approved_at: nowIso(db) });
+    db.update('cues', cue.id, {
+      status: approveIt ? 'active' : 'rejected',
+      approved_by_name: user.name,
+      approved_at: nowIso(db),
+    });
     db.run(
       'UPDATE cue_targets SET state = ?, detail = ?, updated_at = ? WHERE cue_id = ?',
       approveIt ? 'queued' : 'cancelled',
@@ -167,7 +250,15 @@ export function approve(ctx, user, cue, approveIt) {
       nowIso(db),
       cue.id,
     );
-    audit(db, user, approveIt ? 'publish.approved' : 'publish.rejected', 'cue', cue.id, { title: cue.title }, cue.org_id);
+    audit(
+      db,
+      user,
+      approveIt ? 'publish.approved' : 'publish.rejected',
+      'cue',
+      cue.id,
+      { title: cue.title },
+      cue.org_id,
+    );
   });
   if (approveIt) warmCue(ctx, cue.id);
 }
@@ -200,10 +291,25 @@ export async function buildManifest(ctx, screen) {
   // ones are retired from the manifest (they stay in history and can be restored).
   const baseNow = rows.filter((c) => c.mode === 'now' && !c.expires_at && c.kind === 'content');
   const newestBase = baseNow[baseNow.length - 1];
-  const live = rows.filter((c) => !(c.mode === 'now' && !c.expires_at && c.kind === 'content' && c !== newestBase && Date.parse(c.starts_at) <= t && Date.parse(newestBase.starts_at) <= t));
+  const live = rows.filter(
+    (c) =>
+      !(
+        c.mode === 'now' &&
+        !c.expires_at &&
+        c.kind === 'content' &&
+        c !== newestBase &&
+        Date.parse(c.starts_at) <= t &&
+        Date.parse(newestBase.starts_at) <= t
+      ),
+  );
   for (const c of rows) {
     if (!live.includes(c))
-      db.run("UPDATE cue_targets SET state = 'replaced', detail = 'Replaced by a newer publish', updated_at = ? WHERE cue_id = ? AND screen_id = ? AND state != 'replaced'", nowIso(db), c.id, screen.id);
+      db.run(
+        "UPDATE cue_targets SET state = 'replaced', detail = 'Replaced by a newer publish', updated_at = ? WHERE cue_id = ? AND screen_id = ? AND state != 'replaced'",
+        nowIso(db),
+        c.id,
+        screen.id,
+      );
   }
   const entries = [];
   const assets = new Map();
@@ -213,7 +319,9 @@ export async function buildManifest(ctx, screen) {
     const prepared = await prepareItems(ctx, c.org_id, items, screen);
     prepared.assets.forEach((a) => assets.set(a.id, a));
     warnings.push(...prepared.warnings.map((w) => ({ ...w, cueId: c.id })));
-    const sponsor = c.sponsor_id ? db.get('SELECT share_percent FROM sponsors WHERE id = ?', c.sponsor_id) : null;
+    const sponsor = c.sponsor_id
+      ? db.get('SELECT share_percent FROM sponsors WHERE id = ?', c.sponsor_id)
+      : null;
     entries.push({
       cueId: c.id,
       title: c.title,
@@ -227,23 +335,67 @@ export async function buildManifest(ctx, screen) {
       repeat: Boolean(c.repeat),
       sponsorId: c.sponsor_id,
       sharePercent: sponsor?.share_percent || 0,
-      items: prepared.assets.map((a) => ({ assetId: a.id, type: a.type, durationMs: a.durationMs, creative: a.creative })),
+      items: prepared.assets.map((a) => ({
+        assetId: a.id,
+        type: a.type,
+        durationMs: a.durationMs,
+        creative: a.creative,
+      })),
     });
   }
   // Evergreen fallback: the screen's chosen fallback photo, else a branded card.
   let fallback = null;
-  const fbMedia = screen.fallback_media_id || db.value("SELECT id FROM media WHERE org_id = ? AND name LIKE 'Evergreen%' AND status = 'ready' ORDER BY id LIMIT 1", screen.org_id);
+  const fbMedia =
+    screen.fallback_media_id ||
+    db.value(
+      "SELECT id FROM media WHERE org_id = ? AND name LIKE 'Evergreen%' AND status = 'ready' ORDER BY id LIMIT 1",
+      screen.org_id,
+    );
   if (fbMedia) {
-    const r = await prepareItem(ctx, screen.org_id, { type: 'media', mediaId: fbMedia, durationMs: 15000, fit: 'fit', background: '#FFFFFF' }, screen);
+    const r = await prepareItem(
+      ctx,
+      screen.org_id,
+      { type: 'media', mediaId: fbMedia, durationMs: 15000, fit: 'fit', background: '#FFFFFF' },
+      screen,
+    );
     r.assets.forEach((a) => assets.set(a.id, a));
-    fallback = { cueId: 0, title: 'Evergreen', mode: 'fallback', repeat: true, items: r.assets.map((a) => ({ assetId: a.id, type: a.type, durationMs: a.durationMs, creative: 'Evergreen' })) };
+    fallback = {
+      cueId: 0,
+      title: 'Evergreen',
+      mode: 'fallback',
+      repeat: true,
+      items: r.assets.map((a) => ({
+        assetId: a.id,
+        type: a.type,
+        durationMs: a.durationMs,
+        creative: 'Evergreen',
+      })),
+    };
   }
-  const assetList = [...assets.values()].map((a) => ({ id: a.id, type: a.type, bytes: a.bytes, sha256: a.sha256, url: `/api/player/assets/${a.id}` }));
+  const assetList = [...assets.values()].map((a) => ({
+    id: a.id,
+    type: a.type,
+    bytes: a.bytes,
+    sha256: a.sha256,
+    url: `/api/player/assets/${a.id}`,
+  }));
   const body = { entries, fallback, assets: assetList };
-  const version = crypto.createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 16);
+  const version = crypto
+    .createHash('sha256')
+    .update(JSON.stringify(body))
+    .digest('hex')
+    .slice(0, 16);
   return {
     version,
-    screen: { id: screen.id, name: screen.name, code: screen.code, orientation: screen.orientation, width: screen.width, height: screen.height, timezone: screen.timezone },
+    screen: {
+      id: screen.id,
+      name: screen.name,
+      code: screen.code,
+      orientation: screen.orientation,
+      width: screen.width,
+      height: screen.height,
+      timezone: screen.timezone,
+    },
     generatedAt: new Date(t).toISOString(),
     serverTime: new Date(t).toISOString(),
     // Players re-check this often; offline they keep playing what they have.
@@ -263,11 +415,16 @@ export async function estimate(ctx, orgId, items, screenIds) {
   for (const sid of screenIds) {
     const s = db.get('SELECT * FROM screens WHERE id = ? AND org_id = ?', sid, orgId);
     if (!s) continue;
-    const p = db.get('SELECT cached_assets, storage_free_mb, last_seen_at FROM players WHERE screen_id = ?', sid);
+    const p = db.get(
+      'SELECT cached_assets, storage_free_mb, last_seen_at FROM players WHERE screen_id = ?',
+      sid,
+    );
     const have = new Set(json(p?.cached_assets, []));
     const prepared = await prepareItems(ctx, orgId, items, s);
     const total = prepared.assets.reduce((a, x) => a + x.bytes, 0);
-    const download = prepared.assets.filter((a) => !have.has(a.id)).reduce((a, x) => a + x.bytes, 0);
+    const download = prepared.assets
+      .filter((a) => !have.has(a.id))
+      .reduce((a, x) => a + x.bytes, 0);
     out.push({
       screenId: s.id,
       name: s.name,
@@ -303,20 +460,35 @@ export function applyReport(ctx, player, screen, r) {
       pending_version: r.pendingVersion ?? null,
       cache_ready: r.cacheReady ? 1 : 0,
       cache_note: r.cacheNote || null,
-      cached_assets: Array.isArray(r.cachedAssets) ? r.cachedAssets.slice(0, 2000) : json(player.cached_assets, []),
+      cached_assets: Array.isArray(r.cachedAssets)
+        ? r.cachedAssets.slice(0, 2000)
+        : json(player.cached_assets, []),
       last_playback: r.lastPlayback || player.last_playback,
     });
     for (const c of r.cues || []) {
-      const cur = db.get('SELECT state FROM cue_targets WHERE cue_id = ? AND screen_id = ?', c.cueId, screen.id);
-      if (!cur || ['expired', 'cancelled', 'replaced', 'awaiting_approval'].includes(cur.state)) continue;
-      const state = ['downloading', 'saved', 'playing', 'failed'].includes(c.state) ? c.state : null;
+      const cur = db.get(
+        'SELECT state FROM cue_targets WHERE cue_id = ? AND screen_id = ?',
+        c.cueId,
+        screen.id,
+      );
+      if (!cur || ['expired', 'cancelled', 'replaced', 'awaiting_approval'].includes(cur.state))
+        continue;
+      const state = ['downloading', 'saved', 'playing', 'failed'].includes(c.state)
+        ? c.state
+        : null;
       if (!state) continue;
       // States only move forward, except a failure (or a retry from failed).
       if (state !== 'failed' && cur.state !== 'failed' && ORDER[state] < ORDER[cur.state]) continue;
       db.run(
         'UPDATE cue_targets SET state = ?, detail = ?, bytes_total = ?, bytes_done = ?, updated_at = ? WHERE cue_id = ? AND screen_id = ?',
         state,
-        c.detail || { downloading: 'Downloading', saved: 'Saved on player, ready to play', playing: 'Playing', failed: 'Failed' }[state],
+        c.detail ||
+          {
+            downloading: 'Downloading',
+            saved: 'Saved on player, ready to play',
+            playing: 'Playing',
+            failed: 'Failed',
+          }[state],
         c.bytesTotal ?? null,
         c.bytesDone ?? null,
         at,
@@ -324,7 +496,16 @@ export function applyReport(ctx, player, screen, r) {
         screen.id,
       );
       if (state === 'failed') {
-        db.run('INSERT OR IGNORE INTO alerts (org_id, screen_id, cue_id, kind, text, dedupe_key, at) VALUES (?,?,?,?,?,?,?)', screen.org_id, screen.id, c.cueId, 'publish_failed', `${screen.name}: ${c.detail || 'publish failed'}`, `fail:${c.cueId}:${screen.id}`, at);
+        db.run(
+          'INSERT OR IGNORE INTO alerts (org_id, screen_id, cue_id, kind, text, dedupe_key, at) VALUES (?,?,?,?,?,?,?)',
+          screen.org_id,
+          screen.id,
+          c.cueId,
+          'publish_failed',
+          `${screen.name}: ${c.detail || 'publish failed'}`,
+          `fail:${c.cueId}:${screen.id}`,
+          at,
+        );
       }
     }
     for (const e of (r.playback || []).slice(0, 2000)) {
@@ -364,9 +545,29 @@ export function sweep(ctx) {
      WHERE t.state IN ('queued','downloading') AND c.status = 'active' AND c.starts_at <= ?`,
     new Date(t - 5 * 60000).toISOString(),
   ))
-    db.run('INSERT OR IGNORE INTO alerts (org_id, screen_id, cue_id, kind, text, dedupe_key, at) VALUES (?,?,?,?,?,?,?)', r.org_id, r.screen_id, r.cue_id, 'missed_start', `"${r.title}" has started but ${r.screen} hasn't received it yet`, `missed:${r.cue_id}:${r.screen_id}`, iso);
-  for (const p of db.all('SELECT p.*, s.name, s.org_id FROM players p JOIN screens s ON s.id = p.screen_id WHERE p.storage_free_mb IS NOT NULL AND p.storage_free_mb < ?', s.lowStorageMb))
-    db.run('INSERT OR IGNORE INTO alerts (org_id, screen_id, kind, text, dedupe_key, at) VALUES (?,?,?,?,?,?)', p.org_id, p.screen_id, 'low_storage', `${p.name} is low on storage (${p.storage_free_mb} MB free)`, `storage:${p.screen_id}:${iso.slice(0, 10)}`, iso);
+    db.run(
+      'INSERT OR IGNORE INTO alerts (org_id, screen_id, cue_id, kind, text, dedupe_key, at) VALUES (?,?,?,?,?,?,?)',
+      r.org_id,
+      r.screen_id,
+      r.cue_id,
+      'missed_start',
+      `"${r.title}" has started but ${r.screen} hasn't received it yet`,
+      `missed:${r.cue_id}:${r.screen_id}`,
+      iso,
+    );
+  for (const p of db.all(
+    'SELECT p.*, s.name, s.org_id FROM players p JOIN screens s ON s.id = p.screen_id WHERE p.storage_free_mb IS NOT NULL AND p.storage_free_mb < ?',
+    s.lowStorageMb,
+  ))
+    db.run(
+      'INSERT OR IGNORE INTO alerts (org_id, screen_id, kind, text, dedupe_key, at) VALUES (?,?,?,?,?,?)',
+      p.org_id,
+      p.screen_id,
+      'low_storage',
+      `${p.name} is low on storage (${p.storage_free_mb} MB free)`,
+      `storage:${p.screen_id}:${iso.slice(0, 10)}`,
+      iso,
+    );
 }
 
 // Status of a screen for dashboards.
@@ -377,7 +578,8 @@ export function screenStatus(db, s, settings, t) {
   if (!s.player_id) issues.push('Not paired');
   else if (!online) issues.push('Offline');
   if (s.player_id && s.cache_ready === 0 && online) issues.push(s.cache_note || 'Cache not ready');
-  if (s.storage_free_mb != null && s.storage_free_mb < settings.lowStorageMb) issues.push('Low storage');
+  if (s.storage_free_mb != null && s.storage_free_mb < settings.lowStorageMb)
+    issues.push('Low storage');
   return { online, issues, lastSeenAt: s.last_seen_at };
 }
 

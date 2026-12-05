@@ -1,0 +1,35 @@
+# Render Blueprint for LoopCue. The repository's root render.yaml deploys a different app; in
+# Render choose New > Blueprint, pick this repository and set the blueprint path to
+# loopcue/render.yaml.
+services:
+  - type: web
+    name: loopcue
+    runtime: docker
+    dockerfilePath: ./loopcue/Dockerfile
+    dockerContext: .
+    plan: starter            # a persistent disk needs a paid instance
+    region: singapore        # closest Render region to India
+    healthCheckPath: /api/auth/me
+    disk:
+      name: loopcue-data
+      mountPath: /data
+      sizeGB: 10             # media, renditions for each player tier, captures
+    envVars:
+      - key: PUBLIC_URL
+        sync: false          # e.g. https://signage.brainadzlive.com (used in links and QR codes)
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: LOOPCUE_SANDBOX
+        value: "true"        # set to "false" to go live, with the provider keys below
+      - key: PAYMENT_PROVIDER
+        value: sandbox       # razorpay when live
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: sandbox       # smtp when live
+      - key: WHATSAPP_PROVIDER
+        value: sandbox       # meta when live

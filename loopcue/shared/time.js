@@ -64,7 +64,9 @@ export function addDays(ymd, n) {
 export function addMonths(ymd, n) {
   const [y, m, d] = ymd.split('-').map(Number);
   const target = new Date(Date.UTC(y, m - 1 + n, 1));
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  const last = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
   target.setUTCDate(Math.min(d, last));
   return target.toISOString().slice(0, 10);
 }
@@ -76,7 +78,9 @@ export function daysBetween(a, b) {
 
 // "09:30" -> 570
 export const hmToMinutes = (hm) => {
-  const [h, m] = String(hm || '0:0').split(':').map(Number);
+  const [h, m] = String(hm || '0:0')
+    .split(':')
+    .map(Number);
   return h * 60 + (m || 0);
 };
 
@@ -84,5 +88,10 @@ export const hmToMinutes = (hm) => {
 export function prettyDate(ymd) {
   if (!ymd) return '';
   const d = new Date(`${ymd}T00:00:00Z`);
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }

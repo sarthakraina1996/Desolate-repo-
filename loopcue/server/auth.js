@@ -19,7 +19,8 @@ export function verifyPassword(password, stored) {
 }
 export function checkPasswordStrength(pw) {
   if (typeof pw !== 'string' || pw.length < 8) fail(400, 'Password must be at least 8 characters');
-  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) fail(400, 'Password must contain letters and numbers');
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw))
+    fail(400, 'Password must contain letters and numbers');
 }
 export const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 export const randomToken = (bytes = 24) => crypto.randomBytes(bytes).toString('base64url');
@@ -40,9 +41,17 @@ function cookieOptions(req) {
 export function createSession(db, req, res, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   const until = Date.now() + SESSION_DAYS * 86400000;
-  db.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', sha256(token), userId, new Date(until).toISOString());
+  db.run(
+    'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
+    sha256(token),
+    userId,
+    new Date(until).toISOString(),
+  );
   db.run('DELETE FROM sessions WHERE expires_at < ?', new Date().toISOString());
-  res.setHeader('Set-Cookie', `${COOKIE}=${token}; ${cookieOptions(req)}; Max-Age=${SESSION_DAYS * 86400}`);
+  res.setHeader(
+    'Set-Cookie',
+    `${COOKIE}=${token}; ${cookieOptions(req)}; Max-Age=${SESSION_DAYS * 86400}`,
+  );
 }
 export function destroySession(db, req, res) {
   const token = parseCookies(req.headers.cookie)[COOKIE];
@@ -58,7 +67,9 @@ export function loadUser(db, userId) {
   );
   if (!u || !u.active) return null;
   if (u.access_expires_at && u.access_expires_at < new Date().toISOString()) return null;
-  const contact = u.org_id ? db.get('SELECT id FROM billing_contacts WHERE user_id = ?', u.id) : null;
+  const contact = u.org_id
+    ? db.get('SELECT id FROM billing_contacts WHERE user_id = ?', u.id)
+    : null;
   return {
     id: u.id,
     email: u.email,
@@ -70,7 +81,9 @@ export function loadUser(db, userId) {
     timezone: u.org_timezone || 'Asia/Kolkata',
     staff: isStaff(u),
     contactId: contact?.id || null,
-    branchIds: db.all('SELECT branch_id FROM user_branches WHERE user_id = ?', u.id).map((r) => r.branch_id),
+    branchIds: db
+      .all('SELECT branch_id FROM user_branches WHERE user_id = ?', u.id)
+      .map((r) => r.branch_id),
     accessExpiresAt: u.access_expires_at,
   };
 }
@@ -79,7 +92,10 @@ export function sessionMiddleware(db) {
   return (req, _res, next) => {
     const token = parseCookies(req.headers.cookie)[COOKIE];
     if (token) {
-      const s = db.get('SELECT user_id, expires_at FROM sessions WHERE token_hash = ?', sha256(token));
+      const s = db.get(
+        'SELECT user_id, expires_at FROM sessions WHERE token_hash = ?',
+        sha256(token),
+      );
       if (s && s.expires_at > new Date().toISOString()) req.user = loadUser(db, s.user_id);
     }
     next();

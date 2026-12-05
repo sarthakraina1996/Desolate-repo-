@@ -13,7 +13,16 @@ import { nowIso } from '../core.js';
 const RENDER_VERSION = 3;
 const inflight = new Map();
 
-export const DEFAULT_CAPS = { video720: true, video1080: false, video4k: false, multiZone: false, touch: false, capture: false, remoteRestart: false, maxVideoStreams: 1 };
+export const DEFAULT_CAPS = {
+  video720: true,
+  video1080: false,
+  video4k: false,
+  multiZone: false,
+  touch: false,
+  capture: false,
+  remoteRestart: false,
+  maxVideoStreams: 1,
+};
 
 // Player tier and capabilities for a screen (an unpaired screen is treated as Lite).
 export function screenProfile(db, screen) {
@@ -26,7 +35,11 @@ export function mediaGetter(db, dataDir, orgId) {
   const cache = new Map();
   return (mediaId) => {
     if (cache.has(mediaId)) return cache.get(mediaId);
-    const m = db.get("SELECT * FROM media WHERE id = ? AND org_id = ? AND status = 'ready'", mediaId, orgId);
+    const m = db.get(
+      "SELECT * FROM media WHERE id = ? AND org_id = ? AND status = 'ready'",
+      mediaId,
+      orgId,
+    );
     const out = m && {
       ...m,
       path: path.join(dataDir, 'media', m.file),
@@ -48,7 +61,14 @@ export function venueGetter(db, orgId) {
 export function feedGetter(db, orgId) {
   return (feedId, sku) => {
     if (!feedId || !sku) return null;
-    return db.get('SELECT fi.* FROM feed_items fi JOIN data_feeds f ON f.id = fi.feed_id WHERE fi.feed_id = ? AND fi.sku = ? AND f.org_id = ?', feedId, sku, orgId) || null;
+    return (
+      db.get(
+        'SELECT fi.* FROM feed_items fi JOIN data_feeds f ON f.id = fi.feed_id WHERE fi.feed_id = ? AND fi.sku = ? AND f.org_id = ?',
+        feedId,
+        sku,
+        orgId,
+      ) || null
+    );
   };
 }
 
@@ -78,18 +98,40 @@ function designInputs(doc, getMedia, getFeed, getVenue) {
 
 // Content key for an item on a screen profile.
 export function itemKey(item, screen, profile, getMedia, getFeed, getVenue) {
-  const basis = { v: RENDER_VERSION, W: screen.width, H: screen.height, tier: profile.tier, caps: [profile.caps.video720, profile.caps.maxVideoStreams] };
-  if (item.type === 'design') Object.assign(basis, { doc: item.doc, inputs: designInputs(item.doc, getMedia, getFeed, getVenue) });
+  const basis = {
+    v: RENDER_VERSION,
+    W: screen.width,
+    H: screen.height,
+    tier: profile.tier,
+    caps: [profile.caps.video720, profile.caps.maxVideoStreams],
+  };
+  if (item.type === 'design')
+    Object.assign(basis, {
+      doc: item.doc,
+      inputs: designInputs(item.doc, getMedia, getFeed, getVenue),
+    });
   else {
     const m = getMedia(item.mediaId);
-    Object.assign(basis, { media: item.mediaId, ver: m?.version, bg: item.background, fit: item.fit || 'fill', focal: item.focal || (m && [m.focal_x, m.focal_y]) });
+    Object.assign(basis, {
+      media: item.mediaId,
+      ver: m?.version,
+      bg: item.background,
+      fit: item.fit || 'fill',
+      focal: item.focal || (m && [m.focal_x, m.focal_y]),
+    });
   }
   return crypto.createHash('sha256').update(JSON.stringify(basis)).digest('hex').slice(0, 32);
 }
 
 // Renders (or reuses) the files for one loop item on one screen.
 // Returns { key, assets: [{ id, type, bytes, sha256, durationMs }], warnings }.
-export async function prepareItem(ctx, orgId, item, screen, profile = screenProfile(ctx.db, screen)) {
+export async function prepareItem(
+  ctx,
+  orgId,
+  item,
+  screen,
+  profile = screenProfile(ctx.db, screen),
+) {
   const { db, dataDir } = ctx;
   const getMedia = mediaGetter(db, dataDir, orgId);
   const getFeed = feedGetter(db, orgId);
@@ -102,11 +144,37 @@ export async function prepareItem(ctx, orgId, item, screen, profile = screenProf
       const outBase = path.join(dataDir, 'renditions', key.slice(0, 2), key);
       let result;
       if (item.type === 'design') {
-        result = await renderDesign({ doc: item.doc, W: screen.width, H: screen.height, tier: profile.tier, caps: profile.caps, getMedia, getFeedItem: getFeed, getVenue, outBase, defaultDurationMs: item.durationMs });
+        result = await renderDesign({
+          doc: item.doc,
+          W: screen.width,
+          H: screen.height,
+          tier: profile.tier,
+          caps: profile.caps,
+          getMedia,
+          getFeedItem: getFeed,
+          getVenue,
+          outBase,
+          defaultDurationMs: item.durationMs,
+        });
       } else {
         const m = getMedia(item.mediaId);
-        if (!m) return { warnings: [{ level: 'error', text: 'This photo or video is missing or still processing.' }], frames: [] };
-        result = await renderMedia({ m, W: screen.width, H: screen.height, tier: profile.tier, fit: item.fit, focal: item.focal, outBase, background: item.background || '#000000' });
+        if (!m)
+          return {
+            warnings: [
+              { level: 'error', text: 'This photo or video is missing or still processing.' },
+            ],
+            frames: [],
+          };
+        result = await renderMedia({
+          m,
+          W: screen.width,
+          H: screen.height,
+          tier: profile.tier,
+          fit: item.fit,
+          focal: item.focal,
+          outBase,
+          background: item.background || '#000000',
+        });
       }
       let i = 0;
       for (const f of result.frames) {
@@ -147,7 +215,9 @@ function fromRows(key, rows, item) {
     width: r.width,
     height: r.height,
     // Videos run their length; images take the frame's own duration or the item's.
-    durationMs: r.mime.startsWith('video') ? r.duration_ms || item.durationMs || 10000 : r.duration_ms || item.durationMs || 10000,
+    durationMs: r.mime.startsWith('video')
+      ? r.duration_ms || item.durationMs || 10000
+      : r.duration_ms || item.durationMs || 10000,
   }));
   return { key, assets, warnings };
 }
@@ -158,8 +228,11 @@ export async function prepareItems(ctx, orgId, items, screen) {
   const out = { assets: [], warnings: [] };
   for (const item of items) {
     const r = await prepareItem(ctx, orgId, item, screen, profile);
-    out.assets.push(...r.assets.map((a) => ({ ...a, creative: item.creative || item.label || null })));
-    for (const w of r.warnings) if (!out.warnings.some((x) => x.text === w.text)) out.warnings.push(w);
+    out.assets.push(
+      ...r.assets.map((a) => ({ ...a, creative: item.creative || item.label || null })),
+    );
+    for (const w of r.warnings)
+      if (!out.warnings.some((x) => x.text === w.text)) out.warnings.push(w);
   }
   return { ...out, profile };
 }

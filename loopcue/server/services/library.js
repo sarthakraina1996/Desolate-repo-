@@ -15,7 +15,10 @@ export function enqueueMedia(ctx, mediaId) {
 }
 
 export function resumeMediaJobs(ctx) {
-  for (const m of ctx.db.all("SELECT id FROM media WHERE status = 'processing' AND file IS NOT NULL")) enqueueMedia(ctx, m.id);
+  for (const m of ctx.db.all(
+    "SELECT id FROM media WHERE status = 'processing' AND file IS NOT NULL",
+  ))
+    enqueueMedia(ctx, m.id);
 }
 
 async function drain(ctx) {
@@ -25,7 +28,11 @@ async function drain(ctx) {
     try {
       await processMedia(ctx, id);
     } catch (e) {
-      ctx.db.run("UPDATE media SET status = 'failed', error = ? WHERE id = ?", String(e.message).slice(0, 300), id);
+      ctx.db.run(
+        "UPDATE media SET status = 'failed', error = ? WHERE id = ?",
+        String(e.message).slice(0, 300),
+        id,
+      );
     }
   }
   busy = false;
@@ -45,14 +52,22 @@ export async function processMedia(ctx, id) {
     await thumbnail(file, thumbPath(ctx, id));
     db.update('media', id, { width: s.width, height: s.height, status: 'ready', error: null });
   } else if (m.kind === 'video') {
-    if (!(await hasTool(process.env.FFMPEG_PATH || 'ffmpeg'))) throw new Error('Video needs ffmpeg on the server (see README: media tools)');
+    if (!(await hasTool(process.env.FFMPEG_PATH || 'ffmpeg')))
+      throw new Error('Video needs ffmpeg on the server (see README: media tools)');
     const info = await probeVideo(file);
     const poster = `${file}.poster.jpg`;
     await videoPoster(file, poster, Math.min(1, (info.durationMs || 0) / 2000));
     await thumbnail(poster, thumbPath(ctx, id));
-    db.update('media', id, { width: info.width, height: info.height, duration_ms: info.durationMs, status: 'ready', error: null });
+    db.update('media', id, {
+      width: info.width,
+      height: info.height,
+      duration_ms: info.durationMs,
+      status: 'ready',
+      error: null,
+    });
   } else if (m.kind === 'pdf') {
-    if (!(await hasTool(process.env.PDFTOPPM_PATH || 'pdftoppm', '-v'))) throw new Error('PDF conversion needs poppler-utils (pdftoppm) on the server');
+    if (!(await hasTool(process.env.PDFTOPPM_PATH || 'pdftoppm', '-v')))
+      throw new Error('PDF conversion needs poppler-utils (pdftoppm) on the server');
     const dir = path.join(ctx.dataDir, 'media', `pdf-${id}`);
     const pages = await pdfPages(file, dir);
     if (!pages.length) throw new Error('The PDF has no pages');

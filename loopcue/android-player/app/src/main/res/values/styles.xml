@@ -1,0 +1,5 @@
+<resources>
+    <style name="Player" parent="android:Theme.Black.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

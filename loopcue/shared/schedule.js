@@ -43,9 +43,13 @@ const newestFirst = (a, b) =>
 export function resolve(entries, nowMs, tz = 'Asia/Kolkata', fallback = null) {
   const live = (entries || []).filter((e) => e.kind !== 'sponsor' && withinDates(e, nowMs));
   const sponsors = (entries || []).filter(
-    (e) => e.kind === 'sponsor' && withinDates(e, nowMs) && (!e.recurrence || inRecurrence(e.recurrence, nowMs, tz)),
+    (e) =>
+      e.kind === 'sponsor' &&
+      withinDates(e, nowMs) &&
+      (!e.recurrence || inRecurrence(e.recurrence, nowMs, tz)),
   );
-  const pick = (mode, extra = () => true) => live.filter((e) => e.mode === mode && extra(e)).sort(newestFirst)[0];
+  const pick = (mode, extra = () => true) =>
+    live.filter((e) => e.mode === mode && extra(e)).sort(newestFirst)[0];
   const override = pick('override');
   if (override) return { layer: 'override', entry: override, sponsors };
   const sched = pick('schedule', (e) => inRecurrence(e.recurrence, nowMs, tz));
@@ -63,10 +67,19 @@ export function nextItem(resolved, state) {
   const items = (entry && entry.items) || [];
   const key = entry ? `${entry.cueId}:${entry.version || ''}` : 'none';
   if (state.entryKey !== key) Object.assign(state, { entryKey: key, index: 0, finished: false });
-  const share = Math.min(90, resolved.sponsors.reduce((s, e) => s + (e.sharePercent || 0), 0));
+  const share = Math.min(
+    90,
+    resolved.sponsors.reduce((s, e) => s + (e.sharePercent || 0), 0),
+  );
   const total = state.contentMs + state.sponsorMs;
-  const sponsorItems = resolved.sponsors.flatMap((e) => e.items.map((it) => ({ ...it, sponsorId: e.sponsorId, cueId: e.cueId })));
-  if (sponsorItems.length && share > 0 && (total === 0 ? false : state.sponsorMs / total < share / 100)) {
+  const sponsorItems = resolved.sponsors.flatMap((e) =>
+    e.items.map((it) => ({ ...it, sponsorId: e.sponsorId, cueId: e.cueId })),
+  );
+  if (
+    sponsorItems.length &&
+    share > 0 &&
+    (total === 0 ? false : state.sponsorMs / total < share / 100)
+  ) {
     const it = sponsorItems[state.sponsorIndex % sponsorItems.length];
     state.sponsorIndex++;
     state.sponsorMs += it.durationMs;
@@ -99,7 +112,10 @@ export function nextBoundary(entries, nowMs, tz, horizonMs = 36 * 3600000) {
   const startMin = Math.ceil(nowMs / step) * step;
   for (const e of entries || []) {
     if (!e.recurrence) continue;
-    const marks = [hmToMinutes(e.recurrence.start || '00:00'), hmToMinutes(e.recurrence.end || '24:00') % 1440];
+    const marks = [
+      hmToMinutes(e.recurrence.start || '00:00'),
+      hmToMinutes(e.recurrence.end || '24:00') % 1440,
+    ];
     for (let t = startMin; t < best; t += step) {
       if (marks.includes(zonedParts(t, tz).minutes)) {
         best = t;

@@ -51,17 +51,34 @@ export default function Shell({ sub, context, nav, top, children }) {
             </div>
             <div className="tiny muted ellipsis">{me.user.roleLabel}</div>
           </div>
-          <Button kind="ghost" size="sm" icon={LogOut} onClick={logout} title="Sign out" aria-label="Sign out" />
+          <Button
+            kind="ghost"
+            size="sm"
+            icon={LogOut}
+            onClick={logout}
+            title="Sign out"
+            aria-label="Sign out"
+          />
         </div>
       </aside>
       {open && <div className="overlay" style={{ zIndex: 50 }} onClick={() => setOpen(false)} />}
       <div className="main">
         <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
-          <Button kind="ghost" size="sm" icon={Menu} className="mobile-nav-btn" onClick={() => setOpen(true)} aria-label="Menu" />
+          <Button
+            kind="ghost"
+            size="sm"
+            icon={Menu}
+            className="mobile-nav-btn"
+            onClick={() => setOpen(true)}
+            aria-label="Menu"
+          />
           {top}
           <div className="spacer" />
           {me.sandbox && (
-            <span className="sandbox-flag" title="Payments and messages go to a sandbox; nothing real is charged or sent">
+            <span
+              className="sandbox-flag"
+              title="Payments and messages go to a sandbox; nothing real is charged or sent"
+            >
               <FlaskConical size={14} /> Sandbox
             </span>
           )}

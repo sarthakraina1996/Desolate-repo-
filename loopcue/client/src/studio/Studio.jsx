@@ -1,10 +1,44 @@
 // Client web studio: screens, content, publishing, activity, billing and modules.
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
-import { Activity, ArrowLeft, BadgeCheck, BarChart3, Boxes, CalendarClock, CheckCircle2, CircleAlert, CreditCard, Image, LayoutDashboard, LayoutTemplate, ListVideo, MonitorPlay, MonitorSmartphone, Puzzle, Send, Sparkles, X } from 'lucide-react';
+import {
+  Activity,
+  ArrowLeft,
+  BadgeCheck,
+  BarChart3,
+  Boxes,
+  CalendarClock,
+  CheckCircle2,
+  CircleAlert,
+  CreditCard,
+  Image,
+  LayoutDashboard,
+  LayoutTemplate,
+  ListVideo,
+  MonitorPlay,
+  MonitorSmartphone,
+  Puzzle,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import Shell from '../Shell.jsx';
 import { ago, fileUrl, getActingOrg, plural, post, rupees, setActingOrg } from '../api.js';
-import { Button, Card, CueState, Empty, ErrorState, Loading, MODE_LABEL, PageHead, ScreenStatus, canDo, useAction, useApi, useAuth } from '../ui.jsx';
+import {
+  Button,
+  Card,
+  CueState,
+  Empty,
+  ErrorState,
+  Loading,
+  MODE_LABEL,
+  PageHead,
+  ScreenStatus,
+  canDo,
+  useAction,
+  useApi,
+  useAuth,
+} from '../ui.jsx';
 import { Screens, ScreenDetail } from './Screens.jsx';
 import { Library, Loops } from './Content.jsx';
 import { Designs, DesignEditor } from './Editor.jsx';
@@ -41,15 +75,18 @@ export default function Studio() {
   const billingOnly = me.user.role === 'billing_contact';
   const approvals = overview.data?.approvals || 0;
   const nav = billingOnly
-    ? [
-        { to: '/studio/billing', label: 'Invoices & payments', icon: CreditCard },
-      ]
+    ? [{ to: '/studio/billing', label: 'Invoices & payments', icon: CreditCard }]
     : [
         { to: '/studio', end: true, label: 'Home', icon: LayoutDashboard },
         { to: '/studio/publish', label: 'Publish', icon: Send },
         { to: '/studio/screens', label: 'Screens', icon: MonitorSmartphone },
         { to: '/studio/activity', label: 'Activity', icon: Activity },
-        has('approve') && { to: '/studio/approvals', label: 'Approvals', icon: BadgeCheck, count: approvals },
+        has('approve') && {
+          to: '/studio/approvals',
+          label: 'Approvals',
+          icon: BadgeCheck,
+          count: approvals,
+        },
         { section: 'Content' },
         { to: '/studio/designs', label: 'Designs & templates', icon: LayoutTemplate },
         { to: '/studio/library', label: 'Photos & videos', icon: Image },
@@ -76,13 +113,24 @@ export default function Studio() {
             <Link to={`/hub/clients/${org}`} className="btn sm">
               <ArrowLeft size={15} /> Back to Control Hub
             </Link>
-            <span className="small muted">You are working in {name}'s studio as BrainADZ {me.user.roleLabel.toLowerCase()}.</span>
+            <span className="small muted">
+              You are working in {name}'s studio as BrainADZ {me.user.roleLabel.toLowerCase()}.
+            </span>
           </div>
         )
       }
     >
       <Routes>
-        <Route index element={billingOnly ? <Navigate to="/studio/billing" replace /> : <StudioHome overview={overview} />} />
+        <Route
+          index
+          element={
+            billingOnly ? (
+              <Navigate to="/studio/billing" replace />
+            ) : (
+              <StudioHome overview={overview} />
+            )
+          }
+        />
         <Route path="screens" element={<Screens />} />
         <Route path="screens/:id" element={<ScreenDetail />} />
         <Route path="library" element={<Library />} />
@@ -105,7 +153,12 @@ function greet() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
-const LAYER = { override: ['Temporary override', 'amber'], schedule: ['Scheduled', 'blue'], now: ['Playing now', 'green'], fallback: ['Evergreen fallback', ''] };
+const LAYER = {
+  override: ['Temporary override', 'amber'],
+  schedule: ['Scheduled', 'blue'],
+  now: ['Playing now', 'green'],
+  fallback: ['Evergreen fallback', ''],
+};
 
 function StudioHome({ overview }) {
   const { me } = useAuth();
@@ -119,7 +172,11 @@ function StudioHome({ overview }) {
       <PageHead
         kicker={data.org.name}
         title={`${greet()}, ${me.user.name.split(' ')[0]}`}
-        sub={offline.length ? `${plural(offline.length, 'screen')} offline. Anything you publish waits for ${offline.length === 1 ? 'it' : 'them'} and is delivered when they reconnect.` : `All ${plural(data.screens.length, 'screen')} are online and playing.`}
+        sub={
+          offline.length
+            ? `${plural(offline.length, 'screen')} offline. Anything you publish waits for ${offline.length === 1 ? 'it' : 'them'} and is delivered when they reconnect.`
+            : `All ${plural(data.screens.length, 'screen')} are online and playing.`
+        }
         actions={
           canDo(me, 'publish') || me.user.staff ? (
             <Button kind="primary" size="lg" icon={Send} onClick={() => nav('/studio/publish')}>
@@ -129,11 +186,17 @@ function StudioHome({ overview }) {
         }
       />
       {data.approvals > 0 && (
-        <Card pad className="row" style={{ marginBottom: 16, borderColor: 'var(--violet)', background: 'var(--violet-50)' }}>
+        <Card
+          pad
+          className="row"
+          style={{ marginBottom: 16, borderColor: 'var(--violet)', background: 'var(--violet-50)' }}
+        >
           <BadgeCheck color="var(--violet)" />
           <div className="grow">
             <b>{plural(data.approvals, 'campaign')} waiting for your approval</b>
-            <div className="small ink2">Chain-wide campaigns from your editors go live once you approve them.</div>
+            <div className="small ink2">
+              Chain-wide campaigns from your editors go live once you approve them.
+            </div>
           </div>
           <Link to="/studio/approvals" className="btn primary sm">
             Review
@@ -153,27 +216,58 @@ function StudioHome({ overview }) {
         ))}
         {!data.screens.length && (
           <Card>
-            <Empty icon={MonitorSmartphone} title="No screens yet" action={<Link className="btn primary" to="/studio/screens?pair=1">Pair your first screen</Link>}>
+            <Empty
+              icon={MonitorSmartphone}
+              title="No screens yet"
+              action={
+                <Link className="btn primary" to="/studio/screens?pair=1">
+                  Pair your first screen
+                </Link>
+              }
+            >
               Open LoopCue Player on your display and pair it with the code it shows.
             </Empty>
           </Card>
         )}
       </div>
       <div className="grid g-main mt-24">
-        <Card title="Recent publishes" right={<Link to="/studio/activity" className="small">All activity →</Link>}>
+        <Card
+          title="Recent publishes"
+          right={
+            <Link to="/studio/activity" className="small">
+              All activity →
+            </Link>
+          }
+        >
           {data.recent.length ? (
             <div className="list">
               {data.recent.map((c) => (
                 <Link key={c.id} to={`/studio/activity/${c.id}`} className="list-item">
-                  <span className={`ic ${c.mode === 'override' ? 'amber' : c.mode === 'schedule' ? 'blue' : 'green'}`} style={{ width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center' }}>
-                    {c.mode === 'schedule' ? <CalendarClock size={16} /> : c.mode === 'override' ? <Sparkles size={16} /> : <MonitorPlay size={16} />}
+                  <span
+                    className={`ic ${c.mode === 'override' ? 'amber' : c.mode === 'schedule' ? 'blue' : 'green'}`}
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 10,
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                  >
+                    {c.mode === 'schedule' ? (
+                      <CalendarClock size={16} />
+                    ) : c.mode === 'override' ? (
+                      <Sparkles size={16} />
+                    ) : (
+                      <MonitorPlay size={16} />
+                    )}
                   </span>
                   <div className="grow" style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 620 }} className="ellipsis">
                       {c.title}
                     </div>
                     <div className="small muted">
-                      {MODE_LABEL[c.mode]} · {c.target_summary} · {c.created_by_name} {c.created_via === 'mobile' ? 'from phone' : ''} · {ago(c.created_at)}
+                      {MODE_LABEL[c.mode]} · {c.target_summary} · {c.created_by_name}{' '}
+                      {c.created_via === 'mobile' ? 'from phone' : ''} · {ago(c.created_at)}
                     </div>
                   </div>
                   <Counts counts={c.counts} status={c.status} />
@@ -199,7 +293,14 @@ function StudioHome({ overview }) {
             </Card>
           )}
           {data.billing && (
-            <Card title="Billing" right={<Link to="/studio/billing" className="small">Open →</Link>}>
+            <Card
+              title="Billing"
+              right={
+                <Link to="/studio/billing" className="small">
+                  Open →
+                </Link>
+              }
+            >
               <div className="card-body">
                 {data.billing.open ? (
                   <>
@@ -276,16 +377,35 @@ export function ScreenThumb({ id, portrait, online, height = 150 }) {
   const w = portrait ? height * (9 / 16) : height * (16 / 9);
   const f = data?.frames?.[0];
   return (
-    <div className="screen-frame" style={{ padding: 5, borderRadius: 9, opacity: online === false ? 0.75 : 1 }}>
-      <div className="glass" style={{ width: Math.min(w, 260), height: portrait ? height : Math.min(w, 260) / (16 / 9), borderRadius: 4 }}>
-        {f ? f.type === 'video' ? <video src={fileUrl(f.url)} muted playsInline /> : <img src={fileUrl(f.url)} alt="" loading="lazy" /> : <span className="tiny muted">{data ? 'Evergreen' : ''}</span>}
+    <div
+      className="screen-frame"
+      style={{ padding: 5, borderRadius: 9, opacity: online === false ? 0.75 : 1 }}
+    >
+      <div
+        className="glass"
+        style={{
+          width: Math.min(w, 260),
+          height: portrait ? height : Math.min(w, 260) / (16 / 9),
+          borderRadius: 4,
+        }}
+      >
+        {f ? (
+          f.type === 'video' ? (
+            <video src={fileUrl(f.url)} muted playsInline />
+          ) : (
+            <img src={fileUrl(f.url)} alt="" loading="lazy" />
+          )
+        ) : (
+          <span className="tiny muted">{data ? 'Evergreen' : ''}</span>
+        )}
       </div>
     </div>
   );
 }
 
 export function Counts({ counts = {}, status }) {
-  if (status === 'pending_approval') return <span className="pill violet sm">Awaiting approval</span>;
+  if (status === 'pending_approval')
+    return <span className="pill violet sm">Awaiting approval</span>;
   if (status === 'cancelled') return <span className="pill sm">Stopped</span>;
   if (status === 'rejected') return <span className="pill red sm">Rejected</span>;
   const order = ['playing', 'saved', 'downloading', 'queued', 'failed', 'expired'];
@@ -307,13 +427,21 @@ function Approvals({ onChange }) {
   const { data, error, reload } = useApi('/studio/approvals', { poll: 20000 });
   const [busy, run] = useAction();
   const act = (c, ok) =>
-    run(`${c.id}${ok}`, () => post(`/studio/cues/${c.id}/${ok ? 'approve' : 'reject'}`), ok ? `"${c.title}" approved and on its way` : 'Rejected').then(() => {
+    run(
+      `${c.id}${ok}`,
+      () => post(`/studio/cues/${c.id}/${ok ? 'approve' : 'reject'}`),
+      ok ? `"${c.title}" approved and on its way` : 'Rejected',
+    ).then(() => {
       reload();
       onChange?.();
     });
   return (
     <>
-      <PageHead kicker="Head office" title="Approvals" sub="Campaigns that reach more than one outlet go live only after head office approves them. Branch managers publish to their own outlet directly." />
+      <PageHead
+        kicker="Head office"
+        title="Approvals"
+        sub="Campaigns that reach more than one outlet go live only after head office approves them. Branch managers publish to their own outlet directly."
+      />
       {error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : !data ? (
@@ -330,7 +458,12 @@ function Approvals({ onChange }) {
                   <Button icon={X} loading={busy === `${c.id}false`} onClick={() => act(c, false)}>
                     Reject
                   </Button>
-                  <Button kind="primary" icon={BadgeCheck} loading={busy === `${c.id}true`} onClick={() => act(c, true)}>
+                  <Button
+                    kind="primary"
+                    icon={BadgeCheck}
+                    loading={busy === `${c.id}true`}
+                    onClick={() => act(c, true)}
+                  >
                     Approve and publish
                   </Button>
                 </>
@@ -341,7 +474,8 @@ function Approvals({ onChange }) {
                   <div className="small muted">Content</div>
                   {c.items.map((i, k) => (
                     <div key={k} style={{ fontWeight: 560 }}>
-                      {i.label} <span className="muted small">· {Math.round(i.durationMs / 1000)} s</span>
+                      {i.label}{' '}
+                      <span className="muted small">· {Math.round(i.durationMs / 1000)} s</span>
                     </div>
                   ))}
                 </div>
@@ -357,7 +491,11 @@ function Approvals({ onChange }) {
                 </div>
                 <div>
                   <div className="small muted">When</div>
-                  <div>{c.expires_at ? `Until ${new Date(c.expires_at).toLocaleString('en-IN')}` : 'No end date'}</div>
+                  <div>
+                    {c.expires_at
+                      ? `Until ${new Date(c.expires_at).toLocaleString('en-IN')}`
+                      : 'No end date'}
+                  </div>
                 </div>
                 <Link className="small" to={`/studio/activity/${c.id}`}>
                   Preview per screen →

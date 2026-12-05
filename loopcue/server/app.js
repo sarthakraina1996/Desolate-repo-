@@ -25,7 +25,13 @@ import moduleRoutes from './routes/modules.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, workers = true } = {}) {
+export function createApp({
+  dbFile,
+  dataDir,
+  seed = 'demo',
+  serveClient = true,
+  workers = true,
+} = {}) {
   const db = openDb(dbFile);
   fs.mkdirSync(dataDir, { recursive: true });
   const ctx = { db, dataDir, here };
@@ -42,12 +48,17 @@ export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, 
     return multer({
       storage: multer.diskStorage({
         destination: target,
-        filename: (_r, f, cb) => cb(null, `${crypto.randomBytes(12).toString('hex')}${path.extname(f.originalname).toLowerCase().slice(0, 6)}`),
+        filename: (_r, f, cb) =>
+          cb(
+            null,
+            `${crypto.randomBytes(12).toString('hex')}${path.extname(f.originalname).toLowerCase().slice(0, 6)}`,
+          ),
       }),
       limits: { fileSize: maxMb * 1048576, files: 20 },
       fileFilter: (_r, f, cb) => {
         const ext = path.extname(f.originalname).toLowerCase();
-        if (exts && !exts.includes(ext)) cb(new HttpError(400, `Unsupported file type ${ext}. Allowed: ${exts.join(', ')}`));
+        if (exts && !exts.includes(ext))
+          cb(new HttpError(400, `Unsupported file type ${ext}. Allowed: ${exts.join(', ')}`));
         else cb(null, true);
       },
     });
@@ -105,7 +116,10 @@ export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, 
   app.use(sessionMiddleware(db));
   // CSRF guard: state-changing calls must carry a custom header a cross-site form cannot add.
   app.use('/api', (req, res, next) => {
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('X-Requested-With') !== 'loopcue')
+    if (
+      !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+      req.get('X-Requested-With') !== 'loopcue'
+    )
       return res.status(403).json({ error: 'Request blocked (missing X-Requested-With header)' });
     if (req.method === 'GET') res.setHeader('Cache-Control', 'no-store');
     next();
@@ -129,8 +143,10 @@ export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, 
         index: false,
         setHeaders: (res, file) => {
           const name = path.basename(file);
-          if (['sw.js', 'player-sw.js', 'manifest.webmanifest', 'player.html'].includes(name)) res.setHeader('Cache-Control', 'no-cache');
-          else if (file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          if (['sw.js', 'player-sw.js', 'manifest.webmanifest', 'player.html'].includes(name))
+            res.setHeader('Cache-Control', 'no-cache');
+          else if (file.includes(`${path.sep}assets${path.sep}`))
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         },
       }),
     );
@@ -138,7 +154,8 @@ export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, 
       if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
       const page = req.path.startsWith('/player') ? 'player.html' : 'index.html';
       const file = path.join(dist, page);
-      if (!fs.existsSync(file)) return res.status(503).send('Client not built. Run "npm run loopcue:build" first.');
+      if (!fs.existsSync(file))
+        return res.status(503).send('Client not built. Run "npm run loopcue:build" first.');
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(file);
     });

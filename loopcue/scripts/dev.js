@@ -14,10 +14,14 @@ const procs = [
     ],
     { stdio: 'inherit', env: { ...process.env, PORT: port } },
   ),
-  spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--config', 'loopcue/client/vite.config.js'], {
-    stdio: 'inherit',
-    env: { ...process.env, PORT: port },
-  }),
+  spawn(
+    process.execPath,
+    ['node_modules/vite/bin/vite.js', '--config', 'loopcue/client/vite.config.js'],
+    {
+      stdio: 'inherit',
+      env: { ...process.env, PORT: port },
+    },
+  ),
 ];
 const stop = () => procs.forEach((p) => p.kill());
 process.on('SIGINT', stop);

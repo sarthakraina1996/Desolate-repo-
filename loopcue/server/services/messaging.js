@@ -14,11 +14,17 @@ export function providerConfig() {
       provider: email,
       ready: email === 'sandbox' || Boolean(process.env.SMTP_HOST),
       from: process.env.EMAIL_FROM || 'BrainADZ Live Billing <billing@brainadzlive.com>',
-      detail: email === 'smtp' ? `SMTP ${process.env.SMTP_HOST || '(SMTP_HOST not set)'}:${process.env.SMTP_PORT || 587}` : 'Sandbox outbox (no real email is sent)',
+      detail:
+        email === 'smtp'
+          ? `SMTP ${process.env.SMTP_HOST || '(SMTP_HOST not set)'}:${process.env.SMTP_PORT || 587}`
+          : 'Sandbox outbox (no real email is sent)',
     },
     whatsapp: {
       provider: whatsapp,
-      ready: whatsapp === 'sandbox' || (whatsapp === 'meta' && Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID)),
+      ready:
+        whatsapp === 'sandbox' ||
+        (whatsapp === 'meta' &&
+          Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID)),
       detail:
         whatsapp === 'meta'
           ? `WhatsApp Cloud API · phone number ID ${process.env.WHATSAPP_PHONE_NUMBER_ID || '(not set)'} · template ${process.env.WHATSAPP_TEMPLATE || 'loopcue_payment_reminder'}`
@@ -28,8 +34,17 @@ export function providerConfig() {
     },
     payments: {
       provider: payments,
-      ready: payments === 'sandbox' || Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET),
-      detail: payments === 'razorpay' ? `Razorpay · key ${process.env.RAZORPAY_KEY_ID || '(not set)'}` : 'Sandbox checkout with signed test webhooks',
+      ready:
+        payments === 'sandbox' ||
+        Boolean(
+          process.env.RAZORPAY_KEY_ID &&
+          process.env.RAZORPAY_KEY_SECRET &&
+          process.env.RAZORPAY_WEBHOOK_SECRET,
+        ),
+      detail:
+        payments === 'razorpay'
+          ? `Razorpay · key ${process.env.RAZORPAY_KEY_ID || '(not set)'}`
+          : 'Sandbox checkout with signed test webhooks',
     },
     publicUrl: process.env.PUBLIC_URL || 'http://localhost:3100',
   };
@@ -51,7 +66,9 @@ async function smtp() {
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT || 587),
       secure: process.env.SMTP_SECURE === 'true',
-      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } : undefined,
+      auth: process.env.SMTP_USER
+        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD }
+        : undefined,
     });
   }
   return transport;
@@ -61,10 +78,19 @@ async function smtp() {
 // "flaky" fails the first attempt and then succeeds.
 function sandboxSend(db, channel, d) {
   const r = d.recipient || '';
-  if (r.includes('bounce')) throw new SendError('Mailbox does not exist (550 5.1.1)', { transient: false });
-  if (r.includes('flaky') && d.attempts === 0) throw new SendError('Provider timed out', { transient: true });
+  if (r.includes('bounce'))
+    throw new SendError('Mailbox does not exist (550 5.1.1)', { transient: false });
+  if (r.includes('flaky') && d.attempts === 0)
+    throw new SendError('Provider timed out', { transient: true });
   const pid = `sbx_${channel}_${crypto.randomBytes(6).toString('hex')}`;
-  db.insert('sandbox_outbox', { channel, recipient: r, subject: d.subject, body: d.body, provider_message_id: pid, at: nowIso(db) });
+  db.insert('sandbox_outbox', {
+    channel,
+    recipient: r,
+    subject: d.subject,
+    body: d.body,
+    provider_message_id: pid,
+    at: nowIso(db),
+  });
   return { providerMessageId: pid, provider: 'sandbox' };
 }
 
@@ -73,14 +99,23 @@ export async function send(db, d, vars) {
   const cfg = providerConfig();
   if (d.channel === 'inapp') {
     if (!d.contact_id) throw new SendError('No billing contact for the inbox');
-    db.insert('inbox_messages', { org_id: d.org_id, contact_id: d.contact_id, invoice_id: d.invoice_id, subject: d.subject || 'Billing', body: d.body, created_at: nowIso(db) });
+    db.insert('inbox_messages', {
+      org_id: d.org_id,
+      contact_id: d.contact_id,
+      invoice_id: d.invoice_id,
+      subject: d.subject || 'Billing',
+      body: d.body,
+      created_at: nowIso(db),
+    });
     return { provider: 'inapp', providerMessageId: null, delivered: true };
   }
   if (d.channel === 'email') {
     if (!d.recipient) throw new SendError('Contact has no email address');
     if (cfg.email.provider === 'sandbox') return sandboxSend(db, 'email', d);
     try {
-      const info = await (await smtp()).sendMail({ from: cfg.email.from, to: d.recipient, subject: d.subject, text: d.body });
+      const info = await (
+        await smtp()
+      ).sendMail({ from: cfg.email.from, to: d.recipient, subject: d.subject, text: d.body });
       return { provider: 'smtp', providerMessageId: info.messageId };
     } catch (e) {
       // 5xx SMTP replies are permanent; connection problems and 4xx are worth retrying.
@@ -94,24 +129,45 @@ export async function send(db, d, vars) {
     // WhatsApp Cloud API: business-initiated messages use an approved template whose body
     // parameters are the reminder fields in order.
     const url = `https://graph.facebook.com/${process.env.WHATSAPP_API_VERSION || 'v21.0'}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
-    const params = ['contact_name', 'balance_due', 'subscription_name', 'billing_period', 'invoice_number', 'due_date', 'invoice_payment_link'].map((k) => ({ type: 'text', text: String(vars[k] ?? '') }));
+    const params = [
+      'contact_name',
+      'balance_due',
+      'subscription_name',
+      'billing_period',
+      'invoice_number',
+      'due_date',
+      'invoice_payment_link',
+    ].map((k) => ({ type: 'text', text: String(vars[k] ?? '') }));
     let res;
     try {
       res = await fetch(url, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           messaging_product: 'whatsapp',
           to: d.recipient.replace(/[^\d]/g, ''),
           type: 'template',
-          template: { name: d.kind === 'receipt' ? process.env.WHATSAPP_RECEIPT_TEMPLATE || 'loopcue_receipt' : process.env.WHATSAPP_TEMPLATE || 'loopcue_payment_reminder', language: { code: vars.language === 'hi' ? 'hi' : 'en' }, components: [{ type: 'body', parameters: params }] },
+          template: {
+            name:
+              d.kind === 'receipt'
+                ? process.env.WHATSAPP_RECEIPT_TEMPLATE || 'loopcue_receipt'
+                : process.env.WHATSAPP_TEMPLATE || 'loopcue_payment_reminder',
+            language: { code: vars.language === 'hi' ? 'hi' : 'en' },
+            components: [{ type: 'body', parameters: params }],
+          },
         }),
       });
     } catch (e) {
       throw new SendError(`WhatsApp provider unreachable: ${e.message}`, { transient: true });
     }
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new SendError(j.error?.message || `WhatsApp error ${res.status}`, { transient: res.status >= 500 || res.status === 429 });
+    if (!res.ok)
+      throw new SendError(j.error?.message || `WhatsApp error ${res.status}`, {
+        transient: res.status >= 500 || res.status === 429,
+      });
     return { provider: 'meta', providerMessageId: j.messages?.[0]?.id || null };
   }
   throw new SendError(`Unknown channel ${d.channel}`);
@@ -119,7 +175,19 @@ export async function send(db, d, vars) {
 
 // ---------- templates ----------
 
-export const TEMPLATE_VARS = ['contact_name', 'balance_due', 'total_due', 'amount_paid', 'subscription_name', 'billing_period', 'invoice_number', 'due_date', 'days_overdue', 'invoice_payment_link', 'client_name'];
+export const TEMPLATE_VARS = [
+  'contact_name',
+  'balance_due',
+  'total_due',
+  'amount_paid',
+  'subscription_name',
+  'billing_period',
+  'invoice_number',
+  'due_date',
+  'days_overdue',
+  'invoice_payment_link',
+  'client_name',
+];
 
 const EN = {
   upcoming: {
@@ -166,16 +234,34 @@ export function seedTemplates(db) {
   ])
     for (const [kind, t] of Object.entries(set))
       for (const channel of ['email', 'whatsapp', 'inapp'])
-        db.run('INSERT OR IGNORE INTO message_templates (kind, channel, language, subject, body) VALUES (?,?,?,?,?)', kind, channel, lang, channel === 'whatsapp' ? null : t.subject, t.body);
+        db.run(
+          'INSERT OR IGNORE INTO message_templates (kind, channel, language, subject, body) VALUES (?,?,?,?,?)',
+          kind,
+          channel,
+          lang,
+          channel === 'whatsapp' ? null : t.subject,
+          t.body,
+        );
 }
 
 export function fill(text, vars) {
-  return String(text || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (vars[k] == null ? '' : String(vars[k])));
+  return String(text || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) =>
+    vars[k] == null ? '' : String(vars[k]),
+  );
 }
 
 export function template(db, kind, channel, language) {
   return (
-    db.get('SELECT * FROM message_templates WHERE kind = ? AND channel = ? AND language = ?', kind, channel, language) ||
-    db.get("SELECT * FROM message_templates WHERE kind = ? AND channel = ? AND language = 'en'", kind, channel)
+    db.get(
+      'SELECT * FROM message_templates WHERE kind = ? AND channel = ? AND language = ?',
+      kind,
+      channel,
+      language,
+    ) ||
+    db.get(
+      "SELECT * FROM message_templates WHERE kind = ? AND channel = ? AND language = 'en'",
+      kind,
+      channel,
+    )
   );
 }

@@ -2,9 +2,50 @@
 // communication history and audit history).
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Building2, CalendarClock, ExternalLink, FileText, Mail, MapPin, MessageSquare, MonitorSmartphone, Phone, Plus, QrCode, Search, StickyNote, UserPlus, Users } from 'lucide-react';
+import {
+  Building2,
+  CalendarClock,
+  ExternalLink,
+  FileText,
+  Mail,
+  MapPin,
+  MessageSquare,
+  MonitorSmartphone,
+  Phone,
+  Plus,
+  QrCode,
+  Search,
+  StickyNote,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { ago, fmtDate, fmtDateTime, plural, post, put, rupees } from '../api.js';
-import { Avatar, Button, Card, Check, Empty, ErrorState, Field, Input, InvoiceStatus, Loading, Modal, MoneyInput, Note, PageHead, ScreenStatus, Select, Tabs, Textarea, canDo, useApi, useAuth, useToast, CHANNEL_LABEL, DeliveryPill } from '../ui.jsx';
+import {
+  Avatar,
+  Button,
+  Card,
+  Check,
+  Empty,
+  ErrorState,
+  Field,
+  Input,
+  InvoiceStatus,
+  Loading,
+  Modal,
+  MoneyInput,
+  Note,
+  PageHead,
+  ScreenStatus,
+  Select,
+  Tabs,
+  Textarea,
+  canDo,
+  useApi,
+  useAuth,
+  useToast,
+  CHANNEL_LABEL,
+  DeliveryPill,
+} from '../ui.jsx';
 import { PairScreenModal, RecordPaymentModal } from './Hub.jsx';
 import { InvoiceDrawer } from './Finance.jsx';
 import { auditText } from './Ops.jsx';
@@ -15,7 +56,14 @@ export function Clients() {
   const [q, setQ] = useState('');
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
-  const rows = useMemo(() => (data || []).filter((c) => !q || `${c.name} ${c.legal_name} ${c.industry}`.toLowerCase().includes(q.toLowerCase())), [data, q]);
+  const rows = useMemo(
+    () =>
+      (data || []).filter(
+        (c) =>
+          !q || `${c.name} ${c.legal_name} ${c.industry}`.toLowerCase().includes(q.toLowerCase()),
+      ),
+    [data, q],
+  );
   if (error) return <ErrorState error={error} onRetry={reload} />;
   return (
     <>
@@ -37,7 +85,12 @@ export function Clients() {
             <span className="addon">
               <Search size={15} />
             </span>
-            <input className="input" placeholder="Search clients" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input
+              className="input"
+              placeholder="Search clients"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
           </div>
           <div className="right small muted">{data ? plural(rows.length, 'client') : ''}</div>
         </div>
@@ -81,7 +134,11 @@ export function Clients() {
                       {c.outstandingPaise ? (
                         <>
                           <div className="amount">{rupees(c.outstandingPaise)}</div>
-                          {c.overduePaise > 0 && <div className="tiny" style={{ color: 'var(--red)', fontWeight: 600 }}>overdue</div>}
+                          {c.overduePaise > 0 && (
+                            <div className="tiny" style={{ color: 'var(--red)', fontWeight: 600 }}>
+                              overdue
+                            </div>
+                          )}
                         </>
                       ) : (
                         <span className="pill green sm">Settled</span>
@@ -96,13 +153,31 @@ export function Clients() {
           <Empty icon={Building2} title="No clients found" />
         )}
       </Card>
-      {params.get('new') && <AddClientModal onClose={() => setParams({})} onDone={(id) => nav(`/hub/clients/${id}`)} />}
+      {params.get('new') && (
+        <AddClientModal onClose={() => setParams({})} onDone={(id) => nav(`/hub/clients/${id}`)} />
+      )}
     </>
   );
 }
 
 function AddClientModal({ onClose, onDone }) {
-  const [f, setF] = useState({ name: '', legal_name: '', gstin: '', industry: '', state: '', preferred_language: 'en', timezone: 'Asia/Kolkata', branch: '', city: '', adminName: '', adminEmail: '', contactName: '', contactEmail: '', contactPhone: '', whatsapp: false });
+  const [f, setF] = useState({
+    name: '',
+    legal_name: '',
+    gstin: '',
+    industry: '',
+    state: '',
+    preferred_language: 'en',
+    timezone: 'Asia/Kolkata',
+    branch: '',
+    city: '',
+    adminName: '',
+    adminEmail: '',
+    contactName: '',
+    contactEmail: '',
+    contactPhone: '',
+    whatsapp: false,
+  });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
@@ -121,7 +196,14 @@ function AddClientModal({ onClose, onDone }) {
         timezone: f.timezone,
         branches: f.branch ? [{ name: f.branch, city: f.city }] : [],
         admin: { name: f.adminName, email: f.adminEmail },
-        contact: f.contactName ? { name: f.contactName, email: f.contactEmail, phone: f.contactPhone, whatsapp: f.whatsapp } : null,
+        contact: f.contactName
+          ? {
+              name: f.contactName,
+              email: f.contactEmail,
+              phone: f.contactPhone,
+              whatsapp: f.whatsapp,
+            }
+          : null,
       });
       setDone(r);
     } catch (e) {
@@ -132,14 +214,35 @@ function AddClientModal({ onClose, onDone }) {
   };
   if (done)
     return (
-      <Modal title="Client added" onClose={() => onDone(done.id)} foot={<Button kind="primary" onClick={() => onDone(done.id)}>Open client</Button>}>
+      <Modal
+        title="Client added"
+        onClose={() => onDone(done.id)}
+        foot={
+          <Button kind="primary" onClick={() => onDone(done.id)}>
+            Open client
+          </Button>
+        }
+      >
         <Note tone="green">
-          {f.name} is on LoopCue. Share this one-time password with {f.adminName}; they'll sign in at the studio with {f.adminEmail}.
+          {f.name} is on LoopCue. Share this one-time password with {f.adminName}; they'll sign in
+          at the studio with {f.adminEmail}.
         </Note>
-        <div className="slab mt-16" style={{ fontSize: 26, letterSpacing: '0.08em', textAlign: 'center', padding: 14, background: 'var(--bg-soft)', borderRadius: 12 }}>
+        <div
+          className="slab mt-16"
+          style={{
+            fontSize: 26,
+            letterSpacing: '0.08em',
+            textAlign: 'center',
+            padding: 14,
+            background: 'var(--bg-soft)',
+            borderRadius: 12,
+          }}
+        >
           {done.tempPassword}
         </div>
-        <p className="small muted">Next: add a subscription and pair their first screen from the client profile.</p>
+        <p className="small muted">
+          Next: add a subscription and pair their first screen from the client profile.
+        </p>
       </Modal>
     );
   return (
@@ -151,7 +254,12 @@ function AddClientModal({ onClose, onDone }) {
       foot={
         <>
           <Button onClick={onClose}>Cancel</Button>
-          <Button kind="primary" loading={busy} disabled={!f.name || !f.adminName || !f.adminEmail} onClick={save}>
+          <Button
+            kind="primary"
+            loading={busy}
+            disabled={!f.name || !f.adminName || !f.adminEmail}
+            onClick={save}
+          >
             Add client
           </Button>
         </>
@@ -160,7 +268,12 @@ function AddClientModal({ onClose, onDone }) {
       <div className="form-grid">
         <div className="kicker full">Business</div>
         <Field label="Trading name">
-          <Input value={f.name} onChange={set('name')} placeholder="e.g. Brew & Bake Cafés" autoFocus />
+          <Input
+            value={f.name}
+            onChange={set('name')}
+            placeholder="e.g. Brew & Bake Cafés"
+            autoFocus
+          />
         </Field>
         <Field label="Legal name" hint="Printed on invoices">
           <Input value={f.legal_name} onChange={set('legal_name')} />
@@ -175,7 +288,14 @@ function AddClientModal({ onClose, onDone }) {
           <Input value={f.state} onChange={set('state')} />
         </Field>
         <Field label="Language for messages">
-          <Select value={f.preferred_language} onChange={set('preferred_language')} options={[['en', 'English'], ['hi', 'हिन्दी (Hindi)']]} />
+          <Select
+            value={f.preferred_language}
+            onChange={set('preferred_language')}
+            options={[
+              ['en', 'English'],
+              ['hi', 'हिन्दी (Hindi)'],
+            ]}
+          />
         </Field>
         <Field label="First outlet">
           <Input value={f.branch} onChange={set('branch')} placeholder="e.g. Connaught Place" />
@@ -225,7 +345,9 @@ export function ClientProfile() {
   const { org } = data;
   const today = new Date().toISOString().slice(0, 10);
   const outstanding = data.invoices.reduce((s, i) => s + i.balance_paise, 0);
-  const overdue = data.invoices.filter((i) => i.balance_paise > 0 && i.due_date < today).reduce((s, i) => s + i.balance_paise, 0);
+  const overdue = data.invoices
+    .filter((i) => i.balance_paise > 0 && i.due_date < today)
+    .reduce((s, i) => s + i.balance_paise, 0);
   const online = data.screens.filter((s) => s.status.online).length;
   const billing = canDo(me, 'billing.all');
   const write = canDo(me, 'clients.write');
@@ -247,7 +369,9 @@ export function ClientProfile() {
           </>
         }
         title={org.name}
-        sub={[org.legal_name, org.industry, org.state, org.gstin && `GSTIN ${org.gstin}`].filter(Boolean).join(' · ')}
+        sub={[org.legal_name, org.industry, org.state, org.gstin && `GSTIN ${org.gstin}`]
+          .filter(Boolean)
+          .join(' · ')}
         actions={
           <>
             {canDo(me, 'publish.all') && (
@@ -269,16 +393,37 @@ export function ClientProfile() {
         }
       />
       <div className="grid g4" style={{ marginBottom: 20 }}>
-        <Stat label="Screens online" value={`${online}/${data.screens.length}`} tone={online < data.screens.length ? 'red' : 'green'} />
+        <Stat
+          label="Screens online"
+          value={`${online}/${data.screens.length}`}
+          tone={online < data.screens.length ? 'red' : 'green'}
+        />
         <Stat label="Outlets" value={data.branches.length} />
-        {billing && <Stat label="Outstanding" value={rupees(outstanding)} tone={overdue ? 'red' : ''} note={overdue ? `${rupees(overdue)} overdue` : 'Nothing overdue'} />}
-        {billing && <Stat label="Active subscriptions" value={data.subscriptions.filter((s) => s.status === 'active').length} />}
+        {billing && (
+          <Stat
+            label="Outstanding"
+            value={rupees(outstanding)}
+            tone={overdue ? 'red' : ''}
+            note={overdue ? `${rupees(overdue)} overdue` : 'Nothing overdue'}
+          />
+        )}
+        {billing && (
+          <Stat
+            label="Active subscriptions"
+            value={data.subscriptions.filter((s) => s.status === 'active').length}
+          />
+        )}
       </div>
       <Tabs value={tab} onChange={(t) => setParams({ tab: t })} tabs={tabs} />
       {tab === 'overview' && <Overview data={data} write={write} reload={reload} />}
-      {tab === 'subscriptions' && <Subscriptions data={data} reload={reload} write={write} onOpenInvoice={setDrawer} />}
+      {tab === 'subscriptions' && (
+        <Subscriptions data={data} reload={reload} write={write} onOpenInvoice={setDrawer} />
+      )}
       {tab === 'invoices' && (
-        <Card title="Invoices" sub="Each invoice keeps the quantity, period, rate and taxes it was issued with">
+        <Card
+          title="Invoices"
+          sub="Each invoice keeps the quantity, period, rate and taxes it was issued with"
+        >
           <InvoiceTable rows={data.invoices} today={today} onOpen={setDrawer} />
           {data.payments.length > 0 && (
             <>
@@ -293,7 +438,10 @@ export function ClientProfile() {
                         {p.number} · {p.subscription_name}
                       </div>
                       <div className="small muted">
-                        {p.method.replace('_', ' ')} · {p.reference || 'no reference'} · {p.provider ? `verified by ${p.provider}` : `recorded by ${p.recorded_by_name || 'finance'}`}
+                        {p.method.replace('_', ' ')} · {p.reference || 'no reference'} ·{' '}
+                        {p.provider
+                          ? `verified by ${p.provider}`
+                          : `recorded by ${p.recorded_by_name || 'finance'}`}
                       </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
@@ -315,7 +463,9 @@ export function ClientProfile() {
           <AuditList rows={data.audit} />
         </Card>
       )}
-      {modal === 'pair' && <PairScreenModal orgId={org.id} onClose={() => setModal(null)} onDone={reload} />}
+      {modal === 'pair' && (
+        <PairScreenModal orgId={org.id} onClose={() => setModal(null)} onDone={reload} />
+      )}
       {modal === 'payment' && <RecordPaymentModal onClose={() => setModal(null)} onDone={reload} />}
       {drawer && <InvoiceDrawer id={drawer} onClose={() => setDrawer(null)} onChanged={reload} />}
     </>
@@ -326,7 +476,15 @@ function Stat({ label, value, note, tone }) {
   return (
     <div className="card pad">
       <div className="small muted">{label}</div>
-      <div className="slab" style={{ fontSize: 24, fontWeight: 700, marginTop: 4, color: tone === 'red' ? 'var(--red)' : 'var(--navy)' }}>
+      <div
+        className="slab"
+        style={{
+          fontSize: 24,
+          fontWeight: 700,
+          marginTop: 4,
+          color: tone === 'red' ? 'var(--red)' : 'var(--navy)',
+        }}
+      >
         {value}
       </div>
       {note && <div className="tiny muted">{note}</div>}
@@ -340,7 +498,11 @@ function Overview({ data, write, reload }) {
   const [branch, setBranch] = useState(null);
   const toggle = async (v) => {
     await put(`/hub/clients/${org.id}`, { branch_publish_needs_approval: v });
-    toast(v ? 'Branch publishes now need head-office approval' : 'Branch managers can publish to their outlet directly');
+    toast(
+      v
+        ? 'Branch publishes now need head-office approval'
+        : 'Branch managers can publish to their outlet directly',
+    );
     reload();
   };
   return (
@@ -363,18 +525,44 @@ function Overview({ data, write, reload }) {
           </div>
         )}
       </Card>
-      <Card title="Outlets" right={write && <Button size="sm" icon={Plus} onClick={() => setBranch({ name: '', city: '', address: '' })}>Add outlet</Button>}>
+      <Card
+        title="Outlets"
+        right={
+          write && (
+            <Button
+              size="sm"
+              icon={Plus}
+              onClick={() => setBranch({ name: '', city: '', address: '' })}
+            >
+              Add outlet
+            </Button>
+          )
+        }
+      >
         <div className="list">
           {data.branches.map((b) => (
             <div key={b.id} className="list-item">
-              <span className="ic navy" style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center' }}>
+              <span
+                className="ic navy"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
                 <MapPin size={16} />
               </span>
               <div className="grow">
                 <div style={{ fontWeight: 620 }}>{b.name}</div>
-                <div className="small muted">{[b.address, b.city].filter(Boolean).join(', ') || '—'}</div>
+                <div className="small muted">
+                  {[b.address, b.city].filter(Boolean).join(', ') || '—'}
+                </div>
               </div>
-              <span className="small muted">{plural(data.screens.filter((s) => s.branch_id === b.id).length, 'screen')}</span>
+              <span className="small muted">
+                {plural(data.screens.filter((s) => s.branch_id === b.id).length, 'screen')}
+              </span>
             </div>
           ))}
           {!data.branches.length && <Empty icon={MapPin} title="No outlets yet" />}
@@ -400,13 +588,23 @@ function Overview({ data, write, reload }) {
         >
           <div className="form-grid">
             <Field label="Name" className="full">
-              <Input value={branch.name} onChange={(e) => setBranch({ ...branch, name: e.target.value })} autoFocus />
+              <Input
+                value={branch.name}
+                onChange={(e) => setBranch({ ...branch, name: e.target.value })}
+                autoFocus
+              />
             </Field>
             <Field label="City">
-              <Input value={branch.city} onChange={(e) => setBranch({ ...branch, city: e.target.value })} />
+              <Input
+                value={branch.city}
+                onChange={(e) => setBranch({ ...branch, city: e.target.value })}
+              />
             </Field>
             <Field label="Address">
-              <Input value={branch.address} onChange={(e) => setBranch({ ...branch, address: e.target.value })} />
+              <Input
+                value={branch.address}
+                onChange={(e) => setBranch({ ...branch, address: e.target.value })}
+              />
             </Field>
           </div>
         </Modal>
@@ -438,7 +636,9 @@ function Subscriptions({ data, reload, write, onOpenInvoice }) {
   return (
     <>
       <div className="row" style={{ marginBottom: 12 }}>
-        <span className="muted">Each subscription has its own billing contacts, dates and price.</span>
+        <span className="muted">
+          Each subscription has its own billing contacts, dates and price.
+        </span>
         <span className="spacer" />
         {write && (
           <Button kind="primary" icon={Plus} onClick={() => setEdit({})}>
@@ -448,14 +648,17 @@ function Subscriptions({ data, reload, write, onOpenInvoice }) {
       </div>
       <div className="grid g2">
         {data.subscriptions.map((s) => {
-          const amount = s.unit_price_paise * (s.pricing_basis === 'per_screen' ? s.screen_quantity : 1);
+          const amount =
+            s.unit_price_paise * (s.pricing_basis === 'per_screen' ? s.screen_quantity : 1);
           const latest = data.invoices.find((i) => i.subscription_id === s.id);
           return (
             <Card
               key={s.id}
               title={s.name}
               sub={s.plan_name ? `Based on ${s.plan_name}` : 'Custom plan'}
-              right={<span className={`pill ${s.status === 'active' ? 'green' : ''}`}>{s.status}</span>}
+              right={
+                <span className={`pill ${s.status === 'active' ? 'green' : ''}`}>{s.status}</span>
+              }
               foot={
                 write && (
                   <>
@@ -472,22 +675,50 @@ function Subscriptions({ data, reload, write, onOpenInvoice }) {
               <div className="card-body">
                 <div className="row" style={{ alignItems: 'baseline' }}>
                   <span className="amount big">{rupees(amount, s.currency)}</span>
-                  <span className="muted">/{s.billing_period === 'annual' ? 'year' : 'month'} + tax</span>
+                  <span className="muted">
+                    /{s.billing_period === 'annual' ? 'year' : 'month'} + tax
+                  </span>
                 </div>
                 <div className="small muted">
-                  {s.pricing_basis === 'per_screen' ? `${rupees(s.unit_price_paise, s.currency)} × ${plural(s.screen_quantity, 'screen')}` : 'Flat per account'} · {s.taxes.map((t) => `${t.name} ${t.rate}%`).join(' + ') || 'no tax'}
+                  {s.pricing_basis === 'per_screen'
+                    ? `${rupees(s.unit_price_paise, s.currency)} × ${plural(s.screen_quantity, 'screen')}`
+                    : 'Flat per account'}{' '}
+                  · {s.taxes.map((t) => `${t.name} ${t.rate}%`).join(' + ') || 'no tax'}
                 </div>
                 <div className="col gap-6 mt-16">
                   <Row k="Started" v={fmtDate(s.start_date)} />
                   <Row k="Next period starts" v={fmtDate(s.next_period_start)} />
-                  <Row k="Payment terms" v={s.payment_terms_days ? `${s.payment_terms_days} days after period start` : 'Due when the period starts'} />
-                  <Row k="Billing contacts" v={s.contacts.map((c) => c.name).join(', ') || 'None. Reminders will not be sent.'} />
+                  <Row
+                    k="Payment terms"
+                    v={
+                      s.payment_terms_days
+                        ? `${s.payment_terms_days} days after period start`
+                        : 'Due when the period starts'
+                    }
+                  />
+                  <Row
+                    k="Billing contacts"
+                    v={
+                      s.contacts.map((c) => c.name).join(', ') ||
+                      'None. Reminders will not be sent.'
+                    }
+                  />
                 </div>
                 {latest && (
-                  <button className="list-item" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--bg-soft)' }} onClick={() => onOpenInvoice(latest.id)}>
+                  <button
+                    className="list-item"
+                    style={{
+                      marginTop: 12,
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      background: 'var(--bg-soft)',
+                    }}
+                    onClick={() => onOpenInvoice(latest.id)}
+                  >
                     <FileText size={16} />
                     <div className="grow">
-                      <b>{latest.number}</b> <span className="muted small">· {latest.billing_period_label}</span>
+                      <b>{latest.number}</b>{' '}
+                      <span className="muted small">· {latest.billing_period_label}</span>
                     </div>
                     <InvoiceStatus inv={latest} today={new Date().toISOString().slice(0, 10)} />
                   </button>
@@ -497,8 +728,16 @@ function Subscriptions({ data, reload, write, onOpenInvoice }) {
           );
         })}
       </div>
-      {!data.subscriptions.length && <Card><Empty icon={CalendarClock} title="No subscriptions yet">Add one to start invoicing.</Empty></Card>}
-      {edit && <SubscriptionModal sub={edit} data={data} onClose={() => setEdit(null)} onDone={reload} />}
+      {!data.subscriptions.length && (
+        <Card>
+          <Empty icon={CalendarClock} title="No subscriptions yet">
+            Add one to start invoicing.
+          </Empty>
+        </Card>
+      )}
+      {edit && (
+        <SubscriptionModal sub={edit} data={data} onClose={() => setEdit(null)} onDone={reload} />
+      )}
     </>
   );
 }
@@ -528,9 +767,19 @@ function SubscriptionModal({ sub, data, onClose, onDone }) {
   const pickPlan = (pid) => {
     const p = data.plans.find((x) => String(x.id) === pid);
     if (!p) return setF({ ...f, plan_id: '' });
-    setF({ ...f, plan_id: pid, billing_period: p.billing_period, pricing_basis: p.pricing_basis, unit_price: (p.list_price_paise / 100).toFixed(2), taxes: typeof p.taxes === 'string' ? JSON.parse(p.taxes) : p.taxes, name: f.name || p.name });
+    setF({
+      ...f,
+      plan_id: pid,
+      billing_period: p.billing_period,
+      pricing_basis: p.pricing_basis,
+      unit_price: (p.list_price_paise / 100).toFixed(2),
+      taxes: typeof p.taxes === 'string' ? JSON.parse(p.taxes) : p.taxes,
+      name: f.name || p.name,
+    });
   };
-  const per = (Number(String(f.unit_price).replace(/,/g, '')) || 0) * (f.pricing_basis === 'per_screen' ? Number(f.screen_quantity) || 0 : 1);
+  const per =
+    (Number(String(f.unit_price).replace(/,/g, '')) || 0) *
+    (f.pricing_basis === 'per_screen' ? Number(f.screen_quantity) || 0 : 1);
   const taxTotal = f.taxes.reduce((s, t) => s + (per * Number(t.rate || 0)) / 100, 0);
   const save = async () => {
     setBusy(true);
@@ -538,7 +787,11 @@ function SubscriptionModal({ sub, data, onClose, onDone }) {
     try {
       if (isNew) await post(`/hub/clients/${data.org.id}/subscriptions`, f);
       else await put(`/hub/subscriptions/${sub.id}`, f);
-      toast(isNew ? 'Subscription added. The first invoice goes out 10 days before it starts.' : 'Subscription updated. Future invoices use the new terms; issued invoices keep theirs.');
+      toast(
+        isNew
+          ? 'Subscription added. The first invoice goes out 10 days before it starts.'
+          : 'Subscription updated. Future invoices use the new terms; issued invoices keep theirs.',
+      );
       onDone();
       onClose();
     } catch (e) {
@@ -556,7 +809,15 @@ function SubscriptionModal({ sub, data, onClose, onDone }) {
       foot={
         <>
           <span className="muted small" style={{ marginRight: 'auto' }}>
-            Each {f.billing_period === 'annual' ? 'year' : 'month'}: <b className="amount">₹{(per + taxTotal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b> incl. tax
+            Each {f.billing_period === 'annual' ? 'year' : 'month'}:{' '}
+            <b className="amount">
+              ₹
+              {(per + taxTotal).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </b>{' '}
+            incl. tax
           </span>
           <Button onClick={onClose}>Cancel</Button>
           <Button kind="primary" loading={busy} disabled={!f.name || !f.unit_price} onClick={save}>
@@ -567,23 +828,57 @@ function SubscriptionModal({ sub, data, onClose, onDone }) {
     >
       <div className="form-grid">
         <Field label="Start from a plan">
-          <Select value={f.plan_id} onChange={(e) => pickPlan(e.target.value)} options={[['', 'Custom'], ...data.plans.map((p) => [p.id, `${p.name} · ${rupees(p.list_price_paise)}`])]} />
+          <Select
+            value={f.plan_id}
+            onChange={(e) => pickPlan(e.target.value)}
+            options={[
+              ['', 'Custom'],
+              ...data.plans.map((p) => [p.id, `${p.name} · ${rupees(p.list_price_paise)}`]),
+            ]}
+          />
         </Field>
         <Field label="Subscription name" hint="Appears on invoices and in every reminder">
-          <Input value={f.name} onChange={set('name')} placeholder="e.g. Café Screens · Connaught Place" />
+          <Input
+            value={f.name}
+            onChange={set('name')}
+            placeholder="e.g. Café Screens · Connaught Place"
+          />
         </Field>
         <Field label="Billing period">
-          <Select value={f.billing_period} onChange={set('billing_period')} options={[['monthly', 'Monthly'], ['annual', 'Annual']]} />
+          <Select
+            value={f.billing_period}
+            onChange={set('billing_period')}
+            options={[
+              ['monthly', 'Monthly'],
+              ['annual', 'Annual'],
+            ]}
+          />
         </Field>
         <Field label="Charge">
-          <Select value={f.pricing_basis} onChange={set('pricing_basis')} options={[['per_screen', 'Per screen'], ['per_account', 'Per account (flat)']]} />
+          <Select
+            value={f.pricing_basis}
+            onChange={set('pricing_basis')}
+            options={[
+              ['per_screen', 'Per screen'],
+              ['per_account', 'Per account (flat)'],
+            ]}
+          />
         </Field>
-        <Field label={f.pricing_basis === 'per_screen' ? 'Negotiated rate per screen' : 'Negotiated rate'}>
+        <Field
+          label={
+            f.pricing_basis === 'per_screen' ? 'Negotiated rate per screen' : 'Negotiated rate'
+          }
+        >
           <MoneyInput value={f.unit_price} onChange={(v) => setF({ ...f, unit_price: v })} />
         </Field>
         {f.pricing_basis === 'per_screen' ? (
           <Field label="Screens">
-            <Input type="number" min={1} value={f.screen_quantity} onChange={set('screen_quantity')} />
+            <Input
+              type="number"
+              min={1}
+              value={f.screen_quantity}
+              onChange={set('screen_quantity')}
+            />
           </Field>
         ) : (
           <div />
@@ -592,28 +887,67 @@ function SubscriptionModal({ sub, data, onClose, onDone }) {
           <div className="col gap-6">
             {f.taxes.map((t, i) => (
               <div key={i} className="row gap-6">
-                <Input value={t.name} onChange={(e) => setF({ ...f, taxes: f.taxes.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} style={{ flex: 1 }} />
+                <Input
+                  value={t.name}
+                  onChange={(e) =>
+                    setF({
+                      ...f,
+                      taxes: f.taxes.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)),
+                    })
+                  }
+                  style={{ flex: 1 }}
+                />
                 <div className="input-group" style={{ width: 100 }}>
-                  <input className="input" type="number" step="0.01" value={t.rate} onChange={(e) => setF({ ...f, taxes: f.taxes.map((x, k) => (k === i ? { ...x, rate: e.target.value } : x)) })} />
+                  <input
+                    className="input"
+                    type="number"
+                    step="0.01"
+                    value={t.rate}
+                    onChange={(e) =>
+                      setF({
+                        ...f,
+                        taxes: f.taxes.map((x, k) =>
+                          k === i ? { ...x, rate: e.target.value } : x,
+                        ),
+                      })
+                    }
+                  />
                   <span className="addon">%</span>
                 </div>
-                <Button size="sm" kind="ghost" onClick={() => setF({ ...f, taxes: f.taxes.filter((_, k) => k !== i) })}>
+                <Button
+                  size="sm"
+                  kind="ghost"
+                  onClick={() => setF({ ...f, taxes: f.taxes.filter((_, k) => k !== i) })}
+                >
                   Remove
                 </Button>
               </div>
             ))}
             <div className="row gap-6">
-              <Button size="sm" onClick={() => setF({ ...f, taxes: [...f.taxes, { name: 'IGST', rate: 18 }] })}>
+              <Button
+                size="sm"
+                onClick={() => setF({ ...f, taxes: [...f.taxes, { name: 'IGST', rate: 18 }] })}
+              >
                 Add tax
               </Button>
-              <Button size="sm" kind="ghost" onClick={() => setF({ ...f, taxes: [{ name: 'IGST', rate: 18 }] })}>
+              <Button
+                size="sm"
+                kind="ghost"
+                onClick={() => setF({ ...f, taxes: [{ name: 'IGST', rate: 18 }] })}
+              >
                 Inter-state (IGST 18%)
               </Button>
             </div>
           </div>
         </Field>
         <Field label="Payment terms" hint="Days after the period starts">
-          <Input type="number" min={0} max={90} value={f.payment_terms_days} onChange={set('payment_terms_days')} />
+          <Input
+            type="number"
+            min={0}
+            max={90}
+            value={f.payment_terms_days}
+            onChange={set('payment_terms_days')}
+          />
         </Field>
         {isNew ? (
           <Field label="First period starts">
@@ -621,18 +955,44 @@ function SubscriptionModal({ sub, data, onClose, onDone }) {
           </Field>
         ) : (
           <Field label="Status">
-            <Select value={f.status} onChange={set('status')} options={[['active', 'Active'], ['paused', 'Paused (no new invoices)'], ['cancelled', 'Cancelled']]} />
+            <Select
+              value={f.status}
+              onChange={set('status')}
+              options={[
+                ['active', 'Active'],
+                ['paused', 'Paused (no new invoices)'],
+                ['cancelled', 'Cancelled'],
+              ]}
+            />
           </Field>
         )}
-        <Field label="Billing contacts for this subscription" className="full" hint="Only these people receive this subscription's invoices and reminders">
+        <Field
+          label="Billing contacts for this subscription"
+          className="full"
+          hint="Only these people receive this subscription's invoices and reminders"
+        >
           <div className="row wrap gap-6">
             {data.contacts.map((c) => (
-              <button key={c.id} type="button" className={`chip ${f.contact_ids.includes(c.id) ? 'on' : ''}`} onClick={() => setF({ ...f, contact_ids: f.contact_ids.includes(c.id) ? f.contact_ids.filter((x) => x !== c.id) : [...f.contact_ids, c.id] })}>
+              <button
+                key={c.id}
+                type="button"
+                className={`chip ${f.contact_ids.includes(c.id) ? 'on' : ''}`}
+                onClick={() =>
+                  setF({
+                    ...f,
+                    contact_ids: f.contact_ids.includes(c.id)
+                      ? f.contact_ids.filter((x) => x !== c.id)
+                      : [...f.contact_ids, c.id],
+                  })
+                }
+              >
                 {c.name}
                 <span className="muted tiny">{c.email}</span>
               </button>
             ))}
-            {!data.contacts.length && <span className="muted small">Add a billing contact in People first.</span>}
+            {!data.contacts.length && (
+              <span className="muted small">Add a billing contact in People first.</span>
+            )}
           </div>
         </Field>
       </div>
@@ -682,7 +1042,15 @@ export function InvoiceTable({ rows, today, onOpen, showOrg }) {
 
 function ScreensTab({ data, onPair }) {
   return (
-    <Card title="Screens" sub="Players report their model, storage and capabilities when they pair" right={<Button size="sm" icon={QrCode} onClick={onPair}>Pair screen</Button>}>
+    <Card
+      title="Screens"
+      sub="Players report their model, storage and capabilities when they pair"
+      right={
+        <Button size="sm" icon={QrCode} onClick={onPair}>
+          Pair screen
+        </Button>
+      }
+    >
       {data.screens.length ? (
         <div className="table-wrap">
           <table className="table">
@@ -708,10 +1076,13 @@ function ScreensTab({ data, onPair }) {
                   <td>
                     <div>{s.model || 'Not paired'}</div>
                     <div className="small muted">
-                      {s.os || ''} {s.ram_mb ? `· ${s.ram_mb} MB RAM` : ''} {s.tier ? `· ${s.tier}` : ''}
+                      {s.os || ''} {s.ram_mb ? `· ${s.ram_mb} MB RAM` : ''}{' '}
+                      {s.tier ? `· ${s.tier}` : ''}
                     </div>
                   </td>
-                  <td className="num">{s.storage_free_mb != null ? `${s.storage_free_mb} MB` : '—'}</td>
+                  <td className="num">
+                    {s.storage_free_mb != null ? `${s.storage_free_mb} MB` : '—'}
+                  </td>
                   <td>
                     <ScreenStatus status={s.status} lastSeenAt={s.last_seen_at} />
                   </td>
@@ -721,7 +1092,15 @@ function ScreensTab({ data, onPair }) {
           </table>
         </div>
       ) : (
-        <Empty icon={MonitorSmartphone} title="No screens yet" action={<Button kind="primary" icon={QrCode} onClick={onPair}>Pair the first screen</Button>} />
+        <Empty
+          icon={MonitorSmartphone}
+          title="No screens yet"
+          action={
+            <Button kind="primary" icon={QrCode} onClick={onPair}>
+              Pair the first screen
+            </Button>
+          }
+        />
       )}
     </Card>
   );
@@ -761,7 +1140,23 @@ function People({ data, reload, write }) {
   };
   return (
     <div className="grid g2">
-      <Card title="Studio users" sub="Who can sign in, and what they can do" right={write && <Button size="sm" icon={UserPlus} onClick={() => setUser({ name: '', email: '', role: 'branch_manager', branchIds: [] })}>Add user</Button>}>
+      <Card
+        title="Studio users"
+        sub="Who can sign in, and what they can do"
+        right={
+          write && (
+            <Button
+              size="sm"
+              icon={UserPlus}
+              onClick={() =>
+                setUser({ name: '', email: '', role: 'branch_manager', branchIds: [] })
+              }
+            >
+              Add user
+            </Button>
+          )
+        }
+      >
         <div className="list">
           {data.users.map((u) => (
             <div key={u.id} className="list-item">
@@ -771,15 +1166,43 @@ function People({ data, reload, write }) {
                 <div className="small muted">{u.email}</div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <span className="pill sm">{ROLES.find((r) => r[0] === u.role)?.[1] || u.role.replace('_', ' ')}</span>
-                {u.branches.length > 0 && <div className="tiny muted mt-4">{u.branches.join(', ')}</div>}
-                <div className="tiny muted">{u.last_login ? `Last seen ${ago(u.last_login)}` : 'Never signed in'}</div>
+                <span className="pill sm">
+                  {ROLES.find((r) => r[0] === u.role)?.[1] || u.role.replace('_', ' ')}
+                </span>
+                {u.branches.length > 0 && (
+                  <div className="tiny muted mt-4">{u.branches.join(', ')}</div>
+                )}
+                <div className="tiny muted">
+                  {u.last_login ? `Last seen ${ago(u.last_login)}` : 'Never signed in'}
+                </div>
               </div>
             </div>
           ))}
         </div>
       </Card>
-      <Card title="Billing contacts" sub="Receive invoices and reminders for the subscriptions they're assigned to" right={write && <Button size="sm" icon={Plus} onClick={() => setContact({ name: '', email: '', phone: '', whatsapp_opt_in: false, language: data.org.preferred_language })}>Add contact</Button>}>
+      <Card
+        title="Billing contacts"
+        sub="Receive invoices and reminders for the subscriptions they're assigned to"
+        right={
+          write && (
+            <Button
+              size="sm"
+              icon={Plus}
+              onClick={() =>
+                setContact({
+                  name: '',
+                  email: '',
+                  phone: '',
+                  whatsapp_opt_in: false,
+                  language: data.org.preferred_language,
+                })
+              }
+            >
+              Add contact
+            </Button>
+          )
+        }
+      >
         <div className="list">
           {data.contacts.map((c) => (
             <button key={c.id} className="list-item" onClick={() => write && setContact(c)}>
@@ -790,12 +1213,18 @@ function People({ data, reload, write }) {
                   <Mail size={12} /> {c.email || '—'}
                 </div>
                 <div className="small muted row gap-6">
-                  <Phone size={12} /> {c.phone || '—'} {c.whatsapp_opt_in ? <span className="pill green sm">WhatsApp</span> : null}
+                  <Phone size={12} /> {c.phone || '—'}{' '}
+                  {c.whatsapp_opt_in ? <span className="pill green sm">WhatsApp</span> : null}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <span className="pill sm">{c.language === 'hi' ? 'हिन्दी' : 'English'}</span>
-                <div className="tiny muted mt-4">{plural(data.subscriptions.filter((s) => s.contacts.some((x) => x.id === c.id)).length, 'subscription')}</div>
+                <div className="tiny muted mt-4">
+                  {plural(
+                    data.subscriptions.filter((s) => s.contacts.some((x) => x.id === c.id)).length,
+                    'subscription',
+                  )}
+                </div>
               </div>
             </button>
           ))}
@@ -803,22 +1232,54 @@ function People({ data, reload, write }) {
         </div>
       </Card>
       {user && (
-        <Modal title="Add a studio user" onClose={() => setUser(null)} foot={<Button kind="primary" disabled={!user.name || !user.email} onClick={saveUser}>Add user</Button>}>
+        <Modal
+          title="Add a studio user"
+          onClose={() => setUser(null)}
+          foot={
+            <Button kind="primary" disabled={!user.name || !user.email} onClick={saveUser}>
+              Add user
+            </Button>
+          }
+        >
           <div className="form-grid">
             <Field label="Name">
-              <Input value={user.name} onChange={(e) => setUser({ ...user, name: e.target.value })} autoFocus />
+              <Input
+                value={user.name}
+                onChange={(e) => setUser({ ...user, name: e.target.value })}
+                autoFocus
+              />
             </Field>
             <Field label="Email">
-              <Input type="email" value={user.email} onChange={(e) => setUser({ ...user, email: e.target.value })} />
+              <Input
+                type="email"
+                value={user.email}
+                onChange={(e) => setUser({ ...user, email: e.target.value })}
+              />
             </Field>
             <Field label="Role" className="full">
-              <Select value={user.role} onChange={(e) => setUser({ ...user, role: e.target.value })} options={ROLES} />
+              <Select
+                value={user.role}
+                onChange={(e) => setUser({ ...user, role: e.target.value })}
+                options={ROLES}
+              />
             </Field>
             {user.role === 'branch_manager' && (
               <Field label="Outlets they manage" className="full">
                 <div className="row wrap gap-6">
                   {data.branches.map((b) => (
-                    <button key={b.id} type="button" className={`chip ${user.branchIds.includes(b.id) ? 'on' : ''}`} onClick={() => setUser({ ...user, branchIds: user.branchIds.includes(b.id) ? user.branchIds.filter((x) => x !== b.id) : [...user.branchIds, b.id] })}>
+                    <button
+                      key={b.id}
+                      type="button"
+                      className={`chip ${user.branchIds.includes(b.id) ? 'on' : ''}`}
+                      onClick={() =>
+                        setUser({
+                          ...user,
+                          branchIds: user.branchIds.includes(b.id)
+                            ? user.branchIds.filter((x) => x !== b.id)
+                            : [...user.branchIds, b.id],
+                        })
+                      }
+                    >
                       {b.name}
                     </button>
                   ))}
@@ -829,30 +1290,76 @@ function People({ data, reload, write }) {
         </Modal>
       )}
       {temp && (
-        <Modal title="User added" onClose={() => setTemp(null)} foot={<Button kind="primary" onClick={() => setTemp(null)}>Done</Button>}>
+        <Modal
+          title="User added"
+          onClose={() => setTemp(null)}
+          foot={
+            <Button kind="primary" onClick={() => setTemp(null)}>
+              Done
+            </Button>
+          }
+        >
           <p>Share this one-time password with {temp.email}:</p>
-          <div className="slab" style={{ fontSize: 24, letterSpacing: '0.08em', textAlign: 'center', padding: 14, background: 'var(--bg-soft)', borderRadius: 12 }}>
+          <div
+            className="slab"
+            style={{
+              fontSize: 24,
+              letterSpacing: '0.08em',
+              textAlign: 'center',
+              padding: 14,
+              background: 'var(--bg-soft)',
+              borderRadius: 12,
+            }}
+          >
             {temp.password}
           </div>
         </Modal>
       )}
       {contact && (
-        <Modal title={contact.id ? 'Edit billing contact' : 'Add billing contact'} onClose={() => setContact(null)} foot={<Button kind="primary" disabled={!contact.name} onClick={saveContact}>Save</Button>}>
+        <Modal
+          title={contact.id ? 'Edit billing contact' : 'Add billing contact'}
+          onClose={() => setContact(null)}
+          foot={
+            <Button kind="primary" disabled={!contact.name} onClick={saveContact}>
+              Save
+            </Button>
+          }
+        >
           <div className="form-grid">
             <Field label="Name" className="full">
-              <Input value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
+              <Input
+                value={contact.name}
+                onChange={(e) => setContact({ ...contact, name: e.target.value })}
+              />
             </Field>
             <Field label="Email">
-              <Input type="email" value={contact.email || ''} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+              <Input
+                type="email"
+                value={contact.email || ''}
+                onChange={(e) => setContact({ ...contact, email: e.target.value })}
+              />
             </Field>
             <Field label="Mobile">
-              <Input value={contact.phone || ''} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
+              <Input
+                value={contact.phone || ''}
+                onChange={(e) => setContact({ ...contact, phone: e.target.value })}
+              />
             </Field>
             <Field label="Language">
-              <Select value={contact.language || 'en'} onChange={(e) => setContact({ ...contact, language: e.target.value })} options={[['en', 'English'], ['hi', 'हिन्दी (Hindi)']]} />
+              <Select
+                value={contact.language || 'en'}
+                onChange={(e) => setContact({ ...contact, language: e.target.value })}
+                options={[
+                  ['en', 'English'],
+                  ['hi', 'हिन्दी (Hindi)'],
+                ]}
+              />
             </Field>
             <Field label=" ">
-              <Check checked={contact.whatsapp_opt_in} onChange={(v) => setContact({ ...contact, whatsapp_opt_in: v })}>
+              <Check
+                checked={contact.whatsapp_opt_in}
+                onChange={(v) => setContact({ ...contact, whatsapp_opt_in: v })}
+              >
                 Agreed to WhatsApp reminders
               </Check>
             </Field>
@@ -877,17 +1384,45 @@ function Comms({ data, reload }) {
       toast(e.message, 'error');
     }
   };
-  const rows = data.communications.filter((c) => filter === 'all' || (filter === 'notes' ? c.type === 'note' : c.type === 'message' && c.channel === filter));
+  const rows = data.communications.filter(
+    (c) =>
+      filter === 'all' ||
+      (filter === 'notes' ? c.type === 'note' : c.type === 'message' && c.channel === filter),
+  );
   return (
     <div className="grid g-main">
-      <Card title="Communication history" sub="Every reminder, receipt and note, newest first" right={<Select value={filter} onChange={(e) => setFilter(e.target.value)} options={[['all', 'Everything'], ['notes', 'Notes'], ['email', 'Email'], ['whatsapp', 'WhatsApp'], ['inapp', 'In-app']]} />}>
+      <Card
+        title="Communication history"
+        sub="Every reminder, receipt and note, newest first"
+        right={
+          <Select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            options={[
+              ['all', 'Everything'],
+              ['notes', 'Notes'],
+              ['email', 'Email'],
+              ['whatsapp', 'WhatsApp'],
+              ['inapp', 'In-app'],
+            ]}
+          />
+        }
+      >
         <div className="card-body timeline">
           {rows.slice(0, 80).map((c) => (
             <div key={`${c.type}-${c.id}`} className="tl-item">
-              <span className={`ic ${c.type === 'note' ? 'navy' : c.status === 'failed' ? 'red' : 'blue'}`}>{c.type === 'note' ? <StickyNote size={14} /> : <MessageSquare size={14} />}</span>
+              <span
+                className={`ic ${c.type === 'note' ? 'navy' : c.status === 'failed' ? 'red' : 'blue'}`}
+              >
+                {c.type === 'note' ? <StickyNote size={14} /> : <MessageSquare size={14} />}
+              </span>
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="row wrap gap-6">
-                  <b>{c.type === 'note' ? `${c.channel === 'note' ? 'Note' : c.channel[0].toUpperCase() + c.channel.slice(1)} by ${c.by_name || 'team'}` : `${CHANNEL_LABEL[c.channel]} ${c.kind.replace('_', ' ')} to ${c.contact || c.recipient}`}</b>
+                  <b>
+                    {c.type === 'note'
+                      ? `${c.channel === 'note' ? 'Note' : c.channel[0].toUpperCase() + c.channel.slice(1)} by ${c.by_name || 'team'}`
+                      : `${CHANNEL_LABEL[c.channel]} ${c.kind.replace('_', ' ')} to ${c.contact || c.recipient}`}
+                  </b>
                   {c.type === 'message' && <DeliveryPill status={c.status} />}
                   <span className="tiny muted">{fmtDateTime(c.at)}</span>
                 </div>
@@ -897,7 +1432,11 @@ function Comms({ data, reload }) {
                   </div>
                 )}
                 <div className="msg-body">{c.body}</div>
-                {c.last_error && c.status === 'failed' && <div className="tiny" style={{ color: 'var(--red)', marginTop: 4 }}>{c.last_error}</div>}
+                {c.last_error && c.status === 'failed' && (
+                  <div className="tiny" style={{ color: 'var(--red)', marginTop: 4 }}>
+                    {c.last_error}
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -906,8 +1445,22 @@ function Comms({ data, reload }) {
       </Card>
       <Card title="Add a note" sub="Calls, meetings and promises to pay">
         <div className="card-body col">
-          <Select value={note.channel} onChange={(e) => setNote({ ...note, channel: e.target.value })} options={[['call', 'Phone call'], ['meeting', 'Meeting'], ['email', 'Email'], ['whatsapp', 'WhatsApp'], ['note', 'Other note']]} />
-          <Textarea value={note.body} onChange={(e) => setNote({ ...note, body: e.target.value })} placeholder="What was discussed?" />
+          <Select
+            value={note.channel}
+            onChange={(e) => setNote({ ...note, channel: e.target.value })}
+            options={[
+              ['call', 'Phone call'],
+              ['meeting', 'Meeting'],
+              ['email', 'Email'],
+              ['whatsapp', 'WhatsApp'],
+              ['note', 'Other note'],
+            ]}
+          />
+          <Textarea
+            value={note.body}
+            onChange={(e) => setNote({ ...note, body: e.target.value })}
+            placeholder="What was discussed?"
+          />
           <Button kind="primary" disabled={!note.body} onClick={add}>
             Add note
           </Button>

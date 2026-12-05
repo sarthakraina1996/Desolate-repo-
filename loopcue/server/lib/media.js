@@ -42,7 +42,15 @@ export const tools = async () => ({
 
 // Width, height, duration and audio presence of a video.
 export async function probeVideo(file) {
-  const { stdout } = await run(FFPROBE, ['-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration', '-of', 'json', file]);
+  const { stdout } = await run(FFPROBE, [
+    '-v',
+    'error',
+    '-show_entries',
+    'stream=codec_type,width,height:format=duration',
+    '-of',
+    'json',
+    file,
+  ]);
   const j = JSON.parse(stdout);
   const v = (j.streams || []).find((s) => s.codec_type === 'video') || {};
   return {
@@ -55,7 +63,11 @@ export async function probeVideo(file) {
 
 // Converts a video to one H.264 file a target player can decode, cropping to (w x h) around
 // a focal point. Baseline-compatible settings and faststart for progressive playback.
-export async function transcodeVideo(input, output, { w, h, focal = { x: 0.5, y: 0.5 }, audio = true, maxSeconds = 600 }) {
+export async function transcodeVideo(
+  input,
+  output,
+  { w, h, focal = { x: 0.5, y: 0.5 }, audio = true, maxSeconds = 600 },
+) {
   const fx = focal.x ?? 0.5;
   const fy = focal.y ?? 0.5;
   const vf = [
@@ -65,7 +77,27 @@ export async function transcodeVideo(input, output, { w, h, focal = { x: 0.5, y:
     'fps=30',
     'format=yuv420p',
   ].join(',');
-  const args = ['-y', '-i', input, '-t', String(maxSeconds), '-vf', vf, '-c:v', 'libx264', '-profile:v', 'main', '-level', '4.0', '-preset', 'veryfast', '-crf', '24', '-movflags', '+faststart'];
+  const args = [
+    '-y',
+    '-i',
+    input,
+    '-t',
+    String(maxSeconds),
+    '-vf',
+    vf,
+    '-c:v',
+    'libx264',
+    '-profile:v',
+    'main',
+    '-level',
+    '4.0',
+    '-preset',
+    'veryfast',
+    '-crf',
+    '24',
+    '-movflags',
+    '+faststart',
+  ];
   if (audio) args.push('-c:a', 'aac', '-b:a', '128k', '-ac', '2');
   else args.push('-an');
   args.push(output);
@@ -82,25 +114,63 @@ export async function composeVideo({ background, video, zone, output, W, H, foca
     `[0:v]scale=${W}:${H},setsar=1[bg]`,
     `[bg][v]overlay=${zone.x}:${zone.y}:shortest=1,fps=30,format=yuv420p[out]`,
   ].join(';');
-  const args = ['-y', '-loop', '1', '-i', background, '-i', video, '-filter_complex', filter, '-map', '[out]'];
+  const args = [
+    '-y',
+    '-loop',
+    '1',
+    '-i',
+    background,
+    '-i',
+    video,
+    '-filter_complex',
+    filter,
+    '-map',
+    '[out]',
+  ];
   if (audio) args.push('-map', '1:a?', '-c:a', 'aac', '-b:a', '128k');
   else args.push('-an');
-  args.push('-c:v', 'libx264', '-profile:v', 'main', '-preset', 'veryfast', '-crf', '24', '-movflags', '+faststart', output);
+  args.push(
+    '-c:v',
+    'libx264',
+    '-profile:v',
+    'main',
+    '-preset',
+    'veryfast',
+    '-crf',
+    '24',
+    '-movflags',
+    '+faststart',
+    output,
+  );
   await run(FFMPEG, args, { maxBuffer: 1 << 24 });
 }
 
 // A still frame from a video, used as its thumbnail and as the poster when a layout asks
 // more of a player than it can do.
 export async function videoPoster(input, output, atSeconds = 1) {
-  await run(FFMPEG, ['-y', '-ss', String(atSeconds), '-i', input, '-frames:v', '1', '-q:v', '3', output]);
-  if (!fs.existsSync(output)) await run(FFMPEG, ['-y', '-i', input, '-frames:v', '1', '-q:v', '3', output]);
+  await run(FFMPEG, [
+    '-y',
+    '-ss',
+    String(atSeconds),
+    '-i',
+    input,
+    '-frames:v',
+    '1',
+    '-q:v',
+    '3',
+    output,
+  ]);
+  if (!fs.existsSync(output))
+    await run(FFMPEG, ['-y', '-i', input, '-frames:v', '1', '-q:v', '3', output]);
 }
 
 // Renders each PDF page to a PNG. Returns the page files in order.
 export async function pdfPages(input, outDir, { dpi = 110, maxPages = 50 } = {}) {
   fs.mkdirSync(outDir, { recursive: true });
   const prefix = path.join(outDir, 'page');
-  await run(PDFTOPPM, ['-r', String(dpi), '-png', '-l', String(maxPages), input, prefix], { maxBuffer: 1 << 24 });
+  await run(PDFTOPPM, ['-r', String(dpi), '-png', '-l', String(maxPages), input, prefix], {
+    maxBuffer: 1 << 24,
+  });
   return fs
     .readdirSync(outDir)
     .filter((f) => f.startsWith('page') && f.endsWith('.png'))
@@ -117,5 +187,9 @@ export async function imageSize(file) {
 
 // Thumbnail for the media library (small WebP).
 export async function thumbnail(input, output) {
-  await sharp(input).rotate().resize(480, 480, { fit: 'inside' }).webp({ quality: 78 }).toFile(output);
+  await sharp(input)
+    .rotate()
+    .resize(480, 480, { fit: 'inside' })
+    .webp({ quality: 78 })
+    .toFile(output);
 }

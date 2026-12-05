@@ -1,7 +1,16 @@
 // Mobile controller: publish from a phone in Create → Preview → Target → Track, then manage.
 // Drafts are kept on the phone and synced when the connection comes back.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   Activity as ActivityIcon,
   ArrowLeft,
@@ -40,8 +49,37 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { ApiError, ago, api, bytes, fileUrl, fmtDate, fmtDateTime, plural, post, rupees } from '../api.js';
-import { Avatar, Button, CueState, Empty, Field, Input, InvoiceStatus, LoopMark, Note, Select, StateTrack, Warnings, canDo, useAction, useApi, useAuth, useToast } from '../ui.jsx';
+import {
+  ApiError,
+  ago,
+  api,
+  bytes,
+  fileUrl,
+  fmtDate,
+  fmtDateTime,
+  plural,
+  post,
+  rupees,
+} from '../api.js';
+import {
+  Avatar,
+  Button,
+  CueState,
+  Empty,
+  Field,
+  Input,
+  InvoiceStatus,
+  LoopMark,
+  Note,
+  Select,
+  StateTrack,
+  Warnings,
+  canDo,
+  useAction,
+  useApi,
+  useAuth,
+  useToast,
+} from '../ui.jsx';
 
 // ---------- connection and drafts ----------
 function useOnline() {
@@ -83,7 +121,8 @@ export function saveLocalDraft(d) {
 export function removeLocalDraft(localId) {
   const d = readDrafts().find((x) => x.localId === localId);
   writeDrafts(readDrafts().filter((x) => x.localId !== localId));
-  if (d?.id && navigator.onLine) api(`/studio/drafts/${d.id}`, { method: 'DELETE' }).catch(() => {});
+  if (d?.id && navigator.onLine)
+    api(`/studio/drafts/${d.id}`, { method: 'DELETE' }).catch(() => {});
 }
 // Pushes drafts made offline to the account, so they also show up in the web studio.
 async function syncDrafts() {
@@ -126,11 +165,17 @@ export default function Mobile() {
   }, [online]);
   if (me.user.staff)
     return (
-      <div className="m-app" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 24 }}>
+      <div
+        className="m-app"
+        style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 24 }}
+      >
         <div className="m-card" style={{ padding: 24, textAlign: 'center' }}>
           <LoopMark size={40} />
           <h2 className="slab mt-12">The phone app is for clients</h2>
-          <p className="ink2 mt-8">BrainADZ staff work in the Control Hub, where you can also publish on behalf of a client.</p>
+          <p className="ink2 mt-8">
+            BrainADZ staff work in the Control Hub, where you can also publish on behalf of a
+            client.
+          </p>
           <Link className="btn primary mt-16" to="/hub">
             Open Control Hub
           </Link>
@@ -141,12 +186,28 @@ export default function Mobile() {
   return (
     <div className="m-app">
       {!online && (
-        <div style={{ background: 'var(--navy)', color: '#fff', padding: '8px 16px', fontSize: 13, display: 'flex', gap: 8, alignItems: 'center', position: 'sticky', top: 0, zIndex: 30 }}>
+        <div
+          style={{
+            background: 'var(--navy)',
+            color: '#fff',
+            padding: '8px 16px',
+            fontSize: 13,
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            position: 'sticky',
+            top: 0,
+            zIndex: 30,
+          }}
+        >
           <WifiOff size={15} /> You're offline. Drafts are saved on this phone and synced later.
         </div>
       )}
       <Routes>
-        <Route index element={billingOnly ? <Navigate to="account" replace /> : <MHome online={online} />} />
+        <Route
+          index
+          element={billingOnly ? <Navigate to="account" replace /> : <MHome online={online} />}
+        />
         <Route path="publish" element={<QuickPublish online={online} />} />
         <Route path="screens" element={<MScreens />} />
         <Route path="screens/:id" element={<MScreen />} />
@@ -204,7 +265,11 @@ function MTop({ title, back, right, sub }) {
   return (
     <header className="m-top">
       {back && (
-        <button className="btn icon ghost" onClick={() => (window.history.length > 1 ? nav(-1) : nav(back))} aria-label="Back">
+        <button
+          className="btn icon ghost"
+          onClick={() => (window.history.length > 1 ? nav(-1) : nav(back))}
+          aria-label="Back"
+        >
           <ArrowLeft size={20} />
         </button>
       )}
@@ -247,11 +312,29 @@ function MHome({ online }) {
           <div className="small" style={{ opacity: 0.8 }}>
             {greet()}, {me.user.name.split(' ')[0]}
           </div>
-          <h2 className="mt-4">{data ? (offline.length ? `${plural(offline.length, 'screen')} offline` : `All ${plural(data.screens.length, 'screen')} online`) : 'Your screens'}</h2>
+          <h2 className="mt-4">
+            {data
+              ? offline.length
+                ? `${plural(offline.length, 'screen')} offline`
+                : `All ${plural(data.screens.length, 'screen')} online`
+              : 'Your screens'}
+          </h2>
           <div className="small mt-4" style={{ opacity: 0.85 }}>
-            {data ? `${data.screens.filter((s) => s.status.online).length} of ${data.screens.length} online` : 'Loading…'}
+            {data
+              ? `${data.screens.filter((s) => s.status.online).length} of ${data.screens.length} online`
+              : 'Loading…'}
           </div>
-          <button className="btn lg mt-16" style={{ background: '#fff', color: 'var(--brand)', width: '100%', justifyContent: 'center', fontWeight: 700 }} onClick={() => nav('/m/publish')}>
+          <button
+            className="btn lg mt-16"
+            style={{
+              background: '#fff',
+              color: 'var(--brand)',
+              width: '100%',
+              justifyContent: 'center',
+              fontWeight: 700,
+            }}
+            onClick={() => nav('/m/publish')}
+          >
             <Zap size={19} /> Quick Publish
           </button>
         </div>
@@ -269,10 +352,30 @@ function MHome({ online }) {
                   {c.created_by_name} · {plural(c.screens.length, 'screen')}
                 </div>
                 <div className="row mt-8">
-                  <Button size="sm" kind="primary" icon={Check} loading={busy === `a${c.id}`} onClick={() => run(`a${c.id}`, () => post(`/studio/cues/${c.id}/approve`), 'Approved and sent to the screens').then(() => (approvals.reload(), reload()))}>
+                  <Button
+                    size="sm"
+                    kind="primary"
+                    icon={Check}
+                    loading={busy === `a${c.id}`}
+                    onClick={() =>
+                      run(
+                        `a${c.id}`,
+                        () => post(`/studio/cues/${c.id}/approve`),
+                        'Approved and sent to the screens',
+                      ).then(() => (approvals.reload(), reload()))
+                    }
+                  >
                     Approve
                   </Button>
-                  <Button size="sm" loading={busy === `r${c.id}`} onClick={() => run(`r${c.id}`, () => post(`/studio/cues/${c.id}/reject`), 'Rejected').then(approvals.reload)}>
+                  <Button
+                    size="sm"
+                    loading={busy === `r${c.id}`}
+                    onClick={() =>
+                      run(`r${c.id}`, () => post(`/studio/cues/${c.id}/reject`), 'Rejected').then(
+                        approvals.reload,
+                      )
+                    }
+                  >
                     Reject
                   </Button>
                   <span className="spacer" />
@@ -294,13 +397,22 @@ function MHome({ online }) {
             </div>
             {drafts.map((d) => (
               <div key={d.localId} className="list-item" style={{ padding: '10px 14px' }}>
-                <button className="grow" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0 }} onClick={() => nav(`/m/publish?draft=${d.localId}`)}>
+                <button
+                  className="grow"
+                  style={{ textAlign: 'left', background: 'none', border: 0, padding: 0 }}
+                  onClick={() => nav(`/m/publish?draft=${d.localId}`)}
+                >
                   <div style={{ fontWeight: 600 }}>{d.title || 'Untitled draft'}</div>
                   <div className="tiny muted">
-                    saved {ago(d.updatedAt)} · {d.synced ? 'synced to your account' : 'only on this phone'}
+                    saved {ago(d.updatedAt)} ·{' '}
+                    {d.synced ? 'synced to your account' : 'only on this phone'}
                   </div>
                 </button>
-                <button className="btn icon ghost" onClick={() => removeLocalDraft(d.localId)} aria-label="Delete draft">
+                <button
+                  className="btn icon ghost"
+                  onClick={() => removeLocalDraft(d.localId)}
+                  aria-label="Delete draft"
+                >
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -329,13 +441,25 @@ function MHome({ online }) {
             </Link>
           </div>
           {(data?.screens || []).slice(0, 4).map((s) => (
-            <Link key={s.id} to={`/m/screens/${s.id}`} className="list-item" style={{ padding: '10px 14px' }}>
-              <span className="dot" style={{ color: s.status.online ? 'var(--green)' : 'var(--red)' }} />
+            <Link
+              key={s.id}
+              to={`/m/screens/${s.id}`}
+              className="list-item"
+              style={{ padding: '10px 14px' }}
+            >
+              <span
+                className="dot"
+                style={{ color: s.status.online ? 'var(--green)' : 'var(--red)' }}
+              />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600 }} className="ellipsis">
                   {s.name}
                 </div>
-                <div className="tiny muted ellipsis">{s.status.online ? s.nowPlaying?.title || 'Evergreen fallback' : `Offline · last seen ${ago(s.status.lastSeenAt)}`}</div>
+                <div className="tiny muted ellipsis">
+                  {s.status.online
+                    ? s.nowPlaying?.title || 'Evergreen fallback'
+                    : `Offline · last seen ${ago(s.status.lastSeenAt)}`}
+                </div>
               </div>
               <ChevronRight size={16} color="var(--muted)" />
             </Link>
@@ -363,7 +487,20 @@ function MHome({ online }) {
 function CueRow({ c }) {
   const counts = c.counts || {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const st = c.status === 'pending_approval' ? ['Awaiting approval', 'violet'] : c.status === 'cancelled' ? ['Stopped', ''] : c.status === 'rejected' ? ['Rejected', 'red'] : counts.failed ? [`${counts.failed} failed`, 'red'] : counts.playing === total && total ? ['Playing', 'green'] : counts.playing || counts.saved ? [`${(counts.playing || 0) + (counts.saved || 0)}/${total} ready`, 'blue'] : ['Sending', 'amber'];
+  const st =
+    c.status === 'pending_approval'
+      ? ['Awaiting approval', 'violet']
+      : c.status === 'cancelled'
+        ? ['Stopped', '']
+        : c.status === 'rejected'
+          ? ['Rejected', 'red']
+          : counts.failed
+            ? [`${counts.failed} failed`, 'red']
+            : counts.playing === total && total
+              ? ['Playing', 'green']
+              : counts.playing || counts.saved
+                ? [`${(counts.playing || 0) + (counts.saved || 0)}/${total} ready`, 'blue']
+                : ['Sending', 'amber'];
   return (
     <Link to={`/m/activity/${c.id}`} className="list-item" style={{ padding: '10px 14px' }}>
       <div className="grow" style={{ minWidth: 0 }}>
@@ -382,7 +519,12 @@ function CueRow({ c }) {
 
 // ---------- quick publish ----------
 const STEPS = ['Create', 'Preview', 'Target', 'Send'];
-const newData = () => ({ source: null, title: '', target: { kind: 'screens', screenIds: [], branchIds: [], groupIds: [], screenCodes: [] }, when: { mode: 'now', until: '', start: '07:00', end: '11:00' } });
+const newData = () => ({
+  source: null,
+  title: '',
+  target: { kind: 'screens', screenIds: [], branchIds: [], groupIds: [], screenCodes: [] },
+  when: { mode: 'now', until: '', start: '07:00', end: '11:00' },
+});
 
 function QuickPublish({ online }) {
   const nav = useNavigate();
@@ -393,7 +535,12 @@ function QuickPublish({ online }) {
   const [data, setData] = useState(() => {
     const d = existing?.data || newData();
     const code = params.get('screen');
-    if (code) d.target = { ...d.target, kind: 'screens', screenCodes: [...new Set([...(d.target.screenCodes || []), code.toUpperCase()])] };
+    if (code)
+      d.target = {
+        ...d.target,
+        kind: 'screens',
+        screenCodes: [...new Set([...(d.target.screenCodes || []), code.toUpperCase()])],
+      };
     return d;
   });
   const [step, setStep] = useState(existing?.data?.source ? 1 : 0);
@@ -404,7 +551,10 @@ function QuickPublish({ online }) {
   const saveDraft = (quiet) => {
     saveLocalDraft({ localId, id: existing?.id, title, data });
     syncDrafts();
-    if (!quiet) toast(online ? 'Draft saved' : 'Draft saved on this phone. It syncs when you are back online.');
+    if (!quiet)
+      toast(
+        online ? 'Draft saved' : 'Draft saved on this phone. It syncs when you are back online.',
+      );
   };
   const close = () => {
     if (data.source && !sending) saveDraft(true);
@@ -417,7 +567,17 @@ function QuickPublish({ online }) {
     if (t.kind === 'groups') return { groupIds: t.groupIds };
     return { screenIds: t.screenIds, screenCodes: t.screenCodes };
   };
-  const items = () => (data.source === 'design' ? [{ type: 'design', designId: data.designId, doc: data.doc, durationMs: 15000 }] : [{ type: 'media', mediaId: data.mediaId, durationMs: data.mediaKind === 'video' ? data.durationMs || 15000 : 15000, fit: data.fit || 'fill' }]);
+  const items = () =>
+    data.source === 'design'
+      ? [{ type: 'design', designId: data.designId, doc: data.doc, durationMs: 15000 }]
+      : [
+          {
+            type: 'media',
+            mediaId: data.mediaId,
+            durationMs: data.mediaKind === 'video' ? data.durationMs || 15000 : 15000,
+            fit: data.fit || 'fill',
+          },
+        ];
   const publish = async () => {
     if (!online) {
       saveDraft();
@@ -426,9 +586,18 @@ function QuickPublish({ online }) {
     setSending(true);
     try {
       const w = data.when;
-      const body = { title, items: items(), target: targetBody(), targetSummary: data.targetSummary, via: 'mobile', mode: w.mode, draftId: existing?.id };
+      const body = {
+        title,
+        items: items(),
+        target: targetBody(),
+        targetSummary: data.targetSummary,
+        via: 'mobile',
+        mode: w.mode,
+        draftId: existing?.id,
+      };
       if (w.mode === 'override') body.expiresAt = new Date(w.until).toISOString();
-      if (w.mode === 'schedule') body.recurrence = { days: [0, 1, 2, 3, 4, 5, 6], start: w.start, end: w.end };
+      if (w.mode === 'schedule')
+        body.recurrence = { days: [0, 1, 2, 3, 4, 5, 6], start: w.start, end: w.end };
       const r = await post('/studio/publish', body);
       removeLocalDraft(localId);
       nav(`/m/activity/${r.cueId}?new=1`, { replace: true });
@@ -440,12 +609,21 @@ function QuickPublish({ online }) {
       setSending(false);
     }
   };
-  const ready = [Boolean(data.source && (data.source === 'design' ? data.doc : data.mediaReady)), true, (data.targetCount || 0) > 0 && (data.when.mode !== 'override' || data.when.until), true][step];
+  const ready = [
+    Boolean(data.source && (data.source === 'design' ? data.doc : data.mediaReady)),
+    true,
+    (data.targetCount || 0) > 0 && (data.when.mode !== 'override' || data.when.until),
+    true,
+  ][step];
 
   return (
     <div className="m-sheet">
       <header className="m-top">
-        <button className="btn icon ghost" onClick={() => (step ? setStep(step - 1) : close())} aria-label={step ? 'Back' : 'Close'}>
+        <button
+          className="btn icon ghost"
+          onClick={() => (step ? setStep(step - 1) : close())}
+          aria-label={step ? 'Back' : 'Close'}
+        >
           {step ? <ArrowLeft size={20} /> : <X size={20} />}
         </button>
         <div className="grow">
@@ -453,8 +631,21 @@ function QuickPublish({ online }) {
           <div className="row gap-4 mt-4">
             {STEPS.map((s, i) => (
               <span key={s} style={{ flex: 1 }}>
-                <span style={{ display: 'block', height: 4, borderRadius: 4, background: i <= step ? 'var(--blue)' : 'var(--line)' }} />
-                <span className="tiny" style={{ color: i === step ? 'var(--blue)' : 'var(--muted)', fontWeight: i === step ? 700 : 500 }}>
+                <span
+                  style={{
+                    display: 'block',
+                    height: 4,
+                    borderRadius: 4,
+                    background: i <= step ? 'var(--blue)' : 'var(--line)',
+                  }}
+                />
+                <span
+                  className="tiny"
+                  style={{
+                    color: i === step ? 'var(--blue)' : 'var(--muted)',
+                    fontWeight: i === step ? 700 : 500,
+                  }}
+                >
                   {s}
                 </span>
               </span>
@@ -471,16 +662,40 @@ function QuickPublish({ online }) {
         {step === 0 && <CreateStep data={data} set={set} online={online} />}
         {step === 1 && <PreviewStep data={data} online={online} />}
         {step === 2 && <TargetStep data={data} set={set} online={online} />}
-        {step === 3 && <SendStep data={data} set={set} items={items} targetBody={targetBody} online={online} title={title} />}
+        {step === 3 && (
+          <SendStep
+            data={data}
+            set={set}
+            items={items}
+            targetBody={targetBody}
+            online={online}
+            title={title}
+          />
+        )}
       </div>
       <div className="m-sheet-foot">
         {step < 3 ? (
-          <Button kind="primary" size="lg" style={{ flex: 1, justifyContent: 'center' }} disabled={!ready} onClick={() => setStep(step + 1)}>
+          <Button
+            kind="primary"
+            size="lg"
+            style={{ flex: 1, justifyContent: 'center' }}
+            disabled={!ready}
+            onClick={() => setStep(step + 1)}
+          >
             Next: {STEPS[step + 1]}
           </Button>
         ) : (
-          <Button kind="primary" size="lg" icon={online ? Send : CloudOff} style={{ flex: 1, justifyContent: 'center' }} loading={sending} onClick={publish}>
-            {online ? `Publish to ${plural(data.targetCount || 0, 'screen')}` : 'Save draft for later'}
+          <Button
+            kind="primary"
+            size="lg"
+            icon={online ? Send : CloudOff}
+            style={{ flex: 1, justifyContent: 'center' }}
+            loading={sending}
+            onClick={publish}
+          >
+            {online
+              ? `Publish to ${plural(data.targetCount || 0, 'screen')}`
+              : 'Save draft for later'}
           </Button>
         )}
       </div>
@@ -499,7 +714,11 @@ function CreateStep({ data, set, online }) {
 
   const upload = async (file) => {
     if (!file) return;
-    if (!online) return toast('You need a connection to upload a photo. Choose a design to edit offline.', 'error');
+    if (!online)
+      return toast(
+        'You need a connection to upload a photo. Choose a design to edit offline.',
+        'error',
+      );
     setProgress(0);
     try {
       const r = await new Promise((resolve, reject) => {
@@ -517,7 +736,16 @@ function CreateStep({ data, set, online }) {
         xhr.send(fd);
       });
       const m = r[0];
-      set({ source: 'media', mediaId: m.id, mediaKind: m.kind, label: m.name, title: data.title || m.name, mediaReady: m.status === 'ready', designId: null, doc: null });
+      set({
+        source: 'media',
+        mediaId: m.id,
+        mediaKind: m.kind,
+        label: m.name,
+        title: data.title || m.name,
+        mediaReady: m.status === 'ready',
+        designId: null,
+        doc: null,
+      });
     } catch (e) {
       toast(e.message, 'error');
     } finally {
@@ -541,7 +769,14 @@ function CreateStep({ data, set, online }) {
   }, [data.source, data.mediaId, data.mediaReady, online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickDesign = (d) => {
-    set({ source: 'design', designId: d.id, doc: structuredClone(d.doc), label: d.name, title: d.name, mediaId: null });
+    set({
+      source: 'design',
+      designId: d.id,
+      doc: structuredClone(d.doc),
+      label: d.name,
+      title: d.name,
+      mediaId: null,
+    });
     setChoosing(false);
   };
 
@@ -571,8 +806,21 @@ function CreateStep({ data, set, online }) {
             Design
           </button>
         </div>
-        <input ref={camRef} type="file" accept="image/*,video/*" capture="environment" hidden onChange={(e) => upload(e.target.files[0])} />
-        <input ref={galRef} type="file" accept="image/*,video/*" hidden onChange={(e) => upload(e.target.files[0])} />
+        <input
+          ref={camRef}
+          type="file"
+          accept="image/*,video/*"
+          capture="environment"
+          hidden
+          onChange={(e) => upload(e.target.files[0])}
+        />
+        <input
+          ref={galRef}
+          type="file"
+          accept="image/*,video/*"
+          hidden
+          onChange={(e) => upload(e.target.files[0])}
+        />
         {progress != null && (
           <div className="m-card" style={{ padding: 14 }}>
             <div className="small">Uploading… {Math.round(progress * 100)}%</div>
@@ -585,16 +833,28 @@ function CreateStep({ data, set, online }) {
           <div className="small muted" style={{ fontWeight: 650, marginBottom: 8 }}>
             {choosing ? 'Choose a design to edit' : 'Or start from one of your designs'}
           </div>
-          {!online && !designs.data && <Note icon={CloudOff}>Designs need a connection the first time. Open a saved draft from Home to keep editing offline.</Note>}
+          {!online && !designs.data && (
+            <Note icon={CloudOff}>
+              Designs need a connection the first time. Open a saved draft from Home to keep editing
+              offline.
+            </Note>
+          )}
           <div className="col gap-8">
             {(designs.data || []).map((d) => (
-              <button key={d.id} className="m-card row" style={{ padding: 10, textAlign: 'left' }} onClick={() => pickDesign(d)}>
+              <button
+                key={d.id}
+                className="m-card row"
+                style={{ padding: 10, textAlign: 'left' }}
+                onClick={() => pickDesign(d)}
+              >
                 <MiniDesign doc={d.doc} />
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 650 }} className="ellipsis">
                     {d.name}
                   </div>
-                  <div className="tiny muted">{d.branch_name ? `Branch copy · ${d.branch_name}` : 'Head office design'}</div>
+                  <div className="tiny muted">
+                    {d.branch_name ? `Branch copy · ${d.branch_name}` : 'Head office design'}
+                  </div>
                 </div>
                 <ChevronRight size={16} color="var(--muted)" />
               </button>
@@ -608,12 +868,33 @@ function CreateStep({ data, set, online }) {
     return (
       <div className="col gap-16 mt-8">
         <div className="m-card" style={{ overflow: 'hidden' }}>
-          <div style={{ aspectRatio: '16/9', background: '#0d1530', display: 'grid', placeItems: 'center' }}>
+          <div
+            style={{
+              aspectRatio: '16/9',
+              background: '#0d1530',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
             {data.mediaReady ? (
               data.mediaKind === 'video' ? (
-                <video src={fileUrl(`/api/studio/files/media/${data.mediaId}`)} muted playsInline controls style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                <video
+                  src={fileUrl(`/api/studio/files/media/${data.mediaId}`)}
+                  muted
+                  playsInline
+                  controls
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                />
               ) : (
-                <img src={fileUrl(`/api/studio/files/thumb/${data.mediaId}`)} alt="" style={{ width: '100%', height: '100%', objectFit: data.fit === 'fit' ? 'contain' : 'cover' }} />
+                <img
+                  src={fileUrl(`/api/studio/files/thumb/${data.mediaId}`)}
+                  alt=""
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: data.fit === 'fit' ? 'contain' : 'cover',
+                  }}
+                />
               )
             ) : (
               <div className="col" style={{ alignItems: 'center', color: '#fff' }}>
@@ -631,7 +912,11 @@ function CreateStep({ data, set, online }) {
                 ['fill', 'Fill the screen'],
                 ['fit', 'Show it whole'],
               ].map(([v, l]) => (
-                <button key={v} className={`chip ${(data.fit || 'fill') === v ? 'on' : ''}`} onClick={() => set({ fit: v })}>
+                <button
+                  key={v}
+                  className={`chip ${(data.fit || 'fill') === v ? 'on' : ''}`}
+                  onClick={() => set({ fit: v })}
+                >
                   {l}
                 </button>
               ))}
@@ -650,7 +935,18 @@ function CreateStep({ data, set, online }) {
 function MiniDesign({ doc }) {
   const t = doc?.theme || {};
   return (
-    <span style={{ width: 64, height: 36, borderRadius: 6, background: t.bg || '#f6efe6', border: '1px solid var(--line)', display: 'flex', overflow: 'hidden', flex: 'none' }}>
+    <span
+      style={{
+        width: 64,
+        height: 36,
+        borderRadius: 6,
+        background: t.bg || '#f6efe6',
+        border: '1px solid var(--line)',
+        display: 'flex',
+        overflow: 'hidden',
+        flex: 'none',
+      }}
+    >
       <span style={{ flex: 2, background: t.accent || '#c8202a', opacity: 0.85 }} />
       <span style={{ flex: 1, background: t.panel || '#fff' }} />
     </span>
@@ -665,7 +961,9 @@ function QuickEdits({ data, set, onChange }) {
     fn(d);
     set({ doc: d });
   };
-  const priceZones = doc.zones.map((z, i) => [z, i]).filter(([z]) => z.type === 'prices' || (z.type === 'text' && z.price_paise != null));
+  const priceZones = doc.zones
+    .map((z, i) => [z, i])
+    .filter(([z]) => z.type === 'prices' || (z.type === 'text' && z.price_paise != null));
   return (
     <div className="col gap-14 mt-8">
       <div className="m-card row" style={{ padding: 12 }}>
@@ -691,7 +989,10 @@ function QuickEdits({ data, set, onChange }) {
               <div className="grow" style={{ fontWeight: 650 }}>
                 {z.title}
               </div>
-              <PriceBox paise={z.price_paise} onChange={(p) => upd((d) => (d.zones[zi].price_paise = p))} />
+              <PriceBox
+                paise={z.price_paise}
+                onChange={(p) => upd((d) => (d.zones[zi].price_paise = p))}
+              />
             </div>
           </div>
         ) : (
@@ -701,16 +1002,37 @@ function QuickEdits({ data, set, onChange }) {
               {z.feedId ? ' · from your price feed' : ''}
             </div>
             {z.items.map((it, k) => (
-              <div key={k} className="row" style={{ padding: '8px 14px', borderTop: k ? '1px solid var(--line-2)' : 0, opacity: it.sold_out ? 0.6 : 1 }}>
+              <div
+                key={k}
+                className="row"
+                style={{
+                  padding: '8px 14px',
+                  borderTop: k ? '1px solid var(--line-2)' : 0,
+                  opacity: it.sold_out ? 0.6 : 1,
+                }}
+              >
                 <div className="grow" style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, textDecoration: it.sold_out ? 'line-through' : 'none' }} className="ellipsis">
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      textDecoration: it.sold_out ? 'line-through' : 'none',
+                    }}
+                    className="ellipsis"
+                  >
                     {it.name}
                   </div>
-                  <button className={`chip mt-4 ${it.sold_out ? 'on' : ''}`} style={{ padding: '3px 9px', fontSize: 11.5 }} onClick={() => upd((d) => (d.zones[zi].items[k].sold_out = !it.sold_out))}>
+                  <button
+                    className={`chip mt-4 ${it.sold_out ? 'on' : ''}`}
+                    style={{ padding: '3px 9px', fontSize: 11.5 }}
+                    onClick={() => upd((d) => (d.zones[zi].items[k].sold_out = !it.sold_out))}
+                  >
                     {it.sold_out ? 'Sold out' : 'Mark sold out'}
                   </button>
                 </div>
-                <PriceBox paise={it.price_paise} onChange={(p) => upd((d) => (d.zones[zi].items[k].price_paise = p))} />
+                <PriceBox
+                  paise={it.price_paise}
+                  onChange={(p) => upd((d) => (d.zones[zi].items[k].price_paise = p))}
+                />
               </div>
             ))}
           </div>
@@ -722,10 +1044,25 @@ function QuickEdits({ data, set, onChange }) {
             Offer strip along the bottom
           </div>
           <label className="check">
-            <input type="checkbox" checked={Boolean(doc.ticker?.enabled)} onChange={(e) => upd((d) => (d.ticker = { ...(d.ticker || {}), enabled: e.target.checked }))} /> Show
+            <input
+              type="checkbox"
+              checked={Boolean(doc.ticker?.enabled)}
+              onChange={(e) =>
+                upd((d) => (d.ticker = { ...(d.ticker || {}), enabled: e.target.checked }))
+              }
+            />{' '}
+            Show
           </label>
         </div>
-        {doc.ticker?.enabled && <textarea className="input mt-8" rows={2} value={doc.ticker.text || ''} onChange={(e) => upd((d) => (d.ticker.text = e.target.value))} placeholder="e.g. Happy hours 4–6 pm · 20% off all cold coffees" />}
+        {doc.ticker?.enabled && (
+          <textarea
+            className="input mt-8"
+            rows={2}
+            value={doc.ticker.text || ''}
+            onChange={(e) => upd((d) => (d.ticker.text = e.target.value))}
+            placeholder="e.g. Happy hours 4–6 pm · 20% off all cold coffees"
+          />
+        )}
       </div>
     </div>
   );
@@ -762,7 +1099,9 @@ function PreviewStep({ data, online }) {
       [
         ['landscape', 1920, 1080],
         ['portrait', 1080, 1920],
-      ].map(([k, width, height]) => post('/studio/designs/preview', { doc: data.doc, width, height }).then((r) => [k, r])),
+      ].map(([k, width, height]) =>
+        post('/studio/designs/preview', { doc: data.doc, width, height }).then((r) => [k, r]),
+      ),
     )
       .then((rows) => live && setFrames(Object.fromEntries(rows)))
       .catch((e) => live && setErr(e.message));
@@ -770,15 +1109,47 @@ function PreviewStep({ data, online }) {
       live = false;
     };
   }, [data.doc, data.source, online]);
-  if (data.source === 'design' && !online) return <Empty icon={CloudOff} title="Preview needs a connection">Your changes are safe. Save the draft and preview when you're back online.</Empty>;
+  if (data.source === 'design' && !online)
+    return (
+      <Empty icon={CloudOff} title="Preview needs a connection">
+        Your changes are safe. Save the draft and preview when you're back online.
+      </Empty>
+    );
   const pane = (k, w, h) => {
     const f = frames[k]?.frames?.[0];
-    const src = data.source === 'media' ? fileUrl(`/api/studio/files/thumb/${data.mediaId}`) : f && fileUrl(f.url);
+    const src =
+      data.source === 'media'
+        ? fileUrl(`/api/studio/files/thumb/${data.mediaId}`)
+        : f && fileUrl(f.url);
     return (
-      <div className="col gap-6" style={{ alignItems: 'center', flex: k === 'landscape' ? 1.8 : 1 }}>
+      <div
+        className="col gap-6"
+        style={{ alignItems: 'center', flex: k === 'landscape' ? 1.8 : 1 }}
+      >
         <div className="screen-frame" style={{ padding: 5, borderRadius: 9, width: '100%' }}>
-          <div className="glass" style={{ aspectRatio: `${w}/${h}`, width: '100%', borderRadius: 4, display: 'grid', placeItems: 'center' }}>
-            {src ? <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: data.source === 'media' && data.fit === 'fit' ? 'contain' : 'cover' }} /> : <RefreshCw className="spin" color="#fff" size={18} />}
+          <div
+            className="glass"
+            style={{
+              aspectRatio: `${w}/${h}`,
+              width: '100%',
+              borderRadius: 4,
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            {src ? (
+              <img
+                src={src}
+                alt=""
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: data.source === 'media' && data.fit === 'fit' ? 'contain' : 'cover',
+                }}
+              />
+            ) : (
+              <RefreshCw className="spin" color="#fff" size={18} />
+            )}
           </div>
         </div>
         <div className="tiny muted">
@@ -788,7 +1159,10 @@ function PreviewStep({ data, online }) {
       </div>
     );
   };
-  const warns = [...(frames.landscape?.warnings || []), ...(frames.portrait?.warnings || []).map((w) => ({ ...w, text: `Portrait: ${w.text}` }))];
+  const warns = [
+    ...(frames.landscape?.warnings || []),
+    ...(frames.portrait?.warnings || []).map((w) => ({ ...w, text: `Portrait: ${w.text}` })),
+  ];
   return (
     <div className="col gap-16 mt-8">
       <div className="row" style={{ alignItems: 'center' }}>
@@ -805,7 +1179,10 @@ function PreviewStep({ data, online }) {
       </div>
       {err && <Note tone="red">{err}</Note>}
       <Warnings list={warns} />
-      <Note icon={Eye}>LoopCue lays the design out again for each screen's shape. After publishing you'll see what each screen reports it is actually playing.</Note>
+      <Note icon={Eye}>
+        LoopCue lays the design out again for each screen's shape. After publishing you'll see what
+        each screen reports it is actually playing.
+      </Note>
     </div>
   );
 }
@@ -819,8 +1196,19 @@ function TargetStep({ data, set, online }) {
   const [code, setCode] = useState('');
   const t = data.target;
   const setT = (patch) => set({ target: { ...t, ...patch } });
-  const toggle = (k, v) => setT({ [k]: t[k].includes(v) ? t[k].filter((x) => x !== v) : [...t[k], v] });
-  const body = useMemo(() => (t.kind === 'all' ? { all: true } : t.kind === 'branches' ? { branchIds: t.branchIds } : t.kind === 'groups' ? { groupIds: t.groupIds } : { screenIds: t.screenIds, screenCodes: t.screenCodes }), [t]);
+  const toggle = (k, v) =>
+    setT({ [k]: t[k].includes(v) ? t[k].filter((x) => x !== v) : [...t[k], v] });
+  const body = useMemo(
+    () =>
+      t.kind === 'all'
+        ? { all: true }
+        : t.kind === 'branches'
+          ? { branchIds: t.branchIds }
+          : t.kind === 'groups'
+            ? { groupIds: t.groupIds }
+            : { screenIds: t.screenIds, screenCodes: t.screenCodes },
+    [t],
+  );
   const [count, setCount] = useState(null);
   useEffect(() => {
     if (!online) return;
@@ -829,7 +1217,16 @@ function TargetStep({ data, set, online }) {
       .then((r) => {
         if (!live) return;
         setCount(r);
-        const summary = t.kind === 'all' ? 'Whole chain' : t.kind === 'branches' ? `${plural(t.branchIds.length, 'outlet')}` : t.kind === 'groups' ? `${plural(t.groupIds.length, 'group')}` : t.screenCodes.length ? 'Scanned and chosen screens' : 'Chosen screens';
+        const summary =
+          t.kind === 'all'
+            ? 'Whole chain'
+            : t.kind === 'branches'
+              ? `${plural(t.branchIds.length, 'outlet')}`
+              : t.kind === 'groups'
+                ? `${plural(t.groupIds.length, 'group')}`
+                : t.screenCodes.length
+                  ? 'Scanned and chosen screens'
+                  : 'Chosen screens';
         set({ targetCount: r.count, targetSummary: summary });
       })
       .catch(() => {});
@@ -838,8 +1235,11 @@ function TargetStep({ data, set, online }) {
     };
   }, [body, online]); // eslint-disable-line react-hooks/exhaustive-deps
   const addCode = (c) => {
-    const v = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (v && !t.screenCodes.includes(v)) setT({ kind: 'screens', screenCodes: [...t.screenCodes, v] });
+    const v = String(c || '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    if (v && !t.screenCodes.includes(v))
+      setT({ kind: 'screens', screenCodes: [...t.screenCodes, v] });
     setCode('');
   };
   const pad = (n) => String(n).padStart(2, '0');
@@ -849,19 +1249,38 @@ function TargetStep({ data, set, online }) {
   };
   const w = data.when;
   const setW = (patch) => set({ when: { ...w, ...patch } });
-  if (!online) return <Empty icon={CloudOff} title="Choosing screens needs a connection">Save the draft now and finish when you're back online.</Empty>;
+  if (!online)
+    return (
+      <Empty icon={CloudOff} title="Choosing screens needs a connection">
+        Save the draft now and finish when you're back online.
+      </Empty>
+    );
   return (
     <div className="col gap-16 mt-8">
       <h2 className="slab" style={{ fontSize: 22 }}>
         Which screens?
       </h2>
-      <button className="m-card row" style={{ padding: 14, textAlign: 'left', borderColor: 'var(--blue)', background: 'var(--blue-50)' }} onClick={() => setScan(true)}>
-        <span className="ic blue" style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center' }}>
+      <button
+        className="m-card row"
+        style={{
+          padding: 14,
+          textAlign: 'left',
+          borderColor: 'var(--blue)',
+          background: 'var(--blue-50)',
+        }}
+        onClick={() => setScan(true)}
+      >
+        <span
+          className="ic blue"
+          style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center' }}
+        >
           <ScanLine size={20} />
         </span>
         <div className="grow">
           <b>Scan the screen in front of you</b>
-          <div className="tiny muted">Point the camera at the QR code a screen shows when you tap Identify</div>
+          <div className="tiny muted">
+            Point the camera at the QR code a screen shows when you tap Identify
+          </div>
         </div>
       </button>
       <div className="row gap-6 wrap">
@@ -871,7 +1290,11 @@ function TargetStep({ data, set, online }) {
           ['groups', 'Groups', Layers],
           ['all', 'Everywhere', MapPin],
         ].map(([k, l, I]) => (
-          <button key={k} className={`chip ${t.kind === k ? 'on' : ''}`} onClick={() => setT({ kind: k })}>
+          <button
+            key={k}
+            className={`chip ${t.kind === k ? 'on' : ''}`}
+            onClick={() => setT({ kind: k })}
+          >
             <I size={14} /> {l}
           </button>
         ))}
@@ -882,9 +1305,16 @@ function TargetStep({ data, set, online }) {
             <div key={c} className="list-item" style={{ padding: '10px 14px' }}>
               <QrCode size={16} color="var(--blue)" />
               <span className="grow">
-                Scanned <b>{c}</b> {screens.data?.find((s) => s.code === c)?.name ? `· ${screens.data.find((s) => s.code === c).name}` : ''}
+                Scanned <b>{c}</b>{' '}
+                {screens.data?.find((s) => s.code === c)?.name
+                  ? `· ${screens.data.find((s) => s.code === c).name}`
+                  : ''}
               </span>
-              <button className="btn icon ghost" onClick={() => setT({ screenCodes: t.screenCodes.filter((x) => x !== c) })} aria-label="Remove">
+              <button
+                className="btn icon ghost"
+                onClick={() => setT({ screenCodes: t.screenCodes.filter((x) => x !== c) })}
+                aria-label="Remove"
+              >
                 <X size={15} />
               </button>
             </div>
@@ -893,16 +1323,25 @@ function TargetStep({ data, set, online }) {
             .filter((s) => !t.screenCodes.includes(s.code))
             .map((s) => (
               <label key={s.id} className="list-item" style={{ padding: '10px 14px' }}>
-                <input type="checkbox" checked={t.screenIds.includes(s.id)} onChange={() => toggle('screenIds', s.id)} style={{ width: 20, height: 20, accentColor: 'var(--blue)' }} />
+                <input
+                  type="checkbox"
+                  checked={t.screenIds.includes(s.id)}
+                  onChange={() => toggle('screenIds', s.id)}
+                  style={{ width: 20, height: 20, accentColor: 'var(--blue)' }}
+                />
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }} className="ellipsis">
                     {s.name}
                   </div>
                   <div className="tiny muted">
-                    {s.branch_name} · {s.orientation} · {s.status.online ? 'online' : `offline, last seen ${ago(s.last_seen_at)}`}
+                    {s.branch_name} · {s.orientation} ·{' '}
+                    {s.status.online ? 'online' : `offline, last seen ${ago(s.last_seen_at)}`}
                   </div>
                 </div>
-                <span className="dot" style={{ color: s.status.online ? 'var(--green)' : 'var(--red)' }} />
+                <span
+                  className="dot"
+                  style={{ color: s.status.online ? 'var(--green)' : 'var(--red)' }}
+                />
               </label>
             ))}
         </div>
@@ -910,7 +1349,11 @@ function TargetStep({ data, set, online }) {
       {t.kind === 'branches' && (
         <div className="row wrap gap-6">
           {(branches.data || []).map((b) => (
-            <button key={b.id} className={`chip ${t.branchIds.includes(b.id) ? 'on' : ''}`} onClick={() => toggle('branchIds', b.id)}>
+            <button
+              key={b.id}
+              className={`chip ${t.branchIds.includes(b.id) ? 'on' : ''}`}
+              onClick={() => toggle('branchIds', b.id)}
+            >
               {b.name}
             </button>
           ))}
@@ -919,7 +1362,11 @@ function TargetStep({ data, set, online }) {
       {t.kind === 'groups' && (
         <div className="row wrap gap-6">
           {(groups.data || []).map((g) => (
-            <button key={g.id} className={`chip ${t.groupIds.includes(g.id) ? 'on' : ''}`} onClick={() => toggle('groupIds', g.id)}>
+            <button
+              key={g.id}
+              className={`chip ${t.groupIds.includes(g.id) ? 'on' : ''}`}
+              onClick={() => toggle('groupIds', g.id)}
+            >
               {g.name} · {g.screens}
             </button>
           ))}
@@ -935,7 +1382,13 @@ function TargetStep({ data, set, online }) {
           ['override', 'Now, for a while', 'Then the usual schedule comes back', Sparkles],
           ['schedule', 'Every day at set times', 'e.g. breakfast or lunch', Clock],
         ].map(([k, l, d, I]) => (
-          <button key={k} className={`choice ${w.mode === k ? 'on' : ''}`} onClick={() => setW({ mode: k, until: k === 'override' && !w.until ? later(2) : w.until })}>
+          <button
+            key={k}
+            className={`choice ${w.mode === k ? 'on' : ''}`}
+            onClick={() =>
+              setW({ mode: k, until: k === 'override' && !w.until ? later(2) : w.until })
+            }
+          >
             <I size={18} color="var(--blue)" />
             <div>
               <b>{l}</b>
@@ -946,7 +1399,12 @@ function TargetStep({ data, set, online }) {
       </div>
       {w.mode === 'override' && (
         <Field label="Until">
-          <input className="input" type="datetime-local" value={w.until} onChange={(e) => setW({ until: e.target.value })} />
+          <input
+            className="input"
+            type="datetime-local"
+            value={w.until}
+            onChange={(e) => setW({ until: e.target.value })}
+          />
           <div className="row gap-6 mt-8">
             {[1, 2, 4, 8].map((h) => (
               <button key={h} className="chip" onClick={() => setW({ until: later(h) })}>
@@ -970,10 +1428,18 @@ function TargetStep({ data, set, online }) {
         <div className="amount big">{count ? count.count : '…'}</div>
         <div className="grow">
           <b>{count ? plural(count.count, 'screen') : 'Counting'}</b>
-          <div className="tiny muted">{count ? `${count.screens.filter((s) => !s.online).length} offline: they get it when they reconnect` : ''}</div>
+          <div className="tiny muted">
+            {count
+              ? `${count.screens.filter((s) => !s.online).length} offline: they get it when they reconnect`
+              : ''}
+          </div>
         </div>
       </div>
-      {count?.outsideScope > 0 && <Note tone="red">{plural(count.outsideScope, 'screen')} outside your outlet will be left out.</Note>}
+      {count?.outsideScope > 0 && (
+        <Note tone="red">
+          {plural(count.outsideScope, 'screen')} outside your outlet will be left out.
+        </Note>
+      )}
       {scan && (
         <Scanner
           onClose={() => setScan(false)}
@@ -984,7 +1450,11 @@ function TargetStep({ data, set, online }) {
           }}
           manual={
             <div className="row gap-6">
-              <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Or type the code, e.g. CPM101" />
+              <Input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Or type the code, e.g. CPM101"
+              />
               <Button
                 kind="primary"
                 disabled={!code}
@@ -1016,7 +1486,9 @@ function Scanner({ onClose, onCode, manual, title = 'Scan the QR code on the scr
         return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+        });
         video.current.srcObject = stream;
         await video.current.play();
         setMsg('Point at the QR code');
@@ -1040,20 +1512,56 @@ function Scanner({ onClose, onCode, manual, title = 'Scan the QR code on the scr
   return (
     <div className="m-sheet" style={{ zIndex: 90, background: '#0b1230', color: '#fff' }}>
       <header className="m-top" style={{ background: 'transparent', color: '#fff' }}>
-        <button className="btn icon ghost" style={{ color: '#fff' }} onClick={onClose} aria-label="Close">
+        <button
+          className="btn icon ghost"
+          style={{ color: '#fff' }}
+          onClick={onClose}
+          aria-label="Close"
+        >
           <X size={20} />
         </button>
         <h1 style={{ fontSize: 18, color: '#fff' }}>{title}</h1>
       </header>
       <div className="m-sheet-body col gap-16" style={{ alignItems: 'center' }}>
-        <div style={{ width: '100%', aspectRatio: '1', borderRadius: 20, overflow: 'hidden', background: '#000', position: 'relative' }}>
-          <video ref={video} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          <div style={{ position: 'absolute', inset: '18%', border: '3px solid rgba(255,255,255,.85)', borderRadius: 18 }} />
+        <div
+          style={{
+            width: '100%',
+            aspectRatio: '1',
+            borderRadius: 20,
+            overflow: 'hidden',
+            background: '#000',
+            position: 'relative',
+          }}
+        >
+          <video
+            ref={video}
+            muted
+            playsInline
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: '18%',
+              border: '3px solid rgba(255,255,255,.85)',
+              borderRadius: 18,
+            }}
+          />
         </div>
         <div className="small" style={{ opacity: 0.85, textAlign: 'center' }}>
           {msg}
         </div>
-        <div style={{ width: '100%', background: '#fff', borderRadius: 14, padding: 12, color: 'var(--navy)' }}>{manual}</div>
+        <div
+          style={{
+            width: '100%',
+            background: '#fff',
+            borderRadius: 14,
+            padding: 12,
+            color: 'var(--navy)',
+          }}
+        >
+          {manual}
+        </div>
       </div>
     </div>
   );
@@ -1070,8 +1578,15 @@ function SendStep({ data, items, targetBody, online, title }) {
       .catch((e) => setErr(e.message));
   }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
   const w = data.when;
-  const when = w.mode === 'now' ? 'Now, until you change it' : w.mode === 'override' ? `Now, until ${new Date(w.until).toLocaleString('en-IN', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}` : `Every day ${w.start}–${w.end}`;
-  const warns = est ? [...new Map(est.screens.flatMap((s) => s.warnings.map((x) => [x.text, x]))).values()] : [];
+  const when =
+    w.mode === 'now'
+      ? 'Now, until you change it'
+      : w.mode === 'override'
+        ? `Now, until ${new Date(w.until).toLocaleString('en-IN', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })}`
+        : `Every day ${w.start}–${w.end}`;
+  const warns = est
+    ? [...new Map(est.screens.flatMap((s) => s.warnings.map((x) => [x.text, x]))).values()]
+    : [];
   return (
     <div className="col gap-14 mt-8">
       <h2 className="slab" style={{ fontSize: 22 }}>
@@ -1082,9 +1597,25 @@ function SendStep({ data, items, targetBody, online, title }) {
           ['What', title],
           ['Where', `${data.targetSummary || ''} · ${plural(data.targetCount || 0, 'screen')}`],
           ['When', when],
-          ['Download', est ? (est.totalDownloadBytes ? `${bytes(est.totalDownloadBytes)} in total` : 'Nothing new: already on the players') : online ? 'Working it out…' : '—'],
+          [
+            'Download',
+            est
+              ? est.totalDownloadBytes
+                ? `${bytes(est.totalDownloadBytes)} in total`
+                : 'Nothing new: already on the players'
+              : online
+                ? 'Working it out…'
+                : '—',
+          ],
         ].map(([k, v]) => (
-          <div key={k} className="row" style={{ padding: '12px 14px', borderTop: k === 'What' ? 0 : '1px solid var(--line-2)' }}>
+          <div
+            key={k}
+            className="row"
+            style={{
+              padding: '12px 14px',
+              borderTop: k === 'What' ? 0 : '1px solid var(--line-2)',
+            }}
+          >
             <span className="small muted" style={{ width: 80 }}>
               {k}
             </span>
@@ -1095,9 +1626,15 @@ function SendStep({ data, items, targetBody, online, title }) {
       {est && (
         <div className="row gap-8" style={{ overflowX: 'auto', paddingBottom: 4 }}>
           {est.screens.map((s) => (
-            <div key={s.screenId} style={{ flex: 'none', width: s.orientation === 'portrait' ? 70 : 150 }}>
+            <div
+              key={s.screenId}
+              style={{ flex: 'none', width: s.orientation === 'portrait' ? 70 : 150 }}
+            >
               <div className="screen-frame" style={{ padding: 4, borderRadius: 7 }}>
-                <div className="glass" style={{ aspectRatio: `${s.width}/${s.height}`, borderRadius: 3 }}>
+                <div
+                  className="glass"
+                  style={{ aspectRatio: `${s.width}/${s.height}`, borderRadius: 3 }}
+                >
                   {s.preview[0] && <img src={fileUrl(s.preview[0].url)} alt="" />}
                 </div>
               </div>
@@ -1110,7 +1647,12 @@ function SendStep({ data, items, targetBody, online, title }) {
       )}
       {err && <Note tone="red">{err}</Note>}
       <Warnings list={warns} />
-      {!online && <Note icon={CloudOff}>You're offline. This will be saved as a draft; publish it from Home when you're back online.</Note>}
+      {!online && (
+        <Note icon={CloudOff}>
+          You're offline. This will be saved as a draft; publish it from Home when you're back
+          online.
+        </Note>
+      )}
     </div>
   );
 }
@@ -1140,13 +1682,21 @@ function MTrack() {
   const canPub = canDo(me, 'publish');
   return (
     <>
-      <MTop title={cue.title} sub={`${cue.target_summary || ''} · ${fmtDateTime(cue.created_at)}`} back="/m/activity" />
+      <MTop
+        title={cue.title}
+        sub={`${cue.target_summary || ''} · ${fmtDateTime(cue.created_at)}`}
+        back="/m/activity"
+      />
       <div className="m-body">
         {params.get('new') && cue.status === 'active' && (
-          <div className="m-card row" style={{ padding: 14, borderColor: 'var(--green)', background: 'var(--green-50)' }}>
+          <div
+            className="m-card row"
+            style={{ padding: 14, borderColor: 'var(--green)', background: 'var(--green-50)' }}
+          >
             <CheckCircle2 color="var(--green)" />
             <div className="grow small">
-              <b>Published.</b> Screens are collecting it now. You can leave this page; delivery carries on.
+              <b>Published.</b> Screens are collecting it now. You can leave this page; delivery
+              carries on.
             </div>
           </div>
         )}
@@ -1156,13 +1706,28 @@ function MTrack() {
               <BadgeCheck color="var(--violet)" />
               <b className="grow">Waiting for head-office approval</b>
             </div>
-            <div className="small muted mt-4">Nothing goes to the screens until it is approved.</div>
+            <div className="small muted mt-4">
+              Nothing goes to the screens until it is approved.
+            </div>
             {canDo(me, 'approve') && (
               <div className="row mt-12">
-                <Button kind="primary" size="sm" loading={busy === 'ap'} onClick={() => run('ap', () => post(`/studio/cues/${cue.id}/approve`), 'Approved').then(reload)}>
+                <Button
+                  kind="primary"
+                  size="sm"
+                  loading={busy === 'ap'}
+                  onClick={() =>
+                    run('ap', () => post(`/studio/cues/${cue.id}/approve`), 'Approved').then(reload)
+                  }
+                >
                   Approve
                 </Button>
-                <Button size="sm" loading={busy === 'rj'} onClick={() => run('rj', () => post(`/studio/cues/${cue.id}/reject`), 'Rejected').then(reload)}>
+                <Button
+                  size="sm"
+                  loading={busy === 'rj'}
+                  onClick={() =>
+                    run('rj', () => post(`/studio/cues/${cue.id}/reject`), 'Rejected').then(reload)
+                  }
+                >
                   Reject
                 </Button>
               </div>
@@ -1180,12 +1745,22 @@ function MTrack() {
             {failed > 0 && <span className="pill red">{failed} failed</span>}
           </div>
           <div className="bar mt-12" style={{ height: 8 }}>
-            <span style={{ width: `${targets.length ? (100 * done) / targets.length : 0}%`, background: 'var(--green)' }} />
+            <span
+              style={{
+                width: `${targets.length ? (100 * done) / targets.length : 0}%`,
+                background: 'var(--green)',
+              }}
+            />
           </div>
         </div>
         <div className="m-card">
           {targets.map((t) => (
-            <Link key={t.screen_id} to={`/m/screens/${t.screen_id}`} className="list-item" style={{ padding: '12px 14px', alignItems: 'flex-start' }}>
+            <Link
+              key={t.screen_id}
+              to={`/m/screens/${t.screen_id}`}
+              className="list-item"
+              style={{ padding: '12px 14px', alignItems: 'flex-start' }}
+            >
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="row">
                   <b className="grow ellipsis">{t.name}</b>
@@ -1195,8 +1770,13 @@ function MTrack() {
                   <StateTrack state={t.state} />
                 </div>
                 <div className="tiny muted mt-4">{t.detail}</div>
-                <div className="tiny mt-4" style={{ color: t.online ? 'var(--green)' : 'var(--red)', fontWeight: 600 }}>
-                  {t.online ? 'Online' : `Offline · last contact ${t.last_seen_at ? fmtDateTime(t.last_seen_at) : 'never'}`}
+                <div
+                  className="tiny mt-4"
+                  style={{ color: t.online ? 'var(--green)' : 'var(--red)', fontWeight: 600 }}
+                >
+                  {t.online
+                    ? 'Online'
+                    : `Offline · last contact ${t.last_seen_at ? fmtDateTime(t.last_seen_at) : 'never'}`}
                 </div>
               </div>
             </Link>
@@ -1205,15 +1785,43 @@ function MTrack() {
         {canPub && (
           <div className="col gap-8">
             {failed > 0 && (
-              <Button icon={RefreshCw} loading={busy === 'retry'} onClick={() => run('retry', () => post(`/studio/cues/${cue.id}/retry`), (r) => `Retrying ${plural(r.retried, 'screen')}`).then(reload)}>
+              <Button
+                icon={RefreshCw}
+                loading={busy === 'retry'}
+                onClick={() =>
+                  run(
+                    'retry',
+                    () => post(`/studio/cues/${cue.id}/retry`),
+                    (r) => `Retrying ${plural(r.retried, 'screen')}`,
+                  ).then(reload)
+                }
+              >
                 Retry failed screens
               </Button>
             )}
-            <Button icon={RotateCcw} loading={busy === 'restore'} onClick={() => run('restore', () => post(`/studio/cues/${cue.id}/restore`, { via: 'mobile' }), 'Restored').then((r) => r && nav(`/m/activity/${r.cueId}?new=1`, { replace: true }))}>
+            <Button
+              icon={RotateCcw}
+              loading={busy === 'restore'}
+              onClick={() =>
+                run(
+                  'restore',
+                  () => post(`/studio/cues/${cue.id}/restore`, { via: 'mobile' }),
+                  'Restored',
+                ).then((r) => r && nav(`/m/activity/${r.cueId}?new=1`, { replace: true }))
+              }
+            >
               Publish this version again
             </Button>
             {cue.status === 'active' && (
-              <Button kind="danger" icon={X} loading={busy === 'stop'} onClick={() => confirm('Stop this on every screen?') && run('stop', () => post(`/studio/cues/${cue.id}/stop`), 'Stopped').then(reload)}>
+              <Button
+                kind="danger"
+                icon={X}
+                loading={busy === 'stop'}
+                onClick={() =>
+                  confirm('Stop this on every screen?') &&
+                  run('stop', () => post(`/studio/cues/${cue.id}/stop`), 'Stopped').then(reload)
+                }
+              >
                 Stop
               </Button>
             )}
@@ -1231,7 +1839,11 @@ function MActivity() {
       <MTop title="Activity" sub="Everything published, newest first" />
       <div className="m-body">
         <div className="m-card">
-          {data ? data.map((c) => <CueRow key={c.id} c={c} />) : <div className="skeleton" style={{ height: 160 }} />}
+          {data ? (
+            data.map((c) => <CueRow key={c.id} c={c} />)
+          ) : (
+            <div className="skeleton" style={{ height: 160 }} />
+          )}
           {data && !data.length && <Empty title="Nothing published yet" />}
         </div>
       </div>
@@ -1288,15 +1900,26 @@ function MScreens() {
             </div>
             <div className="m-card">
               {list.map((s) => (
-                <Link key={s.id} to={`/m/screens/${s.id}`} className="list-item" style={{ padding: '10px 12px' }}>
+                <Link
+                  key={s.id}
+                  to={`/m/screens/${s.id}`}
+                  className="list-item"
+                  style={{ padding: '10px 12px' }}
+                >
                   <MThumb id={s.id} portrait={s.orientation === 'portrait'} height={48} />
                   <div className="grow" style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 650 }} className="ellipsis">
                       {s.name}
                     </div>
-                    <div className="tiny muted ellipsis">{s.status.online ? s.nowPlaying?.title || 'Evergreen' : `Last seen ${ago(s.last_seen_at)}`}</div>
+                    <div className="tiny muted ellipsis">
+                      {s.status.online
+                        ? s.nowPlaying?.title || 'Evergreen'
+                        : `Last seen ${ago(s.last_seen_at)}`}
+                    </div>
                   </div>
-                  <span className={`pill sm ${s.status.online ? 'green' : 'red'}`}>{s.status.online ? 'Online' : 'Offline'}</span>
+                  <span className={`pill sm ${s.status.online ? 'green' : 'red'}`}>
+                    {s.status.online ? 'Online' : 'Offline'}
+                  </span>
                 </Link>
               ))}
             </div>
@@ -1321,17 +1944,29 @@ function MScreens() {
 function PairSheet({ initial, onClose, onDone }) {
   const branches = useApi('/studio/branches');
   const toast = useToast();
-  const [f, setF] = useState({ code: initial || '', name: '', branchId: '', orientation: 'landscape' });
+  const [f, setF] = useState({
+    code: initial || '',
+    name: '',
+    branchId: '',
+    orientation: 'landscape',
+  });
   const [scan, setScan] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
   useEffect(() => {
-    if (branches.data?.length === 1 && !f.branchId) setF((x) => ({ ...x, branchId: branches.data[0].id }));
+    if (branches.data?.length === 1 && !f.branchId)
+      setF((x) => ({ ...x, branchId: branches.data[0].id }));
   }, [branches.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = async () => {
     setBusy(true);
     try {
-      setDone(await post('/studio/screens/pair', { ...f, branchId: f.branchId || null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
+      setDone(
+        await post('/studio/screens/pair', {
+          ...f,
+          branchId: f.branchId || null,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }),
+      );
     } catch (e) {
       toast(e.message, 'error');
     } finally {
@@ -1340,20 +1975,33 @@ function PairSheet({ initial, onClose, onDone }) {
   };
   return (
     <div className="m-sheet">
-      <MTop title="Pair a screen" right={<button className="btn icon ghost" onClick={onClose} aria-label="Close"><X size={20} /></button>} />
+      <MTop
+        title="Pair a screen"
+        right={
+          <button className="btn icon ghost" onClick={onClose} aria-label="Close">
+            <X size={20} />
+          </button>
+        }
+      />
       <div className="m-sheet-body col gap-14">
         {done ? (
           <div className="m-card" style={{ padding: 18, textAlign: 'center' }}>
             <CheckCircle2 size={36} color="var(--green)" />
             <h2 className="slab mt-8">Paired</h2>
             <p className="small ink2 mt-4">
-              {done.player.model || 'Player'} · {done.player.ramMb ? `${done.player.ramMb} MB memory` : ''} · {done.player.storageFreeMb ? `${done.player.storageFreeMb} MB free` : ''}
+              {done.player.model || 'Player'} ·{' '}
+              {done.player.ramMb ? `${done.player.ramMb} MB memory` : ''} ·{' '}
+              {done.player.storageFreeMb ? `${done.player.storageFreeMb} MB free` : ''}
             </p>
             <span className="pill blue mt-8">{done.tier} player</span>
           </div>
         ) : (
           <>
-            <button className="m-card row" style={{ padding: 14, textAlign: 'left' }} onClick={() => setScan(true)}>
+            <button
+              className="m-card row"
+              style={{ padding: 14, textAlign: 'left' }}
+              onClick={() => setScan(true)}
+            >
               <ScanLine size={22} color="var(--blue)" />
               <div className="grow">
                 <b>Scan the QR code on the screen</b>
@@ -1361,20 +2009,40 @@ function PairSheet({ initial, onClose, onDone }) {
               </div>
             </button>
             <Field label="Pairing code">
-              <Input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} placeholder="e.g. K7Q2MX" style={{ fontSize: 22, letterSpacing: 4, fontWeight: 700, textAlign: 'center' }} />
+              <Input
+                value={f.code}
+                onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })}
+                placeholder="e.g. K7Q2MX"
+                style={{ fontSize: 22, letterSpacing: 4, fontWeight: 700, textAlign: 'center' }}
+              />
             </Field>
             <Field label="Screen name">
-              <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Counter menu left" />
+              <Input
+                value={f.name}
+                onChange={(e) => setF({ ...f, name: e.target.value })}
+                placeholder="e.g. Counter menu left"
+              />
             </Field>
             <Field label="Outlet">
-              <Select value={f.branchId} onChange={(e) => setF({ ...f, branchId: e.target.value })} options={[['', 'Choose an outlet'], ...(branches.data || []).map((b) => [b.id, b.name])]} />
+              <Select
+                value={f.branchId}
+                onChange={(e) => setF({ ...f, branchId: e.target.value })}
+                options={[
+                  ['', 'Choose an outlet'],
+                  ...(branches.data || []).map((b) => [b.id, b.name]),
+                ]}
+              />
             </Field>
             <div className="row gap-6">
               {[
                 ['landscape', 'Landscape', Monitor],
                 ['portrait', 'Portrait', MonitorSmartphone],
               ].map(([k, l, I]) => (
-                <button key={k} className={`chip ${f.orientation === k ? 'on' : ''}`} onClick={() => setF({ ...f, orientation: k })}>
+                <button
+                  key={k}
+                  className={`chip ${f.orientation === k ? 'on' : ''}`}
+                  onClick={() => setF({ ...f, orientation: k })}
+                >
                   <I size={14} /> {l}
                 </button>
               ))}
@@ -1384,11 +2052,23 @@ function PairSheet({ initial, onClose, onDone }) {
       </div>
       <div className="m-sheet-foot">
         {done ? (
-          <Button kind="primary" size="lg" style={{ flex: 1, justifyContent: 'center' }} onClick={onDone}>
+          <Button
+            kind="primary"
+            size="lg"
+            style={{ flex: 1, justifyContent: 'center' }}
+            onClick={onDone}
+          >
             Done
           </Button>
         ) : (
-          <Button kind="primary" size="lg" style={{ flex: 1, justifyContent: 'center' }} loading={busy} disabled={f.code.length < 6 || !f.name} onClick={go}>
+          <Button
+            kind="primary"
+            size="lg"
+            style={{ flex: 1, justifyContent: 'center' }}
+            loading={busy}
+            disabled={f.code.length < 6 || !f.name}
+            onClick={go}
+          >
             Pair screen
           </Button>
         )}
@@ -1402,7 +2082,11 @@ function PairSheet({ initial, onClose, onDone }) {
             if (m) setF((x) => ({ ...x, code: m[1].toUpperCase() }));
             setScan(false);
           }}
-          manual={<div className="small">Can't scan? Close this and type the code shown on the screen.</div>}
+          manual={
+            <div className="small">
+              Can't scan? Close this and type the code shown on the screen.
+            </div>
+          }
         />
       )}
     </div>
@@ -1430,17 +2114,41 @@ function MScreen() {
   const portrait = s.orientation === 'portrait';
   const p = preview.data;
   const f = p?.frames?.[0];
-  const src = view === 'capture' ? p?.lastCapture && fileUrl(p.lastCapture.url) : f && fileUrl(f.url);
-  const label = view === 'capture' ? (p?.lastCapture ? `Last-known capture · ${fmtDateTime(p.lastCapture.capturedAt)}` : 'No capture yet') : view === 'reported' ? 'Player-reported playback' : 'Design preview';
-  const cmd = (c) => run(c, () => post(`/studio/screens/${s.id}/command`, { command: c }), (r) => r.message).then(reload);
+  const src =
+    view === 'capture' ? p?.lastCapture && fileUrl(p.lastCapture.url) : f && fileUrl(f.url);
+  const label =
+    view === 'capture'
+      ? p?.lastCapture
+        ? `Last-known capture · ${fmtDateTime(p.lastCapture.capturedAt)}`
+        : 'No capture yet'
+      : view === 'reported'
+        ? 'Player-reported playback'
+        : 'Design preview';
+  const cmd = (c) =>
+    run(
+      c,
+      () => post(`/studio/screens/${s.id}/command`, { command: c }),
+      (r) => r.message,
+    ).then(reload);
   return (
     <>
       <MTop title={s.name} sub={`${s.branch_name || 'No outlet'} · ${s.code}`} back="/m/screens" />
       <div className="m-body">
         <div className="m-card" style={{ padding: 14 }}>
           <div style={{ display: 'grid', placeItems: 'center' }}>
-            <div className="screen-frame" style={{ padding: 6, borderRadius: 10, width: portrait ? '55%' : '100%' }}>
-              <div className="glass" style={{ aspectRatio: `${s.width}/${s.height}`, borderRadius: 4, display: 'grid', placeItems: 'center' }}>
+            <div
+              className="screen-frame"
+              style={{ padding: 6, borderRadius: 10, width: portrait ? '55%' : '100%' }}
+            >
+              <div
+                className="glass"
+                style={{
+                  aspectRatio: `${s.width}/${s.height}`,
+                  borderRadius: 4,
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
                 {view === 'reported' ? (
                   <div className="col" style={{ color: '#fff', padding: 14, textAlign: 'center' }}>
                     <b>{s.last_playback?.creative || 'No report yet'}</b>
@@ -1458,7 +2166,10 @@ function MScreen() {
               </div>
             </div>
           </div>
-          <div className={`preview-label ${view === 'capture' ? 'capture' : view === 'reported' ? 'reported' : 'design'} mt-8`} style={{ position: 'static', display: 'inline-flex' }}>
+          <div
+            className={`preview-label ${view === 'capture' ? 'capture' : view === 'reported' ? 'reported' : 'design'} mt-8`}
+            style={{ position: 'static', display: 'inline-flex' }}
+          >
             {label}
           </div>
           <div className="seg mt-8" style={{ width: '100%' }}>
@@ -1467,29 +2178,47 @@ function MScreen() {
               ['reported', 'Reported'],
               ['capture', 'Capture'],
             ].map(([v, l]) => (
-              <button key={v} className={view === v ? 'on' : ''} style={{ flex: 1 }} onClick={() => setView(v)}>
+              <button
+                key={v}
+                className={view === v ? 'on' : ''}
+                style={{ flex: 1 }}
+                onClick={() => setView(v)}
+              >
                 {l}
               </button>
             ))}
           </div>
         </div>
         <div className="m-card row" style={{ padding: 14 }}>
-          <span className="dot" style={{ color: s.status.online ? 'var(--green)' : 'var(--red)' }} />
+          <span
+            className="dot"
+            style={{ color: s.status.online ? 'var(--green)' : 'var(--red)' }}
+          />
           <div className="grow">
             <b>{s.status.online ? 'Online' : 'Offline'}</b>
             <div className="tiny muted">
-              Last contact {s.last_seen_at ? fmtDateTime(s.last_seen_at) : 'never'} · {s.status.issues.join(' · ') || 'no issues'}
+              Last contact {s.last_seen_at ? fmtDateTime(s.last_seen_at) : 'never'} ·{' '}
+              {s.status.issues.join(' · ') || 'no issues'}
             </div>
           </div>
         </div>
         <div className="m-tile-grid">
-          <button className="m-tile" disabled={!s.player_id || busy} onClick={() => cmd('identify')}>
+          <button
+            className="m-tile"
+            disabled={!s.player_id || busy}
+            onClick={() => cmd('identify')}
+          >
             <span className="ic blue">
               <QrCode size={19} />
             </span>
             Identify
           </button>
-          <button className="m-tile" disabled={!caps.capture || busy} style={{ opacity: caps.capture ? 1 : 0.45 }} onClick={() => cmd('capture')}>
+          <button
+            className="m-tile"
+            disabled={!caps.capture || busy}
+            style={{ opacity: caps.capture ? 1 : 0.45 }}
+            onClick={() => cmd('capture')}
+          >
             <span className="ic violet">
               <Camera size={19} />
             </span>
@@ -1502,7 +2231,11 @@ function MScreen() {
             Re-sync
           </button>
           {caps.remoteRestart && (
-            <button className="m-tile" disabled={busy} onClick={() => confirm('Restart this player?') && cmd('restart')}>
+            <button
+              className="m-tile"
+              disabled={busy}
+              onClick={() => confirm('Restart this player?') && cmd('restart')}
+            >
               <span className="ic amber">
                 <RotateCw size={19} />
               </span>
@@ -1521,7 +2254,12 @@ function MScreen() {
         <div className="m-card">
           <div style={{ padding: '12px 14px 4px', fontWeight: 650 }}>Publish history</div>
           {data.deliveries.slice(0, 10).map((d) => (
-            <Link key={d.cue_id} to={`/m/activity/${d.cue_id}`} className="list-item" style={{ padding: '10px 14px' }}>
+            <Link
+              key={d.cue_id}
+              to={`/m/activity/${d.cue_id}`}
+              className="list-item"
+              style={{ padding: '10px 14px' }}
+            >
               <div className="grow" style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600 }} className="ellipsis">
                   {d.title}
@@ -1555,7 +2293,9 @@ function MAccount() {
       setPaying(null);
     }
   };
-  const open = (billing.data?.invoices || []).filter((i) => i.balance_paise > 0 && i.status !== 'void');
+  const open = (billing.data?.invoices || []).filter(
+    (i) => i.balance_paise > 0 && i.status !== 'void',
+  );
   const due = open.reduce((s, i) => s + i.balance_paise, 0);
   return (
     <>
@@ -1572,7 +2312,10 @@ function MAccount() {
         </div>
         {billing.data && (
           <>
-            <div className="m-hero" style={{ background: due ? 'linear-gradient(140deg,#8f1820,#c8202a)' : undefined }}>
+            <div
+              className="m-hero"
+              style={{ background: due ? 'linear-gradient(140deg,#8f1820,#c8202a)' : undefined }}
+            >
               <div className="small" style={{ opacity: 0.85 }}>
                 Balance due
               </div>
@@ -1581,7 +2324,20 @@ function MAccount() {
                 {due ? `${plural(open.length, 'invoice')} open` : 'All paid. Thank you!'}
               </div>
               {open[0] && (
-                <button className="btn lg mt-12" style={{ background: '#fff', color: 'var(--red)', width: '100%', justifyContent: 'center', fontWeight: 700 }} disabled={paying} onClick={() => payNow([...open].sort((a, b) => a.due_date.localeCompare(b.due_date))[0])}>
+                <button
+                  className="btn lg mt-12"
+                  style={{
+                    background: '#fff',
+                    color: 'var(--red)',
+                    width: '100%',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                  }}
+                  disabled={paying}
+                  onClick={() =>
+                    payNow([...open].sort((a, b) => a.due_date.localeCompare(b.due_date))[0])
+                  }
+                >
                   <CreditCard size={18} /> Pay Now
                 </button>
               )}
@@ -1602,7 +2358,12 @@ function MAccount() {
                   <div className="col" style={{ alignItems: 'flex-end', gap: 6 }}>
                     <b className="amount">{rupees(i.balance_paise || i.total_paise)}</b>
                     {i.balance_paise > 0 ? (
-                      <Button size="sm" kind="primary" loading={paying === i.id} onClick={() => payNow(i)}>
+                      <Button
+                        size="sm"
+                        kind="primary"
+                        loading={paying === i.id}
+                        onClick={() => payNow(i)}
+                      >
                         Pay
                       </Button>
                     ) : (
@@ -1652,7 +2413,11 @@ function MAccount() {
               <ChevronRight size={16} color="var(--muted)" />
             </Link>
           )}
-          <button className="list-item" style={{ padding: '12px 14px', width: '100%', color: 'var(--red)' }} onClick={logout}>
+          <button
+            className="list-item"
+            style={{ padding: '12px 14px', width: '100%', color: 'var(--red)' }}
+            onClick={logout}
+          >
             <LogOut size={17} />
             <span className="grow" style={{ textAlign: 'left' }}>
               Sign out
@@ -1666,4 +2431,3 @@ function MAccount() {
     </>
   );
 }
-

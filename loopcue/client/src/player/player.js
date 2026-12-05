@@ -7,7 +7,12 @@
 import { resolve, nextItem } from '@shared/schedule.js';
 
 const API = '/api/player';
-const LS = { token: 'lcp_token', active: 'lcp_manifest', queue: 'lcp_playback', states: 'lcp_states' };
+const LS = {
+  token: 'lcp_token',
+  active: 'lcp_manifest',
+  queue: 'lcp_playback',
+  states: 'lcp_states',
+};
 const CACHE = 'lcp-assets-v1';
 const MAX_QUEUE = 2000;
 const $ = (id) => document.getElementById(id);
@@ -37,7 +42,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function call(path, { method = 'GET', body, headers = {}, raw } = {}) {
   const res = await fetch(API + path, {
     method,
-    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body && !raw ? { 'Content-Type': 'application/json' } : {}), ...headers },
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body && !raw ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
+    },
     body: raw ? body : body ? JSON.stringify(body) : undefined,
   });
   setOnline(true);
@@ -73,13 +82,24 @@ async function measure() {
     model: 'Web player (browser)',
     os: navigator.userAgent.slice(0, 100),
     appVersion: 'web-1.0',
-    hardwareId: localStorage.getItem('lcp_hwid') || (localStorage.setItem('lcp_hwid', crypto.randomUUID?.() || String(Math.random()).slice(2)), localStorage.getItem('lcp_hwid')),
+    hardwareId:
+      localStorage.getItem('lcp_hwid') ||
+      (localStorage.setItem('lcp_hwid', crypto.randomUUID?.() || String(Math.random()).slice(2)),
+      localStorage.getItem('lcp_hwid')),
     resolution: { w, h },
     ramMb,
     storageTotalMb: est.quota ? Math.round(est.quota / 1048576) : null,
     storageFreeMb: est.quota ? Math.round((est.quota - (est.usage || 0)) / 1048576) : null,
     appStorageMb: est.usage ? Math.round(est.usage / 1048576) : null,
-    capabilities: { video720: h264, video1080: h264 && Math.max(w, h) >= 1920 && (ramMb || 2048) >= 1500, video4k: false, multiZone: true, capture: true, remoteRestart: true, maxVideoStreams: 1 },
+    capabilities: {
+      video720: h264,
+      video1080: h264 && Math.max(w, h) >= 1920 && (ramMb || 2048) >= 1500,
+      video4k: false,
+      multiZone: true,
+      capture: true,
+      remoteRestart: true,
+      maxVideoStreams: 1,
+    },
   };
 }
 
@@ -96,7 +116,8 @@ async function boot() {
     call('/describe', { method: 'POST', body: await measure() }).catch(() => {});
   }
   // Keeps the player itself available after a power cut with no network.
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/player-sw.js', { scope: '/player' }).catch(() => {});
+  if ('serviceWorker' in navigator)
+    navigator.serviceWorker.register('/player-sw.js', { scope: '/player' }).catch(() => {});
   if (active) startPlayback();
   for (;;) {
     try {
@@ -199,10 +220,26 @@ async function download(m) {
   for (const a of m.assets) if (!(await cache.match(assetKey(a.id)))) missing.push(a);
   const total = missing.reduce((s, a) => s + a.bytes, 0);
   let done = 0;
-  const cuesOf = (assetId) => m.entries.filter((e) => e.items.some((i) => i.assetId === assetId)).map((e) => e.cueId);
-  const newCues = m.entries.map((e) => e.cueId).filter((c) => !['saved', 'playing'].includes(cueStates[c]));
-  if (!active) showIdle('Getting content ready…', missing.length ? `${missing.length} files · ${mb(total)}` : '');
-  if (missing.length) await sendCueStates(newCues.map((cueId) => ({ cueId, state: 'downloading', detail: `Downloading ${mb(total)}`, bytesTotal: total, bytesDone: 0 })));
+  const cuesOf = (assetId) =>
+    m.entries.filter((e) => e.items.some((i) => i.assetId === assetId)).map((e) => e.cueId);
+  const newCues = m.entries
+    .map((e) => e.cueId)
+    .filter((c) => !['saved', 'playing'].includes(cueStates[c]));
+  if (!active)
+    showIdle(
+      'Getting content ready…',
+      missing.length ? `${missing.length} files · ${mb(total)}` : '',
+    );
+  if (missing.length)
+    await sendCueStates(
+      newCues.map((cueId) => ({
+        cueId,
+        state: 'downloading',
+        detail: `Downloading ${mb(total)}`,
+        bytesTotal: total,
+        bytesDone: 0,
+      })),
+    );
   let lastReport = 0;
   for (const a of missing) {
     try {
@@ -211,7 +248,15 @@ async function download(m) {
         if (!active) $('progress').firstElementChild.style.width = `${Math.round(pct * 100)}%`;
         if (Date.now() - lastReport > 4000) {
           lastReport = Date.now();
-          sendCueStates(newCues.map((cueId) => ({ cueId, state: 'downloading', detail: `Downloading ${Math.round(pct * 100)}%`, bytesTotal: total, bytesDone: done + n }))).catch(() => {});
+          sendCueStates(
+            newCues.map((cueId) => ({
+              cueId,
+              state: 'downloading',
+              detail: `Downloading ${Math.round(pct * 100)}%`,
+              bytesTotal: total,
+              bytesDone: done + n,
+            })),
+          ).catch(() => {});
         }
       });
       done += a.bytes;
@@ -220,7 +265,15 @@ async function download(m) {
       const n = (failures.get(a.id) || 0) + 1;
       failures.set(a.id, n);
       if (e.checksum || n >= 3) {
-        await sendCueStates(cuesOf(a.id).map((cueId) => ({ cueId, state: 'failed', detail: e.checksum ? 'A file failed its integrity check; retrying' : `Download keeps failing: ${e.message}` })));
+        await sendCueStates(
+          cuesOf(a.id).map((cueId) => ({
+            cueId,
+            state: 'failed',
+            detail: e.checksum
+              ? 'A file failed its integrity check; retrying'
+              : `Download keeps failing: ${e.message}`,
+          })),
+        );
       }
       throw e; // try again on the next sync; the partial file is kept for resuming
     }
@@ -229,7 +282,12 @@ async function download(m) {
   active = m;
   pending = null;
   localStorage.setItem(LS.active, JSON.stringify(m));
-  await sendCueStates(m.entries.map((e) => e.cueId).filter((c) => cueStates[c] !== 'playing').map((cueId) => ({ cueId, state: 'saved' })));
+  await sendCueStates(
+    m.entries
+      .map((e) => e.cueId)
+      .filter((c) => cueStates[c] !== 'playing')
+      .map((cueId) => ({ cueId, state: 'saved' })),
+  );
   await collectGarbage(m, cache);
   hideIdle();
   startPlayback(true);
@@ -237,7 +295,8 @@ async function download(m) {
 }
 
 const assetKey = (id) => `/player-asset/${id}`;
-const mb = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const mb = (b) =>
+  b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
 
 // Resumable download: partial bytes are kept in IndexedDB and continued with a Range request.
 async function fetchAsset(a, cache, onProgress) {
@@ -248,7 +307,9 @@ async function fetchAsset(a, cache, onProgress) {
     chunks = [];
     have = 0;
   }
-  const res = await call(`/assets/${encodeURIComponent(a.id)}`, { headers: have ? { Range: `bytes=${have}-` } : {} });
+  const res = await call(`/assets/${encodeURIComponent(a.id)}`, {
+    headers: have ? { Range: `bytes=${have}-` } : {},
+  });
   if (res.status === 200 && have) {
     chunks = [];
     have = 0;
@@ -272,11 +333,18 @@ async function fetchAsset(a, cache, onProgress) {
     }
   }
   if (bufferedBytes) chunks.push(new Blob(buffered));
-  const blob = new Blob(chunks, { type: res.headers.get('Content-Type') || (a.type === 'video' ? 'video/mp4' : 'image/jpeg') });
+  const blob = new Blob(chunks, {
+    type: res.headers.get('Content-Type') || (a.type === 'video' ? 'video/mp4' : 'image/jpeg'),
+  });
   const hash = await sha256(blob);
   await idb('delete', a.id);
   if (hash !== expected) throw Object.assign(new Error('checksum mismatch'), { checksum: true });
-  await cache.put(assetKey(a.id), new Response(blob, { headers: { 'Content-Type': blob.type, 'Content-Length': String(blob.size) } }));
+  await cache.put(
+    assetKey(a.id),
+    new Response(blob, {
+      headers: { 'Content-Type': blob.type, 'Content-Length': String(blob.size) },
+    }),
+  );
 }
 
 async function sha256(blob) {
@@ -419,7 +487,8 @@ async function showNext() {
   }, 800);
   front = 1 - front;
   current = { item: n.item, sponsor: n.sponsor, startedAt: now(), el };
-  if (n.item.cueId && cueStates[n.item.cueId] !== 'playing') sendCueStates([{ cueId: n.item.cueId, state: 'playing' }]).catch(() => {});
+  if (n.item.cueId && cueStates[n.item.cueId] !== 'playing')
+    sendCueStates([{ cueId: n.item.cueId, state: 'playing' }]).catch(() => {});
   timer = setTimeout(showNext, n.item.durationMs || 10000);
 }
 
@@ -429,7 +498,14 @@ function finishCurrent() {
   const dur = Math.round(now() - current.startedAt);
   if (dur > 500) {
     const q = readJson(LS.queue, []);
-    q.push({ key: `${current.startedAt}-${current.item.assetId}`, cueId: current.item.cueId || null, sponsorId: current.item.sponsorId || null, creative: current.item.creative || 'Untitled', startedAt: new Date(current.startedAt).toISOString(), durationMs: dur });
+    q.push({
+      key: `${current.startedAt}-${current.item.assetId}`,
+      cueId: current.item.cueId || null,
+      sponsorId: current.item.sponsorId || null,
+      creative: current.item.creative || 'Untitled',
+      startedAt: new Date(current.startedAt).toISOString(),
+      durationMs: dur,
+    });
     localStorage.setItem(LS.queue, JSON.stringify(q.slice(-MAX_QUEUE)));
   }
   current = null;
@@ -476,13 +552,22 @@ async function report() {
     storageTotalMb: est.quota ? Math.round(est.quota / 1048576) : undefined,
     appStorageMb: est.usage ? Math.round(est.usage / 1048576) : undefined,
     playback: q.slice(0, 500),
-    lastPlayback: current ? { creative: current.item.creative, cueId: current.item.cueId, at: new Date(current.startedAt).toISOString() } : undefined,
+    lastPlayback: current
+      ? {
+          creative: current.item.creative,
+          cueId: current.item.cueId,
+          at: new Date(current.startedAt).toISOString(),
+        }
+      : undefined,
   };
   const r = await call('/report', { method: 'POST', body });
   if (r.ok) {
     // Remove only what was sent; newer events stay queued.
     const sent = new Set(body.playback.map((e) => e.key));
-    localStorage.setItem(LS.queue, JSON.stringify(readJson(LS.queue, []).filter((e) => !sent.has(e.key))));
+    localStorage.setItem(
+      LS.queue,
+      JSON.stringify(readJson(LS.queue, []).filter((e) => !sent.has(e.key))),
+    );
   }
 }
 async function reportLoop() {
@@ -543,9 +628,18 @@ async function captureScreen() {
   g.fillRect(0, c.height - 28, c.width, 28);
   g.fillStyle = '#fff';
   g.font = '14px sans-serif';
-  g.fillText(`${active?.screen?.name || ''} · captured ${new Date(now()).toLocaleString()}`, 10, c.height - 9);
+  g.fillText(
+    `${active?.screen?.name || ''} · captured ${new Date(now()).toLocaleString()}`,
+    10,
+    c.height - 9,
+  );
   const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
-  await call('/capture', { method: 'POST', body: blob, raw: true, headers: { 'Content-Type': 'image/jpeg', 'X-Captured-At': new Date(now()).toISOString() } });
+  await call('/capture', {
+    method: 'POST',
+    body: blob,
+    raw: true,
+    headers: { 'Content-Type': 'image/jpeg', 'X-Captured-At': new Date(now()).toISOString() },
+  });
 }
 
 window.addEventListener('online', () => syncOnce().catch(() => {}));

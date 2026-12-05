@@ -24,13 +24,17 @@ export function str(v, { max = 500, required = false, name = 'Field' } = {}) {
   if (s.length > max) fail(400, `${name} is too long (max ${max} characters)`);
   return s;
 }
-export function num(v, { min = -Infinity, max = Infinity, required = false, name = 'Value', int = false } = {}) {
+export function num(
+  v,
+  { min = -Infinity, max = Infinity, required = false, name = 'Value', int = false } = {},
+) {
   if (v == null || v === '') {
     if (required) fail(400, `${name} is required`);
     return null;
   }
   const n = Number(v);
-  if (!Number.isFinite(n) || n < min || n > max || (int && !Number.isInteger(n))) fail(400, `${name} is invalid`);
+  if (!Number.isFinite(n) || n < min || n > max || (int && !Number.isInteger(n)))
+    fail(400, `${name} is invalid`);
   return n;
 }
 export function oneOf(v, options, { required = false, name = 'Value' } = {}) {
@@ -70,7 +74,8 @@ export const id = (v) => {
   if (!Number.isInteger(n) || n <= 0) fail(400, 'Invalid id');
   return n;
 };
-export const ids = (v) => (Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+export const ids = (v) =>
+  (Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
 
 // ---------- settings ----------
 export const DEFAULT_SETTINGS = {
@@ -101,7 +106,10 @@ export function getSettings(db) {
   const out = structuredClone(DEFAULT_SETTINGS);
   for (const row of db.all('SELECT key, value FROM settings')) {
     const v = json(row.value, row.value);
-    out[row.key] = v && typeof v === 'object' && !Array.isArray(v) && out[row.key] ? { ...out[row.key], ...v } : v;
+    out[row.key] =
+      v && typeof v === 'object' && !Array.isArray(v) && out[row.key]
+        ? { ...out[row.key], ...v }
+        : v;
   }
   return out;
 }
@@ -129,7 +137,13 @@ export const isSandbox = () => process.env.LOOPCUE_SANDBOX !== 'false';
 // Client users: client_admin (head office), hq_editor, branch_manager, billing_contact,
 // event_guest (time-limited organiser access to specific screens).
 export const STAFF_ROLES = ['admin', 'operations', 'finance'];
-export const CLIENT_ROLES = ['client_admin', 'hq_editor', 'branch_manager', 'billing_contact', 'event_guest'];
+export const CLIENT_ROLES = [
+  'client_admin',
+  'hq_editor',
+  'branch_manager',
+  'billing_contact',
+  'event_guest',
+];
 export const ROLE_LABELS = {
   admin: 'BrainADZ administrator',
   operations: 'BrainADZ operations',
@@ -144,7 +158,17 @@ const PERMS = {
   admin: ['*'],
   operations: ['hub', 'clients.read', 'clients.write', 'screens.all', 'publish.all'],
   finance: ['hub', 'clients.read', 'clients.write', 'billing.all', 'plans'],
-  client_admin: ['studio', 'screens.manage', 'content', 'publish', 'publish.any', 'approve', 'billing.own', 'users.manage', 'modules'],
+  client_admin: [
+    'studio',
+    'screens.manage',
+    'content',
+    'publish',
+    'publish.any',
+    'approve',
+    'billing.own',
+    'users.manage',
+    'modules',
+  ],
   hq_editor: ['studio', 'content', 'publish', 'publish.any', 'modules'],
   branch_manager: ['studio', 'content', 'publish'],
   billing_contact: ['studio', 'billing.own'],
@@ -200,7 +224,11 @@ export function allowedScreenIds(db, user) {
       .map((r) => r.id);
   if (user.role === 'event_guest')
     return db
-      .all('SELECT us.screen_id AS id FROM user_screens us JOIN screens s ON s.id = us.screen_id WHERE us.user_id = ? AND s.org_id = ?', user.id, user.orgId)
+      .all(
+        'SELECT us.screen_id AS id FROM user_screens us JOIN screens s ON s.id = us.screen_id WHERE us.user_id = ? AND s.org_id = ?',
+        user.id,
+        user.orgId,
+      )
       .map((r) => r.id);
   return [];
 }
@@ -224,7 +252,12 @@ export function toCsv(rows, columns) {
     const s = v == null ? '' : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return [columns.map((c) => esc(c.label)).join(','), ...rows.map((r) => columns.map((c) => esc(typeof c.value === 'function' ? c.value(r) : r[c.key])).join(','))].join('\n');
+  return [
+    columns.map((c) => esc(c.label)).join(','),
+    ...rows.map((r) =>
+      columns.map((c) => esc(typeof c.value === 'function' ? c.value(r) : r[c.key])).join(','),
+    ),
+  ].join('\n');
 }
 export function sendCsv(res, filename, rows, columns) {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

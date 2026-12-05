@@ -26,7 +26,12 @@ export function orientationOf(w, h) {
   return 'square';
 }
 
-const rect = (x, y, w, h) => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+const rect = (x, y, w, h) => ({
+  x: Math.round(x),
+  y: Math.round(y),
+  w: Math.round(w),
+  h: Math.round(h),
+});
 
 // Zone rectangles for a design at a canvas size.
 // Returns { orientation, rects: { slot: {x,y,w,h} }, ticker, safe, header }.
@@ -97,7 +102,12 @@ export function geometry(doc, W, H) {
       const row = transpose ? c.col : c.row;
       const cs = (transpose ? c.rowSpan : c.colSpan) || 1;
       const rs = (transpose ? c.colSpan : c.rowSpan) || 1;
-      rects[c.zone] = rect(area.x + col * (cw + gap), area.y + row * (ch + gap), cw * cs + gap * (cs - 1), ch * rs + gap * (rs - 1));
+      rects[c.zone] = rect(
+        area.x + col * (cw + gap),
+        area.y + row * (ch + gap),
+        cw * cs + gap * (cs - 1),
+        ch * rs + gap * (rs - 1),
+      );
     }
   }
   return { orientation, rects, ticker, safe, header, gap };
@@ -111,7 +121,11 @@ export function placeImage(iw, ih, zw, zh, fit = 'fill', focal = { x: 0.5, y: 0.
     const s = Math.min(zw / iw, zh / ih);
     const w = iw * s;
     const h = ih * s;
-    return { crop: { x: 0, y: 0, w: iw, h: ih }, dest: rect((zw - w) / 2, (zh - h) / 2, w, h), scale: s };
+    return {
+      crop: { x: 0, y: 0, w: iw, h: ih },
+      dest: rect((zw - w) / 2, (zh - h) / 2, w, h),
+      scale: s,
+    };
   }
   const s = Math.max(zw / iw, zh / ih);
   const cw = zw / s;
@@ -130,7 +144,12 @@ export function cropCutsProtected(crop, iw, ih, protect) {
   const py = protect.y * ih;
   const pw = protect.w * iw;
   const ph = protect.h * ih;
-  return px < crop.x - 1 || py < crop.y - 1 || px + pw > crop.x + crop.w + 1 || py + ph > crop.y + crop.h + 1;
+  return (
+    px < crop.x - 1 ||
+    py < crop.y - 1 ||
+    px + pw > crop.x + crop.w + 1 ||
+    py + ph > crop.y + crop.h + 1
+  );
 }
 
 // Rough text measurement used for wrapping and overflow warnings on both sides.

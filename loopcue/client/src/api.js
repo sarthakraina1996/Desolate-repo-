@@ -25,7 +25,8 @@ export async function api(path, { method = 'GET', body, form, signal } = {}) {
   const headers = { 'X-Requested-With': 'loopcue' };
   if (actingOrg && scoped(path)) {
     url += (url.includes('?') ? '&' : '?') + 'org=' + actingOrg;
-    if (body && typeof body === 'object' && !Array.isArray(body)) body = { orgId: actingOrg, ...body };
+    if (body && typeof body === 'object' && !Array.isArray(body))
+      body = { orgId: actingOrg, ...body };
   }
   let payload;
   if (form) payload = form;
@@ -42,7 +43,8 @@ export async function api(path, { method = 'GET', body, form, signal } = {}) {
   }
   const type = res.headers.get('content-type') || '';
   const data = type.includes('json') ? await res.json().catch(() => ({})) : null;
-  if (!res.ok) throw new ApiError(res.status, data?.error || `Something went wrong (${res.status})`, data);
+  if (!res.ok)
+    throw new ApiError(res.status, data?.error || `Something went wrong (${res.status})`, data);
   return data;
 }
 export const get = (p, o) => api(p, o);
@@ -53,7 +55,8 @@ export const del = (p) => api(p, { method: 'DELETE' });
 // Adds ?org= to file URLs for staff acting for a client.
 export function fileUrl(u) {
   if (!u) return u;
-  if (actingOrg && /^\/api\/(studio|modules)\//.test(u)) return u + (u.includes('?') ? '&' : '?') + 'org=' + actingOrg;
+  if (actingOrg && /^\/api\/(studio|modules)\//.test(u))
+    return u + (u.includes('?') ? '&' : '?') + 'org=' + actingOrg;
   return u;
 }
 
@@ -62,17 +65,34 @@ export const rupees = (paise, currency = 'INR') => formatMoney(paise || 0, curre
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 export function fmtDate(v, opts = {}) {
   if (!v) return '—';
-  const d = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : new Date(v);
+  const d =
+    typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+      ? new Date(v + 'T00:00:00')
+      : new Date(v);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: opts.year === false ? undefined : 'numeric' });
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: opts.year === false ? undefined : 'numeric',
+  });
 }
 export function fmtTime(v, { timeZone } = {}) {
   if (!v) return '—';
-  return new Date(v).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: timeZone || tz() });
+  return new Date(v).toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: timeZone || tz(),
+  });
 }
 export function fmtDateTime(v, { timeZone } = {}) {
   if (!v) return '—';
-  return new Date(v).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: timeZone || tz() });
+  return new Date(v).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: timeZone || tz(),
+  });
 }
 // "3 min ago", "2 h ago", "4 Dec".
 export function ago(v, nowMs = Date.now()) {
@@ -93,4 +113,5 @@ export function bytes(n) {
   return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-export const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+export const daysBetween = (a, b) =>
+  Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
