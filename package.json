@@ -15,7 +15,11 @@
     "reset-demo": "node --disable-warning=ExperimentalWarning server/reset.js",
     "build:demo": "vite build --config demo/vite.config.js && node demo/inline.js",
     "format": "prettier --write \"**/*.{js,jsx,mjs,css,html}\"",
-    "format:check": "prettier --check \"**/*.{js,jsx,mjs,css,html}\""
+    "format:check": "prettier --check \"**/*.{js,jsx,mjs,css,html}\"",
+    "loopcue:dev": "node loopcue/scripts/dev.js",
+    "loopcue:build": "vite build --config loopcue/client/vite.config.js",
+    "loopcue:start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning loopcue/server/index.js",
+    "loopcue:test": "node --disable-warning=ExperimentalWarning --test --test-force-exit \"loopcue/tests/*.test.js\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",
@@ -26,10 +30,12 @@
     "lucide-react": "^1.55.0",
     "mammoth": "^1.13.0",
     "multer": "^2.4.0",
+    "nodemailer": "^7.0.13",
     "qrcode": "^1.5.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router-dom": "^7.18.4",
+    "sharp": "^0.34.5",
     "unpdf": "^1.8.1",
     "vite": "^6.4.4"
   },
