@@ -136,3 +136,27 @@ test('reconciling a client-submitted bank reference settles the invoice like an 
   assert.ok(ctx.db.value('SELECT COUNT(*) FROM audit_log WHERE action = ? AND entity_id = ?', 'payment.recorded', inv.id) >= 1, 'payment recorded in history');
   await ctx.close();
 });
+
+test('finance downloads the ledger as CSV; client users are refused', async () => {
+  const ctx = await boot();
+  const inv = ctx.db.get("SELECT i.*, o.name AS org FROM invoices i JOIN orgs o ON o.id = i.org_id WHERE i.subscription_name LIKE 'Café Screens%' AND i.status = 'open'");
+  assert.ok(inv, 'demo has an open Café Screens invoice');
+  const fin = await as(ctx.base, 'finance@brainadzlive.com');
+  const r = await fin.get(`/billing/ledger.csv?status=open&org=${inv.org_id}`);
+  assert.equal(r.status, 200);
+  const csv = r.body.toString('utf8').replace(/^﻿/, '');
+  const [header, ...lines] = csv.split('\n');
+  assert.equal(header, 'Client,Subscription,Billing period,Invoice number,Total,Balance due,Due date,Status,Last reminder at,Next reminder at,Last delivery result');
+  const line = lines.find((l) => l.includes(inv.number));
+  assert.ok(line, `CSV contains invoice ${inv.number}`);
+  assert.ok(line.includes(`,${(inv.total_paise / 100).toFixed(2)},`), 'total in rupees to 2 dp');
+  assert.ok(line.startsWith(`${inv.org},`), 'client name first');
+  // Same filters as the JSON ledger.
+  const json = (await fin.get(`/billing/ledger?status=open&org=${inv.org_id}`)).body.rows;
+  assert.equal(lines.length, json.length);
+  for (const email of ['anita@brewbake.in', 'accounts@brewbake.in']) {
+    const client = await as(ctx.base, email);
+    assert.equal((await client.get('/billing/ledger.csv')).status, 403, `${email} is refused`);
+  }
+  await ctx.close();
+});

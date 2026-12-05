@@ -1,7 +1,7 @@
 // Finance ledger, payments, reconciliation, templates and deliveries; plus the client's own
 // billing view and in-app billing inbox.
 import { json } from '../db.js';
-import { fail, str, oneOf, id, can, isStaff, audit, now, nowIso, requirePerm, isoTime } from '../core.js';
+import { fail, str, oneOf, id, can, isStaff, audit, now, nowIso, requirePerm, isoTime, sendCsv } from '../core.js';
 import { ledgerRow, applyPayment, messageVars } from '../services/billing.js';
 import { createOrder } from '../services/payments.js';
 import { fill, template, TEMPLATE_VARS } from '../services/messaging.js';
@@ -50,13 +50,36 @@ export default function billingRoutes(r, ctx) {
     return inv;
   };
 
-  r.get('/billing/ledger', (req, res) => {
-    finance(req);
+  // The finance ledger, filtered by ?status= (open, overdue, paid, all) and ?org=. :today is
+  // only used by the overdue filter, but node:sqlite rejects unused named params, so the
+  // always-true `:today IS NOT NULL` keeps it referenced.
+  const ledger = (req) => {
     const today = zonedParts(now(db), 'Asia/Kolkata').ymd;
     const status = req.query.status || 'open';
     const where = { open: "i.status IN ('open','partially_paid')", overdue: "i.status IN ('open','partially_paid') AND i.due_date < :today", paid: "i.status = 'paid'", all: '1=1' }[status] || '1=1';
     const rows = db.all(`SELECT i.*, o.name AS org FROM invoices i JOIN orgs o ON o.id = i.org_id WHERE ${where} AND (:org IS NULL OR i.org_id = :org) AND :today IS NOT NULL ORDER BY i.due_date ASC, i.id`, { today, org: req.query.org || null });
-    res.json({ today, rows: rows.map((i) => ({ ...ledgerRow(db, i), org: i.org })) });
+    return { today, rows: rows.map((i) => ({ ...ledgerRow(db, i), org: i.org })) };
+  };
+  r.get('/billing/ledger', (req, res) => {
+    finance(req);
+    res.json(ledger(req));
+  });
+  r.get('/billing/ledger.csv', (req, res) => {
+    finance(req);
+    const rupees = (paise) => (paise / 100).toFixed(2);
+    sendCsv(res, 'loopcue-ledger.csv', ledger(req).rows, [
+      { label: 'Client', key: 'org' },
+      { label: 'Subscription', key: 'subscription_name' },
+      { label: 'Billing period', key: 'billing_period_label' },
+      { label: 'Invoice number', key: 'number' },
+      { label: 'Total', value: (i) => rupees(i.total_paise) },
+      { label: 'Balance due', value: (i) => rupees(i.balance_paise) },
+      { label: 'Due date', key: 'due_date' },
+      { label: 'Status', key: 'status' },
+      { label: 'Last reminder at', value: (i) => i.last_reminder?.at },
+      { label: 'Next reminder at', value: (i) => i.next_reminder?.at },
+      { label: 'Last delivery result', value: (i) => i.delivery_result.map((d) => `${d.channel}: ${d.status}${d.last_error ? ` (${d.last_error})` : ''}`).join('; ') },
+    ]);
   });
 
   r.get('/billing/invoices/:id', (req, res) => {
