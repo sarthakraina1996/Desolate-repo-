@@ -18,6 +18,7 @@
     "format:check": "prettier --check \"**/*.{js,jsx,mjs,css,html}\"",
     "loopcue:dev": "node loopcue/scripts/dev.js",
     "loopcue:build": "vite build --config loopcue/client/vite.config.js",
+    "loopcue:artifact": "vite build --config loopcue/artifact/vite.config.js",
     "loopcue:start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning loopcue/server/index.js",
     "loopcue:test": "node --disable-warning=ExperimentalWarning --test --test-force-exit \"loopcue/tests/*.test.js\""
   },

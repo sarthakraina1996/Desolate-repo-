@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <title>LoopCue Player</title>
+        <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        cursor: default;
+        font-family: Inter, 'Segoe UI', Roboto, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        opacity: 0;
+        transition: opacity 0.6s ease;
+        background: #000;
+      }
+      .layer.on {
+        opacity: 1;
+      }
+      .card {
+        position: fixed;
+        inset: 0;
+        display: none;
+        place-items: center;
+        background: #fff;
+        color: #14214d;
+        text-align: center;
+        z-index: 5;
+      }
+      .card.show {
+        display: grid;
+      }
+      .card .inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2.2vmin;
+        padding: 4vmin;
+      }
+      .brand {
+        font-weight: 800;
+        font-size: 4.4vmin;
+        color: #233e85;
+        letter-spacing: -0.02em;
+      }
+      .brand i {
+        color: #c8202a;
+        font-weight: 800;
+      }
+      .muted {
+        color: #5b6b8f;
+        font-size: 2.6vmin;
+      }
+      .code {
+        font-size: 13vmin;
+        font-weight: 800;
+        letter-spacing: 1.4vmin;
+        color: #14214d;
+        font-variant-numeric: tabular-nums;
+      }
+      .qr {
+        width: 30vmin;
+        height: 30vmin;
+        padding: 1.4vmin;
+        border: 0.4vmin solid #e3e8f3;
+        border-radius: 2vmin;
+        background: #fff;
+      }
+      .qr svg {
+        width: 100%;
+        height: 100%;
+      }
+      .row {
+        display: flex;
+        gap: 6vmin;
+        align-items: center;
+      }
+      .steps {
+        text-align: left;
+        font-size: 2.6vmin;
+        line-height: 1.7;
+        color: #33415f;
+      }
+      .steps b {
+        color: #14214d;
+      }
+      .hex {
+        position: fixed;
+        right: -6vmin;
+        top: -6vmin;
+        width: 46vmin;
+        opacity: 0.45;
+      }
+      #identify {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        place-items: center;
+        background: rgba(20, 33, 77, 0.92);
+        color: #fff;
+        text-align: center;
+      }
+      #identify.show {
+        display: grid;
+      }
+      #identify .name {
+        font-size: 7vmin;
+        font-weight: 800;
+      }
+      #identify .code {
+        color: #fff;
+        font-size: 9vmin;
+      }
+      #status {
+        position: fixed;
+        right: 1.4vmin;
+        bottom: 1.4vmin;
+        z-index: 15;
+        display: none;
+        align-items: center;
+        gap: 0.8vmin;
+        padding: 0.6vmin 1.2vmin;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+        font-size: 1.5vmin;
+      }
+      #status.show {
+        display: flex;
+      }
+      #status i {
+        width: 1vmin;
+        height: 1vmin;
+        border-radius: 50%;
+        background: #f0a020;
+      }
+      #progress {
+        width: 50vmin;
+        height: 1vmin;
+        border-radius: 1vmin;
+        background: #e8edf7;
+        overflow: hidden;
+      }
+      #progress span {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: #2a5bd7;
+        transition: width 0.3s;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="pairing" class="card">
+      <svg class="hex" viewBox="0 0 200 200" fill="none" stroke="#c9d3ea" stroke-width="1.4">
+        <path d="M100 10l40 23v46l-40 23-40-23V33z" />
+        <path d="M140 79l40 23v46l-40 23-40-23v-46z" />
+        <path d="M60 79l40 23v46l-40 23-40-23v-46z" />
+      </svg>
+      <div class="inner">
+        <div class="brand">BrainADZ <i>Live</i> · LoopCue</div>
+        <div class="muted" id="pairTitle">Pair this screen</div>
+        <div class="row">
+          <div class="qr" id="pairQr"></div>
+          <div>
+            <div class="code" id="pairCode">······</div>
+            <div class="steps">
+              <div>1. Open <b>LoopCue</b> on your phone → <b>Screens</b> → <b>Pair</b></div>
+              <div>2. Scan the QR code, or type the code above</div>
+              <div class="muted" id="pairExpiry"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="idle" class="card">
+      <div class="inner">
+        <div class="brand">BrainADZ <i>Live</i></div>
+        <div class="muted" id="idleText">Getting content ready…</div>
+        <div id="progress"><span></span></div>
+        <div class="muted" id="idleSub"></div>
+      </div>
+    </div>
+    <div id="identify">
+      <div
+        class="inner"
+        style="display: flex; flex-direction: column; align-items: center; gap: 2vmin"
+      >
+        <div class="name" id="idName"></div>
+        <div class="code" id="idCode"></div>
+        <div class="qr" id="idQr"></div>
+        <div style="font-size: 2.6vmin; opacity: 0.85">
+          Scan with the LoopCue phone app to publish to this screen
+        </div>
+      </div>
+    </div>
+    <div id="status"><i></i><span id="statusText">Offline · playing saved content</span></div>
+    <script type="module" src="./player-entry.js"></script>
+  </body>
+</html>

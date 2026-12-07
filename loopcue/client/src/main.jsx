@@ -2,6 +2,7 @@ import { StrictMode, Suspense, lazy, useCallback, useEffect, useState } from 're
 import { createRoot } from 'react-dom/client';
 import {
   BrowserRouter,
+  MemoryRouter,
   Navigate,
   Route,
   Routes,
@@ -33,11 +34,11 @@ const PayPage = lazy(() => import('./pay/PayPage.jsx'));
 
 const DEMO = [
   ['admin@brainadzlive.com', 'Sarthak Raina', 'BrainADZ admin'],
-  ['ops@brainadzlive.com', 'Operations', 'Players & publishes'],
-  ['finance@brainadzlive.com', 'Finance', 'Invoices & receipts'],
+  ['ops@brainadzlive.com', 'Rakesh Singh', 'Players & publishes'],
+  ['finance@brainadzlive.com', 'Anand Upadhyay', 'Invoices & receipts'],
   ['anita@brewbake.in', 'Anita Kapoor', 'Café head office'],
-  ['meera@brewbake.in', 'Meera Shah', 'HQ content editor'],
-  ['rohan@brewbake.in', 'Rohan Verma', 'Branch manager, CP'],
+  ['meera@brewbake.in', 'Meera Iyer', 'HQ content editor'],
+  ['rohan@brewbake.in', 'Rohan Mehta', 'Branch manager, CP'],
   ['accounts@brewbake.in', 'Kavita Arora', 'Billing contact'],
   ['principal@sunrise.edu.in', 'Sunrise School', 'Second client'],
 ];
@@ -320,16 +321,39 @@ function App() {
   );
 }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// The claude.ai artifact build (loopcue/artifact) runs each device in a frame of one page:
+// routes live in memory, start where the frame last was, and are reported to the host page.
+function FrameRouteSync() {
+  const loc = useLocation();
+  const nav = useNavigate();
+  useEffect(() => {
+    window.__lcSetNavigator?.((to) => nav(to));
+  }, [nav]);
+  useEffect(() => {
+    window.__lcRoute?.(loc.pathname + loc.search);
+  }, [loc]);
+  return null;
+}
+function ArtifactRouter({ children }) {
+  return (
+    <MemoryRouter initialEntries={[window.__lcBoot?.route || '/']}>
+      <FrameRouteSync />
+      {children}
+    </MemoryRouter>
+  );
+}
+const Router = import.meta.env.VITE_ARTIFACT ? ArtifactRouter : BrowserRouter;
+
+if ('serviceWorker' in navigator && import.meta.env.PROD && !import.meta.env.VITE_ARTIFACT) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
+    <Router>
       <ToastProvider>
         <App />
       </ToastProvider>
-    </BrowserRouter>
+    </Router>
   </StrictMode>,
 );

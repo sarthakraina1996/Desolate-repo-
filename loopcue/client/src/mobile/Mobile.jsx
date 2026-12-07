@@ -57,6 +57,7 @@ import {
   fileUrl,
   fmtDate,
   fmtDateTime,
+  goTo,
   plural,
   post,
   rupees,
@@ -2287,7 +2288,7 @@ function MAccount() {
     setPaying(inv.id);
     try {
       const r = await post(`/my/invoices/${inv.id}/checkout`);
-      window.location.href = r.payUrl;
+      goTo(r.payUrl);
     } catch (e) {
       toast(e.message, 'error');
       setPaying(null);

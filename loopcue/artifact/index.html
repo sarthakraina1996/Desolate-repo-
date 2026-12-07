@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoopCue Live</title>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17Z" fill="#233E85"/><path d="M14 14.5a8 8 0 1 1 0 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="27.6" cy="20" r="3" fill="#C8202A"/></svg>
+    <div><b>LoopCue</b><span>by BrainADZ Live · running here, server included</span></div>
+  </div>
+  <nav id="tabs" aria-label="Devices">
+    <button type="button" data-k="desk" aria-pressed="true">Computer</button>
+    <button type="button" data-k="phone" aria-pressed="false">Phone</button>
+    <button type="button" data-k="screen" aria-pressed="false">Screen</button>
+  </nav>
+  <div class="actions">
+    <span id="save" data-state="busy" role="status"><i></i><span id="save-text">Starting…</span></span>
+    <button type="button" id="guide-btn" class="btn" aria-expanded="false" aria-controls="guide">Guide</button>
+    <button type="button" id="reset" class="btn ghost">Reset demo</button>
+  </div>
+</header>
+<main>
+  <div id="stage"></div>
+  <aside id="guide" aria-label="Guide">
+    <div class="ghead"><h2>Try it</h2><button type="button" id="guide-close" class="x" aria-label="Close the guide">×</button></div>
+    <p class="gintro">Three devices, one LoopCue. The computer runs the Control Hub and the client Studio, the phone is the mobile controller, and the screen is a real web player paired to the CP Counter Menu. Everything you do is handled by LoopCue's own server, running in this page.</p>
+    <div id="guide-body"></div>
+    <p class="gnote">Sandbox mode: payments, email and WhatsApp use test providers, and nothing leaves this page. Video is played as uploaded (no re-encoding in the browser), and the phone's QR scanner falls back to typing the screen code.</p>
+  </aside>
+</main>
+<div id="boot"><div class="card">
+  <svg viewBox="0 0 40 40" width="54" height="54" aria-hidden="true" class="spin"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17Z" fill="none" stroke="#233E85" stroke-width="2.4"/><circle cx="20" cy="20" r="4" fill="#C8202A"/></svg>
+  <h1>LoopCue Live</h1>
+  <p id="boot-step">Loading…</p>
+</div></div>
+<div id="toasts" aria-live="polite"></div>
+<script type="module" src="./host.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>server test</title></head>
+<body><pre id="out">starting</pre>
+<script type="module">
+import initSqlJs from 'sql.js/dist/sql-asm-memory-growth.js';
+import { setSqlJs } from './shims/sqlite.js';
+const out = document.getElementById('out');
+const log = (...a) => { out.textContent += '\n' + a.join(' '); console.log(...a); };
+(async () => {
+  setSqlJs(await initSqlJs());
+  const { startServer } = await import('./server.js');
+  const t0 = performance.now();
+  const s = startServer();
+  await s.ready;
+  log('seeded in', Math.round(performance.now() - t0), 'ms');
+  const H = { 'x-requested-with': 'loopcue', 'content-type': 'application/json' };
+  let r = await s.handle({ method: 'POST', url: '/api/auth/login', headers: H, body: JSON.stringify({ email: 'anita@brewbake.in', password: 'LoopCue@2026' }) });
+  log('login', r.statusCode, r.body);
+  const cookie = [].concat(r.headers['set-cookie'])[0].split(';')[0];
+  const get = async (u) => { const x = await s.handle({ url: u, headers: { ...H, cookie } }); return x; };
+  for (const u of ['/api/auth/me', '/api/studio/overview', '/api/studio/screens', '/api/studio/designs', '/api/studio/media', '/api/my/billing']) {
+    const x = await get(u); log(u, x.statusCode, String(x.body).slice(0, 120));
+  }
+  const media = JSON.parse((await get('/api/studio/media')).body);
+  const th = await get('/api/studio/files/thumb/' + media[0].id);
+  log('thumb', th.statusCode, th.headers['content-type'], th.body?.size);
+  window.__done = true;
+})().catch((e) => { log('FAILED', e.stack); window.__done = true; });
+</script></body></html>

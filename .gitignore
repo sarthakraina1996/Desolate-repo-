@@ -6,3 +6,4 @@ data/
 .DS_Store
 demo/dist
 loopcue/client/dist/
+loopcue/artifact/dist/

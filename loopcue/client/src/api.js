@@ -52,6 +52,13 @@ export const post = (p, body = {}) => api(p, { method: 'POST', body });
 export const put = (p, body = {}) => api(p, { method: 'PUT', body });
 export const del = (p) => api(p, { method: 'DELETE' });
 
+// Goes to another page of the app (e.g. a pay link). In the claude.ai artifact build the
+// app runs in a frame with an in-memory router, so the frame navigates itself instead.
+export function goTo(url) {
+  if (import.meta.env.VITE_ARTIFACT && window.__lcGo) return window.__lcGo(url);
+  window.location.href = url;
+}
+
 // Adds ?org= to file URLs for staff acting for a client.
 export function fileUrl(u) {
   if (!u) return u;

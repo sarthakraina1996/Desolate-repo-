@@ -399,7 +399,7 @@ export async function buildManifest(ctx, screen) {
     generatedAt: new Date(t).toISOString(),
     serverTime: new Date(t).toISOString(),
     // Players re-check this often; offline they keep playing what they have.
-    pollSeconds: 20,
+    pollSeconds: Number(process.env.PLAYER_POLL_SECONDS) || 20,
     ...body,
     totalBytes: assetList.reduce((s, a) => s + a.bytes, 0),
     warnings,
