@@ -95,9 +95,11 @@ export default function Confirmation({ id }) {
               See the view from your seat
             </a>
           )}
-          <button className="btn ghost" onClick={() => window.print()}>
-            Print / save as PDF
-          </button>
+          {window.self === window.top && (
+            <button className="btn ghost" onClick={() => window.print()}>
+              Print / save as PDF
+            </button>
+          )}
           <a className="btn ghost" href="#/">
             More events
           </a>
