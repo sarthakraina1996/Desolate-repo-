@@ -84,7 +84,7 @@ Steps, with `<work>` as any scratch folder:
    ```bash
    node scripts/pitch/render.cjs <work> <work>/Collavue-pitch.mp4
    ```
-   The music is made in `<work>/music.wav` if it isn't there already. Delete it when the video's length changes.
+   The music is made in `<work>/music.wav` if it isn't there already, with `python3` or the Python named in `PYTHON` (it needs numpy, scipy and soundfile). Delete it when the video's length changes.
 
 Each scene lasts as long as its spoken line or its app clip, whichever is longer, and scenes crossfade. To change a line, edit `narration.json`, then remake the voice and render again (and re-record the `pro` clip if its line changed). In `scenes.json`, `proTag` on a scene or `pro: true` on a bullet marks Studio Pro features with a gold tag. On-screen text changes only need a new render.
 
