@@ -940,6 +940,9 @@ export const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // On the web an <input> won't shrink below its default width without this, so a field
+    // next to a label (the agreement's Quote) pushed the screen sideways.
+    minWidth: 0,
     fontSize: 17,
     color: colors.text,
     paddingVertical: 12,

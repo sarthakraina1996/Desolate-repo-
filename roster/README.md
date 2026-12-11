@@ -55,7 +55,7 @@ The walkthrough video (1080p MP4, about 3 minutes) is recorded from that preview
 
 ## Pitch video (powered by BrainADZ Live)
 
-A 3½-minute pitch for businesses and creators (1080p MP4 with soft English subtitles). It covers the problem, the six product areas shown in the app, Studio Pro (paying, every Pro feature unlocking, and the tour through each one), what creators get, "Powered by BrainADZ Live" and a "Book a free demo" call to action. Everything is in `scripts/pitch/`:
+A 4-minute pitch for brands that book creators through influencer agencies (1080p MP4 with soft English subtitles). It covers the problem, the six product areas shown in the app (Today and the inbox, agency checks, campaigns, results, Collavue Guide and loyalty), Studio Pro (paying, every Pro feature unlocking, and the tour through each one), what agencies get, "Powered by BrainADZ Live" and a "Book a free demo" call to action. Everything is in `scripts/pitch/`:
 
 | File | What it holds |
 |---|---|

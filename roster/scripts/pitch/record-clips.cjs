@@ -161,7 +161,7 @@ async function record(h, name, run) {
 
 // Each clip: setup (not recorded), then the recorded actions, timed to its narration line.
 const CLIPS = {
-  // "Every day starts with Today… Creators message you on WhatsApp and by email… one inbox…"
+  // "Every day starts with Today… Agencies message you on WhatsApp and by email… one inbox…"
   inbox: {
     // A full work queue: a draft to review, a follow-up that is due, and two new messages.
     setup: async (h) => {
@@ -193,7 +193,7 @@ const CLIPS = {
       await h.wait(1600);
       await h.tap('tab-inbox');
       await h.wait(2300);
-      await h.tapWith('conv-', 'Dev Khanna');
+      await h.tapWith('conv-', 'about Dev');
       await h.wait(2500);
       await h.page.goBack();
       await h.wait(600);
@@ -201,45 +201,60 @@ const CLIPS = {
       await h.wait(2600);
     },
   },
-  // "Before you book anyone, check them…" through "…before you spend a single rupee."
-  research: {
+  // "Before you book an agency, check it…" through "…before you spend a single rupee."
+  // Timed to the voice: the roster, one creator's report, the agency's score, the comparison and
+  // a flagged agency are each on screen as they are named.
+  check: {
     setup: async (h) => {
-      await h.tap('tab-creators');
-      await h.wait(400);
-      await h.tap('open-research');
+      await h.tap('tab-agencies');
       await h.wait(900);
     },
     run: async (h) => {
-      await h.wait(1200);
-      await h.type('research-input', '@delhifoodwalks', 65);
-      await h.wait(300);
-      await h.tap('research-go');
-      await h.tid('research-fit').waitFor({ timeout: 8000 });
-      await h.wait(1000);
-      await h.scrollTo('research-growth', 70, 1500);
-      await h.wait(700);
-      await h.scrollTo('research-brands', 70, 1300);
-      await h.wait(1100);
-      await h.scrollTo('research-audience', 70, 1300);
-      await h.wait(1200);
-      await h.scrollTo('research-fit', 60, 1400);
-      await h.wait(1200);
-      await h.scrollTo('research-factor-audience', 90, 1300);
-      await h.wait(1600);
-      await h.scrollTo('research-checks', 90, 1600);
-      await h.wait(1500);
+      const at = (phrase, early = 0) => h.until(said('check', phrase) - early);
+      await h.wait(900);
+      await h.tap('agency-ag-plate'); // contact, fee and terms
+      await at('An agency is only');
+      await h.scrollTo('roster-cr-aanya', 190, 1300);
+      await at('reads every one', 0.9);
       await h.page.goBack();
-      await h.wait(500);
-      await h.tid('research-input').fill('');
-      await h.type('research-input', '@thebrewbro', 55);
+      await h.wait(350);
+      await h.tap('open-research');
+      await h.wait(450);
+      await h.type('research-input', '@delhifoodwalks', 35);
       await h.tap('research-go');
       await h.tid('research-fit').waitFor({ timeout: 8000 });
-      await h.wait(2300);
-      await h.scrollTo('research-factor-audience', 90, 1300);
-      await h.wait(1500);
+      await at("the brands they've promoted");
+      await h.scrollTo('research-brands', 70, 1100);
+      await at('where their audience');
+      await h.scrollTo('research-audience', 70, 1100);
+      await at('their followers and growth');
+      await h.scrollTo('research-growth', 70, 1100);
+      await at('Then it scores', 0.9);
+      await h.page.goBack();
+      await h.wait(300);
+      await h.tap('research-agency-ag-plate');
+      await h.tid('agency-check').waitFor({ timeout: 8000 });
+      await at('who to book', 0.3);
+      await h.scroll(230, 1000);
+      await at('with every reason');
+      await h.scrollTo('check-reasons', 110, 1200);
+      await at('and compares agencies', 0.6);
+      await h.page.goBack();
+      await h.wait(300);
+      await h.tap('research-compare');
+      await at('Bought followers', 0.9);
+      await h.page.goBack();
+      await h.wait(300);
+      await h.tap('research-agency-ag-buzzline');
+      await h.tid('agency-check').waitFor({ timeout: 8000 });
+      await at("You'll know", 0.4);
+      await h.scrollTo('check-risks', 140, 1200);
+      await at('single rupee');
+      await h.wait(1600);
     },
   },
-  // "Then run every campaign… agreement… drafts reviewed… where everyone stands… budget."
+  // "Then run every campaign… Book creators straight from an agency's roster… agreement… drafts
+  // reviewed… where everyone stands… budget." Timed to the voice.
   campaigns: {
     setup: async (h) => {
       await h.tap('tab-inbox');
@@ -250,28 +265,38 @@ const CLIPS = {
       await h.wait(800);
     },
     run: async (h) => {
-      await h.wait(1300);
+      const at = (phrase, early = 0) => h.until(said('campaigns', phrase) - early);
+      await h.wait(800);
       await h.tap('campaign-cmp-winter');
-      await h.wait(1200);
-      await h.scrollTo('collab-cr-kabir', 260, 1000);
+      await at('Book creators straight', 1.0);
+      await h.scrollTo('add-creators', 560, 900);
+      await h.tap('add-creators');
+      await h.wait(900);
+      await h.tap('book-agency-ag-plate');
+      await h.wait(800);
+      await h.tap('pick-cr-meher');
+      await at('clear agreement', 0.6);
+      await h.tap('add-picked');
+      await h.wait(700);
+      await h.type('fee', '6500', 110);
+      await at('Drafts are reviewed', 0.9);
+      await h.tap('save-agreement');
       await h.wait(400);
-      await h.tap('collab-cr-kabir');
-      await h.wait(3600);
       await h.tap('tab-today');
-      await h.wait(500);
+      await h.wait(300);
       await h.tap('queue-review');
-      await h.wait(2800);
+      await at('where everyone stands', 0.8);
       await h.tap('tab-campaigns');
-      await h.wait(400);
+      await h.wait(300);
       await h.tap('campaign-cmp-winter');
-      await h.wait(1300);
-      await h.scroll(380, 1400);
-      await h.wait(1400);
-      await h.scrollTo('collab-cr-kabir', 330, 1200);
-      await h.wait(1400);
+      await h.wait(500);
+      await h.scrollTo('campaign-agency-ag-plate', 150, 1300);
+      await at('how much of your budget');
+      await h.scrollTo('spend-card', 200, 1200);
+      await h.wait(1800);
     },
   },
-  // "Then prove it worked. Every creator gets their own code… Scorecards compare…"
+  // "Then prove it worked. Every creator gets their own code… Scorecards compare your agencies…"
   results: {
     setup: async (h) => {
       await h.tap('tab-account');
@@ -283,18 +308,20 @@ const CLIPS = {
       await h.wait(900);
     },
     run: async (h) => {
+      const at = (phrase, early = 0) => h.until(said('results', phrase) - early);
       await h.wait(1200);
       await h.scrollTo('footfall', 90, 1500);
-      await h.wait(2900);
-      await h.tap('tab-creators');
+      await at('Scorecards', 1.0);
+      await h.tap('tab-agencies');
       await h.wait(400);
-      await h.tap('creator-cr-sara');
-      await h.wait(900);
-      await h.scrollTo('scorecard', 112, 1500);
-      await h.wait(4200);
+      await h.tap('agency-ag-plate');
+      await h.wait(700);
+      await h.scrollTo('agency-scorecard', 150, 1500);
+      await at('book again');
+      await h.wait(1800);
     },
   },
-  // "And you're never on your own… Ask it anything, in English or Hinglish… compares creators…"
+  // "And you're never on your own… Ask it anything, in English or Hinglish… which agency fits…"
   guide: {
     setup: async (h) => {
       await h.wait(400);
@@ -307,7 +334,7 @@ const CLIPS = {
       await h.type('guide-input', 'kya creator ko #ad likhna zaroori hai?', 45);
       await h.tap('guide-send');
       await h.wait(3300);
-      await h.type('guide-input', 'Compare Aanya and Tara for our brunch launch', 45);
+      await h.type('guide-input', 'Which agency is best for our brunch launch?', 45);
       await h.tap('guide-send');
       await h.page.waitForFunction(() => document.querySelector('[data-testid="guide-fits"]'), null, { timeout: 12000 });
       await h.wait(1200);
@@ -365,7 +392,7 @@ const CLIPS = {
       await h.tid('start-tour').waitFor({ timeout: 15000 }); // the welcome screen unlocks each feature
       await at('Then a guided', -0.7);
       await h.tap('start-tour'); // footfall from creator codes
-      for (const phrase of ['Scorecards', 'Reach and', 'Reminders on', 'Suggested', 'And Loyalty']) {
+      for (const phrase of ['Scorecards', 'Reach and', 'Reminders to', 'Suggested', 'And Loyalty']) {
         await at(phrase, 1.0);
         await h.tap('pro-tour-next');
         if (phrase === 'Reach and') {
