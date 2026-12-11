@@ -19,11 +19,19 @@ roof on masts. The stage stands at the west end, with a catwalk and B-stage into
 
 1. **Event list** → **event page** (date, line-up, prices by category with how many are left, the venue
    rendered in Blender) → **Book tickets** → **how many tickets?** (1 to 10).
-2. **3D view**: the stadium flies in. Drag to turn, scroll or pinch to zoom. Tap a price category to glide to
-   the block with the most seats left. Hover a seat for its block, row, number and price.
-3. **Tap a seat**: it and the seats beside it are chosen (as many as your tickets), the camera glides to
-   the **view from that seat** and the total shows at the bottom. Drag to look around from the seat.
-   Tap a chosen seat to drop it; tap another to choose again. Tap the fan pit for standing tickets.
+2. **3D view**: the stadium flies in. Drag to turn, scroll or pinch to zoom. Hover a block for its price
+   and seats left; **tap a block** to glide in to it. Tap a price category to glide to the block of that
+   category with the most seats left. Any glide can be cut short by grabbing the view.
+3. **Tap a seat** in the block: it and the seats beside it are chosen (as many as your tickets), the camera
+   glides to the **view from that seat** and the total shows at the bottom. From a seat:
+   - drag to look around, scroll or pinch to zoom in on the stage;
+   - step to the next seat or row with the ◀ ▶ ▲ ▼ pad (or the arrow keys): the camera slides across and
+     keeps looking the same way; the banner shows that seat's price and whether it is free, with
+     **Choose this seat**;
+   - Esc goes back: seat → block → stadium.
+   The seats round you are the detailed Blender chairs in their real colours (red lower tier, blue upper
+   tier), lit by the floodlights with shadows on desktop. Tap a chosen seat to drop it; tap another to
+   choose again. Tap the fan pit for standing tickets.
 4. **2D view**: the whole stadium as a plan with every block coloured by price; tap a block to see its rows
    and seats. "View from seat in 3D" jumps to the 3D seat view.
 5. **Checkout**: tickets by category, booking fee and GST on the fee, total; name and email; **Confirm**.
@@ -51,7 +59,9 @@ Some hosts refuse `.glb` files: `npm run build:portable` also writes the model a
 `blender/build_stadium.py` builds the whole stadium from code and writes:
 
 - `public/venue/stadium.glb`: the model the app shows (stands, roof, track, stage, screens, LED bands, and
-  the three chair models the app copies onto each seat).
+  the chair models the app copies onto each seat: a detailed moulded seat on a steel pedestal, a padded
+  lounge armchair and a folding floor chair, each with a dozen-face version for far away; their UVs carry
+  a metal mask and baked shading, so they need no textures).
 - `public/venue/venue.json`: every block, row and seat count, laid out on the same geometry, plus the
   outlines the 2D map draws.
 - `blender/jln_stadium.blend`: the scene to open in Blender, with every chair placed by Geometry Nodes and

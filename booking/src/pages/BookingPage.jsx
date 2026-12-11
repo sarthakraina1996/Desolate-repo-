@@ -74,6 +74,10 @@ export default function BookingPage({ event, cart, setCart, preview }) {
         flash(`Pick ${cart.qty - next.length} more seat${cart.qty - next.length > 1 ? 's' : ''}.`);
     }
   };
+  handlers.current.section = (sec) => {
+    if (sec.closed) return flash('This block is behind the stage, so it is not on sale.');
+    sceneRef.current?.flyToSection(sec);
+  };
   handlers.current.ga = () => {
     if (ticket) return;
     if (!cart.qty) return setAskQty(true);
@@ -90,6 +94,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
       event,
       onHover: (target, px) => setHover(target ? { target, px } : null),
       onSeatClick: (s) => handlers.current.seat(s),
+      onSectionClick: (sec) => handlers.current.section(sec),
       onGaClick: () => handlers.current.ga(),
       onView: (m, payload) => setView({ mode: m, payload }),
       onReady: () => setLoading(false),
@@ -240,9 +245,15 @@ export default function BookingPage({ event, cart, setCart, preview }) {
         {mode === '3d' && !loading && (
           <ViewBanner
             {...{ view, event, avail, sceneRef, ticket }}
+            selected={selectedIds}
+            qty={cart.qty}
             gaChosen={cart.ga > 0}
             onChooseGa={() => handlers.current.ga()}
+            onChooseSeat={(s) => handlers.current.seat(s)}
           />
+        )}
+        {mode === '3d' && !loading && view.mode === 'seat' && view.payload?.sec && (
+          <SeatPad seat={view.payload} sceneRef={sceneRef} />
         )}
         {mode === '3d' && hover && hover.px && (
           <Tooltip hover={hover} event={event} avail={avail} selected={selectedIds} />
@@ -299,7 +310,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
             {count === 0 ? (
               <div className="muted">
                 {cart.qty
-                  ? `Tap ${cart.qty === 1 ? 'a seat' : `a seat to pick ${cart.qty} side by side`}, or the fan pit for standing.`
+                  ? `Tap a block, then ${cart.qty === 1 ? 'a seat' : `a seat to pick ${cart.qty} side by side`} · or the fan pit for standing.`
                   : 'Choose how many tickets first.'}
               </div>
             ) : (
@@ -351,7 +362,18 @@ export default function BookingPage({ event, cart, setCart, preview }) {
   );
 }
 
-function ViewBanner({ view, event, avail, sceneRef, ticket, gaChosen, onChooseGa }) {
+function ViewBanner({
+  view,
+  event,
+  avail,
+  sceneRef,
+  ticket,
+  selected,
+  qty,
+  gaChosen,
+  onChooseGa,
+  onChooseSeat,
+}) {
   const sc = sceneRef.current;
   const { mode, payload } = view;
   if (mode === 'seat' && payload === 'PIT') {
@@ -379,16 +401,37 @@ function ViewBanner({ view, event, avail, sceneRef, ticket, gaChosen, onChooseGa
   }
   if (mode === 'seat' && payload) {
     const cat = CATEGORIES[payload.sec.cat];
+    const mine = selected.includes(payload.id);
+    const sold = !mine && avail.sold.has(payload.id);
+    const status = payload.sec.closed
+      ? 'Not on sale'
+      : mine
+        ? ticket
+          ? 'Your seat'
+          : 'Chosen'
+        : sold
+          ? 'Sold'
+          : 'Available';
     return (
       <div className="view-banner">
         <div>
-          <span className="muted small">View from your seat</span>
+          <span className="muted small hide-sm">View from</span>
           <b>{seatLabel(payload)}</b>
           <span className="cat-tag" style={{ '--c': cat.color }}>
             {cat.name} · {inr(priceFor(payload.sec.cat, event))}
           </span>
+          <span
+            className={`seat-status ${mine ? 'mine' : sold || payload.sec.closed ? 'sold' : 'free'}`}
+          >
+            {status}
+          </span>
         </div>
         <div className="row gap-s">
+          {!ticket && !mine && !sold && !payload.sec.closed && (
+            <button className="btn small primary" onClick={() => onChooseSeat(payload)}>
+              {qty > 1 ? `Choose ${qty} from here` : 'Choose this seat'}
+            </button>
+          )}
           <button className="btn small ghost" onClick={() => sc?.flyToSection(payload.sec)}>
             Block
           </button>
@@ -396,7 +439,7 @@ function ViewBanner({ view, event, avail, sceneRef, ticket, gaChosen, onChooseGa
             ← Stadium
           </button>
         </div>
-        <div className="drag-hint">Drag to look around</div>
+        <div className="drag-hint">Drag to look around · pinch or scroll to zoom</div>
       </div>
     );
   }
@@ -410,7 +453,8 @@ function ViewBanner({ view, event, avail, sceneRef, ticket, gaChosen, onChooseGa
             {cat.name} · {inr(priceFor(payload.cat, event))}
           </span>
           <span className="muted small">
-            {sectionLeft(payload, avail).toLocaleString('en-IN')} seats left · tap a seat
+            {sectionLeft(payload, avail).toLocaleString('en-IN')} seats left · tap a seat to see its
+            view
           </span>
         </div>
         <button className="btn small" onClick={() => sc?.flyToOverview()}>
@@ -424,7 +468,7 @@ function ViewBanner({ view, event, avail, sceneRef, ticket, gaChosen, onChooseGa
       <div className="hint">
         {ticket
           ? 'Your seats are marked in green.'
-          : 'Tap a seat to choose it · drag to turn · scroll or pinch to zoom'}
+          : 'Tap a block to zoom in · drag to turn · pinch to zoom'}
       </div>
     );
   }
@@ -441,6 +485,20 @@ function Tooltip({ hover, event, avail, selected }) {
         <span>
           {inr(priceFor('pit', event))} · {avail.gaLeft.toLocaleString('en-IN')} left
         </span>
+      </>
+    );
+  } else if (target.rows) {
+    const sec = target;
+    const cat = CATEGORIES[sec.cat];
+    body = (
+      <>
+        <b>{sec.name}</b>
+        <span style={{ color: sec.closed ? undefined : cat.color }}>
+          {sec.closed
+            ? 'Not on sale (behind the stage)'
+            : `${cat.name} · ${inr(priceFor(sec.cat, event))} · ${sectionLeft(sec, avail).toLocaleString('en-IN')} left`}
+        </span>
+        {!sec.closed && <span className="muted small">Click to zoom in</span>}
       </>
     );
   } else {
@@ -464,6 +522,36 @@ function Tooltip({ hover, event, avail, selected }) {
   return (
     <div className="tooltip" style={{ left: px[0] + 14, top: px[1] + 14 }}>
       {body}
+    </div>
+  );
+}
+
+// Step through the seats from the seat view: along the row, or a row
+// forward / back. Arrow keys do the same.
+function SeatPad({ seat, sceneRef }) {
+  const sc = sceneRef.current;
+  const can = (ds, dr) => Boolean(sc?.neighbour(seat, ds, dr));
+  const btn = (ds, dr, label, cls) => (
+    <button
+      className={`pad-btn ${cls}`}
+      disabled={!can(ds, dr)}
+      onClick={() => sc?.step(ds, dr)}
+      aria-label={label}
+      title={label}
+    >
+      {cls === 'up' ? '▲' : cls === 'down' ? '▼' : cls === 'left' ? '◀' : '▶'}
+    </button>
+  );
+  return (
+    <div className="seat-pad" aria-label="Move between seats">
+      {btn(0, -1, 'Row in front', 'up')}
+      {btn(-1, 0, 'Seat to the left', 'left')}
+      <span className="pad-mid">
+        {seat.rowLabel}
+        {seat.num}
+      </span>
+      {btn(1, 0, 'Seat to the right', 'right')}
+      {btn(0, 1, 'Row behind', 'down')}
     </div>
   );
 }

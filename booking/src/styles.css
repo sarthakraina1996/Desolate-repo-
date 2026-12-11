@@ -757,6 +757,83 @@ button {
   background: color-mix(in srgb, var(--c) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
 }
+.seat-status {
+  font-size: 12px;
+  font-weight: 700;
+}
+.seat-status.free {
+  color: var(--green, #2ef2a0);
+}
+.seat-status.mine {
+  color: #2ef2a0;
+}
+.seat-status.sold {
+  color: var(--muted);
+}
+
+/* Step between seats in the seat view. */
+.seat-pad {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 4px;
+  grid-template-areas:
+    '. up .'
+    'left mid right'
+    '. down .';
+  animation: pop 0.3s;
+}
+.pad-btn {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 10, 26, 0.82);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+  touch-action: manipulation;
+}
+.pad-btn:hover:not(:disabled) {
+  background: rgba(60, 30, 90, 0.9);
+}
+.pad-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.pad-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.pad-btn.up {
+  grid-area: up;
+}
+.pad-btn.down {
+  grid-area: down;
+}
+.pad-btn.left {
+  grid-area: left;
+}
+.pad-btn.right {
+  grid-area: right;
+}
+.pad-mid {
+  grid-area: mid;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 50%;
+  background: rgba(46, 242, 160, 0.16);
+  border: 1px solid rgba(46, 242, 160, 0.5);
+  color: #2ef2a0;
+}
+
 .hint {
   position: absolute;
   bottom: 16px;
@@ -1203,6 +1280,16 @@ input:focus {
 /* ---------- Small screens ---------- */
 
 @media (max-width: 860px) {
+  .hide-sm,
+  .drag-hint {
+    display: none;
+  }
+  .seat-pad {
+    right: 10px;
+    bottom: 10px;
+    grid-template-columns: repeat(3, 40px);
+    grid-template-rows: repeat(3, 40px);
+  }
   .hero,
   .event-hero,
   .two-col,

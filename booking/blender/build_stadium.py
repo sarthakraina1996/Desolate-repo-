@@ -35,6 +35,7 @@ OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "public", "venue"))
 
 A = 42.195  # half the length of a straight (straights are 84.39 m)
 TRACK_IN, TRACK_OUT = 36.5, 46.0
+FLOOR_TOP = 0.22  # top of the crowd floor laid over the field
 
 # The loop is split into 5 segments; u in [0, 5) walks it anticlockwise from
 # the east end (the end facing the stage):
@@ -416,7 +417,7 @@ def plan_sections():
             yc = (y0 + y1) / 2
             ys = yc - (n - 1) * SEAT_PITCH / 2
             rows.append(dict(label=ROW_LETTERS[i] if i < len(ROW_LETTERS) else f"R{i + 1}",
-                             x=r3(x), y=r3(ys), dy=SEAT_PITCH, h=0.05, n=n))
+                             x=r3(x), y=r3(ys), dy=SEAT_PITCH, h=FLOOR_TOP, n=n))
             x += 1.0
             i += 1
         sections.append(
@@ -461,9 +462,11 @@ def plan_sections():
 
 
 def build_field():
+    # The ground layers stand a few centimetres apart (grass, stripes, track,
+    # lines, crowd floor) so they never fight for the same depth on screen.
     make_object(
         "Ground",
-        [(-260, -260, -0.05), (260, -260, -0.05), (260, 260, -0.05), (-260, 260, -0.05)],
+        [(-260, -260, -0.6), (260, -260, -0.6), (260, 260, -0.6), (-260, 260, -0.6)],
         [(0, 1, 2, 3)],
         "Ground",
     )
@@ -473,15 +476,15 @@ def build_field():
     for k in range(12):
         x0 = -52.5 + k * 105 / 12
         if k % 2 == 0:
-            b.box(x0, x0 + 105 / 12, -34, 34, 0.0, 0.01, 0)
+            b.box(x0, x0 + 105 / 12, -34, 34, 0.0, 0.05, 0)
     b.build("PitchStripes", ["GrassA"])
-    annulus("Track", TRACK_IN, TRACK_OUT, 0.01, "Track")
+    annulus("Track", TRACK_IN, TRACK_OUT, 0.08, "Track")
     for k in range(9):
         r = TRACK_IN + k * (TRACK_OUT - TRACK_IN) / 8
-        annulus(f"Lane{k}", r - 0.03, r + 0.03, 0.02, "Line")
+        annulus(f"Lane{k}", r - 0.03, r + 0.03, 0.14, "Line")
     # Protective floor over the field where the crowd goes.
     b = Builder()
-    b.box(-72.0, 6.0, -31.5, 31.5, 0.0, 0.04, 0)
+    b.box(-72.0, 6.0, -31.5, 31.5, 0.0, FLOOR_TOP, 0)
     b.build("FloorCover", ["FloorCover"])
 
 
@@ -621,33 +624,210 @@ def build_stage():
     f.build("Barriers", ["Barrier"])
 
 
+class ChairMesh:
+    """Chair geometry with a UV per vertex: u = metal (1) or seat shell (0),
+    v = baked ambient occlusion (1 open, lower in creases and underneath).
+    The app reads both from the UVs to shade each chair without textures."""
+
+    def __init__(self):
+        self.verts, self.faces, self.uvs, self.smooth = [], [], [], []
+
+    def add(self, verts, faces, metal, ao, smooth=True):
+        b = len(self.verts)
+        self.verts += verts
+        aos = ao if isinstance(ao, list) else [ao] * len(verts)
+        self.uvs += [(float(metal), a) for a in aos]
+        for f in faces:
+            self.faces.append(tuple(b + i for i in f))
+            self.smooth.append(smooth)
+
+    def box(self, x0, x1, y0, y1, z0, z1, metal=0, ao=1.0, shear_x=0.0, bevel=0.0):
+        """A box; with bevel, every edge is rounded off (padded cushions)."""
+        bm = bmesh.new()
+        vs = []
+        for z in (z0, z1):
+            dx = shear_x if z == z1 else 0.0
+            for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+                vs.append(bm.verts.new((x + dx, y, z)))
+        for q in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+            bm.faces.new([vs[i] for i in q])
+        if bevel:
+            bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2,
+                            profile=0.5, affect="EDGES")
+        bm.verts.index_update()
+        verts = [tuple(v.co) for v in bm.verts]
+        # Darker towards the bottom of the box: light comes from above.
+        aos = [ao * (0.72 + 0.28 * (v[2] - z0) / max(1e-6, z1 - z0)) for v in verts]
+        faces = [tuple(v.index for v in f.verts) for f in bm.faces]
+        bm.free()
+        self.add(verts, faces, metal, aos, smooth=bool(bevel))
+
+    def tube(self, p0, p1, radius, segs=8, metal=1, ao=1.0, r1=None):
+        r1 = radius if r1 is None else r1
+        ax = [p1[i] - p0[i] for i in range(3)]
+        w = norm(ax)
+        helper = (0, 0, 1) if abs(w[2]) < 0.9 else (1, 0, 0)
+        u = norm(cross(helper, w))
+        v = cross(w, u)
+        verts, faces = [], []
+        for p, r in ((p0, radius), (p1, r1)):
+            for k in range(segs):
+                t = 2 * math.pi * k / segs
+                ca, sa = math.cos(t) * r, math.sin(t) * r
+                verts.append(tuple(p[i] + u[i] * ca + v[i] * sa for i in range(3)))
+        for k in range(segs):
+            k2 = (k + 1) % segs
+            faces.append((k, k2, segs + k2, segs + k))
+        faces.append(tuple(range(2 * segs - 1, segs - 1, -1)))  # cap at p1
+        self.add(verts, faces, metal, ao)
+
+    def shell(self, profile, half_width, cup, thick, nu=7, ao_of=None):
+        """A moulded plastic bucket seat.
+
+        profile: (x, z) points from the front lip of the seat, back along the
+        pan and up the backrest. half_width(i) gives the width at each point;
+        the sides curl towards the sitter by cup(i) * |u|^2.
+        """
+        nv = len(profile)
+        # Normals of the profile, pointing to the sitter (up on the pan,
+        # forward on the backrest).
+        normals = []
+        for i in range(nv):
+            a = profile[max(0, i - 1)]
+            b = profile[min(nv - 1, i + 1)]
+            tx, tz = b[0] - a[0], b[1] - a[1]
+            ln = math.hypot(tx, tz)
+            normals.append((tz / ln, -tx / ln))  # the tangent turned to face the sitter
+        top, bottom, aos_t, aos_b = [], [], [], []
+        for i, (x, z) in enumerate(profile):
+            nx, nz = normals[i]
+            for j in range(nu):
+                uu = -1 + 2 * j / (nu - 1)
+                lift = cup(i) * abs(uu) ** 2.2
+                px, pz = x + nx * lift, z + nz * lift
+                y = uu * half_width(i)
+                top.append((px, y, pz))
+                bottom.append((px - nx * thick, y, pz - nz * thick))
+                a = ao_of(i) if ao_of else 1.0
+                aos_t.append(a * (1 - 0.12 * abs(uu) ** 4))
+                aos_b.append(a * 0.55)
+        n = nv * nu
+        faces = []
+        idx = lambda i, j: i * nu + j  # noqa: E731
+        for i in range(nv - 1):
+            for j in range(nu - 1):
+                faces.append((idx(i, j), idx(i, j + 1), idx(i + 1, j + 1), idx(i + 1, j)))
+                faces.append(
+                    (n + idx(i, j), n + idx(i + 1, j), n + idx(i + 1, j + 1), n + idx(i, j + 1))
+                )
+        # Rim joining the top and bottom surfaces.
+        rim = [idx(0, j) for j in range(nu)]
+        rim += [idx(i, nu - 1) for i in range(1, nv)]
+        rim += [idx(nv - 1, j) for j in range(nu - 2, -1, -1)]
+        rim += [idx(i, 0) for i in range(nv - 2, 0, -1)]
+        for k in range(len(rim)):
+            a, b = rim[k], rim[(k + 1) % len(rim)]
+            faces.append((a, n + a, n + b, b))
+        self.add(top + bottom, faces, 0, aos_t + aos_b)
+
+    def build(self, name):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(self.verts, [], self.faces)
+        layer = me.uv_layers.new(name="UVMap")
+        for poly in me.polygons:
+            poly.use_smooth = self.smooth[poly.index]
+            for li in poly.loop_indices:
+                layer.data[li].uv = self.uvs[me.loops[li].vertex_index]
+        me.validate()
+        me.update()
+        me.materials.append(MATS["SeatBase"])
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.location = (0, 0, -500)
+        return ob
+
+
+def stadium_chair_hi():
+    c = ChairMesh()
+    # Side profile of the moulded seat: front lip, pan, the curve into the
+    # backrest, then up to a rolled top edge.
+    prof = [
+        (0.235, 0.405), (0.225, 0.438), (0.17, 0.448), (0.08, 0.446), (-0.02, 0.438),
+        (-0.11, 0.43), (-0.17, 0.445), (-0.205, 0.49), (-0.222, 0.56), (-0.236, 0.65),
+        (-0.249, 0.74), (-0.26, 0.82), (-0.262, 0.865), (-0.25, 0.89),
+    ]
+    widths = [0.215, 0.222, 0.225, 0.225, 0.224, 0.222, 0.218, 0.214, 0.208,
+              0.204, 0.2, 0.196, 0.192, 0.186]
+    cups = [0.004, 0.012, 0.028, 0.034, 0.036, 0.038, 0.04, 0.042, 0.042,
+            0.04, 0.036, 0.03, 0.022, 0.012]
+    crease = [1.0, 1.0, 0.97, 0.94, 0.9, 0.84, 0.74, 0.7, 0.76, 0.86, 0.94, 1.0, 1.0, 1.0]
+    c.shell(prof, lambda i: widths[i], lambda i: cups[i], 0.016, nu=7,
+            ao_of=lambda i: crease[i])
+    # Steel: a tapered pedestal on a foot plate, an arm under the pan and a
+    # spine behind the backrest.
+    c.box(-0.07, 0.07, -0.055, 0.055, 0.0, 0.012, metal=1, ao=0.55)
+    c.tube((-0.01, 0, 0.01), (-0.035, 0, 0.395), 0.032, segs=8, ao=0.62, r1=0.024)
+    c.box(-0.16, 0.12, -0.03, 0.03, 0.375, 0.405, metal=1, ao=0.5)
+    c.box(-0.255, -0.232, -0.025, 0.025, 0.46, 0.72, metal=1, ao=0.6, shear_x=-0.03)
+    return c.build("TPL_StadiumHi")
+
+
+def lounge_chair_hi():
+    c = ChairMesh()
+    c.box(-0.3, 0.3, -0.3, 0.3, 0.06, 0.4, ao=0.75, bevel=0.035)  # base
+    c.box(-0.26, 0.32, -0.27, 0.27, 0.4, 0.5, ao=1.0, bevel=0.04)  # seat cushion
+    c.box(-0.42, -0.25, -0.34, 0.34, 0.12, 1.02, ao=0.95, shear_x=-0.07, bevel=0.05)  # back
+    for y0, y1 in ((-0.4, -0.28), (0.28, 0.4)):  # arms
+        c.box(-0.36, 0.33, y0, y1, 0.12, 0.66, ao=0.92, bevel=0.04)
+    for x in (-0.33, 0.27):  # short metal feet
+        for y in (-0.33, 0.27):
+            c.box(x, x + 0.05, y, y + 0.05, 0.0, 0.07, metal=1, ao=0.5)
+    return c.build("TPL_LoungeHi")
+
+
+def floor_chair_hi():
+    c = ChairMesh()
+    c.box(-0.2, 0.2, -0.205, 0.205, 0.43, 0.47, ao=1.0, bevel=0.012)  # seat
+    c.box(-0.25, -0.215, -0.205, 0.205, 0.6, 0.88, ao=0.95, shear_x=-0.02, bevel=0.012)
+    for y in (-0.19, 0.19):
+        c.tube((0.17, y, 0.0), (-0.12, y, 0.45), 0.011, segs=6, ao=0.7)  # crossed legs
+        c.tube((-0.17, y, 0.0), (0.12, y, 0.45), 0.011, segs=6, ao=0.7)
+        c.tube((-0.21, y, 0.45), (-0.24, y, 0.86), 0.011, segs=6, ao=0.85)  # back posts
+    c.tube((0.17, -0.19, 0.02), (0.17, 0.19, 0.02), 0.009, segs=6, ao=0.5)
+    c.tube((-0.17, -0.19, 0.02), (-0.17, 0.19, 0.02), 0.009, segs=6, ao=0.5)
+    return c.build("TPL_FloorHi")
+
+
 def build_chair_templates():
-    """Chair models the app copies onto every seat. Each faces +X, sits at the origin."""
-    c = Builder()
-    c.box(-0.08, 0.08, -0.06, 0.06, 0.0, 0.38, 0)  # pedestal
-    c.box(-0.18, 0.22, -0.23, 0.23, 0.36, 0.45, 0, bottom=True)  # seat pan
-    c.box(-0.27, -0.19, -0.23, 0.23, 0.42, 0.92, 0, shear_x=-0.06)  # back
-    t = c.build("TPL_Stadium", ["SeatBase"])
-    t.location = (0, 0, -500)
+    """Chair models the app copies onto every seat. Each faces +X, sits at the origin.
 
-    l = Builder()
-    l.box(-0.32, 0.32, -0.36, 0.36, 0.0, 0.46, 0)
-    l.box(-0.42, -0.24, -0.36, 0.36, 0.46, 1.05, 0, shear_x=-0.08)
-    l.box(-0.32, 0.30, -0.4, -0.3, 0.46, 0.66, 0)
-    l.box(-0.32, 0.30, 0.3, 0.4, 0.46, 0.66, 0)
-    t = l.build("TPL_Lounge", ["SeatBase"])
-    t.location = (0, 0, -500)
+    *Hi models are detailed and used near the camera (and in the Blender
+    render); the plain ones are a dozen faces each, for the thousands of
+    seats further away.
+    """
+    c = ChairMesh()
+    c.box(-0.06, 0.06, -0.05, 0.05, 0.0, 0.4, metal=1, ao=0.6)  # pedestal
+    c.box(-0.18, 0.23, -0.225, 0.225, 0.38, 0.45, ao=0.95)  # seat pan
+    c.box(-0.27, -0.2, -0.21, 0.21, 0.44, 0.89, ao=1.0, shear_x=-0.05)  # back
+    c.build("TPL_Stadium")
 
-    f = Builder()
-    f.box(-0.2, 0.2, -0.21, 0.21, 0.43, 0.47, 0, bottom=True)
-    f.box(-0.23, -0.2, -0.21, 0.21, 0.6, 0.9, 0)
-    for x in (-0.19, 0.17):
-        for y in (-0.19, 0.17):
-            f.box(x, x + 0.025, y, y + 0.025, 0.0, 0.43, 0)
-    f.box(-0.23, -0.2, -0.21, -0.18, 0.43, 0.6, 0)
-    f.box(-0.23, -0.2, 0.18, 0.21, 0.43, 0.6, 0)
-    t = f.build("TPL_Floor", ["SeatBase"])
-    t.location = (0, 0, -500)
+    c = ChairMesh()
+    c.box(-0.32, 0.32, -0.36, 0.36, 0.0, 0.48, ao=0.9)
+    c.box(-0.42, -0.24, -0.36, 0.36, 0.46, 1.02, ao=1.0, shear_x=-0.08)
+    c.box(-0.34, 0.32, -0.4, -0.28, 0.12, 0.66, ao=0.92)
+    c.box(-0.34, 0.32, 0.28, 0.4, 0.12, 0.66, ao=0.92)
+    c.build("TPL_Lounge")
+
+    c = ChairMesh()
+    c.box(-0.2, 0.2, -0.205, 0.205, 0.43, 0.47, ao=1.0)
+    c.box(-0.25, -0.215, -0.205, 0.205, 0.6, 0.88, ao=0.95)
+    for y in (-0.19, 0.17):
+        c.box(-0.17, 0.17, y, y + 0.02, 0.0, 0.43, metal=1, ao=0.7)
+    c.build("TPL_Floor")
+
+    stadium_chair_hi()
+    lounge_chair_hi()
+    floor_chair_hi()
 
 
 # ---------------------------------------------------------------------------
@@ -726,18 +906,40 @@ def add_chairs(sections):
         bpy.context.scene.collection.objects.link(ob)
         mod = ob.modifiers.new("Chairs", "NODES")
         mod.node_group = chair_node_group(CHAIR_MODEL_NAMES[chair])
-    for name in CHAIR_MODEL_NAMES.values():
-        bpy.data.objects[name].hide_render = True
+    for ob in bpy.data.objects:
+        if ob.name.startswith("TPL_"):
+            ob.hide_render = True
     # The chairs' material reads each seat's colour from its point.
+    # The chairs' material reads each seat's colour from its point, darkens it
+    # by the baked occlusion (UV v) and turns the steel parts (UV u) grey.
     m = MATS["SeatBase"]
-    attr = m.node_tree.nodes.new("ShaderNodeAttribute")
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    attr = nodes.new("ShaderNodeAttribute")
     attr.attribute_type = "INSTANCER"
     attr.attribute_name = "seat_color"
-    bsdf = m.node_tree.nodes.get("Principled BSDF")
-    m.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
+    uv = nodes.new("ShaderNodeUVMap")
+    sep = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(uv.outputs["UV"], sep.inputs["Vector"])
+    shade = nodes.new("ShaderNodeMix")
+    shade.data_type = "RGBA"
+    shade.blend_type = "MULTIPLY"
+    shade.inputs["Factor"].default_value = 1.0
+    links.new(attr.outputs["Color"], shade.inputs["A"])
+    links.new(sep.outputs["Y"], shade.inputs["B"])
+    steel = nodes.new("ShaderNodeMix")
+    steel.data_type = "RGBA"
+    links.new(sep.outputs["X"], steel.inputs["Factor"])
+    links.new(shade.outputs["Result"], steel.inputs["A"])
+    steel.inputs["B"].default_value = (0.1, 0.1, 0.11, 1.0)
+    bsdf = nodes.get("Principled BSDF")
+    links.new(steel.outputs["Result"], bsdf.inputs["Base Color"])
+    links.new(sep.outputs["X"], bsdf.inputs["Metallic"])
+    bsdf.inputs["Roughness"].default_value = 0.45
 
 
-CHAIR_MODEL_NAMES = {"stadium": "TPL_Stadium", "lounge": "TPL_Lounge", "floor": "TPL_Floor"}
+CHAIR_MODEL_NAMES = {
+    "stadium": "TPL_StadiumHi", "lounge": "TPL_LoungeHi", "floor": "TPL_FloorHi",
+}
 
 
 def place_scene_extras():
