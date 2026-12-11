@@ -3,73 +3,111 @@
 
 import { bookedSeatIds, bookedGaCount } from './store.js';
 
-// Ticket categories. Base prices are in rupees; each event scales them.
+// Ticket areas. Prices are in rupees for a concert; sports events use the
+// `sports` price, and each event scales them with its priceFactor.
 export const CATEGORIES = {
   pit: {
     name: 'Fan Pit',
+    short: 'Pit',
     base: 4999,
-    color: '#ff3d8b',
+    color: '#ff4d8d',
     demand: 0.72,
-    note: 'Standing, right at the stage and the catwalk',
+    emoji: '🤘',
+    render: 'view-pit',
+    note: 'Standing, right against the stage barrier',
   },
-  vip: {
-    name: 'VIP Floor',
+  floor: {
+    name: 'Event Floor',
+    short: 'Floor',
     base: 8999,
-    color: '#ff7a45',
-    demand: 0.5,
-    note: 'Numbered chairs on the field, facing the stage',
+    color: '#ff8a3d',
+    demand: 0.55,
+    emoji: '🎤',
+    render: 'view-floor',
+    note: 'Numbered chairs on the floor, facing the stage',
   },
-  lounge: {
-    name: 'Lounge',
-    base: 14999,
-    color: '#ffb020',
-    demand: 0.35,
-    note: 'Padded seats in a glass box, food and drinks included',
-  },
-  platinum: {
-    name: 'Platinum',
-    base: 6499,
-    color: '#a970ff',
-    demand: 0.62,
-    note: 'Lower tier, the stage-side half of the long stands',
-  },
-  gold: {
-    name: 'Gold',
-    base: 3999,
-    color: '#e8c04a',
-    demand: 0.5,
-    note: 'Lower tier, the far half and the end facing the stage',
-  },
-  silver: {
-    name: 'Silver',
-    base: 2499,
-    color: '#4fc3f7',
-    demand: 0.45,
-    note: 'Upper tier along the long stands, and side-stage lower blocks',
-  },
-  bronze: {
-    name: 'Bronze',
-    base: 1499,
-    color: '#c98a5a',
+  suite: {
+    name: 'Premium Suites',
+    short: 'Suite',
+    base: 19999,
+    sports: 14999,
+    color: '#f5b301',
     demand: 0.4,
-    note: 'Upper tier at the ends: the whole show, from above',
+    emoji: '🥂',
+    render: 'view-suite',
+    note: 'Leather lounge chairs behind glass, food and drinks included',
+  },
+  club: {
+    name: 'Club Seats',
+    short: 'Club',
+    base: 9999,
+    sports: 6999,
+    color: '#a855f7',
+    demand: 0.5,
+    emoji: '💺',
+    render: 'view-club',
+    note: 'Padded seats with armrests and cupholders, club lounge access',
+  },
+  lower: {
+    name: 'Lower Tier',
+    short: 'Lower',
+    base: 3999,
+    sports: 2499,
+    color: '#3b82f6',
+    demand: 0.58,
+    emoji: '🎟️',
+    render: 'view-lower',
+    note: 'Close to the action, L1 to L44',
+  },
+  middle: {
+    name: 'Middle Tier',
+    short: 'Middle',
+    base: 2999,
+    sports: 1799,
+    color: '#14b8a6',
+    demand: 0.48,
+    emoji: '👀',
+    render: 'view-middle',
+    note: 'The classic view over the whole bowl, M1 to M48',
+  },
+  upper: {
+    name: 'Upper Tier',
+    short: 'Upper',
+    base: 1499,
+    sports: 899,
+    color: '#22c55e',
+    demand: 0.42,
+    emoji: '🌌',
+    render: 'view-upper',
+    note: 'The whole show from up high, U1 to U40',
   },
 };
-export const CATEGORY_ORDER = ['pit', 'vip', 'lounge', 'platinum', 'gold', 'silver', 'bronze'];
+export const CATEGORY_ORDER = ['pit', 'floor', 'suite', 'club', 'lower', 'middle', 'upper'];
+
+// The areas on sale for a stadium mode.
+export function categoriesFor(mode) {
+  return mode === 'concert' ? CATEGORY_ORDER : CATEGORY_ORDER.filter((c) => c !== 'pit' && c !== 'floor');
+}
 
 export const COLORS = {
-  selected: '#2ef2a0',
-  sold: '#3a3a46',
-  closed: '#17171d',
+  selected: '#7c3aed',
+  sold: '#55526a',
+  closed: '#2a2838',
   hover: '#ffffff',
 };
 
 export function priceFor(cat, event) {
-  const raw = CATEGORIES[cat].base * (event?.priceFactor ?? 1);
+  const c = CATEGORIES[cat];
+  const base = event?.mode && event.mode !== 'concert' && c.sports ? c.sports : c.base;
+  const raw = base * (event?.priceFactor ?? 1);
   return Math.max(499, Math.round(raw / 50) * 50 - 1);
 }
 
-// Booking fee per ticket and GST on that fee, as Indian ticketing sites show it.
+export function fromPrice(event) {
+  return Math.min(...categoriesFor(event.mode).map((c) => priceFor(c, event)));
+}
+
+// Convenience fee per ticket and GST on that fee, as Indian ticketing apps show it.
 export function feesFor(subtotal) {
   const fee = Math.round(subtotal * 0.06);
   const gst = Math.round(fee * 0.18);
@@ -107,29 +145,45 @@ function pointOnRing(A, r, s) {
 // Blender (x, y, z-up) to three.js (x, y-up, z).
 export const toThree = (x, y, z) => [x, z, -y];
 
-let venuePromise = null;
+let rawPromise = null;
+const venues = {};
 
-export function loadVenue() {
-  venuePromise ??= fetch('venue/venue.json')
-    .then((r) => {
-      if (!r.ok) throw new Error('Could not load the stadium layout');
-      return r.json();
-    })
-    .then(buildVenue);
-  return venuePromise;
+export function loadRaw() {
+  rawPromise ??= fetch('venue/venue.json').then((r) => {
+    if (!r.ok) throw new Error('Could not load the stadium layout');
+    return r.json();
+  });
+  return rawPromise;
 }
 
-function buildVenue(raw) {
+// The arena set up for one mode: cricket, football or concert.
+export function loadVenue(mode = 'concert') {
+  venues[mode] ??= loadRaw().then((raw) => buildVenue(raw, mode));
+  return venues[mode];
+}
+
+// The light grey seats that make the diagonal pattern in the stands
+// (the same rule as the Blender script).
+export const accentSeat = (k, row) => (k + 2 * row) % 13 < 2;
+
+function buildVenue(raw, mode) {
   const seats = [];
   const byId = new Map();
-  const sections = raw.sections.map((sec, si) => {
-    const out = { ...sec, index: si, rows: [], seatCount: 0 };
+  const list = raw.sections.filter((sec) => !sec.modes || sec.modes.includes(mode));
+  const sections = list.map((sec, si) => {
+    const out = {
+      ...sec,
+      index: si,
+      rows: [],
+      seatCount: 0,
+      closed: (sec.closedIn || []).includes(mode),
+    };
     if (sec.kind === 'ga') {
       out.seatCount = sec.capacity;
       return out;
     }
-    for (const row of sec.rows) {
-      const r = { label: row.label, seats: [] };
+    for (const [ri, row] of sec.rows.entries()) {
+      const r = { label: row.label, index: ri, seats: [] };
       for (let k = 0; k < row.n; k++) {
         let bx, by, fx, fy;
         if (sec.kind === 'bowl') {
@@ -158,6 +212,7 @@ function buildVenue(raw) {
           dir: [dx, dz],
           yaw: Math.atan2(-dz, dx),
           index: seats.length,
+          accent: sec.chair === 'stadium' && accentSeat(k, ri),
         };
         seats.push(seat);
         byId.set(seat.id, seat);
@@ -168,9 +223,11 @@ function buildVenue(raw) {
     }
     return out;
   });
-  const [fx, fy, fz] = raw.stageFocus;
+  const [fx, fy, fz] = raw.modes[mode].focus;
   return {
     ...raw,
+    mode,
+    capacity: raw.modes[mode].capacity,
     sections,
     seats,
     byId,
@@ -232,13 +289,14 @@ export function availabilityFor(venue, event) {
   }
   for (const id of bookedSeatIds(event.id)) sold.add(id);
   const pit = venue.sectionById.get('PIT');
+  if (!pit) return { sold, gaSold: 0, gaLeft: 0 };
   gaSold = Math.min(pit.capacity, gaSold + bookedGaCount(event.id));
   return { sold, gaSold, gaLeft: pit.capacity - gaSold };
 }
 
 export function categoryStats(venue, avail) {
   const stats = {};
-  for (const cat of CATEGORY_ORDER) stats[cat] = { total: 0, left: 0 };
+  for (const cat of categoriesFor(venue.mode)) stats[cat] = { total: 0, left: 0 };
   for (const sec of venue.sections) {
     if (sec.closed) continue;
     const st = stats[sec.cat];
@@ -304,4 +362,34 @@ export function seatLabel(seat) {
 
 export function shortSeatLabel(seat) {
   return `${seat.sec.id} · ${seat.rowLabel}${seat.num}`;
+}
+
+// "Best available": qty free seats side by side in the area, favouring
+// blocks that face the stage (or the middle of the field) and the middle of
+// a row, a few rows back.
+export function bestAvailable(venue, avail, cat, qty) {
+  const [fx, , fz] = venue.stageFocus;
+  let best = null;
+  let bestScore = Infinity;
+  for (const sec of venue.sections) {
+    if (sec.cat !== cat || sec.closed || sec.kind === 'ga') continue;
+    for (const row of sec.rows) {
+      const seats = row.seats;
+      let run = 0;
+      for (let i = 0; i < seats.length; i++) {
+        run = avail.sold.has(seats[i].id) ? 0 : run + 1;
+        if (run < qty) continue;
+        const group = seats.slice(i - qty + 1, i + 1);
+        const mid = group[Math.floor(qty / 2)];
+        const d = Math.hypot(mid.pos[0] - fx, mid.pos[2] - fz);
+        const centred = Math.abs(i - qty / 2 - seats.length / 2) / seats.length;
+        const score = d + centred * 25 + Math.abs(row.index - 4) * 0.8;
+        if (score < bestScore) {
+          bestScore = score;
+          best = group;
+        }
+      }
+    }
+  }
+  return best ? best.map((s) => s.id) : null;
 }

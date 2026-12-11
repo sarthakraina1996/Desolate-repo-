@@ -63,7 +63,42 @@ export function clearCart() {
 
 export function newBookingId() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let s = 'BZL-';
+  let s = 'EB-';
   for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
   return s;
+}
+
+// The demo profile (just a first name) and saved events.
+const PROFILE = 'bzl.profile.v1';
+const FAVS = 'bzl.favs.v1';
+
+export function getProfile() {
+  return read(localStorage, PROFILE, { name: '', welcomed: false });
+}
+
+export function saveProfile(p) {
+  write(localStorage, PROFILE, { ...getProfile(), ...p });
+}
+
+export function getFavs() {
+  return read(localStorage, FAVS, []);
+}
+
+export function toggleFav(id) {
+  const favs = getFavs();
+  const next = favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id];
+  write(localStorage, FAVS, next);
+  window.dispatchEvent(new Event('bzl-favs'));
+  return next;
+}
+
+export function resetDemo() {
+  for (const k of [BOOKINGS, PROFILE, FAVS]) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // ignore
+    }
+  }
+  clearCart();
 }

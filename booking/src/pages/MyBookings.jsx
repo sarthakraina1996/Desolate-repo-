@@ -1,39 +1,59 @@
-import { eventById, formatDate } from '../data/events.js';
-import { inr } from '../lib/venue.js';
+// Every booking made in this browser.
+
+import { eventById, formatDate, formatTime } from '../data/events.js';
+import { CATEGORIES } from '../lib/venue.js';
 import { listBookings } from '../lib/store.js';
-import { EventArt, TopNav } from '../components/common.jsx';
+import { EventImage, Icon, Shell } from '../components/common.jsx';
 
 export default function MyBookings() {
   const bookings = listBookings().filter((b) => eventById(b.eventId));
   return (
-    <div className="page">
-      <TopNav />
-      <div className="container narrow">
-        <h1>My bookings</h1>
-        {bookings.length === 0 && (
-          <p className="muted">
-            No bookings in this browser yet. <a href="#/">Find a show</a>.
-          </p>
-        )}
-        <div className="booking-list">
-          {bookings.map((b) => {
-            const e = eventById(b.eventId);
-            const n = b.ga || b.seats.length;
-            return (
-              <a key={b.id} className="booking-item" href={`#/ticket/${b.id}`}>
-                <EventArt event={e} />
-                <div>
-                  <b>{e.title}</b>
-                  <div className="muted small">
-                    {formatDate(e.date)} · {n} ticket{n > 1 ? 's' : ''} · {inr(b.total)}
+    <Shell tab="bookings">
+      <div className="bookings-page">
+        <h1>My Tickets 🎟️</h1>
+        {bookings.length === 0 ? (
+          <div className="empty">
+            <span>🎫</span>
+            <b>No tickets yet</b>
+            <p className="muted">When you book, your tickets show up here.</p>
+            <a className="btn primary" href="#/explore">
+              Find an event
+            </a>
+          </div>
+        ) : (
+          <div className="rows-list">
+            {bookings.map((b) => {
+              const e = eventById(b.eventId);
+              const n = b.ga || b.seats.length;
+              return (
+                <a key={b.id} href={`#/ticket/${b.id}`} className="ev-row booking-row">
+                  <EventImage event={e} className="thumb" />
+                  <div className="ev-row-body">
+                    <span className="muted small">
+                      {formatDate(e.date, { year: undefined })} · {formatTime(e.date)}
+                    </span>
+                    <b>{e.title}</b>
+                    <span className="seat-tags">
+                      {b.lines.map((l) => (
+                        <span key={l.cat} className="seat-tag" style={{ '--c': CATEGORIES[l.cat]?.color }}>
+                          {CATEGORIES[l.cat]?.short} × {l.n}
+                        </span>
+                      ))}
+                      <span className="seat-tag">{b.gate || 'Gate 1'}</span>
+                    </span>
                   </div>
-                  <div className="muted small">{b.id}</div>
-                </div>
-              </a>
-            );
-          })}
-        </div>
+                  <div className="ev-row-end">
+                    <span className="price-pill">
+                      {n} 🎟️
+                    </span>
+                    <Icon name="next" size={18} />
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        )}
       </div>
-    </div>
+    </Shell>
   );
 }

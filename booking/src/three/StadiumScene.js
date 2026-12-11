@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -14,12 +15,31 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CATEGORIES, COLORS } from '../lib/venue.js';
-import { EventScreens, pinTexture, sectionTag } from './screens.js';
+import { EventScreens, grassTexture, pinTexture, sectionTag, signTexture } from './screens.js';
 
-const CHAIR_MODEL = { stadium: 'TPL_Stadium', lounge: 'TPL_Lounge', floor: 'TPL_Floor' };
-const CHAIR_DETAIL = { stadium: 'TPL_StadiumHi', lounge: 'TPL_LoungeHi', floor: 'TPL_FloorHi' };
-// What the seats really look like, used in the view from a seat.
-const REAL_COLOR = { lower: '#a3202c', upper: '#1f4199', lounge: '#6b3f26', floor: '#1d1d22' };
+const CHAIR_MODEL = {
+  stadium: 'TPL_Stadium',
+  club: 'TPL_Club',
+  lounge: 'TPL_Lounge',
+  floor: 'TPL_Floor',
+};
+const CHAIR_DETAIL = {
+  stadium: 'TPL_StadiumHi',
+  club: 'TPL_ClubHi',
+  lounge: 'TPL_LoungeHi',
+  floor: 'TPL_FloorHi',
+};
+// Tread heights of the first rows of the middle and upper tiers (see blender/build_arena.py).
+const FRONT_ROW_HEIGHTS = [18.4, 32.0];
+// What the seats really look like (the same colours as the Blender build),
+// used in the view from a seat. Light grey accent seats make the pattern.
+const REAL_COLOR = {
+  stadium: '#1c2c68',
+  accent: '#cfd4de',
+  club: '#1b2350',
+  lounge: '#b0845a',
+  floor: '#19191d',
+};
 const KEY_DIR = new THREE.Vector3(0.35, 1, 0.45).normalize(); // floodlights, high over the field
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const damp = (dt, rate) => 1 - Math.exp(-dt * rate);
@@ -29,6 +49,7 @@ let modelPromise = null;
 function loadModel() {
   modelPromise ??= (async () => {
     const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
     try {
       return await loader.loadAsync('venue/stadium.glb');
     } catch {
@@ -43,6 +64,38 @@ function loadModel() {
   return modelPromise;
 }
 
+// A chair template as plain float geometry at the origin. The compressed
+// model stores positions quantized with the scale in the node transform;
+// templates sit 500 m below the stadium in Blender.
+function bakeTemplate(o) {
+  const src = o.geometry;
+  const m = new THREE.Matrix4().makeTranslation(0, 500, 0).multiply(o.matrixWorld);
+  const nm = new THREE.Matrix3().getNormalMatrix(m);
+  const pos = src.getAttribute('position');
+  const nor = src.getAttribute('normal');
+  const uv = src.getAttribute('uv');
+  const n = pos.count;
+  const P = new Float32Array(n * 3);
+  const N = new Float32Array(n * 3);
+  const U = new Float32Array(n * 2);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(m).toArray(P, i * 3);
+    if (nor) v.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize().toArray(N, i * 3);
+    if (uv) {
+      U[i * 2] = uv.getX(i);
+      U[i * 2 + 1] = uv.getY(i);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  if (uv) g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  if (src.index) g.setIndex(new THREE.BufferAttribute(Uint32Array.from(src.index.array), 1));
+  if (!nor) g.computeVertexNormals();
+  return g;
+}
+
 export class StadiumScene {
   constructor(
     container,
@@ -51,6 +104,7 @@ export class StadiumScene {
     this.container = container;
     this.venue = venue;
     this.event = event;
+    this.stadiumMode = venue.mode; // concert, cricket or football
     this.cb = { onHover, onSeatClick, onSectionClick, onGaClick, onView, onReady, onError };
     this.sold = new Set();
     this.selected = new Set();
@@ -98,15 +152,15 @@ export class StadiumScene {
     this.renderer = renderer;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#07050d');
-    scene.fog = new THREE.FogExp2('#1d1229', 0.002);
+    scene.background = new THREE.Color('#0b1030');
+    scene.fog = new THREE.FogExp2('#1b1f4a', 0.002);
     this.scene = scene;
 
     // The near plane moves with the camera (see tick) so the depth buffer
     // stays precise: that keeps the field, track and floor from flickering.
     const camera = new THREE.PerspectiveCamera(45, w / h, 1, 3000);
     this.look.fov = this.look.tFov = w / h < 1 ? 70 : 58;
-    camera.position.set(520, 360, -420);
+    camera.position.set(600, 420, -480);
     this.camera = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -131,14 +185,16 @@ export class StadiumScene {
     this.setupModel(gltf.scene.clone(true));
     this.buildSeats();
     this.buildDetail();
-    this.buildBeams();
+    if (this.stadiumMode === 'concert') this.buildBeams();
     this.buildTags();
     this.buildPit();
+    this.buildSigns();
 
     if (!this.lowPower) {
       const composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.42, 0.5, 0.88));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.42, 0.5, 0.88);
+      composer.addPass(this.bloom);
       composer.addPass(new OutputPass());
       this.composer = composer;
     }
@@ -155,7 +211,7 @@ export class StadiumScene {
 
   addLights() {
     const { scene } = this;
-    scene.add(new THREE.HemisphereLight('#a7a9ff', '#2a1620', 0.9));
+    scene.add(new THREE.HemisphereLight('#b9c2ff', '#2a2440', 1.0));
     // The key light: floodlights on the roof ring. It casts the shadows.
     const key = new THREE.DirectionalLight('#fff1dc', 1.35);
     key.position.copy(KEY_DIR).multiplyScalar(200);
@@ -172,19 +228,26 @@ export class StadiumScene {
     flood2.position.set(-40, 100, -90);
     scene.add(flood2);
     this.stageLights = [];
+    if (this.stadiumMode !== 'concert') {
+      // Sports: an even floodlit field.
+      const fill = new THREE.DirectionalLight('#ffffff', 0.55);
+      fill.position.set(60, 120, 80);
+      scene.add(fill);
+      return;
+    }
     for (const [z, col] of [
       [-14, '#ff4fa8'],
       [0, '#6aa8ff'],
       [14, '#ff4fa8'],
     ]) {
       const spot = new THREE.SpotLight(col, 2600, 120, 0.5, 0.7, 1.6);
-      spot.position.set(-55, 32, z);
-      spot.target.position.set(-82, 2, z * 0.6);
+      spot.position.set(-56, 30, z);
+      spot.target.position.set(-74, 4, z * 0.6);
       scene.add(spot, spot.target);
       this.stageLights.push(spot);
     }
-    const crowdWash = new THREE.PointLight('#ff7ac0', 900, 150, 1.6);
-    crowdWash.position.set(-60, 30, 0);
+    const crowdWash = new THREE.PointLight('#ff7ac0', 380, 120, 1.6);
+    crowdWash.position.set(-58, 28, 0);
     scene.add(crowdWash);
   }
 
@@ -212,43 +275,61 @@ export class StadiumScene {
     this.templates = {};
     const s = this.screens;
     const roof = new THREE.MeshStandardMaterial({
-      color: '#ecebf5',
-      roughness: 0.85,
+      color: '#eef0f8',
+      roughness: 0.7,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
     this.roofMat = roof;
-    const led = (map) =>
+    const led = (map, k = 1.4) =>
       new THREE.MeshBasicMaterial({
         map,
-        color: new THREE.Color(1.5, 1.5, 1.5),
+        color: new THREE.Color(k, k, k),
         toneMapped: false,
+        side: THREE.DoubleSide,
       });
+    const glow = (r, g, b) =>
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), toneMapped: false });
     const swap = {
       Membrane: roof,
       Glass: new THREE.MeshStandardMaterial({
-        color: '#9cc4ff',
+        color: '#b9d6ff',
         transparent: true,
-        opacity: 0.22,
-        roughness: 0.1,
+        opacity: 0.2,
+        roughness: 0.05,
+        metalness: 0.2,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
-      LED_Main: led(s.mainTex),
+      Net: new THREE.MeshBasicMaterial({
+        color: '#ffffff',
+        transparent: true,
+        opacity: 0.35,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+      LED_Main: led(s.arenaTex),
       LED_Side: led(s.sideTex),
-      LED_Ribbon: led(s.bandTex),
-      Floodlight: new THREE.MeshBasicMaterial({
-        color: new THREE.Color(3, 2.9, 2.6),
-        toneMapped: false,
+      LED_Ribbon: led(s.bandTex, 1.2),
+      LED_Board: led(s.boardTex, 1.2),
+      LED_Stage: led(s.mainTex, 1.0),
+      LED_StageSide: led(s.sideTex, 1.0),
+      Floodlight: glow(1.9, 1.85, 1.7),
+      WarmLight: glow(2.2, 1.5, 0.9),
+      StepLight: glow(1.6, 1.8, 2.4),
+      AccentBlue: glow(0.25, 0.45, 1.7),
+      RigLight: glow(3, 1.2, 2.4),
+      Grass: new THREE.MeshStandardMaterial({
+        map: grassTexture(),
+        roughness: 0.95,
+        polygonOffset: true,
+        polygonOffsetFactor: 2,
+        polygonOffsetUnits: 8,
       }),
-      RigLight: new THREE.MeshBasicMaterial({
-        color: new THREE.Color(3, 1.2, 2.4),
-        toneMapped: false,
-      }),
-      Ground: new THREE.MeshStandardMaterial({
-        color: '#07050b',
+      Plaza: new THREE.MeshStandardMaterial({
+        color: '#24232b',
         roughness: 1,
         polygonOffset: true,
         polygonOffsetFactor: 4,
@@ -257,28 +338,48 @@ export class StadiumScene {
     };
     // Flat layers on the field, pushed back in depth from the ones laid over
     // them, so they never shimmer through each other.
-    const layer = { GrassB: 3, GrassA: 2, Track: 1 };
-    const noShadow = new Set(['Membrane', 'Glass', 'Ground', 'LED_Main', 'LED_Side', 'LED_Ribbon']);
-    // Darker concrete than Blender's preview, for a night-show look.
-    const tint = { Concrete: '#4d4a57', Facade: '#2b2833', FloorCover: '#0c0a10' };
+    const layer = { PitchClay: 1 };
+    const noShadow = new Set([
+      'Membrane',
+      'Glass',
+      'Net',
+      'Plaza',
+      'Grass',
+      'LED_Main',
+      'LED_Side',
+      'LED_Ribbon',
+      'LED_Board',
+      'StepLight',
+      'WarmLight',
+    ]);
     this.rigLightMat = swap.RigLight;
+    // Only the set for this event: the stage, or the cricket or football markings.
+    for (const m of ['concert', 'cricket', 'football']) {
+      const g = root.getObjectByName(`MODE_${m}`);
+      if (g) g.visible = m === this.stadiumMode;
+    }
+    root.updateMatrixWorld(true);
     const remove = [];
     root.traverse((o) => {
       if (!o.isMesh) return;
       if (o.name.startsWith('TPL_')) {
-        this.templates[o.name] = o.geometry;
+        this.templates[o.name] = bakeTemplate(o);
         remove.push(o);
         return;
       }
       const name = o.material?.name;
       if (this.shadows) {
-        o.receiveShadow = name !== 'Membrane' && name !== 'Glass';
+        o.receiveShadow = name !== 'Membrane' && name !== 'Glass' && name !== 'Net';
         o.castShadow = !noShadow.has(name);
       }
       if (swap[name]) o.material = swap[name];
       else if (o.material) {
         o.material.side = THREE.DoubleSide;
-        if (tint[name]) o.material.color.set(tint[name]);
+        // Brushed, not mirror-polished: no glare off the roof ring.
+        if (name === 'Steel' || name === 'Truss') {
+          o.material.roughness = Math.max(0.5, o.material.roughness);
+          o.material.metalness = Math.min(0.55, o.material.metalness);
+        }
         if (layer[name]) {
           o.material.polygonOffset = true;
           o.material.polygonOffsetFactor = layer[name];
@@ -286,7 +387,6 @@ export class StadiumScene {
         }
       }
       o.matrixAutoUpdate = false;
-      o.updateMatrix();
     });
     remove.forEach((o) => o.removeFromParent());
     this.scene.add(root);
@@ -393,7 +493,9 @@ export class StadiumScene {
     let seed = 12345;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (const seat of venue.seats) {
-      tmp.set(REAL_COLOR[seat.sec.tier] || REAL_COLOR.lower).multiplyScalar(0.88 + 0.22 * rand());
+      tmp
+        .set(seat.accent ? REAL_COLOR.accent : REAL_COLOR[seat.sec.chair] || REAL_COLOR.stadium)
+        .multiplyScalar(0.9 + 0.18 * rand());
       tmp.toArray(this.realBase, seat.index * 3);
     }
     for (const sec of venue.sections) {
@@ -510,20 +612,22 @@ export class StadiumScene {
       const mat = new THREE.ShaderMaterial({
         uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0.15 } },
         vertexShader: `
-          varying float vY; varying vec3 vN; varying vec3 vV;
+          varying float vY; varying vec3 vN; varying vec3 vV; varying float vD;
           void main() {
             vY = -position.y;
             vec4 wp = modelMatrix * vec4(position, 1.0);
             vN = normalize(mat3(modelMatrix) * normal);
             vV = normalize(cameraPosition - wp.xyz);
+            vD = length(cameraPosition - wp.xyz);
             gl_Position = projectionMatrix * viewMatrix * wp;
           }`,
         fragmentShader: `
           uniform vec3 uColor; uniform float uOpacity;
-          varying float vY; varying vec3 vN; varying vec3 vV;
+          varying float vY; varying vec3 vN; varying vec3 vV; varying float vD;
           void main() {
             float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6);
-            float fade = pow(1.0 - vY, 1.4) * smoothstep(0.0, 0.04, vY);
+            // Fade out round the camera, so a seat inside a beam isn't washed out.
+            float fade = pow(1.0 - vY, 1.4) * smoothstep(0.0, 0.04, vY) * smoothstep(10.0, 45.0, vD);
             gl_FragColor = vec4(uColor * 1.4, uOpacity * edge * fade);
           }`,
         transparent: true,
@@ -542,11 +646,11 @@ export class StadiumScene {
     };
     for (let i = 0; i < 8; i++) {
       const z = -22 + (i * 44) / 7;
-      make(new THREE.Vector3(-71, 24.6, z), i % 2 ? c0 : '#ffffff', i * 0.8, z / 22, false);
+      make(new THREE.Vector3(-67, 25, z), i % 2 ? c0 : '#ffffff', i * 0.8, z / 22, false);
     }
     for (let i = 0; i < 6; i++) {
       const z = -24 + (i * 48) / 5;
-      make(new THREE.Vector3(-70, 2.4, z), i % 2 ? c1 : c0, i * 1.3, z / 24, true);
+      make(new THREE.Vector3(-66, 2.6, z), i % 2 ? c1 : c0, i * 1.3, z / 24, true);
     }
     this.scene.add(group);
     this.beamGroup = group;
@@ -574,12 +678,14 @@ export class StadiumScene {
     }
   }
 
+  // Block names over the stands. Only the blocks round the one you are
+  // looking at show (there are 200 of them), plus the floor in the overview.
   buildTags() {
     this.tags = new THREE.Group();
     for (const sec of this.venue.sections) {
       if (sec.closed) continue;
       const color = CATEGORIES[sec.cat].color;
-      const label = sec.kind === 'ga' ? 'PIT' : sec.id.replace('FL-', 'VIP ');
+      const label = sec.kind === 'ga' ? 'PIT' : sec.id.replace('F-', 'FLOOR ');
       const mat = new THREE.SpriteMaterial({
         map: sectionTag(label, color),
         depthTest: false,
@@ -588,18 +694,33 @@ export class StadiumScene {
       });
       const sp = new THREE.Sprite(mat);
       const [x, y, z] = sec.centre;
-      const lift = sec.tier === 'lounge' ? 4 : sec.kind === 'bowl' ? 7 : 5;
+      const small = sec.tier === 'suite' || sec.tier === 'club';
+      const lift = small ? 2.5 : sec.kind === 'bowl' ? 5 : 4;
       sp.position.set(x, z + lift, -y);
-      const scale = sec.tier === 'lounge' ? 0.65 : sec.kind === 'bowl' ? 1 : 1.2;
+      const scale = small ? 0.62 : sec.kind === 'bowl' ? 0.8 : 1.05;
       sp.scale.set(0.05 * scale, 0.01875 * scale, 1);
       sp.renderOrder = 10;
+      sp.userData.sec = sec;
       this.tags.add(sp);
     }
     this.scene.add(this.tags);
+    this.showTags(null);
+  }
+
+  showTags(focus) {
+    const near = focus && focus.centre;
+    for (const sp of this.tags.children) {
+      const sec = sp.userData.sec;
+      if (near) {
+        const d = Math.hypot(sec.centre[0] - near[0], sec.centre[1] - near[1]);
+        sp.visible = d < 46 && Math.abs(sec.centre[2] - near[2]) < 14;
+      } else sp.visible = sec.tier === 'floor';
+    }
   }
 
   buildPit() {
     const pit = this.venue.sectionById.get('PIT');
+    if (!pit?.outline) return;
     const xs = pit.outline.map((p) => p[0]);
     const ys = pit.outline.map((p) => p[1]);
     const x0 = Math.min(...xs);
@@ -616,10 +737,30 @@ export class StadiumScene {
       toneMapped: false,
     });
     const m = new THREE.Mesh(geo, this.pitMat);
-    m.position.set((x0 + x1) / 2, 0.3, -(y0 + y1) / 2); // just above the crowd floor
+    m.position.set((x0 + x1) / 2, 0.32, -(y0 + y1) / 2); // just above the event floor
     m.userData.pit = true;
     this.pitMesh = m;
     this.scene.add(m);
+  }
+
+  // Gate signs over the entrances and the block signs at the aisles, the
+  // same text as in the Blender renders.
+  buildSigns() {
+    const group = new THREE.Group();
+    for (const sign of this.venue.signs || []) {
+      const tex = signTexture(sign);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+      const geo = new THREE.PlaneGeometry(sign.w * 0.96, sign.h * 0.9);
+      const m = new THREE.Mesh(geo, mat);
+      const [x, y, z] = sign.pos;
+      const [nx, ny] = sign.normal;
+      m.position.set(x + nx * 0.06, z, -(y + ny * 0.06));
+      m.rotation.y = Math.atan2(nx, -ny);
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+      group.add(m);
+    }
+    this.scene.add(group);
   }
 
   // --- Colours ------------------------------------------------------------
@@ -757,9 +898,9 @@ export class StadiumScene {
     const vfov = THREE.MathUtils.degToRad(45);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
     const dist =
-      Math.max(112 / Math.tan(hfov / 2), 120 / Math.tan(vfov / 2)) * (aspect < 1 ? 0.97 : 0.86);
-    const dir = new THREE.Vector3(1, 1.35, 0.32).normalize();
-    const target = new THREE.Vector3(-8, 0, 0);
+      Math.max(142 / Math.tan(hfov / 2), 150 / Math.tan(vfov / 2)) * (aspect < 1 ? 1.0 : 0.98);
+    const dir = new THREE.Vector3(1, 1.0, 0.5).normalize();
+    const target = new THREE.Vector3(this.stadiumMode === 'concert' ? -14 : 0, 0, 0);
     return { pos: target.clone().addScaledVector(dir, dist), target, fov: 45 };
   }
 
@@ -768,12 +909,12 @@ export class StadiumScene {
     const c = new THREE.Vector3(x, z, -y);
     const n = new THREE.Vector3(sec.normal[0], 0, -sec.normal[1]);
     if (sec.kind === 'bowl') {
-      const far = this.camera.aspect < 1 ? 85 : 60;
+      const far = (this.camera.aspect < 1 ? 85 : 58) * (sec.tier === 'suite' || sec.tier === 'club' ? 0.6 : 1);
       return {
         pos: c
           .clone()
           .addScaledVector(n, -far)
-          .add(new THREE.Vector3(0, 34, 0)),
+          .add(new THREE.Vector3(0, sec.tier === 'suite' ? 10 : 30, 0)),
         target: c.clone().addScaledVector(n, -6),
         fov: 50,
       };
@@ -790,16 +931,21 @@ export class StadiumScene {
   }
 
   seatPose(seat) {
-    const eye = new THREE.Vector3(seat.pos[0], seat.pos[1] + 1.18, seat.pos[2]);
-    eye.x += seat.dir[0] * 0.08;
-    eye.z += seat.dir[1] * 0.08;
+    // The front rows of the middle and upper tiers sit right behind a glass
+    // balustrade whose handrail is at seated eye height: sit up a little and
+    // lean back so the rail drops to the bottom of the view.
+    const front = seat.row.index === 0 && FRONT_ROW_HEIGHTS.some((h) => Math.abs(seat.pos[1] - h) < 0.05);
+    const eye = new THREE.Vector3(seat.pos[0], seat.pos[1] + (front ? 1.44 : 1.18), seat.pos[2]);
+    const lean = front ? -0.12 : 0.08;
+    eye.x += seat.dir[0] * lean;
+    eye.z += seat.dir[1] * lean;
     const target = new THREE.Vector3(...this.venue.stageFocus);
     return { pos: eye, target, fov: this.look.tFov, seat: true };
   }
 
   pitPose() {
     return {
-      pos: new THREE.Vector3(-49, 1.95, -9),
+      pos: new THREE.Vector3(-45, 2.0, -9),
       target: new THREE.Vector3(...this.venue.stageFocus),
       fov: this.look.tFov,
       seat: true,
@@ -833,6 +979,7 @@ export class StadiumScene {
     controls.autoRotate = false;
     this.mode = 'moving';
     this.setHover(null);
+    this.showTags(mode === 'section' ? payload : null);
     // Detailed chairs and sharp shadows where the camera is going.
     if (pose.seat) {
       this.setDetail(pose.pos);
@@ -884,7 +1031,7 @@ export class StadiumScene {
         enablePan: true,
         rotateSpeed: 0.6,
         minDistance: 15,
-        maxDistance: 900,
+        maxDistance: 1000,
         minPolarAngle: 0,
         maxPolarAngle: 1.42,
       });
@@ -916,8 +1063,8 @@ export class StadiumScene {
 
   intro() {
     const pose = this.overviewPose();
-    this.camera.position.set(420, 300, -460);
-    this.controls.target.set(-8, 0, 0);
+    this.camera.position.set(520, 380, -560);
+    this.controls.target.copy(pose.target);
     this.flyTo(pose, 'overview', null, { duration: 3400, arc: 0 });
   }
 
@@ -1172,7 +1319,7 @@ export class StadiumScene {
     const cam = camera.position;
     // Keep the depth buffer precise: push the near plane out when the camera
     // is high above everything (no flicker on the field from far away).
-    const near = this.mode === 'seat' ? 0.05 : THREE.MathUtils.clamp((cam.y - 50) * 0.05, 0.1, 12);
+    const near = this.mode === 'seat' ? 0.05 : THREE.MathUtils.clamp((cam.y - 60) * 0.05, 0.1, 12);
     if (Math.abs(near - camera.near) > 0.01) {
       camera.near = near;
       camera.updateProjectionMatrix();
@@ -1183,8 +1330,10 @@ export class StadiumScene {
         ? 1
         : 0;
     this.real.value += (realTarget - this.real.value) * damp(dt, 4);
+    // Softer glow close up, where the screens fill the view.
+    if (this.bloom) this.bloom.strength = 0.42 - 0.24 * this.real.value;
     // See through the roof from above; a solid roof from the seats.
-    const roofTarget = cam.y > 44 ? 0 : 0.92;
+    const roofTarget = cam.y > 62 ? 0.12 : 0.92;
     this.roofMat.opacity += (roofTarget - this.roofMat.opacity) * damp(dt, 5);
     this.roofMat.visible = this.roofMat.opacity > 0.02;
     // Thinner haze when far away, so the overview stays crisp.
@@ -1195,7 +1344,7 @@ export class StadiumScene {
       this.mode === 'overview' || this.mode === 'section' || Boolean(this.tween && cam.y > 60);
 
     this.screens.update(now, dt);
-    this.updateBeams(t);
+    if (this.beams) this.updateBeams(t);
     const pulse = 0.85 + 0.15 * Math.sin(t * 3);
     this.rigLightMat.color.setRGB(3 * pulse, 1.2 * pulse, 2.4 * pulse);
     for (const [i, s] of this.stageLights.entries()) {

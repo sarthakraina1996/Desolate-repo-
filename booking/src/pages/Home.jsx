@@ -1,103 +1,104 @@
-import { useState } from 'react';
-import { EVENTS, formatDate, formatTime } from '../data/events.js';
-import { inr, priceFor } from '../lib/venue.js';
-import { EventArt, TopNav } from '../components/common.jsx';
+// Home: a greeting, search, categories, trending events and what's next.
 
-const GENRES = ['All', ...new Set(EVENTS.map((e) => e.genre))];
+import { useState } from 'react';
+import { EVENTS, GENRES, MODE_INFO } from '../data/events.js';
+import { EventCard, EventRow, Icon, Shell, render, useProfile } from '../components/common.jsx';
+import { go } from '../App.jsx';
 
 export default function Home() {
-  const [genre, setGenre] = useState('All');
-  const featured = EVENTS[0];
-  const list = EVENTS.filter((e) => genre === 'All' || e.genre === genre);
+  const { name } = useProfile();
+  const [q, setQ] = useState('');
+  const trending = EVENTS.filter((e) => e.trending);
+  const upcoming = [...EVENTS].sort((a, b) => a.date.localeCompare(b.date));
   return (
-    <div className="page">
-      <TopNav />
-      <section className="hero">
-        <EventArt event={featured} big />
-        <div className="hero-copy">
-          <span className="pill">Featured · JLN Stadium, New Delhi</span>
-          <h1>{featured.title}</h1>
-          <p className="lead">{featured.tagline}</p>
-          <p className="muted">
-            {formatDate(featured.date)} · {formatTime(featured.date)} · from{' '}
-            {inr(priceFor('bronze', featured))}
-          </p>
-          <div className="row gap">
-            <a className="btn primary" href={`#/event/${featured.id}`}>
-              Book tickets
-            </a>
-            <a className="btn ghost" href={`#/book/${featured.id}`}>
-              Explore the stadium in 3D
-            </a>
+    <Shell tab="home">
+      <div className="home">
+        <div className="hello">
+          <a href="#/profile" className="avatar" aria-label="Profile">
+            {(name || 'G')[0].toUpperCase()}
+          </a>
+          <div>
+            <h1>Hi {name || 'there'} 👋</h1>
+            <p className="muted">Find your next experience</p>
           </div>
+          <button className="round-btn bell" aria-label="Notifications" onClick={() => go('/bookings')}>
+            <Icon name="bell" size={20} />
+            <i className="dot" />
+          </button>
         </div>
-      </section>
 
-      <section className="container">
-        <div className="section-head">
-          <h2>Upcoming at JLN Stadium</h2>
-          <div className="chips">
-            {GENRES.map((g) => (
-              <button
-                key={g}
-                className={`chip ${g === genre ? 'on' : ''}`}
-                onClick={() => setGenre(g)}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="grid">
-          {list.map((e) => (
-            <a key={e.id} className="card" href={`#/event/${e.id}`}>
-              <EventArt event={e} />
-              <div className="card-body">
-                <div className="card-date">{formatDate(e.date)}</div>
-                <h3>{e.title}</h3>
-                <div className="muted">{e.artist}</div>
-                <div className="card-foot">
-                  <span>from {inr(priceFor('bronze', e))}</span>
-                  <span className="btn small primary">Book</span>
-                </div>
-              </div>
+        <form
+          className="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            go(`/explore?q=${encodeURIComponent(q)}`);
+          }}
+        >
+          <Icon name="search" size={20} />
+          <input
+            placeholder="Search events, artists, teams…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Search events"
+          />
+          <button className="search-go" aria-label="Search">
+            <Icon name="next" size={18} stroke={2.6} />
+          </button>
+        </form>
+
+        <div className="cat-tiles">
+          {GENRES.filter((g) => g.id !== 'all').map((g, i) => (
+            <a key={g.id} href={`#/explore?g=${g.id}`} className="cat-tile" style={{ '--i': i }}>
+              <span className="tile-icon">{g.emoji}</span>
+              <span>{g.label}</span>
             </a>
           ))}
         </div>
-      </section>
 
-      <section className="container how">
-        <h2>Pick your seat like you're already there</h2>
-        <div className="how-grid">
-          <div>
-            <b>1 · Choose a show</b>
-            <p className="muted">Every event shows its date, line-up and prices by stand.</p>
+        <section>
+          <div className="sec-head">
+            <h2>Trending Events 🔥</h2>
+            <a href="#/explore">See all</a>
           </div>
-          <div>
-            <b>2 · Fly through the stadium</b>
-            <p className="muted">
-              Turn the 3D stadium, tap a block, and glide down to the seats. Prefer a flat map?
-              Switch to 2D.
-            </p>
+          <div className="carousel">
+            {trending.map((e) => (
+              <EventCard key={e.id} event={e} />
+            ))}
           </div>
-          <div>
-            <b>3 · See the view, see the price</b>
-            <p className="muted">
-              Tap a seat to see the stage from it, with the price for all your tickets.
-            </p>
-          </div>
-        </div>
-      </section>
-      <Footer />
-    </div>
-  );
-}
+        </section>
 
-export function Footer() {
-  return (
-    <footer className="footer">
-      Demo app by BrainADZ Live. Artists and events are fictional; no payment is taken. Stadium
-      modelled in Blender on Jawaharlal Nehru Stadium, New Delhi, in a simplified concert layout.
-    </footer>
+        <a href="#/arena" className="arena-promo">
+          <div className="promo-copy">
+            <span className="chip-tag light">New · Built in Blender</span>
+            <h2>Step inside the BrainADZ Arena</h2>
+            <p>57,000 seats, 48 glass suites, an open roof and a stage that turns into a pitch.</p>
+            <span className="btn small white">
+              Take the tour <Icon name="next" size={14} stroke={2.6} />
+            </span>
+          </div>
+          <div className="promo-pics">
+            {Object.entries(MODE_INFO).map(([m, info]) => (
+              <span key={m} style={{ backgroundImage: `url(${render(info.render)})` }}>
+                <em>
+                  {info.emoji} {info.label}
+                </em>
+              </span>
+            ))}
+          </div>
+        </a>
+
+        <section>
+          <div className="sec-head">
+            <h2>Upcoming Near You</h2>
+            <a href="#/explore">See all</a>
+          </div>
+          <div className="rows-list">
+            {upcoming.slice(0, 5).map((e) => (
+              <EventRow key={e.id} event={e} />
+            ))}
+          </div>
+        </section>
+      </div>
+    </Shell>
   );
 }

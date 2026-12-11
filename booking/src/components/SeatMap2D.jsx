@@ -6,28 +6,62 @@ import { CATEGORIES, COLORS, inr, priceFor, sectionLeft } from '../lib/venue.js'
 // Blender (x, y) to the map: stage (west, -x) at the top, no mirroring.
 const pts = (list) => list.map(([x, y]) => `${y},${x}`).join(' ');
 
+// Suites sit under the middle tier's overhang: on the flat map they are
+// drawn a little further in, as a band of their own.
+function inward(list, A, d) {
+  return list.map(([x, y]) => {
+    const cx = Math.max(-A, Math.min(A, x));
+    const r = Math.hypot(x - cx, y) || 1;
+    return [x - ((x - cx) / r) * d, y - (y / r) * d];
+  });
+}
+
 export default function SeatMap2D(props) {
   return props.section ? <SectionGrid {...props} /> : <Overview {...props} />;
 }
 
+const ORDER = { lower: 0, middle: 1, club: 2, upper: 3, suite: 4, floor: 5 };
+
 function Overview({ venue, avail, focusCat, selected, ga, setSection, onGa }) {
   const d = venue.decor;
+  const mode = venue.mode;
   const chosenSections = new Set(selected.map((id) => venue.byId.get(id)?.sec.id));
+  const sections = [...venue.sections].sort((a, b) => ORDER[a.tier] - ORDER[b.tier]);
   return (
     <div className="map2d-wrap">
-      <svg className="map2d" viewBox="-104 -146 208 290" role="img" aria-label="Stadium seat map">
+      <svg className="map2d" viewBox="-134 -144 268 288" role="img" aria-label="Arena seat map">
         <polygon points={pts(d.bowlOuter)} className="m-bowl" />
-        <polygon points={pts(d.bowlInner)} className="m-apron" />
-        <polygon points={pts(d.trackOuter)} className="m-track" />
-        <polygon points={pts(d.trackInner)} className="m-grass" />
-        {venue.sections.map((sec) => {
+        <polygon points={pts(d.lowerFront)} className="m-apron" />
+        <polygon points={pts(d.field)} className="m-grass" />
+        {mode === 'cricket' && (
+          <>
+            <polygon points={pts(d.boundary)} className="m-line" />
+            <polygon points={pts(d.pitch)} className="m-pitch" />
+          </>
+        )}
+        {mode === 'football' && <polygon points={pts(d.football)} className="m-line" />}
+        {mode === 'concert' && (
+          <>
+            <polygon points={pts(d.stage)} className="m-stage" />
+            <polygon points={pts(d.catwalk)} className="m-stage" />
+            <polygon points={pts(d.foh)} className="m-foh" />
+            <text x="0" y="-69" className="m-stage-label">
+              STAGE
+            </text>
+          </>
+        )}
+        {sections.map((sec) => {
+          if (!sec.outline) return null;
           const left = sectionLeft(sec, avail);
           const ratio = sec.seatCount ? left / sec.seatCount : 0;
           const dim = focusCat && sec.cat !== focusCat;
-          const color = sec.closed ? '#22222b' : CATEGORIES[sec.cat].color;
+          const color = sec.closed ? COLORS.closed : CATEGORIES[sec.cat].color;
           const chosen = chosenSections.has(sec.id) || (sec.kind === 'ga' && ga > 0);
           const [cx, cy] = sec.centre;
-          const label = sec.kind === 'ga' ? 'FAN PIT' : sec.id.replace('FL-', 'VIP ');
+          const outline = sec.tier === 'suite' ? inward(sec.outline, venue.straightHalf, 2.8) : sec.outline;
+          const label =
+            sec.kind === 'ga' ? 'PIT' : sec.kind === 'floor' ? sec.id.replace('F-', '') : sec.id;
+          const showLabel = sec.tier !== 'suite' && sec.tier !== 'club' && !sec.closed;
           return (
             <g
               key={sec.id}
@@ -40,33 +74,22 @@ function Overview({ venue, avail, focusCat, selected, ga, setSection, onGa }) {
                   : `${sec.name} · ${CATEGORIES[sec.cat].name} · ${left.toLocaleString('en-IN')} left`}
               </title>
               <polygon
-                points={pts(sec.outline)}
+                points={pts(outline)}
                 fill={color}
-                fillOpacity={sec.closed ? 1 : dim ? 0.12 : 0.28 + 0.62 * ratio}
-                stroke={chosen ? COLORS.selected : '#0b0712'}
-                strokeWidth={chosen ? 1.4 : 0.5}
+                fillOpacity={sec.closed ? 0.5 : dim ? 0.12 : 0.35 + 0.6 * ratio}
+                stroke={chosen ? COLORS.selected : '#ffffff'}
+                strokeWidth={chosen ? 1.6 : 0.4}
               />
-              {sec.tier !== 'lounge' && (
+              {showLabel && (
                 <text x={cy} y={cx} className={`m-label ${sec.kind !== 'bowl' ? 'floor' : ''}`}>
-                  {sec.closed ? '' : label}
+                  {label}
                 </text>
               )}
             </g>
           );
         })}
-        <polygon points={pts(d.stage)} className="m-stage" />
-        <polygon points={pts(d.screen)} className="m-screen" />
-        <polygon points={pts(d.catwalk)} className="m-stage" />
-        <circle cx={d.bstage.c[1]} cy={d.bstage.c[0]} r={d.bstage.r} className="m-stage" />
-        <polygon points={pts(d.foh)} className="m-foh" />
-        <text x="0" y="-80" className="m-stage-label">
-          STAGE
-        </text>
-        <text x="0" y="-1" className="m-foh-label">
-          FOH
-        </text>
       </svg>
-      <p className="map-hint">Tap a block to see its seats. Darker blocks have fewer seats left.</p>
+      <p className="map-hint">Tap a block to see its seats. Paler blocks have fewer seats left.</p>
     </div>
   );
 }
@@ -102,7 +125,7 @@ function SectionGrid({ section: sec, avail, event, selected, onSeat, setSection,
         )}
       </div>
       <div className="stage-hint">
-        {sec.kind === 'floor' ? 'Stage' : 'Field and stage'} this way
+        {sec.kind === 'floor' ? 'Stage' : 'Field'} this way
       </div>
       <div className="rows-scroll" ref={scroller}>
         <div className="rows">

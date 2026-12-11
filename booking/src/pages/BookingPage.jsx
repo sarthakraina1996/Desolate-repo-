@@ -1,12 +1,12 @@
-// Choosing seats: the 3D stadium (or the flat map), the price categories,
+// Choosing seats: the 3D arena (or the flat map), the price categories,
 // the view from the chosen seat and the running total.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate, formatTime } from '../data/events.js';
 import {
   CATEGORIES,
-  CATEGORY_ORDER,
   availabilityFor,
+  categoriesFor,
   bestSectionFor,
   categoryStats,
   inr,
@@ -20,7 +20,7 @@ import {
 import { getBooking } from '../lib/store.js';
 import { StadiumScene } from '../three/StadiumScene.js';
 import SeatMap2D from '../components/SeatMap2D.jsx';
-import { QuantityPicker } from '../components/common.jsx';
+import { Icon, Sheet } from '../components/common.jsx';
 import { go } from '../App.jsx';
 
 export default function BookingPage({ event, cart, setCart, preview }) {
@@ -32,7 +32,8 @@ export default function BookingPage({ event, cart, setCart, preview }) {
   const [askQty, setAskQty] = useState(!cart.qty && !ticket);
   const [view, setView] = useState({ mode: 'intro', payload: null });
   const [hover, setHover] = useState(null);
-  const [focusCat, setFocusCat] = useState(null);
+  const [focusCat, setFocusCat] = useState(cart.cat || null);
+  const cats = categoriesFor(event.mode);
   const [section2D, setSection2D] = useState(null);
   const [toast, setToast] = useState(null);
   const holder = useRef(null);
@@ -41,8 +42,8 @@ export default function BookingPage({ event, cart, setCart, preview }) {
   const toastTimer = useRef(null);
 
   useEffect(() => {
-    loadVenue().then(setVenue, setError);
-  }, []);
+    loadVenue(event.mode).then(setVenue, setError);
+  }, [event.mode]);
 
   const avail = useMemo(() => venue && availabilityFor(venue, event), [venue, event]);
   const stats = useMemo(() => venue && avail && categoryStats(venue, avail), [venue, avail]);
@@ -67,7 +68,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
     }
     if (!cart.qty) return setAskQty(true);
     const next = pickSeats(seat, cart.qty, cart.seats, avail.sold);
-    setCart({ ...cart, seats: next, ga: 0 });
+    setCart({ ...cart, cat: seat.sec.cat, seats: next, ga: 0 });
     if (next.includes(seat.id)) {
       if (mode === '3d') sceneRef.current?.flyToSeat(seat);
       if (next.length < cart.qty)
@@ -82,7 +83,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
     if (ticket) return;
     if (!cart.qty) return setAskQty(true);
     if (avail.gaLeft < cart.qty) return flash('Not enough standing tickets left for your group.');
-    setCart({ ...cart, seats: [], ga: cart.qty });
+    setCart({ ...cart, cat: 'pit', seats: [], ga: cart.qty });
     if (mode === '3d') sceneRef.current?.flyToPit();
   };
 
@@ -121,14 +122,21 @@ export default function BookingPage({ event, cart, setCart, preview }) {
     sceneRef.current?.setPaused(mode !== '3d');
   }, [mode]);
 
-  // Showing a booked ticket: after the fly-in, glide to its first seat.
+  // After the fly-in: a booked ticket (or seats already chosen) glides to
+  // the first seat; a new booking to the best block in the area chosen on
+  // the tickets page.
   const previewed = useRef(false);
   useEffect(() => {
-    if (ticket && !previewed.current && view.mode === 'overview' && selectedSeats[0]) {
-      previewed.current = true;
-      sceneRef.current?.flyToSeat(selectedSeats[0]);
+    if (previewed.current || view.mode !== 'overview' || !venue || !avail) return;
+    previewed.current = true;
+    if (selectedSeats[0]) sceneRef.current?.flyToSeat(selectedSeats[0]);
+    else if (ticket) return;
+    else if (cart.cat === 'pit') sceneRef.current?.flyToPit();
+    else if (cart.cat) {
+      const sec = bestSectionFor(venue, avail, cart.cat);
+      if (sec) setTimeout(() => sceneRef.current?.flyToSection(sec), 300);
     }
-  }, [view.mode, ticket, selectedSeats.length]);
+  }, [view.mode, ticket, selectedSeats.length, venue, avail]);
 
   const chooseCategory = (c) => {
     const next = focusCat === c ? null : c;
@@ -143,6 +151,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
   const changeQty = (n) => {
     setAskQty(false);
     setCart({ ...cart, qty: n, seats: cart.seats.slice(0, n), ga: cart.ga ? n : 0 });
+    if (!cart.qty) flash('Now tap a block, then a seat 🎯');
   };
 
   const lines = cart.ga
@@ -166,8 +175,8 @@ export default function BookingPage({ event, cart, setCart, preview }) {
   if (error) {
     return (
       <div className="page center">
-        <p>Sorry, the stadium could not be loaded. {String(error.message || error)}</p>
-        <a className="btn" href="#/">
+        <p>Sorry, the arena could not be loaded. {String(error.message || error)}</p>
+        <a className="btn primary" href="#/">
           Back to events
         </a>
       </div>
@@ -178,37 +187,37 @@ export default function BookingPage({ event, cart, setCart, preview }) {
     <div className="booking">
       <header className="book-top">
         <button
-          className="icon-btn"
-          onClick={() => go(ticket ? `/ticket/${ticket.id}` : `/event/${event.id}`)}
+          className="round-btn"
+          onClick={() => go(ticket ? `/ticket/${ticket.id}` : `/tickets/${event.id}`)}
           aria-label="Back"
         >
-          ←
+          <Icon name="back" size={20} stroke={2.4} />
         </button>
         <div className="book-title">
           <b>{event.title}</b>
           <span className="muted small">
-            {formatDate(event.date)} · {formatTime(event.date)} · JLN Stadium
+            {formatDate(event.date, { year: undefined })} · {formatTime(event.date)} · BrainADZ Arena
           </span>
         </div>
         <div className="seg" role="tablist" aria-label="View">
           <button className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>
-            3D
+            <Icon name="cube" size={15} /> 3D
           </button>
           <button className={mode === '2d' ? 'on' : ''} onClick={() => setMode('2d')}>
-            2D
+            <Icon name="map" size={15} /> 2D
           </button>
         </div>
         {!ticket && (
           <button className="qty-chip" onClick={() => setAskQty(true)}>
-            {cart.qty || '–'} ticket{cart.qty === 1 ? '' : 's'} ✎
+            🎟️ {cart.qty || '–'}<span className="hide-sm"> ticket{cart.qty === 1 ? '' : 's'}</span>
           </button>
         )}
       </header>
 
       {!ticket && (
         <aside className="cats">
-          <div className="cats-title">Prices</div>
-          {CATEGORY_ORDER.map((c) => {
+          <div className="cats-title">Areas &amp; prices</div>
+          {cats.map((c) => {
             const st = stats?.[c];
             return (
               <button
@@ -239,7 +248,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
         {mode === '3d' && loading && (
           <div className="loading">
             <div className="spinner" />
-            Building the stadium…
+            Building the arena… 🏟️
           </div>
         )}
         {mode === '3d' && !loading && (
@@ -310,7 +319,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
             {count === 0 ? (
               <div className="muted">
                 {cart.qty
-                  ? `Tap a block, then ${cart.qty === 1 ? 'a seat' : `a seat to pick ${cart.qty} side by side`} · or the fan pit for standing.`
+                  ? `Tap a block, then ${cart.qty === 1 ? 'a seat' : `a seat to pick ${cart.qty} side by side`}${event.mode === 'concert' ? ' · or the fan pit for standing' : ''}.`
                   : 'Choose how many tickets first.'}
               </div>
             ) : (
@@ -344,7 +353,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
               <b>{inr(subtotal)}</b>
             </div>
             <button className="btn primary" disabled={!complete} onClick={() => go('/checkout')}>
-              {complete ? `Book ${count} ticket${count > 1 ? 's' : ''}` : 'Select seats'}
+              {complete ? `Continue · ${count} ticket${count > 1 ? 's' : ''}` : 'Select seats'}
             </button>
           </div>
         </footer>
@@ -353,6 +362,7 @@ export default function BookingPage({ event, cart, setCart, preview }) {
       {askQty && (
         <QuantityPicker
           event={event}
+          cats={cats}
           qty={cart.qty}
           onPick={changeQty}
           onClose={() => (cart.qty ? setAskQty(false) : changeQty(2))}
@@ -393,7 +403,7 @@ function ViewBanner({
             </button>
           )}
           <button className="btn small" onClick={() => sc?.flyToOverview()}>
-            ← Stadium
+            ← Arena
           </button>
         </div>
       </div>
@@ -436,7 +446,7 @@ function ViewBanner({
             Block
           </button>
           <button className="btn small" onClick={() => sc?.flyToOverview()}>
-            ← Stadium
+            ← Arena
           </button>
         </div>
         <div className="drag-hint">Drag to look around · pinch or scroll to zoom</div>
@@ -458,7 +468,7 @@ function ViewBanner({
           </span>
         </div>
         <button className="btn small" onClick={() => sc?.flyToOverview()}>
-          ← Stadium
+          ← Arena
         </button>
       </div>
     );
@@ -468,7 +478,7 @@ function ViewBanner({
       <div className="hint">
         {ticket
           ? 'Your seats are marked in green.'
-          : 'Tap a block to zoom in · drag to turn · pinch to zoom'}
+          : 'Tap a block to zoom in 👆 · drag to turn · pinch to zoom'}
       </div>
     );
   }
@@ -553,5 +563,30 @@ function SeatPad({ seat, sceneRef }) {
       {btn(1, 0, 'Seat to the right', 'right')}
       {btn(0, 1, 'Row behind', 'down')}
     </div>
+  );
+}
+
+function QuantityPicker({ event, cats, qty, onPick, onClose }) {
+  return (
+    <Sheet onClose={onClose} label="How many tickets">
+      <h2>How many tickets? 🎟️</h2>
+      <p className="muted small">Up to 10. Seats are picked side by side.</p>
+      <div className="qty-grid">
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+          <button key={n} className={`qty ${n === qty ? 'on' : ''}`} onClick={() => onPick(n)}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <div className="qty-prices">
+        {cats.map((c) => (
+          <div key={c}>
+            <i style={{ background: CATEGORIES[c].color }} />
+            <span>{CATEGORIES[c].name}</span>
+            <b>{inr(priceFor(c, event))}</b>
+          </div>
+        ))}
+      </div>
+    </Sheet>
   );
 }

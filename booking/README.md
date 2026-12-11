@@ -1,45 +1,45 @@
-# BrainADZ Live Tickets: 3D stadium seat booking
+# EventBook: event tickets with a 3D arena seat view
 
-A concert ticket booking app with a 3D stadium you can fly through. Pick an event, say how many tickets you
-need, then tap a seat: the camera glides down to that seat and shows the stage from there, and the price for
-all your tickets appears at the bottom. A flat 2D seat map does the same job on a plan view.
+A playful ticket booking app in a light lavender and purple style. Browse events, pick an area and how many
+tickets, then choose your seats in a 3D model of the arena: tap a seat and the camera glides down to it and
+shows the view from there, with the price. A flat 2D seat map does the same job on a plan.
 
-The demo venue is **Jawaharlal Nehru (JLN) Stadium, New Delhi** in concert mode, modelled in **Blender**:
-a 400 m track round the field, a lower tier, a ring of glass-fronted lounges, an upper tier and a membrane
-roof on masts. The stage stands at the west end, with a catwalk and B-stage into the fan pit.
+Every event is at the **BrainADZ Arena** (fictional, New Delhi), built and rendered in **Blender**: an oval
+bowl with three tiers of blue seats (with a pattern of light grey accent seats), padded club seats, 48 glass
+suites with leather lounge chairs, a steel truss roof with an open oculus and 66 floodlight clusters, four
+hanging LED screens, LED ribbons between the tiers, lit aisle steps, glass balustrades and signed gates.
+The same model is set up three ways:
 
-| | |
-|---|---|
-| Numbered seats | 46,738 in 63 blocks (lower 101–124, upper 201–224, 12 lounges, 3 VIP floor blocks) |
-| Standing | Fan pit, 2,500 |
-| Not on sale | 8 blocks directly behind the stage |
-| Prices | Fan Pit, VIP Floor, Lounge, Platinum, Gold, Silver, Bronze; each event scales them |
+| Layout | Seats | Areas on sale |
+|---|---|---|
+| Concert | 53,826 numbered + 3,500 standing | Fan Pit, Event Floor (6 blocks), Premium Suites, Club Seats, Lower, Middle, Upper (blocks behind the stage are not sold) |
+| Cricket | 57,648 | Premium Suites, Club Seats, Lower L1–L44, Middle M1–M48, Upper U1–U40 |
+| Football | 57,648 | as cricket |
 
-## How booking works
+## The app
 
-1. **Event list** → **event page** (date, line-up, prices by category with how many are left, the venue
-   rendered in Blender) → **Book tickets** → **how many tickets?** (1 to 10).
-2. **3D view**: the stadium flies in. Drag to turn, scroll or pinch to zoom. Hover a block for its price
-   and seats left; **tap a block** to glide in to it. Tap a price category to glide to the block of that
-   category with the most seats left. Any glide can be cut short by grabbing the view.
-3. **Tap a seat** in the block: it and the seats beside it are chosen (as many as your tickets), the camera
-   glides to the **view from that seat** and the total shows at the bottom. From a seat:
-   - drag to look around, scroll or pinch to zoom in on the stage;
-   - step to the next seat or row with the ◀ ▶ ▲ ▼ pad (or the arrow keys): the camera slides across and
-     keeps looking the same way; the banner shows that seat's price and whether it is free, with
-     **Choose this seat**;
-   - Esc goes back: seat → block → stadium.
-   The seats round you are the detailed Blender chairs in their real colours (red lower tier, blue upper
-   tier), lit by the floodlights with shadows on desktop. Tap a chosen seat to drop it; tap another to
-   choose again. Tap the fan pit for standing tickets.
-4. **2D view**: the whole stadium as a plan with every block coloured by price; tap a block to see its rows
-   and seats. "View from seat in 3D" jumps to the 3D seat view.
-5. **Checkout**: tickets by category, booking fee and GST on the fee, total; name and email; **Confirm**.
-6. **Ticket** with a QR code, the gate for your stand, and "See the view from your seat".
+1. **Welcome**: Get Started, or Log In with just a first name (a demo, there is no password).
+2. **Home**: a greeting, search, categories (Music, Sports, Comedy, Arts, Business), trending events,
+   a tour of the arena, and what's coming up. Tabs: Home, Explore, Bookings, Profile.
+3. **Event**: the arena rendered in the event's layout, date and time, venue, About, highlights, the
+   rendered view from every area with its price, and **Book Now**.
+4. **Book Tickets**: each area with its view, price and seats left, and a − / + stepper; the order summary
+   with the convenience fee and GST on it. Then **Pick seats in 3D**, or **Best available** to get seats
+   side by side in the best spot of that area straight away.
+5. **3D seats**: the arena flies in, then glides to the best block in your area. Tap a block to glide to
+   it, tap a seat to choose it and the seats beside it (as many as your tickets) and see the view from it.
+   From a seat: drag to look around, pinch or scroll to zoom, step along the row or a row forward or back
+   with the ◀ ▶ ▲ ▼ pad (or the arrow keys). Esc goes back: seat → block → arena. The 2D tab shows the plan
+   and each block's seat grid.
+6. **Checkout**: your tickets, name and email, a (pretend) choice of UPI, card or wallet, **Pay**.
+7. **Booking confirmed**: confetti, the ticket with its QR code and the gate nearest your block,
+   **View my seats in 3D** and **Add to Calendar** (an .ics file).
+8. **Bookings**, **Profile** (name, saved events, reset) and **The Arena** (the three layouts and the
+   view from every area, rendered in Cycles).
 
-Sold seats are generated per event (sold in small groups, front rows first, busier for bigger events).
-Bookings you make are kept in the browser, and their seats show as sold next time. **No payment is taken:
-this is a demo.** All artists and events are fictional.
+Sold seats are generated per event (in small groups, front rows first, busier for bigger events). Bookings
+are kept in the browser and their seats show as sold next time. **No payment is taken: this is a demo.**
+All artists, teams and events are fictional.
 
 ## Run it
 
@@ -50,48 +50,51 @@ npm run dev
 ```
 
 Open the address Vite prints (usually http://localhost:5173). `npm run build` writes a static site to
-`booking/dist/`, which any static host can serve (it uses relative paths, so a sub-folder works).
-Some hosts refuse `.glb` files: `npm run build:portable` also writes the model as base64 text
-(`dist/venue/stadium.glb.txt`), which the app loads when `stadium.glb` is missing.
+`booking/dist/` (relative paths, so a sub-folder works). Some hosts refuse `.glb` files:
+`npm run build:portable` also writes the model as base64 text (`dist/venue/stadium.glb.txt`), which the
+app loads when `stadium.glb` is missing.
 
 ## The Blender model
 
-`blender/build_stadium.py` builds the whole stadium from code and writes:
+`blender/build_arena.py` builds the whole arena from code and writes:
 
-- `public/venue/stadium.glb`: the model the app shows (stands, roof, track, stage, screens, LED bands, and
-  the chair models the app copies onto each seat: a detailed moulded seat on a steel pedestal, a padded
-  lounge armchair and a folding floor chair, each with a dozen-face version for far away; their UVs carry
-  a metal mask and baked shading, so they need no textures).
-- `public/venue/venue.json`: every block, row and seat count, laid out on the same geometry, plus the
+- `public/venue/stadium.glb`: the model the app shows (bowl, suites, roof, screens, signs, the three
+  layouts under `MODE_concert`, `MODE_cricket` and `MODE_football`, and the chair models the app copies
+  onto each seat: moulded stadium seat, padded club seat with armrests and cupholders, leather lounge chair
+  and folding floor chair, each with a low-detail version for far away). It is compressed with meshopt
+  (6.4 MB to 1.5 MB).
+- `public/venue/venue.json`: every block, row and seat, the gate and block signs, the screens, and the
   outlines the 2D map draws.
-- `blender/jln_stadium.blend`: the scene to open in Blender, with every chair placed by Geometry Nodes and
-  coloured by price category, a camera and lights.
+- `blender/arena.blend`: the scene to open in Blender, with every chair placed by Geometry Nodes in its
+  real colour, the sign and screen text, and the shaders the renders use.
 
-`blender/render_preview.py` renders `public/venue/stadium-render.jpg` (the venue picture on event pages)
-with Cycles.
-
-To change the stadium (rows, blocks, prices by block, stage size), edit the settings at the top of
-`build_stadium.py` and rebuild:
+`blender/render_views.py` renders `public/venue/renders/`: the three layouts from above, and the view from
+the lower, club, middle and upper tiers, a suite, the event floor and the fan pit (concert at night), plus
+the stand views again for cricket and football. `renders/sm/` holds smaller copies for the app's cards.
 
 ```bash
-blender --background --python booking/blender/build_stadium.py
-blender --background booking/blender/jln_stadium.blend --python booking/blender/render_preview.py
+cd booking
+npm run stadium          # Blender: build the arena, then compress the model
+npm run stadium:render   # Blender: render the views (Cycles; a few minutes each on a CPU)
 ```
 
-Without the Blender app, the `bpy` module does the same (`pip install bpy`, Python 3.13), then
-`python booking/blender/build_stadium.py`.
+Without the Blender app, the `bpy` module does the same (`pip install bpy`, Python 3.13):
+`python blender/build_arena.py`, then `npx gltf-transform meshopt public/venue/stadium.glb
+public/venue/stadium.glb`, and `python blender/render_views.py -- 64` (`RENDER_SCALE=0.3` for quick tests;
+names after the sample count render only those views).
 
 ## Code map
 
 | File | What it does |
 |---|---|
-| `src/three/StadiumScene.js` | three.js scene: loads the model, one instanced mesh of chairs per block, seat colours, camera glides (overview, block, seat), picking, light beams, bloom |
-| `src/three/screens.js` | Live textures for the stage screens and LED bands, showing the chosen event |
-| `src/lib/venue.js` | Seat positions from `venue.json`, categories and prices, sold seats, choosing seats side by side |
+| `src/three/StadiumScene.js` | three.js scene: loads the model, shows the event's layout, one instanced mesh of chairs per block (detailed chairs near the camera), seat colours, camera glides, picking, signs, light beams, bloom |
+| `src/three/screens.js` | Live textures for the stage and arena screens, LED ribbons and boards, grass and signs |
+| `src/lib/venue.js` | Seats from `venue.json` for a layout, areas and prices, sold seats, best available, choosing seats side by side |
 | `src/components/SeatMap2D.jsx` | The 2D plan and a block's seat grid |
-| `src/pages/BookingPage.jsx` | The booking screen: 3D/2D switch, categories, seat view banner, total |
+| `src/components/common.jsx` | Icons, the app shell and tab bar, event cards, stepper, sheets, confetti |
+| `src/pages/` | Welcome, Home, Explore, Event, Tickets, BookingPage (3D / 2D), Checkout, Confirmation, MyBookings, Profile, Arena |
 | `src/data/events.js` | The demo events |
-| `src/lib/store.js` | Bookings (localStorage) and the booking in progress (sessionStorage) |
+| `src/lib/store.js` | Bookings, profile and saved events (localStorage), the booking in progress (sessionStorage) |
 
 Prices, fees and events are plain data in `src/lib/venue.js` and `src/data/events.js`. To sell real
 tickets this needs a server that holds seats while someone pays and confirms them after payment.

@@ -1,126 +1,163 @@
-import { useEffect, useMemo, useState } from 'react';
-import { formatDate, formatTime } from '../data/events.js';
-import {
-  CATEGORIES,
-  CATEGORY_ORDER,
-  availabilityFor,
-  categoryStats,
-  inr,
-  loadVenue,
-  priceFor,
-} from '../lib/venue.js';
-import { EventArt, QuantityPicker, TopNav } from '../components/common.jsx';
-import { Footer } from './Home.jsx';
+// An event: the hero render, when and where, what's on, the areas you can
+// sit in, and Book Now.
+
+import { useState } from 'react';
+import { formatDate, formatTime, MODE_INFO } from '../data/events.js';
+import { CATEGORIES, categoriesFor, fromPrice, inr, priceFor } from '../lib/venue.js';
+import { EventImage, HeartButton, Icon, Shell, Toast, areaRender } from '../components/common.jsx';
 import { go } from '../App.jsx';
 
-export default function EventPage({ event, cart, setCart }) {
-  const [venue, setVenue] = useState(null);
-  const [askQty, setAskQty] = useState(false);
-  useEffect(() => {
-    loadVenue().then(setVenue, () => {});
-  }, []);
-  const stats = useMemo(
-    () => venue && categoryStats(venue, availabilityFor(venue, event)),
-    [venue, event],
-  );
-  const qty = cart?.eventId === event.id ? cart.qty : 0;
-
-  const start = (n) => {
-    setCart({ eventId: event.id, qty: n, seats: [], ga: 0 });
-    go(`/book/${event.id}`);
+export default function EventPage({ event }) {
+  const [more, setMore] = useState(false);
+  const [toast, setToast] = useState(null);
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: event.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setToast('Link copied 🔗');
+        setTimeout(() => setToast(null), 2000);
+      }
+    } catch {
+      // cancelled
+    }
   };
-
   return (
-    <div className="page">
-      <TopNav />
-      <section className="event-hero">
-        <EventArt event={event} big />
-        <div className="event-info">
-          <span className="pill">{event.genre}</span>
-          <h1>{event.title}</h1>
-          <p className="lead">{event.artist}</p>
-          <ul className="facts">
-            <li>
-              <b>{formatDate(event.date)}</b> · show at {formatTime(event.date)}, gates open{' '}
-              {event.doors}
-            </li>
-            <li>JLN Stadium, Lodhi Road, New Delhi</li>
-            <li>
-              {event.duration} · {event.language} · {event.age}
-            </li>
-          </ul>
-          <p>{event.description}</p>
-          <div className="row gap">
-            <button className="btn primary big" onClick={() => setAskQty(true)}>
-              Book tickets
-            </button>
-            <span className="muted">from {inr(priceFor('bronze', event))}</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="container two-col">
-        <div>
-          <h2>Tickets</h2>
-          <div className="price-table">
-            {CATEGORY_ORDER.map((c) => {
-              const st = stats?.[c];
-              const left = st ? st.left / st.total : 1;
-              return (
-                <div key={c} className="price-row">
-                  <i style={{ background: CATEGORIES[c].color }} />
-                  <div className="grow">
-                    <b>{CATEGORIES[c].name}</b>
-                    <div className="muted small">{CATEGORIES[c].note}</div>
-                    <div className="bar">
-                      <span
-                        style={{
-                          width: `${Math.max(3, left * 100)}%`,
-                          background: CATEGORIES[c].color,
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="right">
-                    <b>{inr(priceFor(c, event))}</b>
-                    <div className={`small ${left < 0.25 ? 'warn' : 'muted'}`}>
-                      {st
-                        ? left < 0.25
-                          ? 'Filling fast'
-                          : `${st.left.toLocaleString('en-IN')} left`
-                        : ''}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <div>
-          <h2>The venue</h2>
-          <div className="venue-card">
-            <img
-              src="venue/stadium-render.jpg"
-              alt="The stadium in concert layout, rendered in Blender"
-            />
-            <div className="venue-body">
-              <b>Jawaharlal Nehru Stadium</b>
-              <div className="muted small">
-                {venue ? venue.seatedCapacity.toLocaleString('en-IN') : '…'} numbered seats + 2,500
-                standing in the fan pit. Stage at the west end; the blocks right behind it are not
-                sold.
-              </div>
-              <button className="btn ghost small" onClick={() => setAskQty(true)}>
-                Choose seats in 3D
+    <Shell tab="explore" bare>
+      <div className="event-page">
+        <EventImage event={event} className="hero" big>
+          <div className="hero-bar">
+            <a className="round-btn glass" href="#/" aria-label="Back">
+              <Icon name="back" size={20} stroke={2.4} />
+            </a>
+            <div className="row gap-s">
+              <button className="round-btn glass" onClick={share} aria-label="Share">
+                <Icon name="share" size={18} stroke={2.2} />
               </button>
+              <HeartButton id={event.id} className="round-btn glass" />
             </div>
           </div>
+          <div className="hero-copy">
+            <span className="chip-tag light">
+              {MODE_INFO[event.mode].emoji} {event.tag}
+            </span>
+            <h1>{event.title}</h1>
+            <p>{event.artist}</p>
+          </div>
+        </EventImage>
+
+        <div className="event-body">
+          <div className="info-card">
+            <InfoRow icon="calendar" title={formatDate(event.date)} sub={`Doors open ${event.doors}`} />
+            <InfoRow
+              icon="clock"
+              title={`${formatTime(event.date)} onwards`}
+              sub={`${event.duration} · ${event.age}`}
+            />
+            <InfoRow
+              icon="pin"
+              title="BrainADZ Arena"
+              sub="New Delhi · 11 gates · Metro: Arena Park"
+              action={
+                <a className="link" href={`#/book/${event.id}`}>
+                  View in 3D
+                </a>
+              }
+            />
+          </div>
+
+          <section>
+            <h2>About Event</h2>
+            <p className={`about ${more ? 'open' : ''}`}>
+              {event.tagline} {event.description}
+            </p>
+            <button className="link" onClick={() => setMore(!more)}>
+              {more ? 'Show less' : 'Read more'}
+            </button>
+          </section>
+
+          <section>
+            <h2>Event Highlights</h2>
+            <div className="chips wrap">
+              {event.highlights.map((h, i) => (
+                <span key={h} className="chip soft" style={{ '--i': i }}>
+                  {['🎶', '✨', '🎟️', '🍔', '🛍️', '🎆'][i % 6]} {h}
+                </span>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <div className="sec-head">
+              <h2>Where you could sit</h2>
+              <a href="#/arena">Arena guide</a>
+            </div>
+            <p className="muted small">
+              Rendered views from each area, set up for {MODE_INFO[event.mode].label.toLowerCase()}.
+            </p>
+            <div className="carousel areas">
+              {categoriesFor(event.mode).map((c) => {
+                const cat = CATEGORIES[c];
+                return (
+                  <a
+                    key={c}
+                    href={`#/tickets/${event.id}?area=${c}`}
+                    className="area-card"
+                    style={{ '--c': cat.color }}
+                  >
+                    <span
+                      className="area-pic"
+                      style={{ backgroundImage: `url(${areaRender(c, event.mode)})` }}
+                    >
+                      <em>{cat.emoji}</em>
+                    </span>
+                    <b>{cat.name}</b>
+                    <span className="muted small">{cat.note}</span>
+                    <span className="price-pill">{inr(priceFor(c, event))}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="good-to-know">
+            <h2>Good to know</h2>
+            <ul>
+              <li>🗣️ {event.language}</li>
+              <li>🎒 Small bags only, no outside food</li>
+              <li>♿ Step-free access at Gates 1, 6 and 9</li>
+              <li>📱 E-tickets with a QR code, no printing</li>
+            </ul>
+          </section>
         </div>
-      </section>
-      <Footer />
-      {askQty && (
-        <QuantityPicker event={event} qty={qty} onPick={start} onClose={() => setAskQty(false)} />
-      )}
+
+        <div className="sticky-cta">
+          <div>
+            <span className="muted small">From</span>
+            <b>{inr(fromPrice(event))}</b>
+          </div>
+          <button className="btn primary big" onClick={() => go(`/tickets/${event.id}`)}>
+            Book Now
+          </button>
+        </div>
+        <Toast>{toast}</Toast>
+      </div>
+    </Shell>
+  );
+}
+
+function InfoRow({ icon, title, sub, action }) {
+  return (
+    <div className="info-row">
+      <span className="info-icon">
+        <Icon name={icon} size={20} />
+      </span>
+      <div>
+        <b>{title}</b>
+        <span className="muted small">{sub}</span>
+      </div>
+      {action}
     </div>
   );
 }
