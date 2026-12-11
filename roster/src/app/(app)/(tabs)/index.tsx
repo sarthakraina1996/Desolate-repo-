@@ -79,7 +79,7 @@ function LoyaltyCard() {
   );
 }
 
-const TODAY_QUESTIONS = ['Brief me on today', 'Do creators need to say #ad?'];
+const TODAY_QUESTIONS = ['Brief me on today', 'Which agency is best for us?'];
 
 function GuideCard() {
   return (
@@ -93,7 +93,7 @@ function GuideCard() {
         <View style={{ flex: 1 }}>
           <Text style={[type.h3, { fontWeight: '800' }]}>Ask Collavue Guide</Text>
           <Text style={type.small} numberOfLines={2}>
-            Briefs on your day, reply drafts, and help with creators and India’s ad rules
+            Briefs on your day, reply drafts, agency checks and India’s ad rules
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.text} />
@@ -125,6 +125,9 @@ export default function TodayScreen() {
     .filter((c) => isCampaignActive(c, now))
     .sort((a, b) => b.startDate - a.startDate)[0];
   const activeCollabs = active ? collabsForCampaign(state, active.id) : [];
+  const agencyCount = new Set(
+    activeCollabs.map((c) => state.creators.find((x) => x.id === c.creatorId)?.agencyId),
+  ).size;
   const draftsToReview = queue.filter((q) => q.kind === 'review').length;
 
   return (
@@ -159,7 +162,7 @@ export default function TodayScreen() {
               <GradientBar width={100} style={{ marginTop: 6, marginBottom: 6 }} />
               <Text style={s.heroMeta}>
                 {fmtShort(active.startDate)} – {fmtShort(active.endDate)} · {activeCollabs.length}{' '}
-                creators
+                creators through {agencyCount} {agencyCount === 1 ? 'agency' : 'agencies'}
               </Text>
             </LinearGradient>
           </ImageBackground>
@@ -209,8 +212,8 @@ export default function TodayScreen() {
 
       <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
         <StatTile
-          value={`${activeCollabs.length}`}
-          label="creators"
+          value={`${agencyCount}`}
+          label={agencyCount === 1 ? 'agency booked' : 'agencies booked'}
           onPress={active ? () => router.push(`/campaign/${active.id}` as Href) : undefined}
         />
         <StatTile

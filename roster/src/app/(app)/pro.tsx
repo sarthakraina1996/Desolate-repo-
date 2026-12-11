@@ -72,8 +72,9 @@ export default function ProScreen() {
         </View>
         <Text style={s.heroTitle}>{PLANS.pro.tagline}</Text>
         <Text style={s.heroBody}>
-          Studio Monthly runs your influencer PR. Studio Pro shows what it brought in: café visits
-          and sales from each creator, and loyalty that keeps those customers coming back.
+          Studio Monthly runs your bookings with influencer agencies. Studio Pro shows what they
+          brought in: café visits and sales from each agency and creator, and loyalty that keeps
+          those customers coming back.
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: space.md }}>
           <Text style={s.price}>₹{groupIndian(PLANS.pro.price)}</Text>

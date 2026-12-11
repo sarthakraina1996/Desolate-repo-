@@ -112,7 +112,7 @@ export default function LoginScreen() {
                 </View>
               </View>
               <Text style={s.heroText}>
-                Creators, campaigns and every WhatsApp and email from them, in one place.
+                Agencies, their creators, campaigns and every WhatsApp and email, in one place.
               </Text>
             </LinearGradient>
 

@@ -5,7 +5,7 @@ audience: brand
 topic: Creators
 keywords: engagement, engagement rate, ER, fake, fake followers, bots, bought followers, genuine, real, views, reach, insights, likes, comments, red flags, check
 questions: What is a good engagement rate? | How do I spot fake followers? | How do I calculate engagement rate?
-actions: Check a creator -> /research; Open Creators -> /creators
+actions: Check a creator -> /research; Open Agencies -> /agencies
 ---
 Engagement rate is the share of followers who interact with a post. Compare creators on engagement and average views rather than follower count.
 

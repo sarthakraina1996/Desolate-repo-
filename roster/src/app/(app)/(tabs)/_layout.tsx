@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { TabBar, type TabName } from '../../../components/chrome';
 
-/** Five tabs, always in this order: Today, Creators, Campaigns, Inbox, Account. */
+/** Five tabs, always in this order: Today, Agencies, Campaigns, Inbox, Account. */
 export default function TabsLayout() {
   return (
     <Tabs
@@ -18,7 +18,7 @@ export default function TabsLayout() {
       )}
     >
       <Tabs.Screen name="index" options={{ title: 'Today' }} />
-      <Tabs.Screen name="creators" options={{ title: 'Creators' }} />
+      <Tabs.Screen name="agencies" options={{ title: 'Agencies' }} />
       <Tabs.Screen name="campaigns" options={{ title: 'Campaigns' }} />
       <Tabs.Screen name="inbox" options={{ title: 'Inbox' }} />
       <Tabs.Screen name="account" options={{ title: 'Account' }} />

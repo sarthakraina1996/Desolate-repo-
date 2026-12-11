@@ -1,9 +1,11 @@
-// Link conversation: choose the creator and the campaign this conversation belongs to.
+// Link conversation: the agency it is with, the creator on their roster it is about, and the
+// campaign booking it belongs to.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 
+import { AgencyMark } from '../../../components/agency';
 import { BackRow, Screen } from '../../../components/chrome';
 import {
   Avatar,
@@ -19,10 +21,13 @@ import { fmtDue, inr } from '../../../lib/format';
 import { photos } from '../../../lib/images';
 import {
   activeCollabsForCreator,
+  agenciesOf,
+  agencyForConversation,
   campaignById,
   collabsForCreator,
   conversationById,
   isCampaignActive,
+  rosterOf,
 } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import { colors, radius, space, type } from '../../../theme';
@@ -35,6 +40,9 @@ export default function LinkScreen() {
   const { state, actions, showToast } = useStore();
   const now = useNow();
   const conv = conversationById(state, id);
+  const [agencyId, setAgencyId] = useState<string | undefined>(
+    () => agencyForConversation(state, conv)?.id,
+  );
   const [creatorId, setCreatorId] = useState<string | undefined>(conv?.creatorId);
   const [target, setTarget] = useState<string | undefined>(() => {
     if (conv?.collabId) return conv.collabId;
@@ -58,18 +66,32 @@ export default function LinkScreen() {
     [...conv.messages].reverse().find((m) => m.direction === 'in') ??
     conv.messages[conv.messages.length - 1];
 
+  const agencyOptions: Option[] = [
+    ...agenciesOf(state).map((a) => ({
+      value: a.id,
+      label: a.name,
+      description: `${a.contact.name} · ${a.city}`,
+      left: <AgencyMark agency={a} size={32} />,
+    })),
+    {
+      value: NEW,
+      label: 'Add a new agency',
+      description: `From ${conv.contact.phone ?? conv.contact.email}`,
+      left: <Ionicons name="add-circle-outline" size={24} color={colors.primary} />,
+    },
+  ];
+
   const creatorOptions: Option[] = [
-    ...state.creators.map((c) => ({
+    ...(agencyId ? rosterOf(state, agencyId) : []).map((c) => ({
       value: c.id,
       label: c.name,
       description: `${c.handle} · ${c.city}`,
       left: <Avatar name={c.name} avatar={c.avatar} size={32} />,
     })),
     {
-      value: NEW,
-      label: 'Create a new creator',
-      description: `From ${conv.contact.phone ?? conv.contact.email}`,
-      left: <Ionicons name="person-add-outline" size={24} color={colors.primary} />,
+      value: NONE,
+      label: 'Not about one creator',
+      left: <Ionicons name="people-outline" size={22} color={colors.textMuted} />,
     },
   ];
 
@@ -91,7 +113,7 @@ export default function LinkScreen() {
       .map((camp) => ({
         value: `add:${camp.id}`,
         label: `Add to ${camp.name}`,
-        description: 'Adds the creator as shortlisted',
+        description: 'Shortlists the creator for this campaign',
         left: <Ionicons name="add-circle-outline" size={22} color={colors.primary} />,
       })),
     {
@@ -101,11 +123,11 @@ export default function LinkScreen() {
     },
   ];
 
-  function chooseCreator(v: string) {
+  function chooseAgency(v: string) {
     if (!conv) return;
     if (v === NEW) {
       router.push({
-        pathname: '/creator/new',
+        pathname: '/agency/new',
         params: {
           fromConversation: conv.id,
           name: conv.contact.name,
@@ -115,20 +137,31 @@ export default function LinkScreen() {
       });
       return;
     }
+    setAgencyId(v);
+    setCreatorId(undefined);
+    setTarget(undefined);
+  }
+
+  function chooseCreator(v: string) {
+    if (v === NONE) {
+      setCreatorId(undefined);
+      setTarget(undefined);
+      return;
+    }
     setCreatorId(v);
     const active = activeCollabsForCreator(state, v, now);
     setTarget(active.length === 1 ? active[0].id : undefined);
   }
 
   function save() {
-    if (!conv || !creatorId) return;
+    if (!conv || !agencyId) return;
     let collabId: string | undefined;
-    if (target?.startsWith('add:')) {
+    if (creatorId && target?.startsWith('add:')) {
       collabId = actions.addCreatorsToCampaign(target.slice(4), [creatorId])[0];
-    } else if (target && target !== NONE) {
+    } else if (creatorId && target && target !== NONE) {
       collabId = target;
     }
-    actions.linkConversation(conv.id, creatorId, collabId);
+    actions.linkConversation(conv.id, { agencyId, creatorId, collabId });
     showToast({ icon: 'check', title: 'Conversation linked' });
     router.back();
   }
@@ -136,7 +169,7 @@ export default function LinkScreen() {
   return (
     <Screen
       tab="inbox"
-      footer={<Button testID="save-link" label="Save link" onPress={save} disabled={!creatorId} />}
+      footer={<Button testID="save-link" label="Save link" onPress={save} disabled={!agencyId} />}
     >
       <BackRow
         label="Inbox"
@@ -174,12 +207,20 @@ export default function LinkScreen() {
         ) : null}
       </Card>
       <SelectField
+        testID="link-agency-select"
+        label="Agency"
+        value={agencyId}
+        options={agencyOptions}
+        onChange={chooseAgency}
+        placeholder="Choose the agency"
+      />
+      <SelectField
         testID="link-creator-select"
-        label="Creator"
-        value={creatorId}
+        label="About which creator"
+        value={creatorId ?? (agencyId ? NONE : undefined)}
         options={creatorOptions}
         onChange={chooseCreator}
-        placeholder="Choose a creator"
+        placeholder={agencyId ? 'Choose a creator on their roster' : 'Choose the agency first'}
       />
       <SelectField
         testID="link-campaign-select"

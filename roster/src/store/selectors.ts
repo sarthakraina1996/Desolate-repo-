@@ -1,5 +1,6 @@
 import { endOfDay, firstName } from '../lib/format';
 import type {
+  Agency,
   AppState,
   Campaign,
   Collab,
@@ -12,6 +13,71 @@ import type {
 
 export const creatorById = (s: AppState, id?: string): Creator | undefined =>
   id ? s.creators.find((c) => c.id === id) : undefined;
+
+// ── Agencies ────────────────────────────────────────────────────────────────
+
+/** Older saved data has no agencies. */
+export const agenciesOf = (s: AppState): Agency[] => s.agencies ?? [];
+
+export const agencyById = (s: AppState, id?: string): Agency | undefined =>
+  id ? agenciesOf(s).find((a) => a.id === id) : undefined;
+
+/** The agency that represents a creator. */
+export const agencyOf = (s: AppState, creator?: Creator): Agency | undefined =>
+  agencyById(s, creator?.agencyId);
+
+/** The agency behind a booking. */
+export const agencyForCollab = (s: AppState, collab?: Collab): Agency | undefined =>
+  collab ? agencyOf(s, creatorById(s, collab.creatorId)) : undefined;
+
+/** Creators on an agency's roster, biggest first. */
+export const rosterOf = (s: AppState, agencyId: string): Creator[] =>
+  s.creators
+    .filter((c) => c.agencyId === agencyId)
+    .sort((a, b) => (b.followers ?? 0) - (a.followers ?? 0));
+
+export const collabsForAgency = (s: AppState, agencyId: string): Collab[] => {
+  const ids = new Set(rosterOf(s, agencyId).map((c) => c.id));
+  return s.collabs.filter((c) => ids.has(c.creatorId));
+};
+
+export const conversationsForAgency = (s: AppState, agencyId: string) =>
+  s.conversations
+    .filter((c) => c.agencyId === agencyId || creatorById(s, c.creatorId)?.agencyId === agencyId)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+/** The agency a conversation is with: set on the thread, or through the creator it is about. */
+export const agencyForConversation = (s: AppState, c?: Conversation): Agency | undefined =>
+  c ? (agencyById(s, c.agencyId) ?? agencyOf(s, creatorById(s, c.creatorId))) : undefined;
+
+/** Finds the one agency whose manager owns a phone number or email. */
+export function matchAgency(
+  s: AppState,
+  contact: { phone?: string; email?: string },
+  normalise: { phone: (p?: string) => string; email: (e?: string) => string },
+): Agency | undefined {
+  const matches = agenciesOf(s).filter((a) =>
+    contact.phone
+      ? normalise.phone(a.contact.phone) !== '' &&
+        normalise.phone(a.contact.phone) === normalise.phone(contact.phone)
+      : normalise.email(a.contact.email) !== '' &&
+        normalise.email(a.contact.email) === normalise.email(contact.email),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+/** The one roster creator named in a message, by first name or handle. */
+export function creatorNamedIn(s: AppState, agencyId: string, text: string): Creator | undefined {
+  const t = text.toLowerCase();
+  const hits = rosterOf(s, agencyId).filter((c) => {
+    const first = firstName(c.name).toLowerCase();
+    return (
+      new RegExp(`\\b${first}(’s|'s)?\\b`).test(t) ||
+      (!!c.handle && t.includes(c.handle.toLowerCase()))
+    );
+  });
+  return hits.length === 1 ? hits[0] : undefined;
+}
 
 export const campaignById = (s: AppState, id?: string): Campaign | undefined =>
   id ? s.campaigns.find((c) => c.id === id) : undefined;
@@ -168,7 +234,9 @@ export function todayQueue(
         key: t.id,
         kind: 'followup',
         title: t.title,
-        subtitle: `${conv?.channel === 'email' ? 'Email' : 'WhatsApp'} · ${conv?.contact.name ?? ''}`,
+        subtitle: `${conv?.channel === 'email' ? 'Email' : 'WhatsApp'} · ${conv?.contact.name ?? ''}${
+          agencyForConversation(s, conv) ? `, ${agencyForConversation(s, conv)?.name}` : ''
+        }`,
         href: conv ? `/conversation/${conv.id}` : '/inbox',
         at: t.dueAt,
         creatorId: conv?.creatorId,
@@ -180,10 +248,14 @@ export function todayQueue(
   for (const c of s.conversations) {
     if (!c.unread) continue;
     const last = [...c.messages].reverse().find((m) => m.direction === 'in');
+    const agency = agencyForConversation(s, c);
+    const about = creatorById(s, c.creatorId);
     queue.push({
       key: `msg-${c.id}`,
       kind: 'message',
-      title: `Reply to ${c.contact.name}`,
+      title: `Reply to ${firstName(c.contact.name)}${agency ? ` at ${agency.name}` : ''}${
+        about ? ` about ${firstName(about.name)}` : ''
+      }`,
       subtitle: `${c.channel === 'email' ? 'Email' : 'WhatsApp'} · ${
         c.channel === 'email' ? (c.subject ?? '') : (last?.body ?? '')
       }`,
@@ -307,6 +379,35 @@ export function campaignFootfall(s: AppState, campaign: Campaign) {
     cost,
     /** Sales per rupee spent, e.g. 1.9 means ₹1.90 of bills for every ₹1. */
     return: cost ? sales / cost : undefined,
+  };
+}
+
+/** An agency's track record across its roster and every campaign (Studio Pro scorecard). */
+export function agencyScorecard(s: AppState, agencyId: string) {
+  const roster = rosterOf(s, agencyId);
+  const cards = roster.map((c) => creatorScorecard(s, c.id));
+  const sum = (f: (c: ReturnType<typeof creatorScorecard>) => number) =>
+    cards.reduce((t, c) => t + f(c), 0);
+  const published = sum((c) => c.published);
+  const onTime = sum((c) => c.onTime);
+  const engagements = sum((c) => c.engagements);
+  const publishedCost = collabsForAgency(s, agencyId)
+    .filter((c) => c.stage === 'published')
+    .reduce((t, c) => t + collabCost(c), 0);
+  return {
+    creators: roster.length,
+    booked: roster.filter((c) => collabsForCreator(s, c.id).length > 0).length,
+    campaigns: new Set(collabsForAgency(s, agencyId).map((c) => c.campaignId)).size,
+    bookings: sum((c) => c.campaigns),
+    published,
+    onTime,
+    onTimeRate: published ? Math.round((onTime / published) * 100) : undefined,
+    cost: sum((c) => c.cost),
+    reach: sum((c) => c.reach),
+    engagements,
+    costPerEngagement: engagements ? publishedCost / engagements : undefined,
+    visits: sum((c) => c.visits),
+    sales: sum((c) => c.sales),
   };
 }
 

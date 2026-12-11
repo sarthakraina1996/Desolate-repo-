@@ -1,4 +1,5 @@
-// One creator inside one campaign: agreement, workflow, drafts, published post and conversations.
+// One creator booked through an agency for one campaign: agreement, workflow, drafts, published
+// post and conversations.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -36,6 +37,7 @@ import {
   parseAmount,
 } from '../../../../lib/format';
 import {
+  agencyOf,
   campaignById,
   codeStats,
   conversationsForCollab,
@@ -75,6 +77,7 @@ export default function CollabScreen() {
   }
 
   const creator = creatorById(state, collab.creatorId);
+  const agency = agencyOf(state, creator);
   const campaign = campaignById(state, collab.campaignId);
   const convs = conversationsForCollab(state, collab);
   const pendingDraft = [...collab.drafts].reverse().find((d) => d.status === 'pending');
@@ -97,7 +100,7 @@ export default function CollabScreen() {
   function addDraftLink() {
     showDialog({
       title: 'Add draft link',
-      body: 'Paste the creator’s draft link. It becomes one review task in Today.',
+      body: 'Paste the draft link the agency sent. It becomes one review task in Today.',
       input: { placeholder: 'https://' },
       actions: [
         { label: 'Cancel', style: 'cancel' },
@@ -173,7 +176,7 @@ export default function CollabScreen() {
     const name = creator?.name ?? 'The creator';
     showDialog({
       title: `Ask ${firstName(name)} to connect Instagram`,
-      body: `Collavue sends ${name} a secure link on WhatsApp. Once they connect their Instagram creator account, results for this post can be fetched. Simulated in the demo.`,
+      body: `Collavue sends ${agency ? `${agency.contact.name} at ${agency.name}` : name} a secure link to pass on. Once ${firstName(name)} connects their Instagram creator account, results for this post can be fetched. Simulated in the demo.`,
       actions: [
         { label: 'Cancel', style: 'cancel' },
         {
@@ -249,7 +252,7 @@ export default function CollabScreen() {
         <>
           <Text style={[type.small, { marginBottom: 8 }]}>
             {collab.stage === 'confirmed'
-              ? 'Waiting for the creator’s draft. When it arrives on WhatsApp or email, use “Add to draft review” in the conversation.'
+              ? 'Waiting for the draft from the agency. When it arrives on WhatsApp or email, use “Add to draft review” in the conversation.'
               : 'Waiting for the revised draft.'}
           </Text>
           <Button
@@ -416,6 +419,14 @@ export default function CollabScreen() {
         </View>
       </View>
 
+      {agency ? (
+        <KeyValueRow
+          icon="business-outline"
+          label="Booked through"
+          value={`${agency.name} · ${agency.contact.name}`}
+          onPress={() => router.push(`/agency/${agency.id}` as Href)}
+        />
+      ) : null}
       <KeyValueRow
         icon="megaphone-outline"
         label="Campaign"
@@ -425,8 +436,12 @@ export default function CollabScreen() {
       <KeyValueRow icon="play-circle-outline" label="Deliverable" value={collab.deliverable} />
       <KeyValueRow
         icon="cash-outline"
-        label="Agreed fee"
-        value={collab.dealType === 'barter' ? 'Barter · no fee' : inr(collab.fee)}
+        label={agency ? 'Agency quote' : 'Agreed fee'}
+        value={
+          collab.dealType === 'barter'
+            ? 'Barter · no fee'
+            : `${inr(collab.fee)}${agency ? ` incl. ${agency.feePercent}% fee` : ''}`
+        }
       />
       <KeyValueRow icon="pricetag-outline" label="Deal type" value={DEAL_LABEL[collab.dealType]} />
       <KeyValueRow icon="calendar-outline" label="Deadline" value={fmtDay(collab.deadline)} />
@@ -486,7 +501,7 @@ export default function CollabScreen() {
                     showToast({
                       icon: 'check',
                       title: 'Deadline reminders on',
-                      body: `${firstName(creator?.name ?? 'The creator')} gets a WhatsApp reminder before ${fmtShort(collab.deadline)}.`,
+                      body: `${agency ? `${agency.contact.name} at ${agency.name}` : firstName(creator?.name ?? 'The creator')} gets a WhatsApp reminder about ${firstName(creator?.name ?? 'the creator')}’s post before ${fmtShort(collab.deadline)}.`,
                     });
                 }}
               />

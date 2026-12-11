@@ -5,7 +5,7 @@ audience: both
 topic: Content
 keywords: platform, platforms, youtube, youtube shorts, shorts, long form, linkedin, facebook, sharechat, moj, josh, which platform, where to post, cross post, repurpose, connected tv
 questions: Should we use YouTube or Instagram? | Are YouTube Shorts worth it? | Which platform is best for influencer marketing in India? | Can a creator post the same video on Shorts and Reels?
-actions: Open Creators -> /creators; Check a creator -> /research
+actions: Open Agencies -> /agencies; Check a creator -> /research
 ---
 Go where your customers already watch. For a café, restaurant or local shop, that's usually **Instagram Reels** first. Other platforms earn a place when they reach people Instagram doesn't:
 

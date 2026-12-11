@@ -1,10 +1,11 @@
-// Check a creator: type an Instagram handle (or paste a link) to see their numbers, the brands
-// they've worked with, and whether they're right for this business.
+// Check an agency: every agency judged by the creators on its roster, and a way to check any one
+// creator by Instagram handle (numbers, brands they've worked with, fit for this business).
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { AgencyMark } from '../../../components/agency';
 import { BackRow, Screen } from '../../../components/chrome';
 import { FitPill, FitScore } from '../../../components/fit';
 import {
@@ -18,6 +19,7 @@ import {
   Title,
 } from '../../../components/ui';
 import { fmtShort } from '../../../lib/format';
+import { agencyReport, type AgencyReport } from '../../../store/agencies';
 import {
   businessLine,
   businessOf,
@@ -28,6 +30,7 @@ import {
   type FitLabel,
   type FitTone,
 } from '../../../store/research';
+import { agenciesOf } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import { colors, radius, space, type } from '../../../theme';
 
@@ -38,20 +41,31 @@ const TONE: Record<FitLabel, FitTone> = {
   'Not a fit': 'red',
 };
 
-export default function CheckCreator() {
+export default function CheckAgency() {
   const { state } = useStore();
   const now = useNow();
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const business = businessOf(state);
 
-  // The workspace's own creators, best fit first.
+  // The workspace's agencies, best fit first.
+  const agencies = useMemo(
+    () =>
+      agenciesOf(state)
+        .map((a) => agencyReport(state, a.id, now))
+        .filter((r): r is AgencyReport => !!r)
+        .sort((a, b) => b.score - a.score),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.agencies, state.creators, state.business],
+  );
+  // Creators on those rosters, best fit first.
   const ranked = useMemo(
     () =>
       state.creators
         .map((c) => ({ c, r: c.handle ? researchCreator(state, c.handle, now) : null }))
         .filter((x) => !!x.r)
-        .sort((a, b) => (b.r?.fit.score ?? 0) - (a.r?.fit.score ?? 0)),
+        .sort((a, b) => (b.r?.fit.score ?? 0) - (a.r?.fit.score ?? 0))
+        .slice(0, 5),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.creators, state.business],
   );
@@ -67,17 +81,44 @@ export default function CheckCreator() {
   }
 
   return (
-    <Screen tab="creators">
+    <Screen tab="agencies">
       <BackRow
-        label="Creators"
-        icon={<Ionicons name="people-outline" size={18} color={colors.text} />}
+        label="Agencies"
+        icon={<Ionicons name="business-outline" size={18} color={colors.text} />}
       />
-      <Title>Check a creator</Title>
+      <Title>Check an agency</Title>
       <Text style={[type.body, { color: colors.textMuted, marginBottom: space.md }]}>
-        Collavue reads their public profile and recent posts, finds the brands they’ve worked with,
-        checks their followers are real, and tells you if they’re right for {state.workspace.name}.
+        An agency is only as good as the creators you’d book from it. Collavue reads each creator’s
+        public profile, checks their followers are real, finds the brands they’ve promoted, and
+        tells you if the agency is right for {state.workspace.name}.
       </Text>
 
+      {agencies.map((r) => (
+        <ListRow
+          key={r.agency.id}
+          testID={`research-agency-${r.agency.id}`}
+          left={<AgencyMark agency={r.agency} size={40} />}
+          title={r.agency.name}
+          subtitle={`${r.label} · ${r.goodFits.length} of ${r.checked.length} creators fit${r.flagged.length ? ` · ${r.flagged.length} flagged` : ''}`}
+          right={<FitScore score={r.score} tone={r.tone} size={40} />}
+          onPress={() => router.push(`/agency/${r.agency.id}/check` as Href)}
+        />
+      ))}
+      {agencies.length >= 2 ? (
+        <Button
+          testID="research-compare"
+          variant="secondary"
+          icon="git-compare-outline"
+          label="Compare agencies"
+          onPress={() => router.push('/agency/compare' as Href)}
+          style={{ marginTop: space.md }}
+        />
+      ) : null}
+
+      <SectionHeader title="Check one creator" />
+      <Text style={[type.small, { marginBottom: space.sm }]}>
+        A creator an agency pitched you, by Instagram handle.
+      </Text>
       <View style={s.search}>
         <Ionicons name="logo-instagram" size={22} color={colors.text} />
         <TextInput
@@ -104,7 +145,13 @@ export default function CheckCreator() {
           {error}
         </Text>
       ) : null}
-      <Button testID="research-go" label="Check creator" icon="sparkles" onPress={() => go()} />
+      <Button
+        testID="research-go"
+        variant="secondary"
+        label="Check creator"
+        icon="sparkles"
+        onPress={() => go()}
+      />
 
       <Card
         testID="research-business"
@@ -127,30 +174,42 @@ export default function CheckCreator() {
               key={e.handle}
               testID={`research-recent-${i}`}
               title={e.name}
-              subtitle={`${e.handle} · ${fmtShort(e.at)}`}
+              subtitle={`${e.handle.startsWith('agency:') ? 'Agency' : e.handle} · ${fmtShort(e.at)}`}
               right={
                 e.label ? (
                   <FitPill label={e.label as FitLabel} tone={TONE[e.label as FitLabel] ?? 'blue'} />
                 ) : null
               }
-              onPress={() => router.push(`/research/${e.handle.slice(1)}` as Href)}
+              onPress={() =>
+                router.push(
+                  (e.handle.startsWith('agency:')
+                    ? `/agency/${e.handle.slice(7)}/check`
+                    : `/research/${e.handle.slice(1)}`) as Href,
+                )
+              }
             />
           ))}
         </>
       ) : null}
 
-      <SectionHeader title="Try a creator" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
-        {tryHandles(state).map((h, i) => (
-          <View key={h} testID={`research-try-${i}`}>
-            <Chip label={h} onPress={() => go(h)} />
+      {tryHandles(state).length ? (
+        <>
+          <SectionHeader title="Try a creator" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
+            {tryHandles(state)
+              .slice(0, 4)
+              .map((h, i) => (
+                <View key={h} testID={`research-try-${i}`}>
+                  <Chip label={h} onPress={() => go(h)} />
+                </View>
+              ))}
           </View>
-        ))}
-      </View>
+        </>
+      ) : null}
 
       {ranked.length ? (
         <>
-          <SectionHeader title="Your creators, by fit" />
+          <SectionHeader title="Best creators on your agencies’ rosters" />
           {ranked.map(({ c, r }) => (
             <ListRow
               key={c.id}
@@ -169,7 +228,7 @@ export default function CheckCreator() {
       <Notice
         icon="flask-outline"
         title="Sample data in this demo"
-        body="The demo has public profiles for 11 creators. The live app reads any public Instagram creator or business account, and audience insights for creators who connect Instagram."
+        body="The demo has three sample agencies and public profiles for their 11 creators. The live app reads any public Instagram creator or business account, and audience insights for creators who connect Instagram."
       />
     </Screen>
   );

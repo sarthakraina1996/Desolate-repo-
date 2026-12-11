@@ -16,3 +16,4 @@ A good brief fits on one phone screen: the goal, one key message, what must appe
 - **Avoid:** competitor products, prices that may change, health claims.
 - **References:** one or two posts you like, not a script.
 - **Dates:** draft by, post by.
+- Send the same brief to each agency and ask them to pass it on unchanged to every creator you booked.

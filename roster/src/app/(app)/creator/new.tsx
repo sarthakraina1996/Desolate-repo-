@@ -1,12 +1,13 @@
-// Add a creator, optionally straight from an unmatched WhatsApp number or email address.
+// Add a creator to an agency's roster, by hand or from research on their public profile.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { BackRow, Screen } from '../../../components/chrome';
+import { AgencyMark } from '../../../components/agency';
 import { Button, Chip, Field, Notice, SelectField, Title } from '../../../components/ui';
-import { normaliseEmail, normalisePhone } from '../../../lib/format';
+import { agenciesOf, agencyById } from '../../../store/selectors';
 import { useStore } from '../../../store/store';
 import type { Platform } from '../../../store/types';
 import { colors, space, type } from '../../../theme';
@@ -25,10 +26,9 @@ const ALL_PLATFORMS: Platform[] = ['Instagram', 'YouTube', 'Facebook', 'LinkedIn
 
 export default function NewCreator() {
   const params = useLocalSearchParams<{
-    fromConversation?: string;
+    /** The agency whose roster they join. */
+    agency?: string;
     name?: string;
-    phone?: string;
-    email?: string;
     /** From creator research. */
     handle?: string;
     city?: string;
@@ -41,8 +41,9 @@ export default function NewCreator() {
   const [city, setCity] = useState(params.city ?? '');
   const [niche, setNiche] = useState(params.niche ?? 'Food');
   const [platforms, setPlatforms] = useState<Platform[]>(['Instagram']);
-  const [phone, setPhone] = useState(params.phone ?? '');
-  const [email, setEmail] = useState(params.email ?? '');
+  const [agencyId, setAgencyId] = useState<string | undefined>(
+    agencyById(state, params.agency)?.id,
+  );
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
 
@@ -52,73 +53,61 @@ export default function NewCreator() {
 
   function save() {
     if (!name.trim()) return setError('Add the creator’s name.');
-    if (!phone.trim() && !email.trim())
-      return setError('Add a WhatsApp number or email so their messages can be matched.');
-    const clash = state.creators.find(
-      (c) =>
-        (phone.trim() && normalisePhone(c.phone) === normalisePhone(phone)) ||
-        (email.trim() && normaliseEmail(c.email) === normaliseEmail(email)),
-    );
-    if (clash) return setError(`${clash.name} already uses this number or email.`);
+    if (!agencyId) return setError('Choose the agency that represents them.');
+    const h = handle.trim()
+      ? handle.trim().startsWith('@')
+        ? handle.trim()
+        : `@${handle.trim()}`
+      : '';
+    const clash = h && state.creators.find((c) => c.handle.toLowerCase() === h.toLowerCase());
+    if (clash) return setError(`${clash.name} already uses ${h}.`);
     const id = actions.addCreator({
       name: name.trim(),
-      handle: handle.trim()
-        ? handle.trim().startsWith('@')
-          ? handle.trim()
-          : `@${handle.trim()}`
-        : '',
+      handle: h,
       city: city.trim() || '—',
       niche,
       platforms: platforms.length ? platforms : ['Instagram'],
-      phone: phone.trim() || undefined,
-      email: email.trim() || undefined,
+      agencyId,
       notes: notes.trim(),
       followers: Number(params.followers) || undefined,
     });
-    if (params.fromConversation) {
-      actions.linkConversation(params.fromConversation, id);
-      showToast({
-        icon: 'check',
-        title: `${name.trim()} added`,
-        body: 'The conversation is now linked to the new profile.',
-      });
-      router.back();
-    } else {
-      showToast({ icon: 'check', title: `${name.trim()} added to Creators` });
-      router.replace(`/creator/${id}` as Href);
-    }
+    const agency = agencyById(state, agencyId);
+    showToast({ icon: 'check', title: `${name.trim()} added to ${agency?.name ?? 'the roster'}` });
+    router.replace(`/creator/${id}` as Href);
   }
 
   return (
     <Screen
-      tab="creators"
-      footer={<Button testID="save-creator" label="Save creator" onPress={save} />}
+      tab="agencies"
+      footer={<Button testID="save-creator" label="Add to roster" onPress={save} />}
     >
       <BackRow
-        label={params.fromConversation ? 'Inbox' : 'Creators'}
-        icon={
-          <Ionicons
-            name={params.fromConversation ? 'mail-outline' : 'people-outline'}
-            size={18}
-            color={colors.text}
-          />
-        }
+        label={agencyById(state, params.agency)?.name ?? 'Agencies'}
+        icon={<Ionicons name="business-outline" size={18} color={colors.text} />}
       />
-      <Title>Add creator</Title>
-      {params.handle && !params.fromConversation ? (
-        <Notice
-          icon="sparkles"
-          title={`From your research on ${params.handle}`}
-          body="Name, handle, city and followers are filled in. Add a WhatsApp number or email so their messages match."
-        />
-      ) : null}
-      {params.fromConversation ? (
-        <Notice
-          icon="link-outline"
-          title="From an unmatched conversation"
-          body="Saving links the conversation to this creator. Future messages from the same number or email match automatically."
-        />
-      ) : null}
+      <Title>Add creator to a roster</Title>
+      <Notice
+        icon={params.handle ? 'sparkles' : 'business-outline'}
+        title={
+          params.handle
+            ? `From your research on ${params.handle}`
+            : 'You book them through their agency'
+        }
+        body="Messages, quotes and invoices go through the agency, so there’s no need for the creator’s own number or email."
+      />
+      <SelectField
+        testID="creator-agency"
+        label="Agency"
+        value={agencyId}
+        options={agenciesOf(state).map((a) => ({
+          value: a.id,
+          label: a.name,
+          description: `${a.contact.name} · ${a.city}`,
+          left: <AgencyMark agency={a} size={32} />,
+        }))}
+        onChange={setAgencyId}
+        placeholder="Who represents them?"
+      />
       <Field
         testID="creator-name"
         label="Name"
@@ -156,23 +145,6 @@ export default function NewCreator() {
           />
         ))}
       </View>
-      <Field
-        testID="creator-phone"
-        label="WhatsApp number"
-        value={phone}
-        onChangeText={setPhone}
-        placeholder="+91 98xxx xxxxx"
-        keyboardType="phone-pad"
-      />
-      <Field
-        testID="creator-email"
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="name@example.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
       <Field
         label="Private notes"
         value={notes}

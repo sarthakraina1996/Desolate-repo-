@@ -1119,10 +1119,14 @@ export function compareText(rs: CreatorReport[]): string {
 }
 
 /** Creators to suggest when a handle isn't found. */
-export const tryHandles = (s: AppState) =>
-  PROFILES.filter((p) => !s.creators.some((c) => c.handle.toLowerCase() === p.handle)).map(
-    (p) => p.handle,
-  );
+/** Sample handles to try: creators not saved yet first, then those on agencies' rosters. */
+export const tryHandles = (s: AppState) => {
+  const saved = (h: string) => s.creators.some((c) => c.handle.toLowerCase() === h);
+  return [
+    ...PROFILES.filter((p) => !saved(p.handle)),
+    ...PROFILES.filter((p) => saved(p.handle)),
+  ].map((p) => p.handle);
+};
 
 // ── Understanding the question ──────────────────────────────────────────
 

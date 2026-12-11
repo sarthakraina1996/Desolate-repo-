@@ -1,8 +1,10 @@
-// Creator profile: contact details, private notes, campaign history and every linked conversation.
+// Creator profile: the agency that represents them, their fit, private notes, campaign history and
+// every conversation about them.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AgencyMark } from '../../../components/agency';
 import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
 import { FitCard } from '../../../components/fit';
@@ -20,6 +22,7 @@ import {
 } from '../../../components/ui';
 import { compactIndian, firstName, fmtListTime, groupIndian, inr } from '../../../lib/format';
 import {
+  agencyOf,
   campaignById,
   collabsForCreator,
   conversationsForCreator,
@@ -39,7 +42,7 @@ export default function CreatorProfile() {
 
   if (!creator) {
     return (
-      <Screen tab="creators">
+      <Screen tab="agencies">
         <BackRow />
         <EmptyState icon="person-outline" title="Creator not found" />
       </Screen>
@@ -52,12 +55,13 @@ export default function CreatorProfile() {
       (campaignById(state, a.campaignId)?.startDate ?? 0),
   );
   const convs = conversationsForCreator(state, creator.id);
+  const agency = agencyOf(state, creator);
 
-  function edit(field: 'notes' | 'phone' | 'email', title: string) {
+  function edit(field: 'notes', title: string) {
     if (!creator) return;
     showDialog({
       title,
-      input: { initial: creator[field] ?? '', multiline: field === 'notes' },
+      input: { initial: creator[field] ?? '', multiline: true },
       actions: [
         { label: 'Cancel', style: 'cancel' },
         {
@@ -70,10 +74,10 @@ export default function CreatorProfile() {
   }
 
   return (
-    <Screen tab="creators">
+    <Screen tab="agencies">
       <BackRow
-        label="Creators"
-        icon={<Ionicons name="people-outline" size={18} color={colors.text} />}
+        label={agency?.name ?? 'Agencies'}
+        icon={<Ionicons name="business-outline" size={18} color={colors.text} />}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: space.md }}>
         <Avatar name={creator.name} avatar={creator.avatar} size={104} />
@@ -86,18 +90,31 @@ export default function CreatorProfile() {
         </View>
       </View>
 
-      <KeyValueRow
-        icon="logo-whatsapp"
-        label="WhatsApp"
-        value={creator.phone || 'Add number'}
-        onPress={() => edit('phone', 'WhatsApp number')}
-      />
-      <KeyValueRow
-        icon="mail-outline"
-        label="Email"
-        value={creator.email || 'Add email'}
-        onPress={() => edit('email', 'Email address')}
-      />
+      {agency ? (
+        <Card
+          testID="creator-agency"
+          onPress={() => router.push(`/agency/${agency.id}` as Href)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: space.sm }}
+        >
+          <AgencyMark agency={agency} size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={type.tiny}>REPRESENTED BY</Text>
+            <Text style={type.h3} numberOfLines={1}>
+              {agency.name}
+            </Text>
+            <Text style={type.small} numberOfLines={1}>
+              Book through {agency.contact.name}, {agency.contact.role.toLowerCase()}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.text} />
+        </Card>
+      ) : (
+        <Notice
+          icon="business-outline"
+          title="No agency yet"
+          body="Bookings go through the creator’s agency. Add them to an agency’s roster from the agency’s page."
+        />
+      )}
       <KeyValueRow icon="apps-outline" label="Platforms" value={creator.platforms.join(', ')} />
       {creator.followers ? (
         <KeyValueRow
@@ -149,7 +166,7 @@ export default function CreatorProfile() {
       <SectionHeader title="Campaign history" />
       {collabs.length === 0 ? (
         <Text style={type.small}>
-          Not in any campaign yet. Add them from a campaign’s “Add creators”.
+          Not booked yet. Book them through {agency?.name ?? 'their agency'} from a campaign.
         </Text>
       ) : (
         collabs.map((col) => {
@@ -178,7 +195,7 @@ export default function CreatorProfile() {
 
       <SectionHeader title="Messages" />
       {convs.length === 0 ? (
-        <Text style={type.small}>No WhatsApp or email conversations linked yet.</Text>
+        <Text style={type.small}>No conversations about {firstName(creator.name)} yet.</Text>
       ) : (
         convs.map((c) => {
           const last = [...c.messages]
@@ -195,7 +212,7 @@ export default function CreatorProfile() {
                 <ChannelIcon channel={c.channel} size={22} />
                 <View style={{ flex: 1 }}>
                   <Text style={type.h3} numberOfLines={1}>
-                    {c.channel === 'email' ? c.subject : 'WhatsApp chat'}
+                    {c.channel === 'email' ? c.subject : `WhatsApp with ${c.contact.name}`}
                   </Text>
                   <Text style={type.small} numberOfLines={1}>
                     {last?.direction === 'out' ? 'You: ' : ''}

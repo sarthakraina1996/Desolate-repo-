@@ -5,7 +5,7 @@ audience: both
 topic: Working with creators
 keywords: ambassador, brand ambassador, long term, long-term, retainer, monthly, repeat, rebook, affiliate, commission, revenue share, per sale, creator code commission, exclusivity, loyalty to creators
 questions: Should we make a creator our brand ambassador? | How do commission or affiliate deals work? | How much should we pay a creator every month? | Is it better to work with the same creators again?
-actions: Open Creators -> /creators; Open the campaign report -> /campaign/cmp-winter/report
+actions: Open Agencies -> /agencies; Open the campaign report -> /campaign/cmp-winter/report
 ---
 One post is easy to forget. The same creator talking about you every month builds trust, and repeat creators cost less effort: they know your menu, your team and your rules.
 

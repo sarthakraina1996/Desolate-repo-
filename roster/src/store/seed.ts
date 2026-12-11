@@ -1,6 +1,7 @@
-// The client walkthrough: June Street Café running "Winter Coffee Edit" with four creators.
-// Everything here is fictional. The demo clock starts on Wed, 9 Dec 2026 at 10:24 am.
+// The client walkthrough: June Street Café running "Winter Coffee Edit" with four creators booked
+// through two influencer agencies. Everything here is fictional: agencies, people and numbers. The demo clock starts on Wed, 9 Dec 2026 at 10:24 am.
 import type {
+  Agency,
   AppState,
   CodeRedemption,
   Collab,
@@ -12,7 +13,7 @@ import type {
   LoyaltyTxn,
 } from './types';
 
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 /** The demo account shown on the sign-in screen. Any password of six or more characters works. */
 export const DEMO_LOGIN = 'priya@junestreetcafe.in';
 
@@ -23,6 +24,67 @@ function at(day: number, h: number, m = 0, month = 11): number {
   return new Date(2026, month, day, h, m).getTime();
 }
 
+/** Influencer agencies the café books creators through. Sample data; fees are illustrative. */
+const agencies: Agency[] = [
+  {
+    id: 'ag-plate',
+    name: 'Plate & Pixel Talent',
+    handle: '@plateandpixel',
+    city: 'Delhi',
+    about: 'Food and café creators across Delhi NCR, from 9K to 90K followers.',
+    specialities: ['Food', 'Café culture'],
+    contact: {
+      name: 'Ira Chopra',
+      role: 'Talent manager',
+      phone: '+91 98110 62418',
+      email: 'ira@plateandpixel.in',
+    },
+    feePercent: 15,
+    terms:
+      'Quotes include a 15% management fee, on one invoice from the agency. Barter only for creators under 25K. Usage rights 30 days.',
+    notes:
+      'Ira answers on WhatsApp within the hour. Send the brief and kit address for each creator.',
+    createdAt: at(26, 11, 0, 6),
+  },
+  {
+    id: 'ag-northbound',
+    name: 'Northbound Collective',
+    handle: '@northboundcollective',
+    city: 'Gurugram',
+    about: 'Lifestyle, brunch and travel creators in Delhi NCR and Mumbai.',
+    specialities: ['Lifestyle', 'Travel', 'Café & brunch'],
+    contact: {
+      name: 'Karan Sood',
+      role: 'Partnerships lead',
+      phone: '+91 98990 14725',
+      email: 'karan@northboundcollective.in',
+    },
+    feePercent: 20,
+    terms:
+      'Quotes include a 20% management fee. 50% advance, the rest on publishing. Paid deals only, no barter. Usage rights 60 days.',
+    notes: 'Prefers email for briefs and invoices.',
+    createdAt: at(1, 9, 0, 6),
+  },
+  {
+    id: 'ag-buzzline',
+    name: 'Buzzline Influence',
+    city: 'Delhi',
+    about: 'Coffee, fitness and food creators. Sells packages of two or three creators.',
+    specialities: ['Coffee', 'Fitness', 'Food'],
+    contact: {
+      name: 'Nisha Bhalla',
+      role: 'Founder',
+      phone: '+91 98736 50921',
+      email: 'nisha@buzzlineinfluence.in',
+    },
+    feePercent: 25,
+    terms:
+      'Quotes include a 25% management fee. Full payment before posting. Packages from ₹40,000.',
+    notes: 'Pitched us a two-creator package for the winter menu. Not booked yet.',
+    createdAt: at(8, 15, 30),
+  },
+];
+
 const creators: Creator[] = [
   {
     id: 'cr-aanya',
@@ -32,10 +94,9 @@ const creators: Creator[] = [
     city: 'Delhi',
     niche: 'Food',
     platforms: ['Instagram'],
-    phone: '+91 98100 45213',
-    email: 'aanya.shah.creates@gmail.com',
     followers: 84200,
-    notes: 'Prefers WhatsApp. Shoots on weekends, so allow four days for a reel draft.',
+    agencyId: 'ag-plate',
+    notes: 'Shoots on weekends, so allow four days for a reel draft.',
     instagramConnected: true,
     createdAt: at(28, 11, 0, 10),
   },
@@ -47,10 +108,9 @@ const creators: Creator[] = [
     city: 'Gurugram',
     niche: 'Lifestyle',
     platforms: ['Instagram', 'YouTube'],
-    phone: '+91 98711 30876',
-    email: 'kabir.mehta.media@gmail.com',
     followers: 126000,
-    notes: 'Replies faster on email. Invoices go through his manager.',
+    agencyId: 'ag-northbound',
+    notes: 'Invoices come from Northbound, not from Kabir.',
     instagramConnected: true,
     createdAt: at(28, 11, 5, 10),
   },
@@ -62,9 +122,8 @@ const creators: Creator[] = [
     city: 'Noida',
     niche: 'Food',
     platforms: ['Instagram'],
-    phone: '+91 99580 77124',
-    email: 'sara.ali.eats@gmail.com',
     followers: 52300,
+    agencyId: 'ag-plate',
     notes: 'Happy with barter for café launches. Story-first creator.',
     instagramConnected: true,
     createdAt: at(2, 10, 0, 7),
@@ -77,10 +136,9 @@ const creators: Creator[] = [
     city: 'Delhi',
     niche: 'Café culture',
     platforms: ['Instagram', 'YouTube'],
-    phone: '+91 98183 66502',
-    email: 'dev.khanna.films@gmail.com',
     followers: 61800,
-    notes: 'Strong YouTube Shorts numbers. Ask for raw footage rights.',
+    agencyId: 'ag-plate',
+    notes: 'Strong YouTube Shorts numbers. Ask Plate & Pixel for raw footage rights.',
     createdAt: at(30, 12, 0, 10),
   },
   {
@@ -90,11 +148,82 @@ const creators: Creator[] = [
     city: 'Mumbai',
     niche: 'Travel',
     platforms: ['YouTube', 'Instagram'],
-    phone: '+91 98200 51439',
-    email: 'ishaan.verma.travels@gmail.com',
     followers: 210000,
+    agencyId: 'ag-northbound',
     notes: 'Travelling for most of December.',
     createdAt: at(1, 9, 0, 7),
+  },
+  {
+    id: 'cr-meher',
+    name: 'Meher Bedi',
+    handle: '@delhifoodwalks',
+    city: 'Delhi',
+    niche: 'Food',
+    platforms: ['Instagram'],
+    followers: 38500,
+    agencyId: 'ag-plate',
+    notes: '',
+    createdAt: at(26, 11, 0, 6),
+  },
+  {
+    id: 'cr-tara',
+    name: 'Tara Sethi',
+    handle: '@brunchwithtara',
+    city: 'Gurugram',
+    niche: 'Café & brunch',
+    platforms: ['Instagram'],
+    followers: 22100,
+    agencyId: 'ag-northbound',
+    notes: '',
+    createdAt: at(1, 9, 0, 6),
+  },
+  {
+    id: 'cr-neil',
+    name: 'Neil D’Souza',
+    handle: '@mumbaicoffeeclub',
+    city: 'Mumbai',
+    niche: 'Coffee',
+    platforms: ['Instagram'],
+    followers: 44000,
+    agencyId: 'ag-northbound',
+    notes: '',
+    createdAt: at(1, 9, 0, 6),
+  },
+  {
+    id: 'cr-rohan',
+    name: 'Rohan Kapoor',
+    handle: '@thebrewbro',
+    city: 'Delhi',
+    niche: 'Coffee',
+    platforms: ['Instagram'],
+    followers: 145000,
+    agencyId: 'ag-buzzline',
+    notes: '',
+    createdAt: at(8, 15, 30),
+  },
+  {
+    id: 'cr-riya',
+    name: 'Riya Malhotra',
+    handle: '@fitwithriya',
+    city: 'Mumbai',
+    niche: 'Fitness',
+    platforms: ['Instagram', 'YouTube'],
+    followers: 98000,
+    agencyId: 'ag-buzzline',
+    notes: '',
+    createdAt: at(8, 15, 30),
+  },
+  {
+    id: 'cr-kriti',
+    name: 'Kriti Jain',
+    handle: '@noidanibbles',
+    city: 'Noida',
+    niche: 'Food',
+    platforms: ['Instagram'],
+    followers: 8900,
+    agencyId: 'ag-buzzline',
+    notes: '',
+    createdAt: at(8, 15, 30),
   },
 ];
 
@@ -117,11 +246,11 @@ const collabs: Collab[] = [
       preparedAt: at(3, 11),
       dispatchedAt: at(4, 12),
       deliveredAt: at(6, 13, 10),
-      notes: [{ at: at(6, 13, 20), text: 'Aanya confirmed on WhatsApp that the kit arrived.' }],
+      notes: [{ at: at(6, 13, 20), text: 'Ira confirmed on WhatsApp that Aanya got the kit.' }],
     },
     drafts: [],
     history: [
-      { at: at(3, 16, 10), text: 'Brief shared on WhatsApp' },
+      { at: at(3, 16, 10), text: 'Brief sent to Plate & Pixel on WhatsApp' },
       { at: at(3, 16, 40), text: 'Agreement saved · ₹6,000 · 1 Instagram reel' },
       { at: at(4, 12), text: 'Tasting kit dispatched' },
       { at: at(6, 13, 10), text: 'Tasting kit delivered' },
@@ -148,7 +277,7 @@ const collabs: Collab[] = [
     },
     drafts: [],
     history: [
-      { at: at(5, 15), text: 'Contacted by email' },
+      { at: at(5, 15), text: 'Booked through Northbound Collective by email' },
       { at: at(6, 10, 30), text: 'Agreement saved · ₹7,500 · 1 Instagram reel + 2 stories' },
       { at: at(7, 17), text: 'Tasting kit dispatched' },
     ],
@@ -175,7 +304,7 @@ const collabs: Collab[] = [
     },
     drafts: [],
     history: [
-      { at: at(5, 12), text: 'Contacted on WhatsApp' },
+      { at: at(5, 12), text: 'Booked through Plate & Pixel on WhatsApp' },
       { at: at(5, 18), text: 'Agreement saved · Barter · 3 Instagram stories' },
       { at: at(7, 11), text: 'Tasting kit dispatched' },
       { at: at(8, 18, 12), text: 'Tasting kit delivered' },
@@ -193,8 +322,8 @@ const collabs: Collab[] = [
     code: 'DEV10',
     drafts: [],
     history: [
-      { at: at(8, 11), text: 'Shortlisted' },
-      { at: at(8, 16), text: 'Contacted on Instagram' },
+      { at: at(8, 11), text: 'Shortlisted from Plate & Pixel’s roster' },
+      { at: at(8, 16), text: 'Brief sent to Plate & Pixel on WhatsApp' },
     ],
   },
   {
@@ -250,37 +379,43 @@ const conversations: Conversation[] = [
   {
     id: 'cv-aanya',
     channel: 'whatsapp',
+    agencyId: 'ag-plate',
     creatorId: 'cr-aanya',
     collabId: 'col-aanya',
-    contact: { name: 'Aanya Shah', phone: '+91 98100 45213' },
+    contact: { name: 'Ira Chopra', phone: '+91 98110 62418' },
     unread: true,
     updatedAt: at(9, 10, 24),
     messages: [
       {
         id: 'm-a1',
         direction: 'out',
-        body: 'Hi Aanya! Sharing the Winter Coffee Edit brief: one reel on our winter menu, live by 12 Dec. ₹6,000 plus a tasting kit.',
+        body: 'Hi Ira! Sharing the Winter Coffee Edit brief for Aanya: one reel on our winter menu, live by 12 Dec. ₹6,000 plus a tasting kit.',
         at: at(3, 16, 10),
         status: 'read',
       },
-      { id: 'm-a2', direction: 'in', body: "Sounds lovely, I'm in! 😊", at: at(3, 16, 32) },
+      {
+        id: 'm-a2',
+        direction: 'in',
+        body: 'Aanya’s in! 😊 Sending our agreement shortly.',
+        at: at(3, 16, 32),
+      },
       {
         id: 'm-a3',
         direction: 'in',
-        body: 'The tasting kit arrived! The Winter Spice is gorgeous.',
+        body: 'Aanya got the tasting kit! She loved the Winter Spice.',
         at: at(6, 13, 15),
       },
       {
         id: 'm-a4',
         direction: 'out',
-        body: "So glad you like it. Can't wait to see the reel!",
+        body: "So glad she likes it. Can't wait to see the reel!",
         at: at(6, 13, 20),
         status: 'read',
       },
       {
         id: 'm-a5',
         direction: 'in',
-        body: 'My reel draft is ready.',
+        body: 'Aanya’s reel draft is ready.',
         at: at(9, 10, 24),
         link: {
           url: 'https://media.collavue.demo/aanyaeats/coffee-reel-draft-1',
@@ -293,9 +428,10 @@ const conversations: Conversation[] = [
   {
     id: 'cv-kabir',
     channel: 'email',
+    agencyId: 'ag-northbound',
     creatorId: 'cr-kabir',
     collabId: 'col-kabir',
-    contact: { name: 'Kabir Mehta', email: 'kabir.mehta.media@gmail.com' },
+    contact: { name: 'Karan Sood', email: 'karan@northboundcollective.in' },
     subject: 'Winter Coffee Edit brief',
     unread: true,
     updatedAt: at(9, 9, 40),
@@ -305,8 +441,8 @@ const conversations: Conversation[] = [
         direction: 'out',
         subject: 'Winter Coffee Edit brief',
         from: BRAND_EMAIL,
-        to: ['Kabir Mehta <kabir.mehta.media@gmail.com>'],
-        body: 'Hi Kabir,\n\nThanks for confirming the Winter Coffee Edit. Your tasting kit left the café today and should reach Gurugram by Thursday.\n\nWarm regards,\nJune Street Café PR',
+        to: ['Karan Sood <karan@northboundcollective.in>'],
+        body: 'Hi Karan,\n\nThanks for confirming Kabir for the Winter Coffee Edit. His tasting kit left the café today and should reach Gurugram by Thursday.\n\nWarm regards,\nJune Street Café PR',
         at: at(7, 17, 5),
         status: 'sent',
       },
@@ -314,9 +450,9 @@ const conversations: Conversation[] = [
         id: 'm-k2',
         direction: 'in',
         subject: 'Re: Winter Coffee Edit brief',
-        from: 'Kabir Mehta <kabir.mehta.media@gmail.com>',
+        from: 'Karan Sood <karan@northboundcollective.in>',
         to: [BRAND_EMAIL],
-        body: 'Hi team,\n\nCould you share the tasting brief before Friday?\n\nThanks,\nKabir',
+        body: 'Hi team,\n\nCould you share the tasting brief for Kabir before Friday?\n\nThanks,\nKaran\nNorthbound Collective',
         at: at(9, 9, 40),
       },
     ],
@@ -324,20 +460,21 @@ const conversations: Conversation[] = [
   {
     id: 'cv-sara',
     channel: 'whatsapp',
+    agencyId: 'ag-plate',
     creatorId: 'cr-sara',
     collabId: 'col-sara',
-    contact: { name: 'Sara Ali', phone: '+91 99580 77124' },
+    contact: { name: 'Ira Chopra', phone: '+91 98110 62418' },
     unread: false,
     updatedAt: at(8, 18, 12),
     messages: [
       {
         id: 'm-s1',
         direction: 'out',
-        body: 'Hi Sara, your winter tasting kit is out for delivery today!',
+        body: 'Hi Ira, Sara’s winter tasting kit is out for delivery today!',
         at: at(7, 11, 5),
         status: 'read',
       },
-      { id: 'm-s2', direction: 'in', body: 'The tasting kit arrived.', at: at(8, 18, 12) },
+      { id: 'm-s2', direction: 'in', body: 'Sara’s tasting kit arrived.', at: at(8, 18, 12) },
     ],
   },
 ];
@@ -353,6 +490,7 @@ export function createSeed(): AppState {
         { name: 'Arjun Mehra', email: 'arjun@junestreetcafe.in', role: 'Marketing lead' },
       ],
     },
+    agencies: structuredCloneSafe(agencies),
     creators: structuredCloneSafe(creators),
     campaigns: [
       {
@@ -627,42 +765,55 @@ function structuredCloneSafe<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
-/** Messages the presenter can make arrive on demand from Account → Demo controls. */
-export const WHATSAPP_SCRIPT: { name: string; phone: string; body: string }[] = [
+/**
+ * Messages the presenter can make arrive on demand from Account → Demo controls. Agency managers
+ * write about one creator on their roster (`about`), or pitch the café.
+ */
+export const WHATSAPP_SCRIPT: { name: string; phone: string; body: string; about?: string }[] = [
   {
-    name: 'Dev Khanna',
-    phone: '+91 98183 66502',
-    body: 'Hi! Got the brief. Can I post the Short on 14 Dec instead of the 12th? Weekend reach is better for me.',
+    name: 'Ira Chopra',
+    phone: '+91 98110 62418',
+    about: 'cr-dev',
+    body: 'Hi! Dev got the brief. Can he post the Short on 14 Dec instead of the 12th? His weekend reach is better.',
   },
   {
-    name: 'Riya Malhotra',
-    phone: '+91 98113 27740',
-    body: "Hi, I'm Riya from @riyasips in Delhi. Loved your winter menu. Open to a collab?",
+    name: 'Nisha Bhalla',
+    phone: '+91 98736 50921',
+    body: 'Hi, Nisha from Buzzline Influence 👋 We manage @thebrewbro and @fitwithriya. Loved your winter menu. Open to a two-creator package?',
   },
   {
-    name: 'Sara Ali',
-    phone: '+91 99580 77124',
-    body: 'Posting my stories tomorrow evening. Any hashtag you want me to use?',
+    name: 'Ira Chopra',
+    phone: '+91 98110 62418',
+    about: 'cr-sara',
+    body: 'Sara’s posting her stories tomorrow evening. Any hashtag you want her to use?',
   },
 ];
 
-export const EMAIL_SCRIPT: { name: string; email: string; subject: string; body: string }[] = [
+export const EMAIL_SCRIPT: {
+  name: string;
+  email: string;
+  subject: string;
+  body: string;
+  about?: string;
+}[] = [
   {
-    name: 'Sara Ali',
-    email: 'sara.ali.eats@gmail.com',
-    subject: 'Story plan for Winter Coffee Edit',
-    body: 'Hi team,\n\nSharing my story plan for 12 Dec: kit unboxing, first sip of the Winter Spice latte, then a café visit. Does that work?\n\nSara',
+    name: 'Ira Chopra',
+    email: 'ira@plateandpixel.in',
+    about: 'cr-sara',
+    subject: 'Sara’s story plan for Winter Coffee Edit',
+    body: 'Hi team,\n\nSharing Sara’s story plan for 13 Dec: kit unboxing, first sip of the Winter Spice latte, then a café visit. Does that work?\n\nIra\nPlate & Pixel Talent',
   },
   {
     name: 'Neha Arora',
-    email: 'neha@delhifoodwalks.in',
-    subject: 'Collaboration enquiry: Delhi Food Walks',
-    body: 'Hello,\n\nI curate Delhi Food Walks and would love to feature June Street Café in our winter trail. Could we talk this week?\n\nBest,\nNeha',
+    email: 'neha@kettleandco.in',
+    subject: 'Introducing Kettle & Co. Talent',
+    body: 'Hello,\n\nI run Kettle & Co. Talent. We represent 12 food and café creators in South Delhi and would love to pitch for your winter campaign. Could we talk this week?\n\nBest,\nNeha',
   },
   {
-    name: 'Kabir Mehta',
-    email: 'kabir.mehta.media@gmail.com',
+    name: 'Karan Sood',
+    email: 'karan@northboundcollective.in',
+    about: 'cr-kabir',
     subject: 'Re: Winter Coffee Edit brief',
-    body: 'Got it, thank you! The kit just arrived as well.\n\nKabir',
+    body: 'Got it, thank you! Kabir’s kit just arrived as well.\n\nKaran\nNorthbound Collective',
   },
 ];

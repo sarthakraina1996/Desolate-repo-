@@ -3,7 +3,13 @@
 // into the team's own style; in production a language model drafts them.
 import { firstName, fmtDay, fmtShort, inr } from '../lib/format';
 import { inStyle, replyStyle } from './learning';
-import { campaignById, collabById, creatorById, openTasks } from './selectors';
+import {
+  agencyForConversation,
+  campaignById,
+  collabById,
+  creatorById,
+  openTasks,
+} from './selectors';
 import type {
   AppState,
   AutoReplies,
@@ -34,18 +40,25 @@ export interface Suggestion {
 const DATE_RE =
   /\b(\d{1,2})(?:st|nd|rd|th)?\s?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*/i;
 
-/** "Your reel is due 12 Dec" / "Your 3 Instagram stories are due 13 Dec". */
-function dueLine(deliverable: string, deadline: string) {
+/** "Aanya’s reel is due 12 Dec" / "Your 3 Instagram stories are due 13 Dec". */
+function dueLine(deliverable: string, deadline: string, about?: string) {
   const what = deliverable.replace(/^1 /, '');
   const plural = /^\d+ /.test(what) || /\+/.test(what);
-  return `Your ${what} ${plural ? 'are' : 'is'} due ${deadline}.`;
+  return `${about ? `${about}’s` : 'Your'} ${what} ${plural ? 'are' : 'is'} due ${deadline}.`;
 }
 
+/**
+ * Who a thread is with and about. Replies go to the agency manager (`name`) about the creator on
+ * their roster (`about`); a creator writing for themselves is both.
+ */
 function context(s: AppState, conv: Conversation) {
   const creator = creatorById(s, conv.creatorId);
   const collab = collabById(s, conv.collabId);
   const campaign = campaignById(s, collab?.campaignId);
-  return { creator, collab, campaign, name: firstName(creator?.name ?? conv.contact.name) };
+  const agency = agencyForConversation(s, conv);
+  const name = firstName(conv.contact.name);
+  const about = creator && firstName(creator.name) !== name ? firstName(creator.name) : undefined;
+  return { creator, collab, campaign, agency, name, about };
 }
 
 /** Up to three replies that fit the creator's latest message. Empty once you have replied. */
@@ -54,8 +67,9 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
     .reverse()
     .find((m) => m.direction === 'in' || m.direction === 'out');
   if (!last || last.direction !== 'in') return [];
-  const { collab, campaign, name } = context(s, conv);
+  const { collab, campaign, name, about } = context(s, conv);
   const deadline = collab ? fmtShort(collab.deadline) : undefined;
+  const whose = about ? `${about}’s` : 'the';
   const handle = brandHandle(s);
   const tag = campaign ? campaignTag(campaign) : `#${handle.slice(1)}`;
   const body = last.body.toLowerCase();
@@ -63,7 +77,7 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
 
   if (last.link) {
     lines = [
-      `Thanks ${name}! Reviewing the draft now. I’ll come back to you today.`,
+      `Thanks ${name}! Reviewing ${whose} draft now. I’ll come back to you today.`,
       `Love it, ${name}! Approved.${deadline ? ` Please post by ${deadline}.` : ''}`,
       `Looks great. One small change: please tag ${handle} in the first frame.`,
     ];
@@ -73,7 +87,9 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
     lines = [
       gist ? `Of course! In short: ${gist} Full brief coming today.` : 'Sending the brief today.',
       'Sending it today. Shout if anything is unclear.',
-      deadline ? `Yes! Your post is due ${deadline}, so there is plenty of time.` : 'Yes, today.',
+      deadline
+        ? `Yes! ${about ? `${about}’s` : 'Your'} post is due ${deadline}, so there is plenty of time.`
+        : 'Yes, today.',
     ];
   } else if (/hashtag|\btag\b/.test(body)) {
     lines = [
@@ -93,14 +109,14 @@ export function suggestReplies(s: AppState, conv: Conversation): Suggestion[] {
     ];
   } else if (/arrived|received|got the kit|delivered/.test(body)) {
     lines = [
-      'So glad it arrived! Can’t wait to see what you make.',
-      collab && deadline ? `Great! ${dueLine(collab.deliverable, deadline)}` : 'Great!',
+      `So glad it arrived! Can’t wait to see what ${about ?? 'you'} make${about ? 's' : ''}.`,
+      collab && deadline ? `Great! ${dueLine(collab.deliverable, deadline, about)}` : 'Great!',
     ];
   } else if (/plan|does that work|okay\?|ok\?/.test(body)) {
     lines = ['That plan works. Thank you!', 'Love it. Please add a shot of the café counter too.'];
   } else if (!collab && /collab|work with|feature|enquir|talk|open to/.test(body)) {
     lines = [
-      `Thanks for reaching out, ${name}! Could you share your media kit and rates?`,
+      `Thanks for reaching out, ${name}! Could you share your roster and rates?`,
       'We’d love to. Are you free for a quick call this week?',
       'Thank you! We’re planning our spring campaign and will be in touch.',
     ];
@@ -124,22 +140,22 @@ export const AUTO_RULES: { id: AutoReplyRule; title: string; when: string }[] = 
   {
     id: 'draft',
     title: 'Draft received',
-    when: 'A creator sends a draft link',
+    when: 'An agency sends a creator’s draft link',
   },
   {
     id: 'kit',
     title: 'PR kit arrived',
-    when: 'A creator says the kit or gift arrived',
+    when: 'An agency says the kit or gift arrived',
   },
   {
     id: 'enquiry',
     title: 'New collab enquiry',
-    when: 'Someone new asks to collaborate',
+    when: 'A new agency asks to work with you',
   },
   {
     id: 'tags',
     title: 'Hashtags and tags',
-    when: 'A creator asks which hashtag or handle to use',
+    when: 'An agency asks which hashtag or handle to use',
   },
 ];
 
@@ -214,11 +230,11 @@ export function autoReplyFor(s: AppState, conv: Conversation, msg: Message): Aut
     return { kind: 'hold', reason: guard.reason };
   if (!rule || !settings.rules[rule]) return { kind: 'none' };
 
-  const { collab, campaign, name } = context(s, conv);
+  const { collab, campaign, name, about } = context(s, conv);
   return {
     kind: 'reply',
     rule,
-    text: autoReplyText(s, rule, { name, channel: conv.channel, collab, campaign }),
+    text: autoReplyText(s, rule, { name, about, channel: conv.channel, collab, campaign }),
   };
 }
 
@@ -226,15 +242,22 @@ export function autoReplyFor(s: AppState, conv: Conversation, msg: Message): Aut
 export function autoReplyText(
   s: AppState,
   rule: AutoReplyRule,
-  c: { name: string; channel: Conversation['channel']; collab?: Collab; campaign?: Campaign },
+  c: {
+    name: string;
+    /** The creator the agency writes about. */
+    about?: string;
+    channel: Conversation['channel'];
+    collab?: Collab;
+    campaign?: Campaign;
+  },
 ): string {
   const deadline = c.collab ? fmtShort(c.collab.deadline) : undefined;
   const handle = brandHandle(s);
   const tag = c.campaign ? campaignTag(c.campaign) : `#${handle.slice(1)}`;
   const core: Record<AutoReplyRule, string> = {
-    draft: `Thanks ${c.name}! Got your draft. We’ll review it and come back to you by tomorrow.`,
-    kit: `So glad it arrived, ${c.name}! Can’t wait to see what you make.${c.collab && deadline ? ` ${dueLine(c.collab.deliverable, deadline)}` : ''}`,
-    enquiry: `Thanks for reaching out, ${c.name}! Could you share your media kit, rates and two or three recent posts? We’ll get back to you within two days.`,
+    draft: `Thanks ${c.name}! Got ${c.about ? `${c.about}’s` : 'your'} draft. We’ll review it and come back to you by tomorrow.`,
+    kit: `So glad it arrived, ${c.name}! Can’t wait to see what ${c.about ? `${c.about} makes` : 'you make'}.${c.collab && deadline ? ` ${dueLine(c.collab.deliverable, deadline, c.about)}` : ''}`,
+    enquiry: `Thanks for reaching out, ${c.name}! Could you share your roster with rates, and two or three recent posts from the creators you’d suggest for us? We’ll get back to you within two days.`,
     tags: `Please use ${tag}, tag ${handle} and add our location. ${
       c.collab?.dealType === 'barter'
         ? 'Add the Paid partnership label and #gifted too.'
@@ -255,15 +278,15 @@ export const ALWAYS_HELD = [
 
 /** A few lines on where this conversation stands, for someone picking it up. */
 export function summarise(s: AppState, conv: Conversation): string[] {
-  const { creator, collab, campaign } = context(s, conv);
+  const { creator, collab, campaign, agency } = context(s, conv);
   const talk = conv.messages.filter((m) => m.direction === 'in' || m.direction === 'out');
   const lastIn = [...talk].reverse().find((m) => m.direction === 'in');
   const lines: string[] = [];
 
   lines.push(
-    creator
-      ? `${creator.name} (${creator.handle})${campaign ? ` · ${campaign.name}` : ' · not linked to a campaign'}`
-      : `${conv.contact.name} · not a saved creator yet`,
+    agency
+      ? `${conv.contact.name} at ${agency.name}${creator ? `, about ${creator.name} (${creator.handle})` : ''}${campaign ? ` · ${campaign.name}` : ' · not linked to a campaign'}`
+      : `${conv.contact.name} · not a saved agency yet`,
   );
   if (collab) {
     lines.push(
@@ -288,7 +311,7 @@ export function summarise(s: AppState, conv: Conversation): string[] {
   if (tasks.length) lines.push(`Follow-up due ${fmtDay(tasks[0].dueAt ?? 0)}.`);
 
   const next = !collab
-    ? 'Link this conversation to a creator and campaign.'
+    ? 'Link this conversation to an agency, creator and campaign.'
     : {
         shortlisted: 'Send the brief and mark them contacted.',
         contacted: 'Agree the fee and deliverable, then confirm.',

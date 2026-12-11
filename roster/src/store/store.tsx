@@ -35,16 +35,20 @@ import {
 import { PLANS } from './plans';
 import {
   activeCollabsForCreator,
+  agencyById,
   collabByCode,
   conversationById,
   creatorById,
+  creatorNamedIn,
   findDraft,
   isPro,
+  matchAgency,
   matchCreator,
   suggestCode,
   takenCodes,
 } from './selectors';
 import type {
+  Agency,
   AppState,
   AutoReplies,
   BusinessProfile,
@@ -90,6 +94,8 @@ type Action =
       contact: { name: string; phone?: string; email?: string };
       body: string;
       subject?: string;
+      /** The roster creator the message is about, when known. */
+      about?: string;
     }
   | { type: 'append'; conversationId: string; message: Message; markRead?: boolean }
   | {
@@ -100,7 +106,15 @@ type Action =
       error?: string;
     }
   | { type: 'unread'; conversationId: string; unread: boolean }
-  | { type: 'link'; conversationId: string; creatorId: string; collabId?: string }
+  | {
+      type: 'link';
+      conversationId: string;
+      agencyId?: string;
+      creatorId?: string;
+      collabId?: string;
+    }
+  | { type: 'addAgency'; agency: Agency }
+  | { type: 'updateAgency'; id: string; patch: Partial<Agency> }
   | { type: 'addCreator'; creator: Creator }
   | { type: 'updateCreator'; id: string; patch: Partial<Creator> }
   | {
@@ -158,8 +172,13 @@ function reducer(s: AppState, a: Action): AppState {
       return a.state;
 
     case 'receive': {
-      const creator = matchCreator(s, a.contact, { phone: normalisePhone, email: normaliseEmail });
-      const existing = s.conversations.find((c) => {
+      const norm = { phone: normalisePhone, email: normaliseEmail };
+      // Agencies first: the brand talks to agency managers. A creator's own number still matches.
+      const agency = matchAgency(s, a.contact, norm);
+      const creator = agency
+        ? (creatorById(s, a.about) ?? creatorNamedIn(s, agency.id, `${a.subject ?? ''} ${a.body}`))
+        : matchCreator(s, a.contact, norm);
+      const sameContact = (c: Conversation) => {
         if (c.channel !== a.channel) return false;
         if (a.channel === 'whatsapp')
           return normalisePhone(c.contact.phone) === normalisePhone(a.contact.phone);
@@ -167,7 +186,12 @@ function reducer(s: AppState, a: Action): AppState {
           normaliseEmail(c.contact.email) === normaliseEmail(a.contact.email) &&
           stripRe(c.subject) === stripRe(a.subject)
         );
-      });
+      };
+      // One WhatsApp thread per creator the agency writes about, like a group per booking.
+      const existing =
+        a.channel === 'whatsapp' && agency && creator
+          ? s.conversations.find((c) => sameContact(c) && c.creatorId === creator.id)
+          : s.conversations.find(sameContact);
       const message: Message = {
         id: a.id,
         direction: 'in',
@@ -193,6 +217,7 @@ function reducer(s: AppState, a: Action): AppState {
       const conv: Conversation = {
         id: a.convId,
         channel: a.channel,
+        agencyId: agency?.id ?? creator?.agencyId,
         creatorId: creator?.id,
         collabId: active.length === 1 ? active[0].id : undefined,
         contact: a.contact,
@@ -228,9 +253,19 @@ function reducer(s: AppState, a: Action): AppState {
     case 'link':
       return mapConv(s, a.conversationId, (c) => ({
         ...c,
+        agencyId: a.agencyId ?? creatorById(s, a.creatorId)?.agencyId,
         creatorId: a.creatorId,
         collabId: a.collabId,
       }));
+
+    case 'addAgency':
+      return { ...s, agencies: [a.agency, ...(s.agencies ?? [])] };
+
+    case 'updateAgency':
+      return {
+        ...s,
+        agencies: (s.agencies ?? []).map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)),
+      };
 
     case 'addCreator':
       return { ...s, creators: [a.creator, ...s.creators] };
@@ -851,19 +886,22 @@ function useActions(
         let contact: { name: string; phone?: string; email?: string };
         let body: string;
         let subject: string | undefined;
+        let about: string | undefined;
         if (channel === 'whatsapp') {
           const item = WHATSAPP_SCRIPT[s.demo.whatsappScript % WHATSAPP_SCRIPT.length];
           contact = { name: item.name, phone: item.phone };
           body = item.body;
+          about = item.about;
           dispatch({ type: 'demo', patch: { whatsappScript: s.demo.whatsappScript + 1 } });
         } else {
           const item = EMAIL_SCRIPT[s.demo.emailScript % EMAIL_SCRIPT.length];
           contact = { name: item.name, email: item.email };
           body = item.body;
           subject = item.subject;
+          about = item.about;
           dispatch({ type: 'demo', patch: { emailScript: s.demo.emailScript + 1 } });
         }
-        dispatch({ type: 'receive', id, convId, at, channel, contact, body, subject });
+        dispatch({ type: 'receive', id, convId, at, channel, contact, body, subject, about });
         dispatch({ type: 'channel', channel, patch: { lastSyncAt: at } });
         // The reducer either appended to an existing thread or created convId; find which.
         const after = reducer(s, {
@@ -875,6 +913,7 @@ function useActions(
           contact,
           body,
           subject,
+          about,
         });
         const target = after.conversations.find((c) => c.messages.some((m) => m.id === id));
         if (target && autoRepliesOf(s).on) setTimeout(() => runAutoReply(target.id, id), 1600);
@@ -945,16 +984,29 @@ function useActions(
         dispatch({ type: 'unread', conversationId, unread });
       },
 
-      linkConversation(conversationId: string, creatorId: string, collabId?: string) {
-        dispatch({ type: 'link', conversationId, creatorId, collabId });
+      /** Links a thread to an agency, the roster creator it is about, and a booking. */
+      linkConversation(
+        conversationId: string,
+        link: { agencyId?: string; creatorId?: string; collabId?: string },
+      ) {
+        dispatch({ type: 'link', conversationId, ...link });
         const s = get();
-        const creator = s.creators.find((c) => c.id === creatorId);
-        const collab = s.collabs.find((c) => c.id === collabId);
+        const creator = s.creators.find((c) => c.id === link.creatorId);
+        const agency = agencyById(s, link.agencyId ?? creator?.agencyId);
+        const collab = s.collabs.find((c) => c.id === link.collabId);
         const camp = collab ? s.campaigns.find((c) => c.id === collab.campaignId) : undefined;
-        addEvent(
-          conversationId,
-          `Linked to ${creator?.name ?? 'creator'}${camp ? ` · ${camp.name}` : ''}`,
-        );
+        const who = [agency?.name, creator?.name].filter(Boolean).join(' · ');
+        addEvent(conversationId, `Linked to ${who || 'agency'}${camp ? ` · ${camp.name}` : ''}`);
+      },
+
+      addAgency(data: Omit<Agency, 'id' | 'createdAt'>): string {
+        const id = uid('ag');
+        dispatch({ type: 'addAgency', agency: { ...data, id, createdAt: now() } });
+        return id;
+      },
+
+      updateAgency(id: string, patch: Partial<Agency>) {
+        dispatch({ type: 'updateAgency', id, patch });
       },
 
       addCreator(data: Omit<Creator, 'id' | 'createdAt'>): string {
@@ -1064,19 +1116,25 @@ function useActions(
         const campaign = get().campaigns.find((c) => c.id === campaignId);
         const at = now();
         const taken = takenCodes(get());
-        const collabs: Collab[] = creatorIds.map((creatorId) => ({
-          id: uid('col'),
-          campaignId,
-          creatorId,
-          code: suggestCode(taken, creatorById(get(), creatorId)?.name ?? ''),
-          stage: 'shortlisted',
-          dealType: 'paid',
-          deliverable: '1 Instagram reel',
-          fee: 0,
-          deadline: campaign ? campaign.endDate - 2 * DAY_MS : at + 10 * DAY_MS,
-          drafts: [],
-          history: [{ at, text: 'Shortlisted' }],
-        }));
+        const collabs: Collab[] = creatorIds.map((creatorId) => {
+          const creator = creatorById(get(), creatorId);
+          const agency = agencyById(get(), creator?.agencyId);
+          return {
+            id: uid('col'),
+            campaignId,
+            creatorId,
+            code: suggestCode(taken, creator?.name ?? ''),
+            stage: 'shortlisted',
+            dealType: 'paid',
+            deliverable: '1 Instagram reel',
+            fee: 0,
+            deadline: campaign ? campaign.endDate - 2 * DAY_MS : at + 10 * DAY_MS,
+            drafts: [],
+            history: [
+              { at, text: agency ? `Shortlisted from ${agency.name}’s roster` : 'Shortlisted' },
+            ],
+          };
+        });
         dispatch({ type: 'addCollabs', collabs });
         return collabs.map((c) => c.id);
       },
@@ -1268,6 +1326,7 @@ const StoreContext = createContext<Ctx | null>(null);
 function sanitise(s: AppState): AppState {
   return {
     ...s,
+    agencies: s.agencies ?? [],
     conversations: s.conversations.map((c) => ({
       ...c,
       messages: c.messages.map((m) =>

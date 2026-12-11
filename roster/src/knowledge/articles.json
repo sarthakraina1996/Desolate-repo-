@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04",
+ "updated": "2026-12-11",
  "articles": [
   {
    "id": "about-roster-guide",
@@ -34,6 +34,9 @@
     "anything",
     "creator research",
     "research creator",
+    "agency check",
+    "check agency",
+    "compare agencies",
     "right for us",
     "fit score",
     "study",
@@ -65,7 +68,48 @@
      "href": "/auto-replies"
     }
    ],
-   "body": "Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.\n\n- **Answers anything:** captions, ideas, rules, trends, maths, translations. It works like Claude, using your data and guide notes first.\n- **Guide notes:** written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.\n- **The web:** for anything recent it searches the web and shows the pages it used. It keeps what it found for a few days.\n- **Briefs:** ask \"Brief me on today\", \"How is Winter Coffee Edit doing?\" or \"Brief me on Aanya\" for exact numbers from your workspace. \"Write a creator brief\" makes one you can send.\n- **Creator research:** ask \"Is @delhifoodwalks right for us?\" and it digs through their public profile and recent posts: followers, growth, the brands and products they've worked with, where their audience lives, whether their followers look real, and a fit score for your business with the reasons and a suggested offer. Name two or three creators (\"Compare Aanya and Tara for our brunch launch\") and it picks the better fit and says why.\n- **Replies:** \"Draft a reply to Kabir\" writes one in your team's style; auto-replies can answer routine messages for you.\n- **Learning:** tell it things (\"We never pay more than ₹10,000 a reel\"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.\n- **Learning by itself:** questions it couldn't answer, or whose answer got 👎, go on its study list. Between questions it looks them up by itself and saves what it finds for your team to keep or discard. It also tests itself on its guide notes every time it starts.\n- **Noticing patterns:** ask \"What have you noticed in our data?\" and it lists what it worked out from your own records, such as your busiest loyalty day, what you usually pay creators and, on Studio Pro, which creator brings customers in for the least. It keeps up as your data changes.\n- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
+   "body": "Collavue Guide answers questions, briefs you on your own data, drafts replies, and learns from your team. It is on every plan.\n\n- **Answers anything:** captions, ideas, rules, trends, maths, translations. It works like Claude, using your data and guide notes first.\n- **Guide notes:** written for Indian cafés and restaurants, kept in a Google Drive folder your team can edit.\n- **The web:** for anything recent it searches the web and shows the pages it used. It keeps what it found for a few days.\n- **Briefs:** ask \"Brief me on today\", \"How is Winter Coffee Edit doing?\", \"Brief me on Plate & Pixel\" or \"Brief me on Aanya\" for exact numbers from your workspace. \"Write a creator brief\" makes one you can send to each agency.\n- **Agency checks:** ask \"Is Buzzline right for us?\" and it reads every creator on the agency's roster: how many fit your business, any whose followers look bought, the agency's fee and your past bookings with them, with a fit score and who to book. \"Which agency is best for us?\" or \"Compare Plate & Pixel and Northbound\" puts them side by side.\n- **Creator research:** ask \"Is @delhifoodwalks right for us?\" and it digs through their public profile and recent posts: followers, growth, the brands and products they've worked with, where their audience lives, whether their followers look real, and a fit score for your business with the reasons and a suggested offer. Name two or three creators (\"Compare Aanya and Tara for our brunch launch\") and it picks the better fit and says why.\n- **Replies:** \"Draft a reply to Ira\" writes one to the agency in your team's style; auto-replies can answer routine messages for you.\n- **Learning:** tell it things (\"We never pay more than ₹10,000 a reel\"), tap 👍 on good answers, or 👎 to teach a better one. It also learns how your team writes from the replies you send.\n- **Learning by itself:** questions it couldn't answer, or whose answer got 👎, go on its study list. Between questions it looks them up by itself and saves what it finds for your team to keep or discard. It also tests itself on its guide notes every time it starts.\n- **Noticing patterns:** ask \"What have you noticed in our data?\" and it lists what it worked out from your own records, such as your busiest loyalty day, which agency gets most of your spend and posts on time, how much goes on agency fees and, on Studio Pro, which creator brings customers in for the least. It keeps up as your data changes.\n- See and remove what it learned under **What Guide has learned**. It does not retrain the AI model, and nothing is shared with other brands.\n- It gives general guidance, not legal or tax advice, and says where a rule comes from."
+  },
+  {
+   "id": "agency-fees",
+   "title": "What influencer agencies charge",
+   "audience": "brand",
+   "topic": "Agencies",
+   "keywords": [
+    "agency fee",
+    "agency fees",
+    "management fee",
+    "commission",
+    "agency commission",
+    "retainer",
+    "package",
+    "package rate",
+    "all-in",
+    "quote",
+    "markup",
+    "agency charge",
+    "agency charges",
+    "agency cut",
+    "percentage"
+   ],
+   "questions": [
+    "How much do influencer agencies charge?",
+    "What is an agency's management fee?",
+    "Is the agency fee included in the quote?",
+    "How do I negotiate with an agency?",
+    "Retainer or per campaign?"
+   ],
+   "actions": [
+    {
+     "label": "Open Agencies",
+     "href": "/agencies"
+    },
+    {
+     "label": "Open Winter Coffee Edit",
+     "href": "/campaign/cmp-winter"
+    }
+   ],
+   "body": "Most talent agencies in India take a commission of about 10–30% of the creator's fee, with 20% the usual norm. Some full-service agencies charge a monthly retainer or a campaign management fee instead.\n\n- **Ask for all-in quotes:** the creator's fee plus the agency's fee, in one number, plus GST. Then compare agencies and creators on the same basis.\n- **Cost per 1,000 views:** quote ÷ the creator's average reel views × 1,000. It shows when a high fee is still good value.\n- **Packages:** booking three or more creators from one roster is a reason to ask for a package rate.\n- **Retainers** suit brands that run campaigns every month. For a café's seasonal launches, per-campaign quotes are usually simpler.\n- **Barter still happens** through agencies for nano creators, but the agency may charge a small handling fee.\n- Usage rights, exclusivity and rush deadlines cost extra. Agree them in the booking, not after.\n- Ask how payments reach the creator and when. Late payment to creators is a common complaint about agencies, and it reflects on your brand.\n\nCollavue shows each agency's fee, records every booking at the agency's quote, and adds it to the campaign's spend against budget.\n\nSources: exchange4media and Mint reporting on agency commissions in India. Checked: December 2026."
   },
   {
    "id": "ai-content-rules",
@@ -131,8 +175,8 @@
    ],
    "actions": [
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     },
     {
      "label": "Open the campaign report",
@@ -188,6 +232,8 @@
     "campaign",
     "new campaign",
     "create campaign",
+    "book creators",
+    "book through agency",
     "add creators",
     "stages",
     "shortlisted",
@@ -199,12 +245,14 @@
     "deliverable",
     "agreement",
     "budget",
-    "cover image"
+    "cover image",
+    "quote"
    ],
    "questions": [
     "How do I create a campaign?",
     "What do the stages mean?",
-    "How do I add creators to a campaign?"
+    "How do I book creators for a campaign?",
+    "How do I book through an agency?"
    ],
    "actions": [
     {
@@ -216,16 +264,21 @@
      "href": "/campaign/cmp-winter"
     }
    ],
-   "body": "A campaign holds the brief, budget, dates and creators. Each creator moves through stages as the work happens.\n\n- **Campaigns → New campaign:** name, dates, budget, brief and a cover image.\n- **Add creators** from your list. Each one gets their own agreement: deliverables, fee or barter, and deadline.\n- **Stages:** Shortlisted → Contacted → Confirmed → Draft received → Approved → Published. Changes requested can come after a draft.\n- When a draft arrives in a chat, add it to review; approving moves the creator to Approved.\n- When the post is live, add the link from Today. Results go into the campaign report."
+   "body": "A campaign holds the brief, budget, dates and the creators you book through agencies. Each booking moves through stages as the work happens.\n\n- **Campaigns → New campaign:** name, dates, budget, brief and a cover image.\n- **Book through an agency:** choose the agency, then pick creators from its roster. Each creator shows their fit for your business, and creators whose followers look bought are flagged.\n- Each booking gets its own agreement: deliverables, the agency's quote or barter, and deadline.\n- **Stages:** Shortlisted → Contacted → Confirmed → Draft received → Approved → Published. Changes requested can come after a draft.\n- The campaign groups bookings by agency, so you can see who you're waiting on.\n- When a draft arrives in a chat, add it to review; approving moves the booking to Approved.\n- When the post is live, add the link from Today. Results go into the campaign report."
   },
   {
    "id": "app-creators",
-   "title": "Adding creators in Collavue and linking their messages",
+   "title": "Agencies and their rosters in Collavue",
    "audience": "brand",
    "topic": "Using Collavue",
    "keywords": [
+    "add agency",
+    "new agency",
+    "agency profile",
+    "roster",
     "add creator",
     "new creator",
+    "check agency",
     "check creator",
     "research creator",
     "fit score",
@@ -240,29 +293,29 @@
     "phone",
     "email",
     "notes",
-    "filter"
+    "talent manager"
    ],
    "questions": [
-    "How do I add a creator?",
-    "How do I check a creator before booking?",
+    "How do I add an agency?",
+    "How do I add a creator to an agency's roster?",
     "A message came from an unknown number, what do I do?",
-    "How do I link a chat to a creator?"
+    "How do I link a chat to an agency?"
    ],
    "actions": [
     {
-     "label": "Check a creator",
+     "label": "Check an agency",
      "href": "/research"
     },
     {
-     "label": "Add a creator",
-     "href": "/creator/new"
+     "label": "Add an agency",
+     "href": "/agency/new"
     },
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     }
    ],
-   "body": "Save each creator once with their WhatsApp number and email, and Collavue matches their messages to them automatically.\n\n- **Creators → Add creator:** name, handle, city, niche, phone and email.\n- Messages from a saved number or email are linked to that creator, and to their campaign.\n- From an unknown sender, open the chat and choose **Link to creator** or **Create creator**.\n- Each profile shows contacts, private notes, campaigns and linked conversations.\n- Filter the list by niche, city or platform.\n- **Check a creator** before you book: type their @handle to see their followers, the brands and products they've posted about, where their audience lives, and a fit score for your business. Add them to Creators straight from the report.\n- Set what you look for (what you sell, your cities, customer ages, budget and categories to avoid) under **Check a creator → What you look for**. Fit scores use it."
+   "body": "Save each agency once with its contact's WhatsApp number and email, add the creators on its roster, and Collavue matches every message to the agency and the creator it's about.\n\n- **Agencies → Add agency:** name, city, the contact's name, role, phone and email, and their fee.\n- **Add creator to a roster** from the agency's profile: name, handle, city, niche and followers.\n- Messages from a saved number or email are linked to that agency. When a message names a creator on the roster, it is linked to that creator and their campaign too.\n- From an unknown sender, open the chat and choose **Link to agency** or **Create agency**.\n- Each agency's profile shows the contact, terms, notes, roster, fit for your business, bookings and messages. On Studio Pro it adds a scorecard.\n- **Check an agency** before you book: Collavue reads every creator on the roster and gives a fit score with who to book. **Check one creator** works by @handle too.\n- Set what you look for (what you sell, your cities, customer ages, budget and categories to avoid) under **Check an agency → What you look for**. Fit scores use it."
   },
   {
    "id": "app-getting-started",
@@ -278,6 +331,7 @@
     "start",
     "tabs",
     "today",
+    "agencies",
     "creators",
     "campaigns",
     "inbox",
@@ -301,11 +355,15 @@
      "href": "/"
     },
     {
+     "label": "Open Agencies",
+     "href": "/agencies"
+    },
+    {
      "label": "Open Campaigns",
      "href": "/campaigns"
     }
    ],
-   "body": "Collavue keeps creators, campaigns and every WhatsApp and email with them in one place. The five tabs follow the work.\n\n- **Today:** your work queue: new messages, drafts to review, live links to add and follow-ups due.\n- **Creators:** everyone you work with, their contacts, notes and campaign history.\n- **Campaigns:** each campaign's creators, agreements, PR kits and report.\n- **Inbox:** WhatsApp chats and email threads together. Replies go out on the same channel.\n- **Account:** your plan, connected channels and team.\n- A good first run: add your creators, create a campaign, add creators to it, then work from Today."
+   "body": "Collavue keeps the agencies you book creators through, your campaigns, and every WhatsApp and email with them in one place. The five tabs follow the work.\n\n- **Today:** your work queue: new messages from agencies, drafts to review, live links to add and follow-ups due.\n- **Agencies:** each agency's contact, fee, roster of creators, fit for your business and bookings. Check and compare agencies here.\n- **Campaigns:** book creators through an agency, then track agreements, PR kits and the report.\n- **Inbox:** WhatsApp chats and email threads from agencies together. Replies go out on the same channel.\n- **Account:** your plan, connected channels and team.\n- A good first run: add the agencies you work with and their rosters, create a campaign, book creators through an agency, then work from Today."
   },
   {
    "id": "app-inbox",
@@ -319,6 +377,7 @@
     "email",
     "whatsapp",
     "reply",
+    "reply to agency",
     "follow-up",
     "follow up",
     "reminder",
@@ -330,7 +389,7 @@
     "thread"
    ],
    "questions": [
-    "How do I reply to a creator?",
+    "How do I reply to an agency?",
     "How do I set a follow-up?",
     "Can I add a private note?",
     "How do I mark a chat unread?"
@@ -341,7 +400,7 @@
      "href": "/inbox"
     }
    ],
-   "body": "The Inbox shows WhatsApp chats and email threads together. Every reply goes out on the channel the conversation came from.\n\n- Open a conversation and reply in the box at the bottom. Email replies stay in the same thread.\n- Tap **···** for more: **Add to draft review**, **Set follow-up**, **Mark as unread** and the creator's profile.\n- **Set follow-up** picks a date and time; it appears in Today when it is due.\n- **Private note** adds a note only your team sees.\n- If WhatsApp or the mailbox is disconnected, replies fail with a clear message until you reconnect in Account."
+   "body": "The Inbox shows WhatsApp chats and email threads from agencies together, each with the creator it's about. Every reply goes out on the channel the conversation came from.\n\n- Each row shows the agency, who wrote and which creator it's about, for example \"Ira about Aanya\".\n- Open a conversation and reply in the box at the bottom. Email replies stay in the same thread.\n- Tap **Actions** for more: **Add to draft review**, **Set follow-up**, **Mark as unread** and the agency's profile.\n- **Set follow-up** picks a date and time; it appears in Today when it is due.\n- **Private note** adds a note only your team sees.\n- If WhatsApp or the mailbox is disconnected, replies fail with a clear message until you reconnect in Account."
   },
   {
    "id": "app-loyalty",
@@ -455,12 +514,14 @@
   },
   {
    "id": "creator-agreement",
-   "title": "What to put in a creator agreement",
+   "title": "What to put in an agency booking agreement",
    "audience": "brand",
-   "topic": "Working with creators",
+   "topic": "Agencies",
    "keywords": [
     "agreement",
     "contract",
+    "booking",
+    "agency agreement",
     "terms",
     "deliverables",
     "deadline",
@@ -471,11 +532,15 @@
     "MOU",
     "deal",
     "reel",
-    "story"
+    "story",
+    "creator agreement",
+    "cancellation",
+    "drop out"
    ],
    "questions": [
+    "What should an agency agreement include?",
     "What should a creator agreement include?",
-    "Do I need a contract with an influencer?",
+    "Do I need a contract with an influencer agency?",
     "What are usage rights?"
    ],
    "actions": [
@@ -484,7 +549,7 @@
      "href": "/collab/col-kabir/agreement"
     }
    ],
-   "body": "A short written agreement prevents most problems. Cover what gets posted, when, how it is labelled, what it pays and what you may do with the content.\n\n- **Deliverables:** for example 1 reel and 2 stories on Instagram.\n- **Dates:** when the draft is due, the posting window, and how long the post stays up.\n- **Content:** the key message, must-show items, your handle and location tag.\n- **Disclosure:** the label to use, such as \"Ad\", \"Collaboration\" or \"Free gift\".\n- **Money:** fee or barter value, payment terms (for example 50% on confirming and 50% after posting) and invoicing.\n- **Usage rights:** can you repost it or run it as an ad, and for how long?\n- **Exclusivity:** for example, no posts for a competing café for 30 days.\n- **Feedback:** how many rounds of changes (one or two is normal)."
+   "body": "Book each creator with a short written agreement with the agency. Cover who posts what and when, how it is labelled, the all-in quote, and what you may do with the content.\n\n- **Who:** the creator by name and handle, booked through the agency. No swaps without your approval.\n- **Deliverables:** for example 1 reel and 2 stories on Instagram.\n- **Dates:** when the draft is due, the posting window, and how long the post stays up.\n- **Content:** the key message, must-show items, your handle and location tag.\n- **Disclosure:** the label to use, such as \"Ad\", \"Collaboration\" or \"Free gift\", as ASCI requires.\n- **Money:** the all-in quote (creator fee plus agency fee) plus GST, payment terms (for example 50% on confirming and 50% after posting), and who invoices.\n- **Usage rights:** can you repost it or run it as an ad, and for how long?\n- **Exclusivity:** for example, no posts for a competing café for 30 days.\n- **Feedback:** how many rounds of changes (one or two is normal).\n- **If it slips:** what happens when a post is late or the creator drops out: a replacement you approve, or a refund."
   },
   {
    "id": "creator-before-posting",
@@ -796,8 +861,8 @@
      "href": "/research"
     },
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     }
    ],
    "body": "Engagement rate is the share of followers who interact with a post. Compare creators on engagement and average views rather than follower count.\n\n- **Formula:** (likes + comments + saves + shares) ÷ followers × 100, averaged over the last 10 posts. If you only see likes and comments, use those.\n- **Rough guide for Instagram:** under 1% is weak; 2–5% is healthy for nano and micro creators; very large accounts are often lower.\n- Compare average reel views with followers to see real reach.\n- **Warning signs:** sudden jumps in followers, lots of generic comments (\"Nice 🔥\"), followers mostly from other countries, and story views far below what the follower count suggests.\n- Ask for screenshots of Instagram Insights instead of relying on a media kit.\n- Collavue's **Check a creator** flags these for you: follower spikes, generic comments, low engagement for their size, and audiences outside your cities.\n\nThese ranges are a rough guide and vary by platform, niche and account size."
@@ -840,8 +905,53 @@
    "body": "Plan posts and creator collabs around moments people already celebrate. Book creators 3 to 4 weeks before each one.\n\n- **Jan–Feb:** New Year, Republic Day, Valentine's week (tables for two, desserts).\n- **Mar–May:** Holi (thandai and colourful specials), summer drinks (cold coffee, mocktails), IPL season (screenings and combos).\n- **May–Jun:** mango season, exam-result treats, Father's Day.\n- **Jul–Sep:** monsoon (chai and pakoda, hot chocolate), Friendship Day, Independence Day, Raksha Bandhan, Ganesh Chaturthi.\n- **Oct–Nov:** Navratri and Durga Puja (fasting menus), Diwali (gift hampers and corporate orders), Children's Day.\n- **Dec:** Christmas, New Year's Eve and year-end parties.\n- **Your own dates:** your anniversary, menu launches and local food festivals.\n\nFor each moment: one hero offer, a reel that shows it in the first 3 seconds, and a creator code to see what worked."
   },
   {
+   "id": "finding-agencies",
+   "title": "Finding and checking an influencer agency",
+   "audience": "brand",
+   "topic": "Agencies",
+   "keywords": [
+    "agency",
+    "agencies",
+    "influencer agency",
+    "talent agency",
+    "talent management",
+    "roster",
+    "vet agency",
+    "check agency",
+    "right agency",
+    "which agency",
+    "best agency",
+    "compare agencies",
+    "good agency",
+    "agency kaise chune",
+    "agency kaisi hai"
+   ],
+   "questions": [
+    "How do I choose an influencer agency?",
+    "Is this agency right for us?",
+    "Which agency is best for us?",
+    "How do I check an agency before booking?",
+    "How do I compare agencies?"
+   ],
+   "actions": [
+    {
+     "label": "Check an agency",
+     "href": "/research"
+    },
+    {
+     "label": "Compare agencies",
+     "href": "/agency/compare"
+    },
+    {
+     "label": "Open Agencies",
+     "href": "/agencies"
+    }
+   ],
+   "body": "An agency is only as good as the creators you would book from it. Judge the roster, not the pitch deck.\n\n- Ask for the full roster with each creator's handle, city, niche and rate for a reel and a story.\n- Check the two or three creators you'd actually book: real comments, steady views, followers in your city, and past brand posts that are labelled.\n- Count how many creators on the roster fit you. A big roster with two good fits is worth less than a small one with five.\n- Watch for creators with bought followers or recent posts for brands you never want to be next to. One bad creator on a booking is your risk, not the agency's.\n- Ask for two brand references in food or hospitality, and how they handle late posts.\n- Compare two or three agencies on the same brief: fit, fee, and who they'd suggest.\n\nIn Collavue, **Agencies → Check an agency** reads every creator on the roster and gives the agency a fit score out of 100, with who to book, creators flagged for bought followers, and the expected quote. **Compare agencies** puts them side by side. You can also ask the Guide, for example \"Is Buzzline right for us?\" or \"Which agency is best for us?\"."
+  },
+  {
    "id": "finding-creators",
-   "title": "Finding the right creators",
+   "title": "Picking the right creators from a roster",
    "audience": "brand",
    "topic": "Creators",
    "keywords": [
@@ -858,8 +968,8 @@
     "good fit",
     "choose",
     "select",
-    "hashtag",
-    "location",
+    "roster",
+    "which creator",
     "audience",
     "niche",
     "kaise dhundhe",
@@ -868,6 +978,7 @@
    "questions": [
     "How do I find influencers for my café?",
     "Is this creator a good fit?",
+    "Which creators should I pick from an agency's roster?",
     "How do I shortlist creators?"
    ],
    "actions": [
@@ -876,47 +987,52 @@
      "href": "/research"
     },
     {
-     "label": "Open Creators",
-     "href": "/creators"
-    },
-    {
-     "label": "Add a creator",
-     "href": "/creator/new"
+     "label": "Open Agencies",
+     "href": "/agencies"
     }
    ],
-   "body": "Look for creators who already post about food and your area, whose followers are local, and whose style suits your café.\n\n- Search Instagram for local hashtags and location tags (for example #delhicafes or #hauzkhasfood) and note who posts often.\n- Check who already tags your café: they like you already.\n- Look at their last 10–12 posts: steady quality, real comments, recent activity.\n- Ask for audience insights: top cities, age range and average reel views.\n- Look at past brand posts: do they still feel natural, and are they labelled?\n- Shortlist about twice as many creators as you need, since not everyone will reply.\n\nIn Collavue, **Creators → Check a creator** does most of this for you: it reads their recent posts, lists the brands they've worked with, checks where their audience lives and whether their followers look real, and gives a fit score out of 100 with the reasons. You can also ask the Guide, for example \"Is @handle right for us?\"."
+   "body": "Pick creators who already post about food and your area, whose followers are local, and whose style suits your café. Ask agencies for creators like that, then check each one yourself.\n\n- Look at their last 10–12 posts: steady quality, real comments, recent activity.\n- Ask the agency for audience insights: top cities, age range and average reel views.\n- Look at past brand posts: do they still feel natural, and are they labelled?\n- Check who already tags your café: if an agency represents them, ask for them by name.\n- Shortlist about twice as many creators as you need, since not everyone will be free on your dates.\n\nIn Collavue, **Agencies → Check an agency** reads every creator on a roster and shows who fits you. **Check one creator** does the same for a single @handle: the brands they've worked with, where their audience lives, whether their followers look real, and a fit score out of 100 with the reasons. You can also ask the Guide, for example \"Is @handle right for us?\"."
   },
   {
    "id": "first-message",
-   "title": "Messaging a creator for the first time",
+   "title": "Messaging an agency for the first time",
    "audience": "brand",
-   "topic": "Working with creators",
+   "topic": "Agencies",
    "keywords": [
     "outreach",
     "first message",
-    "DM",
     "approach",
-    "contact",
+    "approach agency",
+    "contact agency",
+    "message agency",
     "pitch",
-    "invite",
+    "enquiry",
     "template",
     "WhatsApp message",
     "email",
     "reach out",
-    "kaise baat kare"
+    "roster request",
+    "rate card",
+    "kaise baat kare",
+    "agency ko message"
    ],
    "questions": [
-    "How do I approach an influencer?",
-    "What should my first message to a creator say?",
-    "Can you give me an outreach template?"
+    "How do I approach an influencer agency?",
+    "What should my first message to an agency say?",
+    "Can you give me an outreach template?",
+    "How do I ask an agency for their roster?"
    ],
    "actions": [
     {
      "label": "Open Inbox",
      "href": "/inbox"
+    },
+    {
+     "label": "Open Agencies",
+     "href": "/agencies"
     }
    ],
-   "body": "Keep it short, personal and specific: who you are, why them, what you offer, and when.\n\n- Mention one of their posts, so it doesn't read like a mass message.\n- Say upfront what is on offer: barter, a fee, or both.\n- Give the dates and the deliverables in one line.\n- Follow up once after 3–4 days. If there is still no reply, move on.\n\n**Example:** \"Hi Aanya! I'm Priya from June Street Café in Delhi. Loved your reel on winter drinks. We're launching a winter menu on 10 Dec and would love to host you for a tasting, with a fee for 1 reel and 2 stories. Would you be up for it?\""
+   "body": "Keep it short and specific: who you are, what the campaign is, the kind of creators you want, your dates and budget, and what you need back.\n\n- Name the creators on their roster you're interested in, if you've already looked.\n- Ask for the roster with rates, all-in (creator fee plus agency fee), plus GST.\n- Ask for each suggested creator's audience cities and average reel views.\n- Give the dates, the deliverables and whether barter is possible, in one line.\n- Follow up once after 3–4 days. If there is still no reply, try another agency.\n\n**Example:** \"Hi Ira! I'm Priya from June Street Café in Delhi. We're launching a winter menu on 10 Dec and want 2–3 food creators with a Delhi audience for 1 reel and 2 stories each. Could you share your roster with all-in rates, and audience insights for Aanya and Meher? Budget is about ₹25,000 in total.\""
   },
   {
    "id": "giveaways-and-contests",
@@ -1034,8 +1150,8 @@
    ],
    "actions": [
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     }
    ],
    "body": "**Size:** estimates differ a lot. Kofluence put the market at ₹3,000–3,500 crore in 2025; WPP's Goat Agency and Kantar put it at ₹3,600 crore in 2024, growing about 25% in 2025. Reports expect ₹4,500–5,000 crore by the end of 2026. KlugKlug argues real spend is over ₹10,000 crore, because most deals happen directly between brands and creators.\n\n**What's changing:**\n- **Smaller cities and regional languages** are where growth is. Kofluence calls Tier 3 and 4 cities the \"centre of gravity\". For a café, local creators who post in Hindi or the local language often beat big metro names.\n- **Micro and nano creators** win on trust and local reach, and their fees are falling as more accept barter.\n- **Few brands budget for regional** separately yet (about 17% in Kofluence's survey), so there's room to stand out.\n- **What works for food brands:** short reels, honest reviews, working with the same creators again, and tracking visits with creator codes.\n\nSources: Kofluence Influencer Marketing Report 2025; The Goat Agency (WPP Media) and Kantar India report; KlugKlug analysis (December 2025); The Tribune, IBEF and Campaign India coverage. Checked December 2026."
@@ -1072,15 +1188,15 @@
    ],
    "actions": [
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     },
     {
      "label": "Open Campaigns",
      "href": "/campaigns"
     }
    ],
-   "body": "Influencer marketing means paying or gifting creators to show your café to their followers. For a local café, several small local creators usually work better than one big name: their followers live nearby, trust them, and can actually visit.\n\n- **Nano creators** have about 1,000–10,000 followers and often work for a meal or a hamper (barter).\n- **Micro creators** have about 10,000–1,00,000 followers and usually charge a fee as well.\n- **Macro** (1–10 lakh) and **mega** (over 10 lakh) creators reach more people, but fewer of them are near you.\n- Pick creators whose audience is mostly in your city.\n- Start with 4–6 creators per campaign and one clear goal: visits, a new menu, a festive offer.\n- Judge success by visits and bills, not only likes.\n\nFollower bands are a common rule of thumb, not fixed definitions."
+   "body": "Influencer marketing means paying or gifting creators to show your café to their followers. For a local café, several small local creators usually work better than one big name: their followers live nearby, trust them, and can actually visit.\n\n- **Nano creators** have about 1,000–10,000 followers and often work for a meal or a hamper (barter).\n- **Micro creators** have about 10,000–1,00,000 followers and usually charge a fee as well.\n- **Macro** (1–10 lakh) and **mega** (over 10 lakh) creators reach more people, but fewer of them are near you.\n- Pick creators whose audience is mostly in your city.\n- Book them through an influencer or talent agency: one contact, one quote and one agreement per creator, and the agency handles the creators.\n- Start with 4–6 creators per campaign and one clear goal: visits, a new menu, a festive offer.\n- Judge success by visits and bills, not only likes.\n\nFollower bands are a common rule of thumb, not fixed definitions."
   },
   {
    "id": "instagram-reach",
@@ -1115,8 +1231,8 @@
    ],
    "actions": [
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     }
    ],
    "body": "Instagram says three signals matter most for reels: **watch time**, **likes per reach** and **sends per reach** (how many viewers send it to a friend in a DM). Adam Mosseri, who runs Instagram, has said sends count slightly more for reaching new people, and likes slightly more for reaching followers.\n\n- **Hook in the first second or two:** show the dish, the pour or the result first, then the story.\n- **Make it worth sending:** \"tag the friend you'd bring here\", a price reveal, a secret menu item.\n- **Length:** reels can now run up to 3 minutes, but only as long as they hold attention. Most café reels work best under 30 seconds.\n- **Post original video.** Instagram's advice is to post original content consistently; reposts of other people's clips are shown to fewer people.\n- **Trial Reels** show a reel to non-followers first; share it with followers only if it does well. Good for testing hooks.\n- **Edits** is Instagram's free editing app for reels.\n- Judge a post after 24 to 48 hours on reach, average watch time and shares, not just likes.\n\nSources: Adam Mosseri's posts on Instagram ranking (2025), Instagram's creators blog (\"Finding success on reels in 2025\"), Social Media Today and Buffer coverage. Checked December 2026; Instagram changes often."
@@ -1266,8 +1382,8 @@
    ],
    "actions": [
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     },
     {
      "label": "Check a creator",
@@ -1322,6 +1438,8 @@
     "rate",
     "cost",
     "budget",
+    "quote",
+    "agency quote",
     "nano",
     "micro",
     "barter",
@@ -1349,7 +1467,7 @@
      "href": "/campaign/cmp-winter"
     }
    ],
-   "body": "Smaller creators often work for barter (a meal, a hamper); bigger ones charge a fee. Agree the value in writing either way, and count gifts as campaign cost.\n\n- Barter suits nano creators and first collaborations. Make it a proper experience, not one free coffee.\n- Fees vary a lot by city, niche, format and usage rights, so compare quotes rather than trusting rate cards.\n- **A simple check:** fee ÷ average reel views × 1,000 = cost per 1,000 views. Compare creators on that.\n- Pay extra for usage rights (reposting, or running the reel as an ad), exclusivity and rush deadlines.\n- Pay on time. Creators talk to each other.\n- Collavue adds fees, gifts and courier costs to the campaign's spend against budget."
+   "body": "Smaller creators often work for barter (a meal, a hamper); bigger ones charge a fee. Booked through an agency, the quote includes the agency's fee too. Agree the value in writing either way, and count gifts as campaign cost.\n\n- Barter suits nano creators and first collaborations. Make it a proper experience, not one free coffee.\n- Fees vary a lot by city, niche, format and usage rights, so compare all-in quotes from two or three agencies rather than trusting rate cards.\n- **A simple check:** fee ÷ average reel views × 1,000 = cost per 1,000 views. Compare creators on that.\n- Pay extra for usage rights (reposting, or running the reel as an ad), exclusivity and rush deadlines.\n- Pay on time, and ask the agency when the creator is paid. Creators talk to each other.\n- Collavue records each booking at the agency's quote and adds fees, gifts and courier costs to the campaign's spend against budget."
   },
   {
    "id": "regional-language-creators",
@@ -1390,8 +1508,8 @@
      "href": "/research"
     },
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     }
    ],
    "body": "Most Indians online prefer their own language. The IAMAI–Kantar *Internet in India 2024* report counted 886 million active internet users. 98% of them used the internet in an Indian language, and 57% of urban users said they prefer content in one. Rural India has 488 million users, more than half the total.\n\n**When to use them:**\n- To reach customers outside the big English-speaking metros, or a city where most people speak one language: Tamil in Chennai, Marathi in Pune, Bengali in Kolkata.\n- In Delhi NCR, **Hinglish** reads as natural; pure English can feel distant.\n- For trust: people believe someone who sounds like them.\n\n**How to work with them:**\n- Check where the audience actually lives (Collavue's creator check shows it), not just the language of the captions.\n- Brief in whatever language is easiest, but let them script and speak in their own words. Ask for a short English summary of the final script so you can review it.\n- Ask for on-screen subtitles: they help people who watch with the sound off and people from other states.\n- Put the ad label in the post's language or in English, where viewers will see it at once.\n- Pay by reach and results, not by language; regional creators are not \"cheaper\" by default.\n\nSources: IAMAI and Kantar, *Internet in India 2024* (released January 2025), as reported by Business Standard and Business Today. Checked December 2026."
@@ -1572,8 +1690,8 @@
    ],
    "actions": [
     {
-     "label": "Open Creators",
-     "href": "/creators"
+     "label": "Open Agencies",
+     "href": "/agencies"
     },
     {
      "label": "Start a new campaign",
@@ -1614,6 +1732,46 @@
    "body": "You can reply freely within 24 hours of a person's last message. After that, the first message has to be an approved template.\n\n- **Inside 24 hours:** reply in your own words.\n- **Outside 24 hours:** start with an approved template. Meta charges per template message at its rates for India.\n- Only message people who have agreed to hear from you, and make it easy to stop.\n- Don't send bulk promotions to creators or customers who haven't opted in.\n- Collavue keeps each reply on the channel it came from: WhatsApp stays WhatsApp, email stays email."
   },
   {
+   "id": "working-with-agencies",
+   "title": "Working well with an influencer agency",
+   "audience": "brand",
+   "topic": "Agencies",
+   "keywords": [
+    "agency",
+    "working with agency",
+    "talent manager",
+    "agency contact",
+    "brief agency",
+    "agency brief",
+    "agency relationship",
+    "agency delays",
+    "late",
+    "late agency",
+    "agency is late",
+    "agency drafts",
+    "agency approvals",
+    "agency problems",
+    "agency sahi kaam"
+   ],
+   "questions": [
+    "How do I work with an influencer agency?",
+    "How do I brief an agency?",
+    "The agency is late, what do I do?",
+    "Who do I talk to, the agency or the creator?"
+   ],
+   "actions": [
+    {
+     "label": "Open Agencies",
+     "href": "/agencies"
+    },
+    {
+     "label": "Open Inbox",
+     "href": "/inbox"
+    }
+   ],
+   "body": "Treat the agency's talent manager as your single point of contact, and make everything about a creator go through them in writing.\n\n- **One brief per campaign:** send it to the agency, and ask them to pass it on unchanged to every creator you book.\n- **Approve each creator by name.** Don't accept \"we'll pick someone suitable\" from the roster.\n- **Ask for the creator's own insights:** screenshots of audience cities, ages and average reel views from the last 30 days, not the agency's summary.\n- **Drafts come through the agency.** Give one set of combined feedback, and agree how many rounds of changes are included.\n- **Dates in writing:** draft due, posting date and how long the post stays up. Chase the agency, not the creator, when something slips.\n- **Disclosure is still your job.** Under ASCI's guidelines the advertiser must make sure the post is labelled correctly, even when an agency handles the creator.\n- **Keep score:** on-time posts, drafts approved first time and cost per engagement, so you know which agency to go back to.\n\nIn Collavue every WhatsApp and email from an agency shows who it's about, and the agency's profile keeps its bookings, messages and scorecard together.\n\nSources: ASCI Guidelines for Influencer Advertising in Digital Media. Checked: December 2026."
+  },
+  {
    "id": "writing-a-brief",
    "title": "Writing a creator brief",
    "audience": "brand",
@@ -1641,7 +1799,7 @@
      "href": "/campaign/new"
     }
    ],
-   "body": "A good brief fits on one phone screen: the goal, one key message, what must appear, and the dates. Leave the creative style to the creator.\n\n- **Goal:** for example, bring people in for the new winter menu.\n- **One key message**, in plain words.\n- **Must show:** the signature drink, the storefront, the menu board, the offer.\n- **Must include:** your @handle, the location tag, the creator code and the disclosure label.\n- **Avoid:** competitor products, prices that may change, health claims.\n- **References:** one or two posts you like, not a script.\n- **Dates:** draft by, post by."
+   "body": "A good brief fits on one phone screen: the goal, one key message, what must appear, and the dates. Leave the creative style to the creator.\n\n- **Goal:** for example, bring people in for the new winter menu.\n- **One key message**, in plain words.\n- **Must show:** the signature drink, the storefront, the menu board, the offer.\n- **Must include:** your @handle, the location tag, the creator code and the disclosure label.\n- **Avoid:** competitor products, prices that may change, health claims.\n- **References:** one or two posts you like, not a script.\n- **Dates:** draft by, post by.\n- Send the same brief to each agency and ask them to pass it on unchanged to every creator you booked."
   }
  ]
 }

@@ -51,7 +51,7 @@ export default function NewCampaign() {
   return (
     <Screen
       tab="campaigns"
-      footer={<Button testID="choose-creators" label="Choose creators" onPress={next} />}
+      footer={<Button testID="choose-creators" label="Book through an agency" onPress={next} />}
     >
       <BackRow
         label="Campaigns"

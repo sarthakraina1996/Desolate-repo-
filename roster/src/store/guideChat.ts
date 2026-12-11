@@ -6,6 +6,18 @@
 import { useSyncExternalStore } from 'react';
 
 import { firstName, fmtShort } from '../lib/format';
+import {
+  agenciesNamed,
+  agencyCompareIntent,
+  agencyForAi,
+  agencyIntent,
+  agencyPrompt,
+  agencyReport,
+  agencySteps,
+  agencyText,
+  compareAgencies,
+  type AgencyReport,
+} from './agencies';
 import { briefFor, detectIntent, type Brief } from './briefs';
 import {
   aiHasWorked,
@@ -53,7 +65,7 @@ import {
   routesOf,
   similarLearned,
 } from './learning';
-import { isPro } from './selectors';
+import { agenciesOf, isPro } from './selectors';
 import {
   businessLine,
   businessOf,
@@ -185,7 +197,7 @@ function researchActions(r: CreatorReport) {
     .join('&');
   return [
     { label: 'Full report', href: reportHref(r.handle) },
-    { label: 'Add to Creators', href: `/creator/new?${q}` },
+    { label: 'Add to a roster', href: `/creator/new?${q}` },
   ];
 }
 
@@ -194,6 +206,14 @@ const noted = (r: CreatorReport): Omit<ResearchEntry, 'at'> => ({
   name: r.name,
   score: r.fit.score,
   label: r.fit.label,
+});
+
+/** An agency check, for "Recently checked". */
+const notedAgency = (r: AgencyReport): Omit<ResearchEntry, 'at'> => ({
+  handle: `agency:${r.agency.id}`,
+  name: r.agency.name,
+  score: r.score,
+  label: r.label,
 });
 
 /** The pages to show under an answer: those Claude read, else the top search results. */
@@ -210,6 +230,7 @@ function toolsFor(
   log: AnswerLog,
   doing: (activity: string) => void,
   aboutCreators = false,
+  aboutAgencies = false,
 ): GuideTool[] {
   const tools: GuideTool[] = [
     {
@@ -277,14 +298,53 @@ function toolsFor(
       },
     },
     {
-      name: 'get_brief',
+      name: 'check_agency',
       description:
-        'Exact figures from this brand’s Collavue workspace. about: "today" for the day’s work queue and running campaigns; "campaign" for one campaign’s spend, creators, stages and results; "creator" for one creator’s history, fees, results and last message; "creator_brief" for a ready-to-send brief for a campaign’s creators.',
+        'Check one influencer agency for this business: every creator on its roster with their fit score, creators flagged for bought followers or clashing brands, followers near the business, its management fee and terms, the brand’s past bookings through it, an overall fit score and who to book. The brand books creators only through agencies, so use it whenever someone asks about an agency, or to compare agencies. Give the agency’s name.',
       inputSchema: {
         type: 'object',
         properties: {
-          about: { type: 'string', enum: ['today', 'campaign', 'creator', 'creator_brief'] },
-          name: { type: 'string', description: 'Campaign or creator name, if about one.' },
+          agency: {
+            type: 'string',
+            description: 'The agency’s name, e.g. "Plate & Pixel Talent".',
+          },
+        },
+        required: ['agency'],
+      },
+      execute(input) {
+        const name = String(input.agency ?? '').trim();
+        if (!name) throw new Error('Give the agency’s name.');
+        const [agency] = agenciesNamed(ctx.state, name);
+        if (!agency)
+          return `${name} isn’t in this workspace. Agencies here: ${agenciesOf(ctx.state)
+            .map((a) => a.name)
+            .join(', ')}. Use search_web for others, and say figures may be out of date.`;
+        doing(`Checking ${agency.name}’s roster…`);
+        log.usedData = true;
+        const r = agencyReport(ctx.state, agency.id, ctx.now);
+        if (!r) throw new Error('Nothing found for that agency.');
+        for (const c of r.goodFits.slice(0, 2))
+          if (!log.fits.some((f) => f.handle === c.handle)) log.fits.push(fitSummary(c));
+        ctx.noteResearch?.(notedAgency(r));
+        doing('Thinking…');
+        return agencyForAi(r);
+      },
+    },
+    {
+      name: 'get_brief',
+      description:
+        'Exact figures from this brand’s Collavue workspace. about: "today" for the day’s work queue and running campaigns; "campaign" for one campaign’s spend, creators, stages and results; "agency" for one agency’s contact, terms, bookings, spend and last message; "creator" for one creator’s agency, history, fees and results; "creator_brief" for a ready-to-send brief for a campaign’s creators.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          about: {
+            type: 'string',
+            enum: ['today', 'campaign', 'agency', 'creator', 'creator_brief'],
+          },
+          name: {
+            type: 'string',
+            description: 'Campaign, agency or creator name, if about one.',
+          },
         },
         required: ['about'],
       },
@@ -369,11 +429,19 @@ function toolsFor(
       },
     },
   ];
-  // Creator research comes second for questions about creators, else after the web tools.
-  const research = tools.findIndex((t) => t.name === 'research_creator');
-  const [tool] = tools.splice(research, 1);
-  tools.splice(aboutCreators ? 1 : 4, 0, tool);
-  return tools;
+  // For questions about agencies, the agency check comes second and creator research third; about
+  // creators, creator research comes second and the agency check after the web tools; otherwise
+  // both come after the web tools.
+  const pick = (name: string) => tools.find((t) => t.name === name)!;
+  const agency = pick('check_agency');
+  const research = pick('research_creator');
+  const rest = tools.filter((t) => t !== agency && t !== research);
+  if (aboutAgencies) rest.splice(1, 0, agency, research);
+  else if (aboutCreators) {
+    rest.splice(1, 0, research);
+    rest.splice(5, 0, agency);
+  } else rest.splice(4, 0, research, agency);
+  return rest;
 }
 
 /**
@@ -481,6 +549,101 @@ async function answerResearch(
               'How much should I pay a micro influencer?',
             ]
           : ['How do I find the right creators?', 'How do I spot fake followers?'],
+    memoryIds: [...a.memoryIds, ...saved],
+    note:
+      a.rememberedNote ??
+      (result?.ok === false && result.code === 'cancelled'
+        ? 'Stopped. Ask again for the full answer.'
+        : SAMPLE_NOTE),
+  });
+}
+
+/**
+ * Answers a question about one agency, or compares several: Claude explains the verdict from the
+ * checks; without AI, the check itself is the answer. Fit cards for the creators to book from the
+ * best agency go under it.
+ */
+async function answerAgencies(
+  reports: AgencyReport[],
+  a: {
+    ctx: GuideContext;
+    replyId: string;
+    history: GuideMessage[];
+    asked: string;
+    audience: GuideAudience;
+    memories: string[];
+    memoryIds: string[];
+    rememberedNote?: string;
+    ctl: AbortController;
+    doing: (activity: string) => void;
+  },
+) {
+  const { ctx, replyId } = a;
+  const several = reports.length > 1;
+  const sorted = [...reports].sort((x, y) => y.score - x.score);
+  const best = sorted[0];
+  for (const r of reports) ctx.noteResearch?.(notedAgency(r));
+  const cards = best.goodFits.slice(0, 2).map(fitSummary);
+  a.doing(
+    several ? 'Weighing the agencies up…' : `Writing up what I found on ${best.agency.name}…`,
+  );
+  const live = await checkWeb();
+  const prompt = buildPrompt(ctx.state, ctx.now, a.history, a.asked, a.audience, [], {
+    memories: a.memories,
+    research: agencyPrompt(ctx.state, reports),
+    live,
+  });
+  const log = newLog();
+  const saved: string[] = [];
+  const tools = toolsFor(ctx, a.audience, saved, log, a.doing, true, true).filter(
+    (t) => live || (t.name !== 'search_web' && t.name !== 'read_web_page'),
+  );
+  const result = await askClaude(
+    prompt,
+    (text) =>
+      patch(replyId, {
+        text,
+        status: 'streaming',
+        mode: 'ai',
+        activity: undefined,
+        fits: cards.length ? cards : undefined,
+      }),
+    { tools, signal: a.ctl.signal },
+  );
+  const written = result?.ok
+    ? result.text
+    : result?.code === 'cancelled' || (result?.partial && result.code !== 'refused')
+      ? result.partial?.trim()
+      : undefined;
+  const links = linksOf(log);
+  const fits = [...cards, ...log.fits.filter((f) => !cards.some((c) => c.handle === f.handle))];
+  patch(replyId, {
+    status: 'done',
+    activity: undefined,
+    mode: written ? 'ai' : 'data',
+    text: written || (several ? compareAgencies(reports) : agencyText(best)),
+    fits: fits.length ? fits.slice(0, 3) : undefined,
+    links: links.length ? links : undefined,
+    actions: several
+      ? [
+          {
+            label: 'Compare side by side',
+            href: `/agency/compare?ids=${sorted.map((r) => r.agency.id).join(',')}`,
+          },
+          ...sorted.slice(0, 2).map((r) => ({
+            label: `${r.agency.name} check`,
+            href: `/agency/${r.agency.id}/check`,
+          })),
+        ]
+      : [
+          { label: 'Full check', href: `/agency/${best.agency.id}/check` },
+          { label: 'Open agency', href: `/agency/${best.agency.id}` },
+        ],
+    followups: several
+      ? [`Brief me on ${best.agency.name}`, 'What should an agency agreement include?']
+      : best.score >= 60
+        ? [`Brief me on ${best.agency.name}`, 'How much do influencer agencies charge?']
+        : ['Which agency is best for us?', 'How do I spot fake followers?'],
     memoryIds: [...a.memoryIds, ...saved],
     note:
       a.rememberedNote ??
@@ -754,6 +917,42 @@ export const guideChat = {
       doing,
     };
     const brandName = ctx.state.workspace.name;
+    // Agencies first: "Is Buzzline right for us?", "Compare Plate & Pixel and Northbound",
+    // "Which agency is best for us?".
+    const agencies = agencyCompareIntent(ctx.state, asked) ?? [];
+    // A question naming a creator too ("Should we book Meher through Plate & Pixel?") is about
+    // the creator, unless it says "agency".
+    const one =
+      agencies.length || (mentionsCreator(ctx.state, asked) && !/\bagenc(y|ies)\b/i.test(asked))
+        ? null
+        : agencyIntent(ctx.state, asked);
+    const checks = (one ? [one] : agencies)
+      .map((ag) => agencyReport(ctx.state, ag.id, ctx.now))
+      .filter((r): r is AgencyReport => !!r);
+    if (checks.length) {
+      const steps =
+        checks.length > 1
+          ? [
+              ...checks.map((r) => `Opening ${r.agency.name}’s roster…`),
+              'Checking each creator’s followers and brand work…',
+              `Comparing them for ${brandName}…`,
+            ]
+          : agencySteps(checks[0]);
+      for (const step of steps) {
+        doing(step);
+        await pause(260);
+        if (ctl.signal.aborted) break;
+      }
+      if (ctl.signal.aborted) {
+        patch(replyId, { status: 'done', activity: undefined, text: 'Okay, I stopped.' });
+        set({ busy: false });
+        return;
+      }
+      await answerAgencies(checks, research);
+      if (current === ctl) current = null;
+      set({ busy: false });
+      return;
+    }
     const compared = compareIntent(ctx.state, asked);
     const reports = (compared ?? [])
       .map((h) => researchCreator(ctx.state, h, ctx.now))
@@ -845,7 +1044,10 @@ export const guideChat = {
     if (brief) {
       await pause(450);
       const told =
-        intent?.kind === 'campaign' || intent?.kind === 'creator' || intent?.kind === 'forCreators'
+        intent?.kind === 'campaign' ||
+        intent?.kind === 'creator' ||
+        intent?.kind === 'agency' ||
+        intent?.kind === 'forCreators'
           ? relevantMemories(g, `${asked} ${brief.text.slice(0, 200)}`).slice(0, 2)
           : [];
       // What it noticed in the data about this creator or campaign; on the daily brief, the
@@ -853,11 +1055,15 @@ export const guideChat = {
       const noticed =
         intent?.kind === 'daily'
           ? unseenInsights(insights, g).slice(0, 1)
-          : intent?.kind === 'creator' || intent?.kind === 'campaign'
+          : intent?.kind === 'creator' || intent?.kind === 'campaign' || intent?.kind === 'agency'
             ? relevantInsights(
                 insights,
                 `${asked} ${brief.text.slice(0, 200)}`,
-                intent.kind === 'creator' ? intent.creator?.id : undefined,
+                intent.kind === 'creator'
+                  ? intent.creator?.id
+                  : intent.kind === 'agency'
+                    ? intent.agency?.id
+                    : undefined,
               ).slice(0, 2)
             : [];
       if (noticed.length) ctx.updateGuide((cur) => markInsightsSeen(cur, noticed));
@@ -946,9 +1152,17 @@ export const guideChat = {
       });
       const aboutCreators =
         !!missing || CREATORISH.test(asked) || mentionsCreator(ctx.state, asked);
-      const tools = toolsFor(ctx, audience, savedByTool, log, doing, aboutCreators).filter(
-        (t) => live || (t.name !== 'search_web' && t.name !== 'read_web_page'),
-      );
+      const aboutAgencies =
+        /\bagenc(y|ies)\b|\brosters?\b/i.test(asked) || agenciesNamed(ctx.state, asked).length > 0;
+      const tools = toolsFor(
+        ctx,
+        audience,
+        savedByTool,
+        log,
+        doing,
+        aboutCreators,
+        aboutAgencies,
+      ).filter((t) => live || (t.name !== 'search_web' && t.name !== 'read_web_page'));
       result = await askClaude(
         prompt,
         (text) => patch(replyId, { text, status: 'streaming', mode: 'ai', activity: undefined }),

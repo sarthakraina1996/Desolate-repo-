@@ -18,7 +18,8 @@ import {
   ToggleRow,
 } from '../../../components/ui';
 import { DAY_MS, firstName, fmtDay, fmtDayLabel, fmtDue, startOfDay } from '../../../lib/format';
-import { conversationById, creatorById } from '../../../store/selectors';
+import { AgencyMark } from '../../../components/agency';
+import { agencyForConversation, conversationById, creatorById } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import { colors, space, type } from '../../../theme';
 
@@ -40,8 +41,13 @@ export default function FollowUpScreen() {
   const now = useNow();
   const conv = conversationById(state, id);
   const creator = creatorById(state, conv?.creatorId);
-  const name = creator?.name ?? conv?.contact.name ?? '';
-  const [title, setTitle] = useState(`Follow up with ${firstName(name)}`);
+  const agency = agencyForConversation(state, conv);
+  const name = agency?.name ?? creator?.name ?? conv?.contact.name ?? '';
+  // Follow-ups go to the agency contact, about the creator on their roster.
+  const who = firstName(conv?.contact.name ?? creator?.name ?? '');
+  const [title, setTitle] = useState(
+    `Follow up with ${who}${creator && conv && conv.contact.name !== creator.name ? ` about ${firstName(creator.name)}` : ''}`,
+  );
   const [isPrivate, setIsPrivate] = useState(true);
   const [day, setDay] = useState(`${nextFriday(now)}`);
   const [hour, setHour] = useState('10');
@@ -108,9 +114,21 @@ export default function FollowUpScreen() {
       />
       <Title>Set follow-up</Title>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.md }}>
-        <Avatar name={name} avatar={creator?.avatar} size={64} />
-        <View style={{ marginLeft: 14 }}>
-          <Text style={[type.h2, { fontSize: 20 }]}>{name}</Text>
+        {agency ? (
+          <AgencyMark agency={agency} size={64} />
+        ) : (
+          <Avatar name={name} avatar={creator?.avatar} size={64} />
+        )}
+        <View style={{ marginLeft: 14, flex: 1 }}>
+          <Text style={[type.h2, { fontSize: 20 }]} numberOfLines={1}>
+            {name}
+          </Text>
+          {agency ? (
+            <Text style={[type.small, { color: colors.textMuted }]} numberOfLines={1}>
+              {conv.contact.name}
+              {creator ? ` · about ${firstName(creator.name)}` : ''}
+            </Text>
+          ) : null}
           <View style={{ marginTop: 4 }}>
             <Pill
               label={conv.channel === 'email' ? 'Email' : 'WhatsApp'}

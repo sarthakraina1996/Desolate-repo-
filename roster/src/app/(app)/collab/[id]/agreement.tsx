@@ -1,4 +1,5 @@
-// Creator agreement: deal type, deliverable, fee, gift and deadline, specific to this campaign.
+// Booking agreement with the agency: deal type, deliverable, the agency's quote, gift and deadline
+// for one creator in this campaign.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -16,7 +17,7 @@ import {
   Title,
 } from '../../../../components/ui';
 import { DAY_MS, fmtDay, inr, parseAmount, startOfDay } from '../../../../lib/format';
-import { campaignById, creatorById } from '../../../../store/selectors';
+import { agencyOf, campaignById, creatorById } from '../../../../store/selectors';
 import { useNow, useStore } from '../../../../store/store';
 import { DEAL_LABEL, type DealType } from '../../../../store/types';
 import { colors, space, type } from '../../../../theme';
@@ -36,6 +37,7 @@ export default function AgreementScreen() {
   const now = useNow();
   const collab = state.collabs.find((c) => c.id === id);
   const creator = creatorById(state, collab?.creatorId);
+  const agency = agencyOf(state, creator);
   const campaign = campaignById(state, collab?.campaignId);
 
   const [deal, setDeal] = useState<DealType>(collab?.dealType ?? 'paid');
@@ -124,17 +126,19 @@ export default function AgreementScreen() {
         label={campaign?.name}
         icon={<Ionicons name="megaphone-outline" size={18} color={colors.text} />}
       />
-      <Title>Creator agreement</Title>
+      <Title>Booking agreement</Title>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.lg }}>
         {creator ? <Avatar name={creator.name} avatar={creator.avatar} size={72} /> : null}
         <View style={{ marginLeft: 14 }}>
           <Text style={[type.h2, { fontSize: 22 }]}>{creator?.name}</Text>
-          <Text style={[type.body, { color: colors.textMuted }]}>{creator?.niche}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]}>
+            {agency ? `Through ${agency.name}` : creator?.niche}
+          </Text>
         </View>
       </View>
       <GuideLink
         testID="guide-link-agreement"
-        question="What should a creator agreement include?"
+        question="What should an agency agreement include?"
       />
       <SelectField
         testID="deal-type"
@@ -156,7 +160,9 @@ export default function AgreementScreen() {
       />
       {hasFee ? (
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={[type.label, { width: 104, marginBottom: space.md }]}>Fee</Text>
+          <Text style={[type.label, { width: 104, marginBottom: space.md }]}>
+            {agency ? 'Quote' : 'Fee'}
+          </Text>
           <View style={{ flex: 1 }}>
             <Field
               testID="fee"

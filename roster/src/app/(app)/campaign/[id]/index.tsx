@@ -1,9 +1,10 @@
-// Campaign detail: brief, spend, creators through the workflow, PR kits and linked conversations.
+// Campaign detail: brief, spend, creators booked through each agency, PR kits and conversations.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AgencyMark } from '../../../../components/agency';
 import { BackRow, Screen } from '../../../../components/chrome';
 import { CoverPicker } from '../../../../components/cover';
 import {
@@ -18,20 +19,31 @@ import {
   StagePill,
   Title,
 } from '../../../../components/ui';
-import { fmtListTime, fmtShort, inr } from '../../../../lib/format';
+import { firstName, fmtListTime, fmtShort, inr } from '../../../../lib/format';
 import {
+  agencyById,
+  agencyForConversation,
   campaignSpend,
   collabsForCampaign,
   creatorById,
   isCampaignActive,
 } from '../../../../store/selectors';
 import { useNow, useStore } from '../../../../store/store';
-import { STAGE_LABEL, STAGES } from '../../../../store/types';
+import { STAGE_LABEL, STAGES, type Collab } from '../../../../store/types';
 import { colors, radius, space, type } from '../../../../theme';
 
 export default function CampaignScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, actions } = useStore();
+  /** Bookings grouped by the agency they went through, in the order first booked. */
+  const groupByAgency = (list: Collab[]): [string, Collab[]][] => {
+    const groups = new Map<string, Collab[]>();
+    for (const col of list) {
+      const key = creatorById(state, col.creatorId)?.agencyId ?? '';
+      groups.set(key, [...(groups.get(key) ?? []), col]);
+    }
+    return [...groups.entries()];
+  };
   const now = useNow();
   const [briefOpen, setBriefOpen] = useState(false);
   const campaign = state.campaigns.find((c) => c.id === id);
@@ -133,39 +145,60 @@ export default function CampaignScreen() {
         </Card>
       </View>
 
-      <SectionHeader title="Creators" action={<Pill label={`${cols.length}`} tone="beige" />} />
+      <SectionHeader
+        title="Creators booked"
+        action={<Pill label={`${cols.length}`} tone="beige" />}
+      />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: space.sm }}>
         {counts.map(({ st, n }) => (
           <Pill key={st} label={`${STAGE_LABEL[st]} ${n}`} tone="beige" />
         ))}
       </View>
-      {cols.map((col) => {
-        const cr = creatorById(state, col.creatorId);
-        if (!cr) return null;
+      {groupByAgency(cols).map(([agencyId, group]) => {
+        const agency = agencyById(state, agencyId);
         return (
-          <Card
-            key={col.id}
-            testID={`collab-${col.creatorId}`}
-            onPress={() => router.push(`/collab/${col.id}` as Href)}
-            style={s.row}
-          >
-            <Avatar name={cr.name} avatar={cr.avatar} size={52} />
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={type.h3}>{cr.name}</Text>
-              <Text style={type.small} numberOfLines={1}>
-                {col.deliverable} · {col.dealType === 'barter' ? 'Barter' : inr(col.fee)}
+          <View key={agencyId || 'none'} testID={`campaign-agency-${agencyId || 'none'}`}>
+            <Pressable
+              disabled={!agency}
+              onPress={() => agency && router.push(`/agency/${agency.id}` as Href)}
+              style={s.agencyHead}
+            >
+              {agency ? <AgencyMark agency={agency} size={26} /> : null}
+              <Text style={[type.label, { flex: 1 }]} numberOfLines={1}>
+                {agency ? `Through ${agency.name}` : 'No agency'}
               </Text>
-              <View style={{ marginTop: 4 }}>
-                <StagePill stage={col.stage} />
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.text} />
-          </Card>
+              <Text style={type.small}>{group.length}</Text>
+            </Pressable>
+            {group.map((col) => {
+              const cr = creatorById(state, col.creatorId);
+              if (!cr) return null;
+              return (
+                <Card
+                  key={col.id}
+                  testID={`collab-${col.creatorId}`}
+                  onPress={() => router.push(`/collab/${col.id}` as Href)}
+                  style={s.row}
+                >
+                  <Avatar name={cr.name} avatar={cr.avatar} size={52} />
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <Text style={type.h3}>{cr.name}</Text>
+                    <Text style={type.small} numberOfLines={1}>
+                      {col.deliverable} · {col.dealType === 'barter' ? 'Barter' : inr(col.fee)}
+                    </Text>
+                    <View style={{ marginTop: 4 }}>
+                      <StagePill stage={col.stage} />
+                    </View>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color={colors.text} />
+                </Card>
+              );
+            })}
+          </View>
         );
       })}
       <Button
         testID="add-creators"
-        label="Add creators"
+        label="Book through an agency"
         icon="add"
         variant="secondary"
         onPress={() => router.push(`/campaign/${campaign.id}/choose` as Href)}
@@ -191,7 +224,8 @@ export default function CampaignScreen() {
               <ChannelIcon channel={c.channel} size={24} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={type.h3} numberOfLines={1}>
-                  {cr?.name ?? c.contact.name}
+                  {agencyForConversation(state, c)?.name ?? c.contact.name}
+                  {cr ? ` · ${firstName(cr.name)}` : ''}
                 </Text>
                 <Text style={type.small} numberOfLines={1}>
                   {c.channel === 'email'
@@ -211,6 +245,13 @@ export default function CampaignScreen() {
 
 const s = StyleSheet.create({
   cover: { width: '100%', height: 140, borderRadius: radius.lg },
+  agencyHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: space.sm,
+    marginBottom: 6,
+  },
   big: {
     fontSize: 40,
     fontWeight: '800',

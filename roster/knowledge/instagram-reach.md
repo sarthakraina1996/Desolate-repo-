@@ -5,7 +5,7 @@ audience: both
 topic: Content
 keywords: algorithm, instagram algorithm, reach, views, watch time, sends, shares, explore, recommended, non-followers, trial reels, edits app, 3 minute reels, mosseri, ranking, grow, growth, insights
 questions: How does the Instagram algorithm work? | Why are my reels not getting views? | How do I get more reach on Instagram? | What are trial reels?
-actions: Open Creators -> /creators
+actions: Open Agencies -> /agencies
 ---
 Instagram says three signals matter most for reels: **watch time**, **likes per reach** and **sends per reach** (how many viewers send it to a friend in a DM). Adam Mosseri, who runs Instagram, has said sends count slightly more for reaching new people, and likes slightly more for reaching followers.
 

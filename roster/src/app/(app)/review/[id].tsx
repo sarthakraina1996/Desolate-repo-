@@ -59,7 +59,10 @@ export default function ReviewScreen() {
   const conv = conversationById(state, draft.conversationId);
   const source = conv?.messages.find((m) => m.id === draft.messageId);
   const daysLeft = Math.round((startOfDay(collab.deadline) - startOfDay(now)) / DAY_MS);
-  const first = creator ? firstName(creator.name) : 'there';
+  const first = creator ? firstName(creator.name) : 'the creator';
+  // Replies go to the agency manager in the thread, about their creator.
+  const to = conv ? firstName(conv.contact.name) : first;
+  const whose = conv && creator && conv.contact.name !== creator.name ? `${first}’s` : 'the';
 
   function replyWith(text: string) {
     if (!conv) return;
@@ -71,7 +74,7 @@ export default function ReviewScreen() {
     showToast({
       icon: 'check',
       title: `${draft.title} approved`,
-      body: 'Reply to the creator, then add the live link once posted.',
+      body: 'Reply to the agency, then add the live link once posted.',
     });
   }
 
@@ -79,7 +82,7 @@ export default function ReviewScreen() {
     if (!feedback.trim()) {
       showDialog({
         title: 'Add your feedback',
-        body: 'Tell the creator what to change before asking for a revision.',
+        body: 'Tell the agency what to change before asking for a revision.',
       });
       return;
     }
@@ -87,14 +90,14 @@ export default function ReviewScreen() {
     showToast({
       icon: 'check',
       title: 'Revision requested',
-      body: 'Send the feedback to the creator from here.',
+      body: 'Send the feedback to the agency from here.',
     });
   }
 
-  const approvedReply = `Hi ${first}, the ${collab.deliverable.replace(/^1 /, '')} looks great. Approved! Please post it by ${fmtShort(
+  const approvedReply = `Hi ${to}, ${whose} ${collab.deliverable.replace(/^1 /, '')} looks great. Approved! Please post it by ${fmtShort(
     collab.deadline,
   )} and share the live link here.`;
-  const changesReply = `Hi ${first}, thanks for the draft! A few changes before it goes live: ${draft.feedback ?? feedback}`;
+  const changesReply = `Hi ${to}, thanks for ${whose === 'the' ? 'the' : whose} draft! A few changes before it goes live: ${draft.feedback ?? feedback}`;
 
   return (
     <Screen tab="campaigns">
@@ -218,7 +221,7 @@ export default function ReviewScreen() {
             {conv ? (
               <Button
                 testID="reply-creator"
-                label={`Reply to ${first} ${conv.channel === 'email' ? 'by email' : 'on WhatsApp'}`}
+                label={`Reply to ${to} ${conv.channel === 'email' ? 'by email' : 'on WhatsApp'}`}
                 icon={conv.channel === 'email' ? 'mail-outline' : 'logo-whatsapp'}
                 onPress={() =>
                   replyWith(draft.status === 'approved' ? approvedReply : changesReply)

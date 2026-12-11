@@ -140,6 +140,7 @@ export function Chip({
   onPress,
   icon,
   tone = 'accent',
+  testID,
 }: {
   label: string;
   active?: boolean;
@@ -147,10 +148,12 @@ export function Chip({
   icon?: React.ReactNode;
   /** `green` is the main selection colour (indigo); `accent` is the logo-blue highlight. */
   tone?: 'accent' | 'green';
+  testID?: string;
 }) {
   const activeBg = tone === 'green' ? colors.primary : colors.accent;
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
       onPress={onPress}

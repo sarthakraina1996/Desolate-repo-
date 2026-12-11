@@ -250,7 +250,7 @@ export function replyStyle(s: AppState): ReplyStyle {
 /** One line describing the style, for the "What Guide has learned" screen. */
 export function describeStyle(st: ReplyStyle): string[] {
   const out = [
-    `Starts with “${st.greeting}”${st.usesName ? ' and the creator’s first name' : ''}`,
+    `Starts with “${st.greeting}”${st.usesName ? ' and the first name' : ''}`,
     st.exclaims ? 'Warm and upbeat, with the odd exclamation mark' : 'Calm, no exclamation marks',
     st.avgWords ? `Short: about ${st.avgWords} words on WhatsApp` : 'Short and to the point',
     st.emoji ? 'Uses an emoji now and then' : 'No emoji',
@@ -513,7 +513,7 @@ export function learningSummary(
       for (const l of web.slice(0, 3)) lines.push(`- ${l.question}`);
     }
   }
-  lines.push('', `**How you write to creators** (from ${st.samples} sent replies)`);
+  lines.push('', `**How you write to agencies** (from ${st.samples} sent replies)`);
   for (const d of describeStyle(st).slice(0, 4)) lines.push(`- ${d}`);
   return lines.join('\n').trim();
 }

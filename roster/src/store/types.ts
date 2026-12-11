@@ -16,6 +16,30 @@ export type Stage =
 
 export type DealType = 'paid' | 'barter' | 'paid_gifting';
 
+/**
+ * An influencer or talent agency the brand books creators through. The brand talks to the agency's
+ * manager, never to the creators directly; each agency has a roster of creators.
+ */
+export interface Agency {
+  id: string;
+  name: string;
+  /** The agency's own Instagram handle, if it has one. */
+  handle?: string;
+  city: string;
+  /** One or two lines on who they represent. */
+  about: string;
+  /** Niches the roster covers, e.g. "Food", "Café culture". */
+  specialities: string[];
+  /** The person the brand deals with. */
+  contact: { name: string; role: string; phone?: string; email?: string };
+  /** Management fee the agency adds on top of creator fees, in %. */
+  feePercent: number;
+  /** Usual terms: payment, usage rights, barter. */
+  terms: string;
+  notes: string;
+  createdAt: number;
+}
+
 export interface Creator {
   id: string;
   name: string;
@@ -27,6 +51,8 @@ export interface Creator {
   phone?: string;
   email?: string;
   followers?: number;
+  /** The agency that represents this creator; bookings and messages go through it. */
+  agencyId?: string;
   notes: string;
   /** Studio Pro: the creator has connected Instagram, so post results can be fetched. */
   instagramConnected?: boolean;
@@ -117,7 +143,7 @@ export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed'
 
 export interface Message {
   id: string;
-  /** in = from the creator, out = reply sent on the original channel, note = private team note, event = system line */
+  /** in = from the agency, out = reply sent on the original channel, note = private team note, event = system line */
   direction: 'in' | 'out' | 'note' | 'event';
   body: string;
   at: number;
@@ -134,6 +160,9 @@ export interface Message {
 export interface Conversation {
   id: string;
   channel: Channel;
+  /** The agency this thread is with; the contact is its manager. */
+  agencyId?: string;
+  /** The creator on the agency's roster the thread is about. */
   creatorId?: string;
   collabId?: string;
   contact: { name: string; phone?: string; email?: string };
@@ -399,8 +428,9 @@ export interface BusinessProfile {
   avoid: string[];
 }
 
-/** A creator someone checked with creator research, newest first. */
+/** A creator or agency someone checked with research, newest first. */
 export interface ResearchEntry {
+  /** A creator's handle, or `agency:<id>` for an agency check. */
   handle: string;
   name: string;
   score?: number;
@@ -415,6 +445,7 @@ export interface AppState {
   session?: Session;
   /** Small display choices remembered on this device. */
   prefs?: { conversationActions?: boolean };
+  agencies: Agency[];
   creators: Creator[];
   campaigns: Campaign[];
   collabs: Collab[];

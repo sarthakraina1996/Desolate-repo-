@@ -1,18 +1,18 @@
 ---
 id: app-creators
-title: Adding creators in Collavue and linking their messages
+title: Agencies and their rosters in Collavue
 audience: brand
 topic: Using Collavue
-keywords: add creator, new creator, check creator, research creator, fit score, vet, creator profile, link, link conversation, unknown number, unknown sender, match, contact, phone, email, notes, filter
-questions: How do I add a creator? | How do I check a creator before booking? | A message came from an unknown number, what do I do? | How do I link a chat to a creator?
-actions: Check a creator -> /research; Add a creator -> /creator/new; Open Creators -> /creators
+keywords: add agency, new agency, agency profile, roster, add creator, new creator, check agency, check creator, research creator, fit score, vet, creator profile, link, link conversation, unknown number, unknown sender, match, contact, phone, email, notes, talent manager
+questions: How do I add an agency? | How do I add a creator to an agency's roster? | A message came from an unknown number, what do I do? | How do I link a chat to an agency?
+actions: Check an agency -> /research; Add an agency -> /agency/new; Open Agencies -> /agencies
 ---
-Save each creator once with their WhatsApp number and email, and Collavue matches their messages to them automatically.
+Save each agency once with its contact's WhatsApp number and email, add the creators on its roster, and Collavue matches every message to the agency and the creator it's about.
 
-- **Creators → Add creator:** name, handle, city, niche, phone and email.
-- Messages from a saved number or email are linked to that creator, and to their campaign.
-- From an unknown sender, open the chat and choose **Link to creator** or **Create creator**.
-- Each profile shows contacts, private notes, campaigns and linked conversations.
-- Filter the list by niche, city or platform.
-- **Check a creator** before you book: type their @handle to see their followers, the brands and products they've posted about, where their audience lives, and a fit score for your business. Add them to Creators straight from the report.
-- Set what you look for (what you sell, your cities, customer ages, budget and categories to avoid) under **Check a creator → What you look for**. Fit scores use it.
+- **Agencies → Add agency:** name, city, the contact's name, role, phone and email, and their fee.
+- **Add creator to a roster** from the agency's profile: name, handle, city, niche and followers.
+- Messages from a saved number or email are linked to that agency. When a message names a creator on the roster, it is linked to that creator and their campaign too.
+- From an unknown sender, open the chat and choose **Link to agency** or **Create agency**.
+- Each agency's profile shows the contact, terms, notes, roster, fit for your business, bookings and messages. On Studio Pro it adds a scorecard.
+- **Check an agency** before you book: Collavue reads every creator on the roster and gives a fit score with who to book. **Check one creator** works by @handle too.
+- Set what you look for (what you sell, your cities, customer ages, budget and categories to avoid) under **Check an agency → What you look for**. Fit scores use it.

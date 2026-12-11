@@ -335,7 +335,7 @@ const THANKS = /^(thanks?|thank you|thx|ty|shukriya|dhanyavaad|ok(ay)?|great|coo
 export const STARTERS: Record<GuideAudience, string[]> = {
   brand: [
     'Is @delhifoodwalks right for us?',
-    'How do I find the right creators?',
+    'How do I choose an influencer agency?',
     'How much should I pay a micro influencer?',
     'How should a gifted post be labelled?',
   ],
@@ -401,19 +401,28 @@ export function noteAnswer(
 
 /** What Claude gets to know about the brand's own workspace, so answers can be specific. */
 export function workspaceFacts(s: AppState, now: number): string {
-  const creators = s.creators
-    .map(
-      (c) =>
-        `- ${c.name} (${c.handle}), ${c.niche}, ${c.city}${c.followers ? `, ${compactIndian(c.followers)} followers` : ''}`,
-    )
+  const line = (c: AppState['creators'][number]) =>
+    `${c.name} (${c.handle}), ${c.niche}, ${c.city}${c.followers ? `, ${compactIndian(c.followers)} followers` : ''}`;
+  const agencies = (s.agencies ?? [])
+    .map((a) => {
+      const roster = s.creators.filter((c) => c.agencyId === a.id);
+      return `- ${a.name}, ${a.city}. Contact ${a.contact.name} (${a.contact.role}). ${a.feePercent}% fee, included in quotes. Roster: ${
+        roster.map((c) => line(c)).join('; ') || 'none added'
+      }`;
+    })
+    .join('\n');
+  const unsigned = s.creators
+    .filter((c) => !c.agencyId || !(s.agencies ?? []).some((a) => a.id === c.agencyId))
+    .map((c) => `- ${line(c)}`)
     .join('\n');
   const campaigns = s.campaigns
     .map((c) => {
       const collabs = collabsForCampaign(s, c.id);
       const stages = collabs
         .map((x) => {
-          const name = s.creators.find((cr) => cr.id === x.creatorId)?.name ?? 'Creator';
-          return `${name}: ${STAGE_LABEL[x.stage]}`;
+          const cr = s.creators.find((c) => c.id === x.creatorId);
+          const via = (s.agencies ?? []).find((a) => a.id === cr?.agencyId);
+          return `${cr?.name ?? 'Creator'}${via ? ` via ${via.name}` : ''}: ${STAGE_LABEL[x.stage]}`;
         })
         .join('; ');
       return `- ${c.name}, ${fmtShort(c.startDate)} to ${fmtShort(c.endDate)}, budget ₹${compactIndian(c.budget)}. ${stages}`;
@@ -422,23 +431,25 @@ export function workspaceFacts(s: AppState, now: number): string {
   return [
     `Brand: ${s.workspace.name}, ${s.workspace.city}. Today is ${fmtDay(now)}.`,
     `Plan: ${s.subscription.plan}${isPro(s) ? '' : ' (Studio Pro features are not on this plan)'}.`,
-    `Creators:\n${creators}`,
+    `Agencies the brand books through (each with its roster of creators):\n${agencies || '- none yet'}`,
+    unsigned ? `Creators not on an agency's roster:\n${unsigned}` : '',
     `Campaigns:\n${campaigns}`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
-
-const APP_FACTS = `Collavue is a mobile app for Indian cafés and restaurants to run influencer PR. Tabs: Today (work queue: new messages, drafts to review, live links to add, follow-ups due), Creators (profiles, contacts, private notes, history; Add creator), Campaigns (New campaign; add creators; per-creator agreement; stages Shortlisted, Contacted, Confirmed, Draft received, Changes requested, Approved, Published; PR kits; report with spend, reach and engagements), Inbox (WhatsApp and email together; replies stay on the same channel; ··· menu has Add to draft review, Set follow-up, Mark as unread; private notes), Account (plan, connected channels, team). Customer loyalty: points, visits or cashback; Record a bill by mobile number; redeem rewards. Plans: ${PLANS.studio.name} ₹${PLANS.studio.price} a month; ${PLANS.pro.name} ₹${PLANS.pro.price} a month adds creator codes with footfall, creator scorecards, Instagram results, deadline reminders, suggested replies and summaries, and Loyalty Pro. Collavue Guide (you) is on every plan.`;
+const APP_FACTS = `Collavue is a mobile app for Indian cafés and restaurants to run influencer PR. The brand books creators only through influencer and talent agencies, never directly: each agency has a contact (talent manager), a management fee included in its quotes, and a roster of creators. Tabs: Today (work queue: new messages from agencies, drafts to review, live links to add, follow-ups due), Agencies (each agency's contact, terms, notes, roster of creators, fit check and bookings; Check an agency; Compare agencies; Add agency; Add creator to a roster; Check one creator by Instagram handle), Campaigns (New campaign; Book through an agency: choose the agency, then pick creators from its roster; per-creator booking agreement with the agency's quote; stages Shortlisted, Contacted, Confirmed, Draft received, Changes requested, Approved, Published; PR kits; report with spend, reach and engagements), Inbox (WhatsApp and email from agencies together, each thread with an agency contact about one of its creators; replies stay on the same channel; ··· menu has Add to draft review, Set follow-up, Mark as unread; private notes; Link to agency for an unknown sender), Account (plan, connected channels, team). Customer loyalty: points, visits or cashback; Record a bill by mobile number; redeem rewards. Plans: ${PLANS.studio.name} ₹${PLANS.studio.price} a month; ${PLANS.pro.name} ₹${PLANS.pro.price} a month adds creator codes with footfall, agency and creator scorecards, Instagram results, deadline reminders, suggested replies and summaries, and Loyalty Pro. Collavue Guide (you) is on every plan.`;
 
 function rules(audience: GuideAudience, web: boolean) {
   return `You are Collavue Guide, the AI assistant inside Collavue, an influencer PR app made by BrainADZ for Indian cafés and restaurants. Work the way Claude does: help with whatever the person asks, clearly, warmly and accurately. That includes influencer marketing and social media, captions and messages, menus, offers and events, running a café, business and tax basics, general knowledge, maths, translation and anything else. Right now you are helping ${
     audience === 'creator'
-      ? 'with creators in mind: the advice may be sent to a creator, so address the creator directly'
+      ? 'with agencies in mind: the advice may be sent to an agency to pass on to its creators, so write it for the agency and its creators'
       : 'the brand team'
-  }.
+  }. The brand books creators through influencer agencies, not directly: messages, briefs, quotes and agreements go to the agency's contact, about the creator on their roster.
 
 Where answers come from, most trusted first:
 1. WHAT THE TEAM TOLD YOU and TEAM ANSWERS come from this brand's own team: follow them over general advice.
-2. This brand's own data: the WORKSPACE facts, and the get_brief tool for exact numbers about its day, campaigns and creators. Never guess figures.
+2. This brand's own data: the WORKSPACE facts, the get_brief tool for exact numbers about its day, campaigns, agencies and creators, and check_agency for whether an agency's roster suits the brand. Never guess figures.
 3. GUIDE NOTES: BrainADZ's checked advice. Prefer them on the topics they cover; use search_guide_notes if the notes below don't cover the question.
 ${
   web
@@ -504,7 +515,7 @@ export function buildPrompt(
       ? `WHAT THE TEAM TOLD YOU:\n${extras.memories.map((m) => `- ${m}`).join('\n')}`
       : '',
     extras.style?.length
-      ? `HOW THE TEAM WRITES TO CREATORS (match it when drafting messages):\n${extras.style.map((m) => `- ${m}`).join('\n')}`
+      ? `HOW THE TEAM WRITES TO AGENCIES (match it when drafting messages):\n${extras.style.map((m) => `- ${m}`).join('\n')}`
       : '',
     extras.learned?.length
       ? `TEAM ANSWERS:\n${extras.learned.map((l) => `Q: ${l.question}\nA: ${l.answer}`).join('\n\n')}`

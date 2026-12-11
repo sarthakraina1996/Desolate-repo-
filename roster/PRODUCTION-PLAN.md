@@ -33,11 +33,11 @@ This plan turns the Collavue demo into a production app for iOS and Android. It 
 |---|---|---|
 | 1 | Production app from the demo screens: polish, loading, empty and error states, accessibility, real data instead of on-device demo data | 8,000 |
 | 2 | Backend and database: brand workspaces, team sign-in, roles, secure API, per-workspace data separation | 14,000 |
-| 3 | Creators: add, search, filter, profile, private notes, campaign history, linked messages | 5,000 |
-| 4 | Campaigns: brief, budget, dates, agreements per creator, workflow from Shortlisted to Published, draft review, published URL | 12,000 |
+| 3 | Agencies and their creator rosters: add, search, filter, agency profile with contact, fee and terms, roster, private notes, booking history, linked messages; compare agencies side by side | 5,000 |
+| 4 | Campaigns: brief, budget, dates, creators booked through their agency, agreements per booking, workflow from Shortlisted to Published, draft review, published URL | 12,000 |
 | 5 | PR kits (dispatch and delivery, gift and courier costs) and campaign report (spend, posts, manually entered reach and engagements) | 5,000 |
 | 6 | Today work queue, follow-ups by due date, push notifications | 6,000 |
-| 7 | Inbox core: conversation storage, email threading, matching by phone or email, Link to creator / Create creator, private notes, unread / sending / sent / failed states, retry without duplicates, a duplicate-safe message intake endpoint, tested against a simulated provider | 10,000 |
+| 7 | Inbox core: conversation storage, email threading, matching by phone or email to an agency contact, Link to agency / Create agency, which creator a thread is about, private notes, unread / sending / sent / failed states, retry without duplicates, a duplicate-safe message intake endpoint, tested against a simulated provider | 10,000 |
 | 8 | Account and subscription state: plan, trial, renewal, cancellation date, locking features when a plan lapses | 4,000 |
 | 9 | Testing on real iPhones and Android phones, App Store and Play Store submission | 6,000 |
 | | **Total** | **70,000** |
@@ -56,7 +56,7 @@ Both rest on the same rules, which the demo already models:
 - One WhatsApp number and one mailbox per brand workspace.
 - Every reply goes out on the channel it came in on.
 - The same provider event arriving twice is stored once.
-- A retry re-sends the same message with the same ID, so the creator never gets two copies.
+- A retry re-sends the same message with the same ID, so the agency never gets two copies.
 
 ### Gmail risk to settle first
 
@@ -96,14 +96,14 @@ Phasing A gives the client the Reelo-style loyalty they asked for straight away.
 
 ## Phase 2: Studio Pro, ₹65,000 (optional premium plan)
 
-Studio Pro is a second plan that brands buy at ₹4,999 a month, next to Studio Monthly at ₹2,499. It answers the question brands ask after a campaign: which creators actually brought customers in? Every item below works in the demo (Account → **Upgrade to Studio Pro**, or the **Studio Pro features** demo control). It is built after the phase 1 launch, at the same day rate.
+Studio Pro is a second plan that brands buy at ₹4,999 a month, next to Studio Monthly at ₹2,499. It answers the question brands ask after a campaign: which agencies and creators actually brought customers in? Every item below works in the demo (Account → **Upgrade to Studio Pro**, or the **Studio Pro features** demo control). It is built after the phase 1 launch, at the same day rate.
 
 | # | Work | Days | ₹ |
 |---|---|---|---|
 | P1 | Pro plan, upgrade and downgrade, and locked Pro features on Studio Monthly | 2 | 4,000 |
 | P2 | Creator codes: one per creator per campaign, entered with a bill; footfall, new customers and bill value per creator in the campaign report | 5 | 11,000 |
-| P3 | Creator scorecards: on-time rate, cost per engagement, café visits and bills from the code, across campaigns | 3 | 6,000 |
-| P4 | Deadline reminders to creators on WhatsApp, two days before and on the day. Needs A1. | 1 | 3,000 |
+| P3 | Agency and creator scorecards: on-time rate, cost per engagement, café visits and bills from the code, across campaigns | 3 | 6,000 |
+| P4 | Deadline reminders to agencies on WhatsApp, two days before and on the day. Needs A1. | 1 | 3,000 |
 | P5 | Results from Instagram: creators connect their professional account; reach and engagements are fetched for the published post. Needs Meta app review. | 5 | 12,000 |
 | P6 | Reply assistant: suggested replies and thread summaries from a hosted AI model. A person always sends. | 6 | 14,000 |
 | P7 | Loyalty Pro: Silver, Gold and Platinum tiers, birthday rewards, win-back offers, Google review requests. Needs A1 for sending. | 7 | 15,000 |
@@ -117,16 +117,16 @@ Planned after Studio Pro, not priced yet: inviting many creators at once, e-sign
 
 ## Add-on: Collavue Guide, ₹35,000 (AI help on every plan)
 
-Collavue Guide is a help assistant for brand teams and the creators they work with. It is included in Studio Monthly and Studio Pro. It answers from guide notes kept in Google Drive ([Collavue Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240)), so BrainADZ can improve it by editing docs, without an app update. It also briefs the team on their own data, learns from each workspace, and answers routine creator messages. The demo has all of this, with 28 notes; production adds the server side.
+Collavue Guide is a help assistant for brand teams that book creators through influencer agencies. It is included in Studio Monthly and Studio Pro. It answers from guide notes kept in Google Drive ([Collavue Guide · training data](https://drive.google.com/drive/folders/1JHdgn9zOmDCKeu3q5lyiSVBt7ghxr240)), so BrainADZ can improve it by editing docs, without an app update. It also checks and compares agencies, briefs the team on their own data, learns from each workspace, and answers routine agency messages. The demo has all of this, with 47 notes; production adds the server side.
 
 | # | Work | Days | ₹ |
 |---|---|---|---|
-| G1 | Guide screen, Ask Guide in the header, Today card, help links on briefs, drafts and agreements, Send to a creator (from the demo) | 2 | 4,000 |
+| G1 | Guide screen, Ask Guide in the header, Today card, help links on briefs, drafts and agreements, Send to an agency (from the demo) | 2 | 4,000 |
 | G2 | Drive sync: the backend reads the Drive folder on a schedule, checks each note and re-indexes; a Refresh button for admins | 2 | 5,000 |
 | G3 | AI answers from a hosted model, using the matching notes and the workspace's own data; answers stream in, show their sources, and fall back to the note if the model is unavailable; rate limits and a monthly cap per workspace | 3 | 7,000 |
 | G4 | Notes review with the BrainADZ team: rules and numbers checked, Hinglish wording added, first 30 days of questions reviewed for gaps | 1 | 2,000 |
 | G5 | Learning per workspace, stored on the server: things the team tells it, taught (👎) and liked (👍) answers reused for similar questions, unanswered questions logged, reply style learned from sent replies; What Guide has learned screen with forget controls. No model retraining. | 3 | 7,000 |
-| G6 | Briefs from live data: today, a campaign, a creator, a ready-to-send creator brief, and reply drafts; choice chips and follow-up questions; the model can call the same briefs as tools | 2 | 5,000 |
+| G6 | Briefs from live data: today, a campaign, an agency, a creator, a ready-to-send creator brief for the agency to pass on, and reply drafts; choice chips and follow-up questions; the model can call the same briefs as tools | 2 | 5,000 |
 | G7 | Auto-replies on live WhatsApp and Gmail: four routine rules, send or draft mode, the money and dates safety check, labels in the chat and an activity log; respects WhatsApp's 24-hour reply window | 2 | 5,000 |
 | | **Total** | **15** | **35,000** |
 
@@ -165,8 +165,8 @@ These are indicative and should be confirmed with each provider at the time.
 
 - **App:** this codebase. On-device demo data is replaced by the API.
 - **API and database:** each brand workspace sees only its own data. Team members sign in, and roles decide who can change agreements and billing.
-- **Incoming messages:** webhooks from Meta, and Google push notifications or polling. Each event is checked as genuine, then stored with a unique key (workspace, provider, provider message ID), so duplicates are ignored. Matching uses the creator's saved phone number or email. With no single match, the conversation is flagged for Link to creator / Create creator.
-- **Outgoing replies:** queued with a client-generated ID. Retries reuse that ID, so a creator never receives two copies. Status moves from sending to sent to delivered or failed, and failures show the provider's reason.
+- **Incoming messages:** webhooks from Meta, and Google push notifications or polling. Each event is checked as genuine, then stored with a unique key (workspace, provider, provider message ID), so duplicates are ignored. Matching uses the agency contact's saved phone number or email. With no single match, the conversation is flagged for Link to agency / Create agency.
+- **Outgoing replies:** queued with a client-generated ID. Retries reuse that ID, so an agency never receives two copies. Status moves from sending to sent to delivered or failed, and failures show the provider's reason.
 - **Tokens:** WhatsApp and Google access tokens are encrypted and stored on the server only, never on the phone. They are scoped to one workspace and can be revoked.
 - **Disconnected accounts:** an expired or revoked token marks the channel disconnected, alerts the workspace admins, and fails outgoing replies with a clear message until someone reconnects.
 - **Provider limits:** outside WhatsApp's 24-hour window the composer asks for an approved template. Gmail sending limits are respected.
@@ -176,7 +176,7 @@ These are indicative and should be confirmed with each provider at the time.
 | Week | Work |
 |---|---|
 | 1 | Backend, sign-in, data model. Start Meta and Google verification. |
-| 2–3 | Creators, campaigns, agreements, workflow, draft review |
+| 2–3 | Agencies and rosters, campaigns, agreements, workflow, draft review |
 | 4 | Inbox core, Today, follow-ups, notifications |
 | 5 | PR kits, report, subscription state |
 | 6 | Device testing, store submission |
@@ -195,7 +195,7 @@ These checks were run automatically against the demo's browser build, at iPhone 
 | Approve and reply to Aanya; saving the published URL updates the campaign report | Passed |
 | Turn Kabir's email into a Friday follow-up that appears in Today and opens his original thread | Passed |
 | Reopen both original conversations from the campaign without re-entering anything | Passed |
-| Unknown sender offers Link to creator / Create creator | Passed |
+| Unknown sender offers Link to agency / Create agency | Passed |
 | Failed reply offers Retry without a duplicate | Passed |
 | Subscription activation and cancellation, with the effective date shown | Passed |
 | Demo data persists between launches; Reset demo restores it | Passed |

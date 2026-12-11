@@ -24,11 +24,11 @@ import { ScreenScroll } from './tour';
 import { GuideOrb, Wordmark } from './brand';
 import { ChannelIcon, OptionSheet, type IconName } from './ui';
 
-export type TabName = 'index' | 'creators' | 'campaigns' | 'inbox' | 'account';
+export type TabName = 'index' | 'agencies' | 'campaigns' | 'inbox' | 'account';
 
 const TABS: { name: TabName; label: string; icon: IconName; activeIcon: IconName }[] = [
   { name: 'index', label: 'Today', icon: 'calendar-clear-outline', activeIcon: 'calendar-clear' },
-  { name: 'creators', label: 'Creators', icon: 'people-outline', activeIcon: 'people' },
+  { name: 'agencies', label: 'Agencies', icon: 'business-outline', activeIcon: 'business' },
   { name: 'campaigns', label: 'Campaigns', icon: 'megaphone-outline', activeIcon: 'megaphone' },
   {
     name: 'inbox',
@@ -172,7 +172,7 @@ export function WorkspaceSwitcher() {
           {
             value: 'add',
             label: 'Add a brand workspace',
-            description: 'Each brand has its own subscription, channels and creators',
+            description: 'Each brand has its own subscription, channels and agencies',
           },
         ]}
         onSelect={(v) => {

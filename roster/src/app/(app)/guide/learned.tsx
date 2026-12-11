@@ -411,7 +411,7 @@ export default function LearnedScreen() {
       </Card>
 
       {/* ── Style ────────────────────────────────────────── */}
-      <Text style={s.label}>How you write to creators</Text>
+      <Text style={s.label}>How you write to agencies</Text>
       <Card style={{ marginBottom: space.lg }} testID="learned-style">
         <Text style={[type.small, { marginBottom: 6 }]}>
           Learned from {st.samples} replies your team sent

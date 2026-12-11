@@ -1,4 +1,4 @@
-// Auto-replies: Collavue Guide answers routine creator messages in the team's style, and leaves
+// Auto-replies: Collavue Guide answers routine agency messages in the team's style, and leaves
 // anything about money, dates or problems for a person.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -35,7 +35,13 @@ export default function AutoRepliesScreen() {
   const sampleCreator = state.creators.find((c) => c.id === sample?.creatorId);
   const example = (rule: (typeof AUTO_RULES)[number]['id']) =>
     autoReplyText(state, rule, {
-      name: rule === 'enquiry' ? 'Riya' : firstName(sampleCreator?.name ?? 'Aanya'),
+      name:
+        rule === 'enquiry'
+          ? 'Neha'
+          : firstName(
+              state.agencies?.find((a) => a.id === sampleCreator?.agencyId)?.contact.name ?? 'Ira',
+            ),
+      about: rule === 'enquiry' ? undefined : firstName(sampleCreator?.name ?? 'Aanya'),
       channel: 'whatsapp',
       collab: rule === 'enquiry' ? undefined : sample,
       campaign: rule === 'enquiry' ? undefined : campaignById(state, sample?.campaignId),

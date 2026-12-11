@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 
+import { AgencyMark } from '../../../components/agency';
 import { BackRow, Screen } from '../../../components/chrome';
 import { showDialog } from '../../../components/dialog';
 import { askForPro, useIsPro } from '../../../components/pro';
@@ -24,6 +25,7 @@ import { photos } from '../../../lib/images';
 import { autoRepliesOf, AUTO_RULES, suggestReplies, summarise } from '../../../store/assistant';
 import {
   activeCollabsForCreator,
+  agencyForConversation,
   campaignById,
   collabById,
   conversationById,
@@ -42,6 +44,7 @@ export default function ConversationScreen() {
   const focused = useIsFocused();
   const conv = conversationById(state, id);
   const creator = creatorById(state, conv?.creatorId);
+  const agency = agencyForConversation(state, conv);
   const collab = collabById(state, conv?.collabId);
   const campaign = campaignById(state, collab?.campaignId);
   const [mode, setMode] = useState<'reply' | 'note'>('reply');
@@ -96,7 +99,7 @@ export default function ConversationScreen() {
     if (r.needsLink) {
       showDialog({
         title: 'Link this conversation first',
-        body: 'Choose the creator and campaign this draft belongs to. The draft is then reviewed against that agreement.',
+        body: 'Choose the agency, the creator and the campaign this draft belongs to. The draft is then reviewed against that booking.',
         actions: [
           { label: 'Not now', style: 'cancel' },
           {
@@ -111,7 +114,7 @@ export default function ConversationScreen() {
     if (r.needsUrl) {
       showDialog({
         title: 'Add a draft link',
-        body: 'Paste the link to the draft. It is attached to the creator’s latest message in this conversation.',
+        body: 'Paste the link to the draft. It is attached to the agency’s latest message in this conversation.',
         input: { placeholder: 'https://' },
         actions: [
           { label: 'Cancel', style: 'cancel' },
@@ -177,15 +180,15 @@ export default function ConversationScreen() {
   }
 
   const openProfile = () =>
-    creator
-      ? router.push(`/creator/${creator.id}` as Href)
+    agency
+      ? router.push(`/agency/${agency.id}` as Href)
       : showDialog({
-          title: 'No creator profile yet',
-          body: 'Link this conversation to an existing creator or create a new one.',
+          title: 'No agency linked yet',
+          body: 'Link this conversation to an agency you work with, or add the agency.',
           actions: [
             { label: 'Not now', style: 'cancel' },
             {
-              label: 'Link to creator',
+              label: 'Link to agency',
               style: 'primary',
               onPress: () => router.push(`/link/${conv.id}` as Href),
             },
@@ -211,8 +214,8 @@ export default function ConversationScreen() {
       testID: 'pr-followup',
     },
     {
-      label: 'Open creator profile',
-      icon: 'person-outline',
+      label: 'Open agency',
+      icon: 'business-outline',
       onPress: openProfile,
       testID: 'pr-profile',
     },
@@ -228,7 +231,11 @@ export default function ConversationScreen() {
       : []),
   ];
 
-  const name = creator?.name ?? conv.contact.name;
+  const name = agency?.name ?? conv.contact.name;
+  // Who wrote, and which creator on the roster the thread is about.
+  const who = creator
+    ? `${firstName(conv.contact.name)} · about ${firstName(creator.name)}`
+    : conv.contact.name;
   // The actions row is hidden until opened; the choice is remembered on this device.
   const toolsOpen = !!state.prefs?.conversationActions;
   // Shown under the name, so the campaign stays visible while the actions row is hidden.
@@ -239,6 +246,7 @@ export default function ConversationScreen() {
         ? `Choose campaign (${activeCollabs.length})`
         : 'Not linked to a campaign'
       : '';
+  const subtitle = [who, campaignLabel].filter(Boolean).join(' · ');
   const header = (
     <View>
       <View style={s.topRow}>
@@ -255,8 +263,10 @@ export default function ConversationScreen() {
           <View style={s.mailIcon}>
             <Ionicons name="mail-outline" size={19} color={colors.text} />
           </View>
+        ) : agency ? (
+          <AgencyMark agency={agency} size={38} />
         ) : (
-          <Avatar name={name} avatar={creator?.avatar} size={38} />
+          <Avatar name={name} size={38} />
         )}
         <Pressable onPress={openProfile} style={{ flex: 1 }} accessibilityRole="button">
           <Text style={s.topTitle} numberOfLines={1}>
@@ -269,9 +279,7 @@ export default function ConversationScreen() {
               <Ionicons name="logo-whatsapp" size={13} color={colors.whatsapp} />
             )}
             <Text style={type.tiny} numberOfLines={1}>
-              {isEmail
-                ? `${name}${campaignLabel ? ` · ${campaignLabel}` : ''}`
-                : campaignLabel || 'WhatsApp Business'}
+              {isEmail ? `${agency ? `${agency.name} · ` : ''}${subtitle}` : subtitle}
             </Text>
           </View>
         </Pressable>
@@ -310,29 +318,29 @@ export default function ConversationScreen() {
         </Pressable>
       ) : null}
 
-      {!creator ? (
+      {!agency ? (
         <View style={s.unmatched}>
           <Text style={[type.small, { color: colors.text }]} numberOfLines={2}>
             <Text style={{ fontWeight: '800' }}>
-              No creator matches {conv.contact.phone ?? conv.contact.email}.
+              No agency matches {conv.contact.phone ?? conv.contact.email}.
             </Text>{' '}
             Saved as “{conv.contact.name}”.
           </Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             <Button
               testID="link-creator"
-              label="Link to creator"
+              label="Link to agency"
               small
               variant="secondary"
               onPress={() => router.push(`/link/${conv.id}` as Href)}
             />
             <Button
-              testID="create-creator"
-              label="Create creator"
+              testID="create-agency"
+              label="Add agency"
               small
               onPress={() =>
                 router.push({
-                  pathname: '/creator/new',
+                  pathname: '/agency/new',
                   params: {
                     fromConversation: conv.id,
                     name: conv.contact.name,
@@ -556,8 +564,7 @@ export default function ConversationScreen() {
                 <EmailCard
                   conv={conv}
                   message={m}
-                  creatorAvatar={creator?.avatar}
-                  creatorName={creator?.name}
+                  senderName={conv.contact.name}
                   onRetry={() => actions.retry(conv.id, m.id)}
                   onFollowUp={
                     m.id === lastIncomingId
@@ -628,7 +635,7 @@ export default function ConversationScreen() {
           },
           {
             value: 'link',
-            label: creator ? 'Change creator or campaign' : 'Link to creator',
+            label: agency ? 'Change agency, creator or campaign' : 'Link to agency',
             left: <Ionicons name="link-outline" size={20} color={colors.text} />,
           },
           ...(collab
@@ -642,8 +649,8 @@ export default function ConversationScreen() {
             : []),
           {
             value: 'profile',
-            label: 'Open creator profile',
-            left: <Ionicons name="person-outline" size={20} color={colors.text} />,
+            label: 'Open agency profile',
+            left: <Ionicons name="business-outline" size={20} color={colors.text} />,
           },
         ]}
         onSelect={(v) => {
@@ -863,22 +870,20 @@ function Bubble({
 function EmailCard({
   conv,
   message,
-  creatorAvatar,
-  creatorName,
+  senderName,
   onRetry,
   onFollowUp,
 }: {
   conv: Conversation;
   message: Message;
-  creatorAvatar?: Parameters<typeof Avatar>[0]['avatar'];
-  creatorName?: string;
+  senderName?: string;
   onRetry: () => void;
   onFollowUp?: () => void;
 }) {
   const out = message.direction === 'out';
   const fromName = out
     ? 'June Street Café PR'
-    : (creatorName ?? displayName(message.from) ?? conv.contact.name);
+    : displayName(message.from) || senderName || conv.contact.name;
   const toLabel = out ? displayName(message.to?.[0]) || conv.contact.name : 'PR team';
   return (
     <View style={{ marginBottom: 14 }}>
@@ -888,7 +893,7 @@ function EmailCard({
             <Text style={{ color: colors.white, fontWeight: '800' }}>JS</Text>
           </View>
         ) : (
-          <Avatar name={fromName} avatar={creatorAvatar} size={52} />
+          <Avatar name={fromName} size={52} />
         )}
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={[type.h3, { fontSize: 18, fontWeight: '800' }]} numberOfLines={1}>

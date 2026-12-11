@@ -1,27 +1,36 @@
-// Briefs from the workspace's own data, written by Collavue Guide: the day, a campaign, a creator,
-// a ready-to-send brief for creators, and a reply draft. Numbers come straight from the data,
+// Briefs from the workspace's own data, written by Collavue Guide: the day, a campaign, an agency,
+// a creator on an agency's roster, a ready-to-send brief for the creators, and a reply draft. Numbers come straight from the data,
 // so a brief is always exact and works without AI.
 import { DAY_MS, compactIndian, firstName, fmtDay, fmtShort, inr, startOfDay } from '../lib/format';
 import { brandHandle, campaignTag, suggestReplies } from './assistant';
 import type { GuideAction } from './guide';
 import { inStyle, replyStyle } from './learning';
 import { loyaltyStats } from './loyalty';
+import { agenciesNamed, agencyReport } from './agencies';
 import { reportHref, researchCreator } from './research';
 import {
+  agenciesOf,
+  agencyForCollab,
+  agencyForConversation,
+  agencyOf,
+  agencyScorecard,
   campaignById,
   campaignFootfall,
   campaignSpend,
   collabCost,
+  collabsForAgency,
   collabsForCampaign,
   collabsForCreator,
+  conversationsForAgency,
   conversationsForCreator,
   creatorById,
   creatorScorecard,
   isCampaignActive,
   isPro,
+  rosterOf,
   todayQueue,
 } from './selectors';
-import type { AppState, Campaign, Collab, Conversation, Creator } from './types';
+import type { Agency, AppState, Campaign, Collab, Conversation, Creator } from './types';
 import { DEAL_LABEL, STAGE_LABEL } from './types';
 
 export interface Brief {
@@ -53,15 +62,21 @@ function dealText(c: Collab): string {
   return `${inr(c.fee)}${c.dealType === 'paid_gifting' || c.gift ? ' + kit' : ''}`;
 }
 
-const NEXT: Record<Collab['stage'], (c: Collab, name: string) => string> = {
-  shortlisted: (_, n) => `Send ${n} the brief and mark them contacted.`,
-  contacted: (_, n) => `Agree the fee and deliverable with ${n}, then confirm.`,
+/** The next step on a booking. `via` is the agency the brand deals with. */
+const NEXT: Record<Collab['stage'], (c: Collab, name: string, via: string) => string> = {
+  shortlisted: (_, n, v) => `Send ${v} the brief for ${n} and ask for a quote.`,
+  contacted: (_, n, v) => `Agree ${n}'s quote and deliverable with ${v}, then confirm.`,
   confirmed: (c, n) => `Wait for ${n}'s draft, due before ${fmtShort(c.deadline)}.`,
   draft_received: (_, n) => `Review ${n}'s draft.`,
-  changes_requested: (_, n) => `Wait for ${n}'s revised draft.`,
+  changes_requested: (_, n, v) => `Wait for ${n}'s revised draft from ${v}.`,
   approved: (_, n) => `Add ${n}'s live link once it is posted.`,
   published: (_, n) => `Record ${n}'s reach and engagements.`,
 };
+
+/** The agency's name for a booking, or "the agency". */
+const viaFor = (s: AppState, c: Collab) => agencyForCollab(s, c)?.name ?? 'the agency';
+const nextFor = (s: AppState, c: Collab) =>
+  NEXT[c.stage](c, firstName(creatorById(s, c.creatorId)?.name ?? 'the creator'), viaFor(s, c));
 
 function activeCampaigns(s: AppState, now: number) {
   return s.campaigns
@@ -145,12 +160,13 @@ export function campaignBrief(s: AppState, c: Campaign, now: number): Brief {
   );
   lines.push(`- ${inr(Math.max(0, sp.remaining))} left${sp.remaining < 0 ? ' (over budget)' : ''}`);
 
-  lines.push('', `**Creators (${cols.length})**`);
+  lines.push('', `**Creators booked (${cols.length})**`);
   for (const x of cols) {
     const cr = creatorById(s, x.creatorId);
+    const via = agencyForCollab(s, x);
     const when = x.stage === 'published' ? 'live' : dueIn(x.deadline, now);
     lines.push(
-      `- ${cr?.name ?? 'Creator'}: ${STAGE_LABEL[x.stage]} · ${x.deliverable} · ${dealText(x)} · ${when}`,
+      `- ${cr?.name ?? 'Creator'}${via ? ` (${via.name})` : ''}: ${STAGE_LABEL[x.stage]} · ${x.deliverable} · ${dealText(x)} · ${when}`,
     );
   }
 
@@ -177,7 +193,7 @@ export function campaignBrief(s: AppState, c: Campaign, now: number): Brief {
   const next = cols
     .filter((x) => x.stage !== 'published' || x.reach == null)
     .slice(0, 4)
-    .map((x) => NEXT[x.stage](x, firstName(creatorById(s, x.creatorId)?.name ?? 'the creator')));
+    .map((x) => nextFor(s, x));
   if (next.length) {
     lines.push('', '**Next**');
     for (const n of next) lines.push(`- ${n}`);
@@ -192,7 +208,9 @@ export function campaignBrief(s: AppState, c: Campaign, now: number): Brief {
     followups: [
       `Write a creator brief for ${c.name}`,
       'How do I measure campaign results?',
-      cols[0] ? `Brief me on ${firstName(creatorById(s, cols[0].creatorId)?.name ?? '')}` : '',
+      cols[0] && agencyForCollab(s, cols[0])
+        ? `Brief me on ${agencyForCollab(s, cols[0])?.name}`
+        : '',
     ].filter(Boolean),
   };
 }
@@ -203,9 +221,14 @@ export function creatorBrief(s: AppState, cr: Creator, now: number): Brief {
   const cols = collabsForCreator(s, cr.id);
   const card = creatorScorecard(s, cr.id);
   const lines: string[] = [];
+  const agency = agencyOf(s, cr);
   lines.push(
     `**${cr.name}** (${cr.handle}) · ${cr.niche} · ${cr.city}${cr.followers ? ` · ${compactIndian(cr.followers)} followers` : ''} on ${cr.platforms.join(' and ')}`,
   );
+  if (agency)
+    lines.push(
+      `Represented by **${agency.name}**: book through ${agency.contact.name} (${agency.contact.role}); quotes include their ${agency.feePercent}% fee.`,
+    );
   if (cr.notes) lines.push(`Your notes: ${cr.notes}`);
   const research = cr.handle ? researchCreator(s, cr.handle, now) : null;
   if (research)
@@ -248,25 +271,102 @@ export function creatorBrief(s: AppState, cr: Creator, now: number): Brief {
 
   const conv = conversationsForCreator(s, cr.id).sort((a, b) => b.updatedAt - a.updatedAt)[0];
   const last = conv ? [...conv.messages].reverse().find((m) => m.direction === 'in') : undefined;
-  if (last)
+  if (last && conv)
     lines.push(
       '',
-      `**Last from ${firstName(cr.name)}** (${conv?.channel === 'email' ? 'email' : 'WhatsApp'}, ${fmtDay(last.at)}): “${last.body.replace(/\s+/g, ' ').slice(0, 110)}”`,
+      `**Last from ${firstName(conv.contact.name)}${agency ? ` at ${agency.name}` : ''} about ${firstName(cr.name)}** (${conv.channel === 'email' ? 'email' : 'WhatsApp'}, ${fmtDay(last.at)}): “${last.body.replace(/\s+/g, ' ').slice(0, 110)}”`,
     );
   const open = cols.find((x) => x.stage !== 'published');
-  if (open) lines.push('', `**Next:** ${NEXT[open.stage](open, firstName(cr.name))}`);
+  if (open) lines.push('', `**Next:** ${nextFor(s, open)}`);
 
   return {
     text: lines.join('\n'),
     actions: [
       { label: 'Open profile', href: `/creator/${cr.id}` },
+      ...(agency ? [{ label: `Open ${agency.name}`, href: `/agency/${agency.id}` }] : []),
       ...(conv ? [{ label: 'Open chat', href: `/conversation/${conv.id}` }] : []),
       ...(research ? [{ label: 'Fit report', href: reportHref(cr.handle) }] : []),
     ],
     followups: [
-      conv ? `Draft a reply to ${firstName(cr.name)}` : '',
+      conv ? `Draft a reply to ${firstName(conv.contact.name)}` : '',
+      agency ? `Brief me on ${agency.name}` : '',
       'How do I spot fake followers?',
-      'How much should I pay a micro influencer?',
+    ].filter(Boolean),
+  };
+}
+
+// ── An agency ───────────────────────────────────────────────────────────
+
+/** An agency: who to deal with, their terms, the roster's fit, and every booking through them. */
+export function agencyBrief(s: AppState, a: Agency, now: number): Brief {
+  const roster = rosterOf(s, a.id);
+  const cols = collabsForAgency(s, a.id);
+  const card = agencyScorecard(s, a.id);
+  const check = agencyReport(s, a.id, now);
+  const lines: string[] = [];
+  lines.push(
+    `**${a.name}** · ${a.city} · ${roster.length} creator${roster.length === 1 ? '' : 's'} on the roster`,
+  );
+  lines.push(
+    `Contact: ${a.contact.name}, ${a.contact.role}${a.contact.phone ? ` · ${a.contact.phone}` : ''}${a.contact.email ? ` · ${a.contact.email}` : ''}`,
+  );
+  lines.push(
+    `Fee: ${a.feePercent}%${a.terms ? ` · ${a.terms}` : ' management fee, included in their quotes.'}`,
+  );
+  if (a.notes) lines.push(`Your notes: ${a.notes}`);
+  if (check)
+    lines.push(
+      '',
+      `**Fit for ${brand(s)}:** ${check.score}/100 · ${check.label} · ${check.goodFits.length} of ${check.checked.length} creators fit you${check.flagged.length ? ` · ${check.flagged.length} flagged` : ''}`,
+    );
+  if (check?.pick) lines.push(check.pick.text);
+
+  lines.push('', `**Booked through them:** ${cols.length} booking${cols.length === 1 ? '' : 's'}`);
+  for (const x of cols) {
+    const cr = creatorById(s, x.creatorId);
+    const camp = campaignById(s, x.campaignId);
+    const when = x.stage === 'published' ? 'live' : dueIn(x.deadline, now);
+    lines.push(
+      `- ${cr?.name ?? 'Creator'} · ${camp?.name ?? 'Campaign'}: ${STAGE_LABEL[x.stage]} · ${dealText(x)} · ${when}`,
+    );
+  }
+  if (card.cost) lines.push(`- Spent through ${a.name}: ${inr(card.cost)}`);
+  if (card.published) lines.push(`- On time: ${card.onTime} of ${card.published} posts`);
+  if (card.reach)
+    lines.push(
+      `- ${compactIndian(card.reach)} reach, ${compactIndian(card.engagements)} engagements`,
+    );
+  if (isPro(s) && card.visits)
+    lines.push(
+      `- Café visits from their creators’ codes: ${card.visits}, ${inr(card.sales)} in bills`,
+    );
+
+  const conv = conversationsForAgency(s, a.id).sort((x, y) => y.updatedAt - x.updatedAt)[0];
+  const last = conv ? [...conv.messages].reverse().find((m) => m.direction === 'in') : undefined;
+  if (last && conv) {
+    const about = creatorById(s, conv.creatorId);
+    lines.push(
+      '',
+      `**Last from ${firstName(conv.contact.name)}${about ? ` about ${firstName(about.name)}` : ''}** (${conv.channel === 'email' ? 'email' : 'WhatsApp'}, ${fmtDay(last.at)}): “${last.body.replace(/\s+/g, ' ').slice(0, 110)}”`,
+    );
+  }
+  const open = cols.filter((x) => x.stage !== 'published').slice(0, 3);
+  if (open.length) {
+    lines.push('', '**Next**');
+    for (const x of open) lines.push(`- ${nextFor(s, x)}`);
+  }
+
+  return {
+    text: lines.join('\n'),
+    actions: [
+      { label: 'Open agency', href: `/agency/${a.id}` },
+      { label: 'Full check', href: `/agency/${a.id}/check` },
+      ...(conv ? [{ label: 'Open chat', href: `/conversation/${conv.id}` }] : []),
+    ],
+    followups: [
+      conv ? `Draft a reply to ${firstName(conv.contact.name)}` : '',
+      `Is ${a.name} right for us?`,
+      'Which agency is best for us?',
     ].filter(Boolean),
   };
 }
@@ -281,7 +381,8 @@ export function creatorFacingBrief(s: AppState, c: Campaign): Brief {
   const earliest = cols.length ? Math.min(...cols.map((x) => x.deadline)) : c.endDate;
   const gifted = cols.some((x) => x.dealType === 'barter');
   const lines: string[] = [];
-  lines.push(`**${c.name} · brief for creators**`);
+  lines.push(`**${c.name} · brief for the creators**`);
+  lines.push('_Send it to each agency to pass on to the creators you booked._');
   lines.push(
     `**About us:** ${brand(s)}, ${s.workspace.city}. ${c.brief || 'A new menu we would love you to try.'}`,
   );
@@ -297,7 +398,7 @@ export function creatorFacingBrief(s: AppState, c: Campaign): Brief {
   if (isPro(s) && cols.some((x) => x.code))
     lines.push('- Your personal code (we will send it to you) so followers get the offer');
   lines.push('', '**Timeline**');
-  lines.push(`- Share your draft here at least two days before your due date`);
+  lines.push(`- Send your draft through your agency at least two days before your due date`);
   lines.push(
     `- Go live between ${fmtShort(Math.max(c.startDate, earliest - 4 * DAY_MS))} and ${fmtShort(latest)}; your own date is in your agreement`,
   );
@@ -305,7 +406,7 @@ export function creatorFacingBrief(s: AppState, c: Campaign): Brief {
   lines.push('- Other cafés or brands in frame');
   lines.push('- Claims we can’t back up, like “best in Delhi”');
   lines.push('- Music that isn’t cleared for branded posts; use original audio or licensed tracks');
-  lines.push('', 'Questions? Reply here any time. Thank you for creating with us!');
+  lines.push('', 'Questions? Ask your agency any time. Thank you for creating with us!');
 
   return {
     text: lines.join('\n'),
@@ -321,6 +422,8 @@ export function creatorFacingBrief(s: AppState, c: Campaign): Brief {
 /** A reply to the latest message in a conversation, in the team's own style. */
 export function replyDraft(s: AppState, conv: Conversation): Brief {
   const name = firstName(conv.contact.name);
+  const agency = agencyForConversation(s, conv);
+  const about = creatorById(s, conv.creatorId);
   const last = [...conv.messages]
     .reverse()
     .find((m) => m.direction === 'in' || m.direction === 'out');
@@ -336,7 +439,7 @@ export function replyDraft(s: AppState, conv: Conversation): Brief {
     options[0]?.text ?? inStyle(st, `Thanks ${name}, noted!`, { channel: conv.channel, name });
   const others = options.slice(1, 3);
   const lines = [
-    `**${name} wrote** (${conv.channel === 'email' ? 'email' : 'WhatsApp'}): “${last.body.replace(/\s+/g, ' ').slice(0, 120)}”`,
+    `**${name}${agency ? ` at ${agency.name}` : ''} wrote${about ? ` about ${firstName(about.name)}` : ''}** (${conv.channel === 'email' ? 'email' : 'WhatsApp'}): “${last.body.replace(/\s+/g, ' ').slice(0, 120)}”`,
     '',
     '**Suggested reply, in your style:**',
     main,
@@ -353,8 +456,8 @@ export function replyDraft(s: AppState, conv: Conversation): Brief {
       ...others.map((o, i) => ({ label: `Use option ${i + 2}`, href: prefill(o.text) })),
     ],
     followups: [
-      conv.creatorId ? `Brief me on ${name}` : '',
-      'What should I say in a first message to a creator?',
+      about ? `Brief me on ${about.name}` : '',
+      agency ? `Brief me on ${agency.name}` : 'What should I say in a first message to an agency?',
     ].filter(Boolean),
   };
 }
@@ -365,6 +468,7 @@ export type Intent =
   | { kind: 'daily' }
   | { kind: 'campaign'; campaign?: Campaign }
   | { kind: 'creator'; creator?: Creator }
+  | { kind: 'agency'; agency?: Agency }
   | { kind: 'forCreators'; campaign?: Campaign }
   | { kind: 'reply'; conversation?: Conversation }
   | { kind: 'learned' };
@@ -387,6 +491,12 @@ export function findCampaign(s: AppState, q: string): Campaign | undefined {
   return winter.length === 1 ? winter[0] : undefined;
 }
 
+/** The one agency a question names: "Plate & Pixel", "Northbound", "Buzzline". */
+export function findAgency(s: AppState, q: string): Agency | undefined {
+  const named = agenciesNamed(s, q);
+  return named.length === 1 ? named[0] : undefined;
+}
+
 export function findCreator(s: AppState, q: string): Creator | undefined {
   const text = q.toLowerCase();
   return (
@@ -404,6 +514,11 @@ function findConversation(s: AppState, q: string): Conversation | undefined {
         .sort((a, b) => b.updatedAt - a.updatedAt)[0]
     : undefined;
   if (byCreator) return byCreator;
+  const ag = findAgency(s, q);
+  const byAgency = ag
+    ? conversationsForAgency(s, ag.id).sort((a, b) => b.updatedAt - a.updatedAt)[0]
+    : undefined;
+  if (byAgency) return byAgency;
   const text = q.toLowerCase();
   return s.conversations.find((c) =>
     new RegExp(`\\b${firstName(c.contact.name).toLowerCase()}\\b`).test(text),
@@ -443,7 +558,14 @@ export function detectIntent(s: AppState, question: string): Intent | null {
   const asksStatus =
     /\b(brief|status|update|progress|report|summary|summari[sz]e|doing|going|perform\w*|results?|spend|spent|budget|kaisa|kaise chal|chal raha|overview)\b|how('s| is| are)\b/;
   const creator = findCreator(s, q);
+  const agency = findAgency(s, q);
   if (campaign && asksStatus.test(q)) return { kind: 'campaign', campaign };
+  if (
+    agency &&
+    !creator &&
+    (asksStatus.test(q) || /\b(who is|contact|history|tell me|paid|cost|worked|booked)\b/.test(q))
+  )
+    return { kind: 'agency', agency };
   if (
     creator &&
     (asksStatus.test(q) ||
@@ -452,6 +574,10 @@ export function detectIntent(s: AppState, question: string): Intent | null {
     return { kind: 'creator', creator };
   if (/\b(brief me|tell me|update me)\b.*\b(on|about)\b.*\b(a|one|my)? ?creators?\b/.test(q))
     return { kind: 'creator' };
+  if (
+    /\b(brief me|tell me|update me)\b.*\b(on|about)\b.*\b(an|one|my|our)? ?agenc(y|ies)\b/.test(q)
+  )
+    return { kind: 'agency' };
   if (
     /\b(brief me|update me)\b.*\bcampaigns?\b|\bcampaign (brief|status|update)\b|\b(my|our) ads?\b|\bads?\b.*\b(doing|perform\w*|status|results?|brief)\b|\bsponsored posts?\b.*\b(doing|status)\b/.test(
       q,
@@ -490,6 +616,12 @@ export function briefFor(s: AppState, intent: Intent, now: number): Brief | null
           question: `Brief me on ${c.name}`,
         })),
       };
+    case 'agency':
+      if (intent.agency) return agencyBrief(s, intent.agency, now);
+      return {
+        text: 'Which agency?',
+        choices: agenciesOf(s).map((a) => ({ label: a.name, question: `Brief me on ${a.name}` })),
+      };
     case 'forCreators': {
       const c =
         intent.campaign ??
@@ -515,10 +647,15 @@ export function briefFor(s: AppState, intent: Intent, now: number): Brief | null
         return { text: 'Every conversation has a reply from you. Nothing is waiting.' };
       return {
         text: 'Who should I draft a reply to? These are waiting for you:',
-        choices: waiting.map((c) => ({
-          label: c.contact.name,
-          question: `Draft a reply to ${c.contact.name}`,
-        })),
+        choices: waiting.map((c) => {
+          const about = creatorById(s, c.creatorId);
+          const on =
+            about && about.name !== c.contact.name ? ` about ${firstName(about.name)}` : '';
+          return {
+            label: `${c.contact.name}${on}`,
+            question: `Draft a reply to ${firstName(c.contact.name)}${on}`,
+          };
+        }),
       };
     }
     default:

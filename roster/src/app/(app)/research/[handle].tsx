@@ -36,6 +36,7 @@ import {
   type CreatorReport,
   type ResearchPost,
 } from '../../../store/research';
+import { agencyOf } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import { colors, radius, space, type } from '../../../theme';
 
@@ -96,14 +97,14 @@ export default function ResearchReport() {
 
   const back = (
     <BackRow
-      label="Check a creator"
+      label="Check an agency"
       icon={<Ionicons name="search-outline" size={18} color={colors.text} />}
     />
   );
 
   if (digging) {
     return (
-      <Screen tab="creators">
+      <Screen tab="agencies">
         {back}
         <View style={s.digging} testID="research-digging">
           <GuideOrb size={44} />
@@ -138,7 +139,7 @@ export default function ResearchReport() {
 
   if (!report) {
     return (
-      <Screen tab="creators">
+      <Screen tab="agencies">
         {back}
         <EmptyState
           icon="search-outline"
@@ -164,6 +165,8 @@ export default function ResearchReport() {
 }
 
 function Report({ report: r }: { report: CreatorReport }) {
+  const { state } = useStore();
+  const agency = agencyOf(state, r.creator);
   const first = firstName(r.name);
   const f = r.fit;
   const c = FIT_COLORS[f.tone];
@@ -175,7 +178,6 @@ function Report({ report: r }: { report: CreatorReport }) {
     city: r.city,
     niche: r.niche,
     followers: String(r.followers),
-    email: r.email ?? '',
   })
     .filter(([, v]) => v)
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
@@ -183,7 +185,7 @@ function Report({ report: r }: { report: CreatorReport }) {
 
   return (
     <Screen
-      tab="creators"
+      tab="agencies"
       footer={
         r.creator ? (
           <Button
@@ -195,15 +197,15 @@ function Report({ report: r }: { report: CreatorReport }) {
         ) : (
           <Button
             testID="research-add"
-            label="Add to Creators"
-            icon="person-add-outline"
+            label="Add to an agency’s roster"
+            icon="business-outline"
             onPress={() => router.push(addHref as Href)}
           />
         )
       }
     >
       <BackRow
-        label="Check a creator"
+        label="Check an agency"
         icon={<Ionicons name="search-outline" size={18} color={colors.text} />}
       />
 
@@ -232,7 +234,11 @@ function Report({ report: r }: { report: CreatorReport }) {
       <Text style={[type.small, { marginBottom: space.sm }]}>{r.bio}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: space.md }}>
         {r.creator ? (
-          <Pill label="In your creators" tone="violet" icon="people" />
+          <Pill
+            label={`On ${agency?.name ?? 'an agency'}’s roster`}
+            tone="violet"
+            icon="business"
+          />
         ) : (
           <Pill label="New to you" tone="accent" icon="sparkles" />
         )}

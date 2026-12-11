@@ -38,14 +38,14 @@ import {
 import { guideChat, useGuideChat, type GuideContext } from '../../../store/guideChat';
 import { unseenInsights, visibleInsights } from '../../../store/insights';
 import { dueForStudy, learnedCount, learningOf } from '../../../store/learning';
-import { isCampaignActive } from '../../../store/selectors';
+import { agencyForConversation, creatorById, isCampaignActive } from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import { checkWeb, siteOf } from '../../../store/web';
 import { colors, GRADIENT, radius, space, type } from '../../../theme';
 
-const AUDIENCES: { value: GuideAudience; label: string; icon: 'people' | 'camera' }[] = [
+const AUDIENCES: { value: GuideAudience; label: string; icon: 'people' | 'business' }[] = [
   { value: 'brand', label: 'For my team', icon: 'people' },
-  { value: 'creator', label: 'For creators', icon: 'camera' },
+  { value: 'creator', label: 'For agencies', icon: 'business' },
 ];
 
 export default function GuideScreen() {
@@ -128,10 +128,14 @@ export default function GuideScreen() {
     'Brief me on today',
     running ? `How is ${running.name} doing?` : 'Brief me on my campaigns',
     waiting ? `Draft a reply to ${firstName(waiting.contact.name)}` : 'Write a creator brief',
+    'Which agency is best for us?',
     'What have you noticed in our data?',
   ];
 
-  const conversations = state.conversations.filter((c) => c.creatorId);
+  // Threads with an agency, newest first: where an answer can be sent.
+  const conversations = state.conversations
+    .filter((c) => agencyForConversation(state, c))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 
   const composer = (
     <View>
@@ -297,19 +301,23 @@ export default function GuideScreen() {
 
       <OptionSheet
         visible={!!shareFor}
-        title="Send to a creator"
-        options={conversations.map((c) => ({
-          value: c.id,
-          label: c.contact.name,
-          description:
-            c.channel === 'email' ? `Email · ${c.contact.email}` : `WhatsApp · ${c.contact.phone}`,
-        }))}
+        title="Send to an agency"
+        options={conversations.map((c) => {
+          const about = creatorById(state, c.creatorId);
+          return {
+            value: c.id,
+            label: `${c.contact.name} · ${agencyForConversation(state, c)?.name ?? ''}`,
+            description: `${c.channel === 'email' ? 'Email' : 'WhatsApp'}${about ? ` · about ${firstName(about.name)}` : ''}`,
+          };
+        })}
         onSelect={(id) => {
           const conv = conversations.find((c) => c.id === id);
           if (!conv || !shareFor) return;
           const body = shareText(shareFor.text);
           const intro =
-            shareFor.mode === 'data' ? 'Here’s the brief:' : 'A few tips for our collab:';
+            shareFor.mode === 'data'
+              ? 'Here’s the brief for the creators:'
+              : 'A few tips to pass on to the creators:';
           const prefill =
             conv.channel === 'email'
               ? `Hi ${firstName(conv.contact.name)},\n\n${body}\n\nWarm regards,\n${state.workspace.name} PR`
@@ -356,8 +364,8 @@ function Welcome({
         <Text style={s.heroTitle}>Hi{name ? ` ${name}` : ''}, I’m Collavue Guide</Text>
         <Text style={s.heroBody}>
           {audience === 'creator'
-            ? 'Tips you can pass on to creators: reels that work, media kits, rates and a posting checklist. Send any answer straight to their chat.'
-            : 'Ask me anything: creators, pricing, captions, India’s ad rules, trends or Collavue itself. I brief you from your own data, look things up on the web and learn from your team.'}
+            ? 'Tips for the creators you book, to send through their agency: reels that work, labelling, rates and a posting checklist. Send any answer straight to the agency’s chat.'
+            : 'Ask me anything: agencies, creators, pricing, captions, India’s ad rules, trends or Collavue itself. I brief you from your own data, look things up on the web and learn from your team.'}
         </Text>
         <View style={s.heroMeta} testID="guide-sources-line">
           <Ionicons
@@ -700,9 +708,7 @@ function Answer({
               style={({ pressed }) => [s.action, s.shareAction, pressed && { opacity: 0.75 }]}
             >
               <Ionicons name="paper-plane" size={14} color={colors.white} />
-              <Text style={[s.actionText, { color: colors.white }]}>
-                {m.mode === 'data' ? 'Send to creators' : 'Send to a creator'}
-              </Text>
+              <Text style={[s.actionText, { color: colors.white }]}>Send to an agency</Text>
             </Pressable>
           ) : null}
         </View>

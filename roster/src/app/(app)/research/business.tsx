@@ -53,9 +53,9 @@ export default function BusinessProfileScreen() {
   }
 
   return (
-    <Screen tab="creators" footer={<Button testID="business-save" label="Save" onPress={save} />}>
+    <Screen tab="agencies" footer={<Button testID="business-save" label="Save" onPress={save} />}>
       <BackRow
-        label="Check a creator"
+        label="Check an agency"
         icon={<Ionicons name="search-outline" size={18} color={colors.text} />}
       />
       <Title>What you look for</Title>

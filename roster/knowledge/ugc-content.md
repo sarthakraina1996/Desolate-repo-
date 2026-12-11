@@ -5,7 +5,7 @@ audience: both
 topic: Working with creators
 keywords: ugc, user generated content, ugc creator, ugc video, content creation, content only, ads, ad creative, usage rights, raw footage, paid ads rights, whitelisting, testimonial, unboxing, rate, price
 questions: What is UGC? | How much does a UGC video cost in India? | What is the difference between UGC and an influencer post? | What usage rights should we ask for?
-actions: Open Creators -> /creators; Start a new campaign -> /campaign/new
+actions: Open Agencies -> /agencies; Start a new campaign -> /campaign/new
 ---
 **UGC (user-generated content)** is a video a creator makes for you to post on your own accounts or run as an ad. Unlike an influencer post, it doesn't go out to the creator's followers, so you pay for the content, not their reach. Good UGC creators don't need a big following; they need to look natural on camera.
 

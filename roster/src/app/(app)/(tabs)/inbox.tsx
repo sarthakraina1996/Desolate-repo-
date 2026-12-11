@@ -3,6 +3,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { AgencyMark } from '../../../components/agency';
 import { Screen, WorkspaceSwitcher } from '../../../components/chrome';
 import {
   Avatar,
@@ -14,8 +15,13 @@ import {
   Pill,
   Title,
 } from '../../../components/ui';
-import { fmtListTime } from '../../../lib/format';
-import { campaignById, collabById, creatorById } from '../../../store/selectors';
+import { firstName, fmtListTime } from '../../../lib/format';
+import {
+  agencyForConversation,
+  campaignById,
+  collabById,
+  creatorById,
+} from '../../../store/selectors';
 import { useNow, useStore } from '../../../store/store';
 import type { Channel, Conversation } from '../../../store/types';
 import { colors, radius, space, type } from '../../../theme';
@@ -47,6 +53,8 @@ export default function InboxScreen() {
       if (q) {
         const creator = creatorById(state, c.creatorId);
         const text = [
+          agencyForConversation(state, c)?.name,
+          creator?.name,
           c.contact.name,
           c.contact.email,
           c.contact.phone,
@@ -96,7 +104,7 @@ export default function InboxScreen() {
           testID="inbox-search"
           value={q}
           onChangeText={setQ}
-          placeholder="Search messages, creators, subjects"
+          placeholder="Search agencies, creators, messages"
           placeholderTextColor={colors.textMuted}
           style={s.searchInput}
         />
@@ -111,6 +119,7 @@ export default function InboxScreen() {
       ) : (
         list.map((c) => {
           const creator = creatorById(state, c.creatorId);
+          const agency = agencyForConversation(state, c);
           const collab = collabById(state, c.collabId);
           const campaign = campaignById(state, collab?.campaignId);
           return (
@@ -120,7 +129,11 @@ export default function InboxScreen() {
               onPress={() => router.push(`/conversation/${c.id}` as Href)}
               style={({ pressed }) => [s.row, pressed && { backgroundColor: colors.surfaceAlt }]}
             >
-              <Avatar name={creator?.name ?? c.contact.name} avatar={creator?.avatar} size={64} />
+              {agency ? (
+                <AgencyMark agency={agency} size={64} />
+              ) : (
+                <Avatar name={c.contact.name} size={64} />
+              )}
               <View style={{ flex: 1, marginLeft: space.md }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Text
@@ -130,15 +143,21 @@ export default function InboxScreen() {
                     ]}
                     numberOfLines={1}
                   >
-                    {creator?.name ?? c.contact.name}
+                    {agency?.name ?? c.contact.name}
                   </Text>
                   <Text style={[type.small, { color: colors.text }]}>
                     {fmtListTime(c.updatedAt, now)}
                   </Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3 }}>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <ChannelLabel channel={c.channel} />
+                    {agency ? (
+                      <Text style={type.small} numberOfLines={1}>
+                        · {firstName(c.contact.name)}
+                        {creator ? ` about ${firstName(creator.name)}` : ''}
+                      </Text>
+                    ) : null}
                   </View>
                   {c.unread ? <View style={s.dot} accessibilityLabel="Unread" /> : null}
                 </View>
@@ -153,12 +172,10 @@ export default function InboxScreen() {
                     <CampaignLinkBar name={campaign.name} compact />
                   ) : creator ? (
                     <Pill label="Choose campaign" tone="accent" icon="link-outline" />
+                  ) : agency ? (
+                    <Pill label="Agency · no campaign" tone="accent" icon="business-outline" />
                   ) : (
-                    <Pill
-                      label="New contact · not linked"
-                      tone="accent"
-                      icon="person-add-outline"
-                    />
+                    <Pill label="New agency? Not linked" tone="accent" icon="add-circle-outline" />
                   )}
                 </View>
               </View>

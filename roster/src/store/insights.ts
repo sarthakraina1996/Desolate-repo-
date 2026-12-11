@@ -1,11 +1,14 @@
 // What Collavue Guide works out by itself from the workspace's own data: which creators bring
-// customers in for the least, what the team usually pays, how fast it replies, when the counter
-// is busiest. Worked out afresh from the data every time, so it keeps learning as the team works.
+// customers in for the least, which agency gets most of the spend and posts on time, what the
+// team usually pays, how fast it replies, when the counter is busiest. Worked out afresh from the data every time, so it keeps learning as the team works.
 // Each one shows its evidence and how sure the Guide is; the team can hide any of them.
 import { inr as fmtINR } from '../lib/format';
 import { tokens } from './guide';
 import { sortedRewards } from './loyalty';
 import {
+  agenciesOf,
+  agencyById,
+  agencyForCollab,
   campaignById,
   codeStats,
   collabCost,
@@ -18,7 +21,7 @@ import type { AppState, Collab, GuideLearning } from './types';
 export interface Insight {
   /** Stable for the same kind of finding, so hiding it sticks. */
   id: string;
-  topic: 'creators' | 'money' | 'inbox' | 'drafts' | 'loyalty';
+  topic: 'agencies' | 'creators' | 'money' | 'inbox' | 'drafts' | 'loyalty';
   text: string;
   /** What it is based on. */
   evidence: string;
@@ -27,7 +30,7 @@ export interface Insight {
   /** How many data points it rests on. */
   samples: number;
   confidence: 'low' | 'medium' | 'high';
-  /** Creators and campaigns it is about, so their briefs can mention it. */
+  /** Agencies, creators and campaigns it is about, so their briefs can mention it. */
   about: string[];
   href?: string;
   /** Needs Studio Pro data (creator codes, scorecards). */
@@ -149,6 +152,85 @@ export function workspaceInsights(s: AppState, now: number): Insight[] {
     }
   }
 
+  // ── Agencies: where the money goes, what their fees cost, who delivers on time ──
+  const booked = s.collabs.filter((c) => c.stage !== 'shortlisted');
+  const byAgency = agenciesOf(s)
+    .map((a) => {
+      const cols = booked.filter((c) => agencyForCollab(s, c)?.id === a.id);
+      const posts = cols.filter((c) => c.stage === 'published' && c.publishedAt);
+      return {
+        a,
+        cols,
+        spent: cols.reduce((t, c) => t + collabCost(c), 0),
+        fees: cols.reduce(
+          (t, c) => t + Math.round((c.fee * a.feePercent) / (100 + a.feePercent)),
+          0,
+        ),
+        posts: posts.length,
+        onTime: posts.filter((c) => c.publishedAt! <= c.deadline).length,
+      };
+    })
+    .filter((x) => x.cols.length > 0)
+    .sort((x, y) => y.spent - x.spent);
+  const totalSpent = byAgency.reduce((t, x) => t + x.spent, 0);
+  if (byAgency.length && totalSpent > 0) {
+    const top = byAgency[0];
+    out.push({
+      id: 'agency-spend',
+      topic: 'agencies',
+      text:
+        byAgency.length === 1
+          ? `All your bookings so far go through ${top.a.name} (${top.cols.length}, ${fmtINR(top.spent)}).`
+          : `${pct(top.spent, totalSpent)}% of what you’ve committed goes through ${top.a.name} (${fmtINR(top.spent)} on ${top.cols.length} bookings); ${byAgency
+              .slice(1)
+              .map((x) => `${x.a.name} ${fmtINR(x.spent)}`)
+              .join(', ')}.`,
+      evidence: `${booked.length} bookings across ${byAgency.length} agenc${byAgency.length === 1 ? 'y' : 'ies'}`,
+      tip:
+        byAgency.length === 1
+          ? 'Check a second agency before your next campaign, so you can compare quotes.'
+          : undefined,
+      samples: booked.length,
+      confidence: sure(booked.length),
+      about: byAgency.map((x) => x.a.id),
+      href: '/agencies',
+    });
+    const fees = byAgency.reduce((t, x) => t + x.fees, 0);
+    if (fees > 0)
+      out.push({
+        id: 'agency-fees',
+        topic: 'money',
+        text: `About ${fmtINR(fees)} of your agency quotes is management fees (${[
+          ...new Set(byAgency.map((x) => x.a.feePercent)),
+        ]
+          .sort((x, y) => x - y)
+          .map((p) => `${p}%`)
+          .join(' to ')}).`,
+        evidence: 'Each paid booking’s quote and its agency’s fee',
+        tip: 'Ask for package rates when you book several creators from one roster.',
+        samples: booked.filter((c) => c.fee > 0).length,
+        confidence: sure(booked.filter((c) => c.fee > 0).length),
+        about: byAgency.map((x) => x.a.id),
+      });
+    const delivered = byAgency.filter((x) => x.posts > 0);
+    const posts = delivered.reduce((t, x) => t + x.posts, 0);
+    if (posts >= 2)
+      out.push({
+        id: 'agency-on-time',
+        topic: 'agencies',
+        text: `On time by agency: ${delivered
+          .map((x) => `${x.a.name} ${x.onTime} of ${x.posts}`)
+          .join(', ')}.`,
+        evidence: 'Each published post’s date against its deadline, by the agency that booked it',
+        tip: delivered.some((x) => x.onTime < x.posts)
+          ? 'Put the posting date and a late-delivery clause in the agency agreement.'
+          : undefined,
+        samples: posts,
+        confidence: sure(posts),
+        about: delivered.map((x) => x.a.id),
+      });
+  }
+
   // ── Posting on time ──
   const published = s.collabs.filter((c) => c.stage === 'published' && c.publishedAt);
   if (published.length >= 2) {
@@ -179,9 +261,9 @@ export function workspaceInsights(s: AppState, now: number): Insight[] {
     out.push({
       id: 'usual-fee',
       topic: 'money',
-      text: `You usually pay ${fmtINR(Math.min(...fees))} to ${fmtINR(Math.max(...fees))} a collab (typically ${fmtINR(median(fees))})${barter ? `, and ${barter} of ${deals.length} collabs are barter` : ''}.`,
-      evidence: `${paid.length} paid collabs${barter ? ` and ${barter} barter` : ''}`,
-      tip: 'Guide uses this when it suggests an offer for a new creator.',
+      text: `Agencies usually quote you ${fmtINR(Math.min(...fees))} to ${fmtINR(Math.max(...fees))} a creator (typically ${fmtINR(median(fees))})${barter ? `, and ${barter} of ${deals.length} bookings are barter` : ''}.`,
+      evidence: `${paid.length} paid bookings${barter ? ` and ${barter} barter` : ''}`,
+      tip: 'Guide uses this when it suggests what to expect from an agency’s quote.',
       samples: deals.length,
       confidence: sure(deals.length),
       about: [],
@@ -206,11 +288,11 @@ export function workspaceInsights(s: AppState, now: number): Insight[] {
     out.push({
       id: 'reply-speed',
       topic: 'inbox',
-      text: `Creators usually wait about ${hours(typical)} for your team’s reply.`,
+      text: `Agencies usually wait about ${hours(typical)} for your team’s reply.`,
       evidence: `${waits.length} replies your team sent`,
       tip:
         typical > DAY
-          ? 'Replies within a day keep creators keen; auto-replies can cover the routine ones.'
+          ? 'Replies within a day keep agencies keen; auto-replies can cover the routine ones.'
           : undefined,
       samples: waits.length,
       confidence: sure(waits.length),
@@ -296,14 +378,20 @@ export function workspaceInsights(s: AppState, now: number): Insight[] {
     });
   }
 
-  // ── Creators the team checked ──
+  // ── Agencies and creators the team checked ──
   const checked = s.research ?? [];
   if (checked.length >= 2) {
+    const agencyChecks = checked.filter((r) => r.handle.startsWith('agency:')).length;
+    const creatorChecks = checked.length - agencyChecks;
+    const parts = [
+      agencyChecks ? `${agencyChecks} agenc${agencyChecks === 1 ? 'y' : 'ies'}` : '',
+      creatorChecks ? `${creatorChecks} creator${creatorChecks === 1 ? '' : 's'}` : '',
+    ].filter(Boolean);
     out.push({
       id: 'checked-creators',
       topic: 'creators',
-      text: `You’ve checked ${checked.length} creators before booking.`,
-      evidence: 'Creator checks run in Collavue',
+      text: `You’ve checked ${parts.join(' and ')} before booking.`,
+      evidence: 'Agency and creator checks run in Collavue',
       samples: checked.length,
       confidence: sure(checked.length),
       about: [],
@@ -313,7 +401,10 @@ export function workspaceInsights(s: AppState, now: number): Insight[] {
 
   const order: Record<Insight['confidence'], number> = { high: 0, medium: 1, low: 2 };
   // Campaign names make them readable in the chat; keep "about" for briefs.
-  for (const i of out) i.about = i.about.filter((id) => creatorById(s, id) || campaignById(s, id));
+  for (const i of out)
+    i.about = i.about.filter(
+      (id) => agencyById(s, id) || creatorById(s, id) || campaignById(s, id),
+    );
   return out.sort((a, b) => order[a.confidence] - order[b.confidence]);
 }
 
