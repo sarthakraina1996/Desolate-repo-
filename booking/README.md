@@ -43,6 +43,8 @@ npm run dev
 
 Open the address Vite prints (usually http://localhost:5173). `npm run build` writes a static site to
 `booking/dist/`, which any static host can serve (it uses relative paths, so a sub-folder works).
+Some hosts refuse `.glb` files: `npm run build:portable` also writes the model as base64 text
+(`dist/venue/stadium.glb.txt`), which the app loads when `stadium.glb` is missing.
 
 ## The Blender model
 

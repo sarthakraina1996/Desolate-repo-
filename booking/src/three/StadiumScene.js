@@ -17,7 +17,19 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 let modelPromise = null;
 function loadModel() {
-  modelPromise ??= new GLTFLoader().loadAsync('venue/stadium.glb');
+  modelPromise ??= (async () => {
+    const loader = new GLTFLoader();
+    try {
+      return await loader.loadAsync('venue/stadium.glb');
+    } catch {
+      // Some static hosts won't serve .glb files: the same model as base64 text
+      // (written by `npm run build:portable`).
+      const res = await fetch('venue/stadium.glb.txt');
+      if (!res.ok) throw new Error('Could not load the stadium model');
+      const bytes = Uint8Array.from(atob((await res.text()).trim()), (c) => c.charCodeAt(0));
+      return loader.parseAsync(bytes.buffer, '');
+    }
+  })();
   return modelPromise;
 }
 
