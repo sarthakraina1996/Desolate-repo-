@@ -29,6 +29,8 @@ const CHAIR_DETAIL = {
   lounge: 'TPL_LoungeHi',
   floor: 'TPL_FloorHi',
 };
+// How long the pointer rests on a block before it lights up (ms).
+const HOVER_DELAY = 180;
 // Tread heights of the first rows of the middle and upper tiers (see blender/build_arena.py).
 const FRONT_ROW_HEIGHTS = [18.4, 32.0];
 // What the seats really look like (the same colours as the Blender build),
@@ -479,13 +481,15 @@ export class StadiumScene {
     for (const [k, c] of Object.entries(CATEGORIES)) {
       this.catColor[k] = new THREE.Color(c.color).lerp(dark, 0.25);
       this.catDim[k] = new THREE.Color(c.color).lerp(dark, 0.82);
-      this.catHover[k] = new THREE.Color(c.color).multiplyScalar(1.7);
+      // A gentle lift towards white: bright enough to see, not so bright
+      // that the glow pass makes the block flare.
+      this.catHover[k] = this.catColor[k].clone().lerp(new THREE.Color(1, 1, 1), 0.35);
     }
     this.colors = {
       selected: new THREE.Color(COLORS.selected).multiplyScalar(1.6),
       sold: new THREE.Color(COLORS.sold),
       closed: new THREE.Color(COLORS.closed),
-      hover: new THREE.Color(2, 2, 2),
+      hover: new THREE.Color(1.15, 1.15, 1.15),
     };
     // Real colours, each seat a touch lighter or darker (sun, wear).
     this.realBase = new Float32Array(venue.seats.length * 3);
@@ -780,7 +784,7 @@ export class StadiumScene {
   // and a little darker when sold.
   realColor(seat, out) {
     if (this.selected.has(seat.id)) return out.set(COLORS.selected).multiplyScalar(0.8);
-    if (this.hovered === seat) return out.setRGB(1.5, 1.5, 1.5);
+    if (this.hovered === seat) return out.setRGB(1.0, 1.0, 1.0);
     out.fromArray(this.realBase, seat.index * 3);
     if (seat.sec.closed) return out.multiplyScalar(0.35);
     if (this.sold.has(seat.id)) return out.multiplyScalar(0.55);
@@ -1168,6 +1172,9 @@ export class StadiumScene {
     // drag can take over from a glide straight away.
     this.onDown = (e) => {
       if (e.target !== el) return;
+      // Pressing to drag: drop any highlight so it doesn't ride along.
+      this.hoverPending = null;
+      if (this.hovered) this.setHover(null);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.pointers.size === 1) {
         this.down = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false };
@@ -1211,7 +1218,10 @@ export class StadiumScene {
         if (!this.tween) this.step(...map[e.key]);
       } else if (e.key === 'Escape') this.back();
     };
-    this.onLeave = () => this.setHover(null);
+    this.onLeave = () => {
+      this.hoverPending = null;
+      this.setHover(null);
+    };
     this.container.addEventListener('pointerdown', this.onDown, true);
     el.addEventListener('pointermove', this.onMove);
     el.addEventListener('pointerup', this.onUp);
@@ -1240,7 +1250,7 @@ export class StadiumScene {
   pick() {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const detail = Object.values(this.detail || {}).filter((m) => m.count);
-    const hits = this.raycaster.intersectObjects([...this.meshes, ...detail, this.pitMesh], false);
+    const hits = this.raycaster.intersectObjects([...this.meshes, ...detail, this.pitMesh].filter(Boolean), false);
     for (const h of hits) {
       if (h.object.userData.pit) return 'PIT';
       if (h.instanceId === undefined) continue;
@@ -1250,6 +1260,28 @@ export class StadiumScene {
       return seat;
     }
     return null;
+  }
+
+  // Light a block (or seat) up only once the pointer rests on it for a
+  // moment, so sweeping the mouse across the bowl doesn't leave a trail of
+  // flashing stands. Moving off clears the highlight straight away.
+  hoverIntent(hit) {
+    const key = hit && hit !== 'PIT' && this.mode === 'overview' ? hit.sec : hit;
+    const now = performance.now();
+    if (key === this.hovered) {
+      this.hoverPending = null;
+      return;
+    }
+    if (this.hovered) this.setHover(null);
+    if (!key) {
+      this.hoverPending = null;
+      return;
+    }
+    if (this.hoverPending?.key !== key) this.hoverPending = { key, t: now };
+    else if (now - this.hoverPending.t > HOVER_DELAY) {
+      this.hoverPending = null;
+      this.setHover(hit);
+    }
   }
 
   setHover(hit) {
@@ -1305,7 +1337,7 @@ export class StadiumScene {
       }
     } else this.controls.update();
 
-    if (this.hoverDirty && !this.tween && !this.down) {
+    if ((this.hoverDirty || this.hoverPending) && !this.tween && !this.down) {
       this.hoverDirty = false;
       let hit = this.pick();
       // From a seat, only the chairs round you are worth a label.
@@ -1313,7 +1345,7 @@ export class StadiumScene {
         const [x, y, z] = hit.pos;
         if (this.camera.position.distanceToSquared(this._v.set(x, y, z)) > 900) hit = null;
       }
-      this.setHover(hit);
+      this.hoverIntent(hit);
     }
 
     const cam = camera.position;
