@@ -41,7 +41,7 @@ export default function Confirmation({ id, fresh }) {
       QRCode.toDataURL(`${booking.id}|${booking.eventId}|${booking.seats.join(',') || 'GA' + booking.ga}`, {
         margin: 1,
         width: 240,
-        color: { dark: '#1e1740', light: '#ffffff' },
+        color: { dark: '#1d1b18', light: '#ffffff' },
       }).then(setQr, () => {});
     }
   }, [id]);

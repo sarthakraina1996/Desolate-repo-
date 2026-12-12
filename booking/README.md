@@ -1,6 +1,6 @@
 # EventBook: event tickets with a 3D arena seat view
 
-A playful ticket booking app in a light lavender and purple style. Browse events, pick an area and how many
+A playful ticket booking app in a warm, simple style: cream, white cards and flat tomato and sunshine colours. Browse events, pick an area and how many
 tickets, then choose your seats in a 3D model of the arena: tap a seat and the camera glides down to it and
 shows the view from there, with the price. A flat 2D seat map does the same job on a plan.
 

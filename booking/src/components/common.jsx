@@ -266,7 +266,7 @@ export function Sheet({ children, onClose, label }) {
 
 // A burst of confetti, in CSS.
 export function Confetti({ count = 60 }) {
-  const colors = ['#8b5cf6', '#ec4899', '#f59e0b', '#22c55e', '#3b82f6', '#f43f5e'];
+  const colors = ['#d2451e', '#f7c544', '#2f855a', '#3b78c3', '#e0457b', '#1d1b18'];
   return (
     <div className="confetti" aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (

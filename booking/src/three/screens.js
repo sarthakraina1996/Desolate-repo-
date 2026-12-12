@@ -263,11 +263,11 @@ export function pinTexture() {
   const c = canvas(128, 160);
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(64, 56, 4, 64, 56, 60);
-  g.addColorStop(0, 'rgba(124,58,237,0.9)');
-  g.addColorStop(1, 'rgba(124,58,237,0)');
+  g.addColorStop(0, 'rgba(210,69,30,0.9)');
+  g.addColorStop(1, 'rgba(210,69,30,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = '#8b5cf6';
+  ctx.fillStyle = '#d2451e';
   ctx.beginPath();
   ctx.arc(64, 56, 30, Math.PI, 0);
   ctx.lineTo(64, 150);

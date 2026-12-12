@@ -1,21 +1,27 @@
-/* EventBook: light lavender, white cards, purple accents, a bit of bounce. */
+/* EventBook: warm cream, white cards, flat tomato and sunshine accents,
+   chunky press-down buttons and a bit of bounce. No gradients except the
+   photo shading that keeps white text readable on pictures. */
 
 :root {
-  --bg: #f5f2ff;
-  --bg2: #ece6ff;
+  --bg: #faf6ef;
+  --bg2: #f2ebe0;
   --card: #ffffff;
-  --ink: #1e1740;
-  --muted: #7a7396;
-  --line: #e9e3fb;
-  --primary: #7c3aed;
-  --primary2: #a855f7;
-  --pink: #ec4899;
-  --soft: #f1ebff;
-  --green: #16a34a;
+  --ink: #1d1b18;
+  --muted: #72695e;
+  --line: #ece4d7;
+  --primary: #d2451e;
+  --primary-dk: #a93615;
+  --primary2: #e7a48e;
+  --pink: #e5484d;
+  --sun: #f7c544;
+  --sun-soft: #fdf1cf;
+  --soft: #fbe9e1;
+  --green: #2f855a;
   --radius: 22px;
-  --shadow: 0 10px 30px rgba(76, 43, 160, 0.1);
-  --shadow-lg: 0 18px 50px rgba(76, 43, 160, 0.18);
-  --grad: linear-gradient(135deg, #7c3aed, #a855f7 55%, #ec4899);
+  --shadow: 0 1px 2px rgba(48, 36, 20, 0.06), 0 8px 22px rgba(48, 36, 20, 0.07);
+  --shadow-lg: 0 2px 4px rgba(48, 36, 20, 0.06), 0 16px 40px rgba(48, 36, 20, 0.12);
+  /* Kept as a name so older rules still work: it is a flat colour now. */
+  --grad: var(--primary);
   color-scheme: light;
 }
 
@@ -126,18 +132,21 @@ p {
   cursor: not-allowed;
 }
 .btn.primary {
-  background: var(--grad);
+  background: var(--primary);
   color: #fff;
-  box-shadow: 0 10px 24px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 4px 0 var(--primary-dk);
 }
 .btn.primary:hover:not(:disabled) {
-  box-shadow: 0 14px 30px rgba(124, 58, 237, 0.45);
-  transform: translateY(-1px);
+  background: #db4f27;
+}
+.btn.primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--primary-dk);
 }
 .btn.outline {
   background: #fff;
-  color: var(--primary);
-  box-shadow: inset 0 0 0 2px #ddd0ff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line), 0 3px 0 var(--line);
 }
 .btn.ghost {
   background: transparent;
@@ -229,9 +238,9 @@ p {
   border-radius: 12px;
   display: inline-grid;
   place-items: center;
-  background: var(--grad);
+  background: var(--primary);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 3px 0 var(--primary-dk);
 }
 .brand-mark.big {
   width: 58px;
@@ -268,7 +277,7 @@ p {
   border-radius: 16px;
   font-size: 11.5px;
   font-weight: 800;
-  color: #a7a1c0;
+  color: #b3a998;
   transition: color 0.2s;
 }
 .tabbar a.on {
@@ -288,7 +297,7 @@ p {
     justify-content: space-between;
     gap: 24px;
     padding: 14px max(28px, calc((100vw - 1120px) / 2));
-    background: rgba(245, 242, 255, 0.86);
+    background: rgba(250, 246, 239, 0.9);
     backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--line);
   }
@@ -331,15 +340,33 @@ p {
   justify-items: center;
   gap: 26px;
   padding: 34px 22px calc(28px + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(600px 400px at 20% 0%, #e3d6ff, transparent 70%),
-    radial-gradient(500px 400px at 100% 30%, #ffd9ef, transparent 70%),
-    var(--bg);
+  background: var(--bg);
 }
 .welcome-art {
   width: min(360px, 82vw);
   aspect-ratio: 4 / 3.2;
   position: relative;
+}
+.welcome-art::before {
+  content: '';
+  position: absolute;
+  width: 62%;
+  aspect-ratio: 1;
+  right: -12%;
+  top: -14%;
+  border-radius: 50%;
+  background: var(--sun);
+}
+.welcome-art::after {
+  content: '';
+  position: absolute;
+  width: 34%;
+  aspect-ratio: 1;
+  left: -10%;
+  bottom: -8%;
+  border-radius: 50%;
+  background: var(--soft);
+  z-index: -1;
 }
 .phone-card {
   position: absolute;
@@ -354,7 +381,7 @@ p {
 .float {
   position: absolute;
   font-size: 34px;
-  filter: drop-shadow(0 8px 12px rgba(76, 43, 160, 0.25));
+  filter: drop-shadow(0 6px 8px rgba(48, 36, 20, 0.22));
   animation: floaty 4s ease-in-out infinite;
 }
 .f1 {
@@ -394,10 +421,7 @@ p {
   line-height: 1.15;
 }
 .grad {
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--primary);
 }
 .welcome-copy p {
   margin: 0 0 6px;
@@ -436,11 +460,10 @@ p {
   border-radius: 16px;
   display: grid;
   place-items: center;
-  background: var(--grad);
-  color: #fff;
+  background: var(--sun);
+  color: var(--ink);
   font-weight: 900;
   font-size: 20px;
-  box-shadow: 0 8px 18px rgba(124, 58, 237, 0.3);
 }
 .avatar.big {
   width: 84px;
@@ -475,7 +498,7 @@ p {
   border-radius: 13px;
   display: grid;
   place-items: center;
-  background: var(--grad);
+  background: var(--primary);
   color: #fff;
   cursor: pointer;
   flex: none;
@@ -546,7 +569,7 @@ section > h2 {
   scroll-snap-align: start;
 }
 
-/* Event pictures: a render washed in the event's colours. */
+/* Event pictures: the Blender render as it is. */
 .ev-img {
   position: relative;
   background-size: cover;
@@ -556,9 +579,6 @@ section > h2 {
 .ev-wash {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--a) 55%, transparent), transparent 55%),
-    linear-gradient(0deg, color-mix(in srgb, var(--b) 60%, transparent), transparent 60%);
 }
 .ev-sticker {
   position: absolute;
@@ -627,7 +647,7 @@ section > h2 {
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.92);
-  color: #a7a1c0;
+  color: #b3a998;
   cursor: pointer;
   transition: transform 0.2s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
@@ -685,7 +705,7 @@ section > h2 {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: var(--grad);
+  background: var(--primary);
   color: #fff;
 }
 .chip-tag {
@@ -712,10 +732,9 @@ section > h2 {
   gap: 16px;
   padding: 20px;
   border-radius: 26px;
-  background:
-    radial-gradient(400px 200px at 90% 0%, rgba(236, 72, 153, 0.5), transparent 70%), var(--grad);
+  background: var(--ink);
   color: #fff;
-  box-shadow: 0 18px 40px rgba(124, 58, 237, 0.35);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
 .arena-promo.slim {
@@ -853,7 +872,7 @@ section > h2 {
   transition: all 0.2s;
 }
 .chip.on {
-  background: var(--grad);
+  background: var(--ink);
   color: #fff;
 }
 .chip.soft {
@@ -899,9 +918,7 @@ section > h2 {
   color: #fff;
 }
 .hero .ev-wash {
-  background:
-    linear-gradient(180deg, rgba(20, 10, 50, 0.35), transparent 35%),
-    linear-gradient(0deg, color-mix(in srgb, var(--b) 85%, #000) 0%, transparent 70%);
+  background: linear-gradient(0deg, rgba(18, 14, 10, 0.78), rgba(18, 14, 10, 0) 62%);
 }
 .hero .ev-sticker {
   font-size: 54px;
@@ -980,7 +997,7 @@ section > h2 {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  color: #4a4468;
+  color: #4d463d;
 }
 .about.open {
   display: block;
@@ -1060,7 +1077,7 @@ section > h2 {
   padding: 14px max(18px, calc((100vw - 1120px) / 2 + 28px)) calc(14px + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(14px);
-  box-shadow: 0 -10px 30px rgba(76, 43, 160, 0.1);
+  box-shadow: 0 -10px 30px rgba(48, 36, 20, 0.1);
   border-radius: 26px 26px 0 0;
 }
 .sticky-cta > div {
@@ -1238,7 +1255,7 @@ section > h2 {
   transition: transform 0.15s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 .stepper button.plus {
-  background: var(--grad);
+  background: var(--primary);
   color: #fff;
 }
 .stepper button:active:not(:disabled) {
@@ -1314,7 +1331,7 @@ section > h2 {
   padding: 13px 14px;
   border-radius: 14px;
   border: 2px solid var(--line);
-  background: #fbfaff;
+  background: #fcf9f4;
   font-size: 16px;
   color: var(--ink);
   outline: 0;
@@ -1359,7 +1376,7 @@ section > h2 {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 3px solid rgba(124, 58, 237, 0.2);
+  border: 3px solid rgba(210, 69, 30, 0.2);
   border-top-color: var(--primary);
   animation: spin 0.9s linear infinite;
 }
@@ -1389,11 +1406,9 @@ section > h2 {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--grad);
+  background: var(--green);
   color: #fff;
-  box-shadow:
-    0 0 0 10px rgba(168, 85, 247, 0.15),
-    0 16px 30px rgba(124, 58, 237, 0.4);
+  box-shadow: 0 0 0 10px #dcefe3;
   animation: badge 0.7s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 .ticket {
@@ -1411,7 +1426,7 @@ section > h2 {
   color: #fff;
 }
 .ticket-top .ev-wash {
-  background: linear-gradient(0deg, color-mix(in srgb, var(--b) 85%, #000), transparent 85%);
+  background: linear-gradient(0deg, rgba(18, 14, 10, 0.75), rgba(18, 14, 10, 0) 75%);
 }
 .ticket-title {
   position: absolute;
@@ -1509,7 +1524,8 @@ section > h2 {
   gap: 6px;
   padding: 24px 18px 18px;
   border-radius: 28px;
-  background: radial-gradient(300px 160px at 50% 0%, #e7dcff, transparent 80%), #fff;
+  /* A flat yellow band behind the top half of the avatar (hard stop, no fade). */
+  background: linear-gradient(var(--sun-soft) 0 64px, #fff 64px);
   box-shadow: var(--shadow);
   text-align: center;
 }
@@ -1552,7 +1568,7 @@ section > h2 {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(0deg, rgba(30, 14, 80, 0.85), transparent 65%);
+  background: linear-gradient(0deg, rgba(18, 14, 10, 0.8), rgba(18, 14, 10, 0) 65%);
 }
 .arena-hero-copy {
   position: absolute;
@@ -1590,7 +1606,7 @@ section > h2 {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, rgba(30, 14, 80, 0.75), transparent 75%);
+  background: linear-gradient(0deg, rgba(18, 14, 10, 0.72), rgba(18, 14, 10, 0) 75%);
 }
 .mode-switch button span {
   position: absolute;
@@ -1755,7 +1771,7 @@ section > h2 {
   border-color: var(--primary2);
 }
 .qty.on {
-  background: var(--grad);
+  background: var(--primary);
   border-color: transparent;
   color: #fff;
   transform: scale(1.06);
@@ -1852,11 +1868,11 @@ section > h2 {
 .seg button.on {
   background: #fff;
   color: var(--primary);
-  box-shadow: 0 4px 10px rgba(76, 43, 160, 0.15);
+  box-shadow: 0 4px 10px rgba(48, 36, 20, 0.15);
 }
 .qty-chip {
   border: 0;
-  background: var(--grad);
+  background: var(--primary);
   color: #fff;
   border-radius: 14px;
   padding: 10px 14px;
@@ -1952,12 +1968,12 @@ section > h2 {
   place-content: center;
   justify-items: center;
   gap: 14px;
-  color: #c9c3ff;
+  color: #efe6d8;
   font-weight: 800;
 }
 .loading .spinner {
   border-color: rgba(255, 255, 255, 0.15);
-  border-top-color: #c084fc;
+  border-top-color: var(--sun);
 }
 .view-banner {
   position: absolute;
@@ -2068,9 +2084,9 @@ section > h2 {
   font-size: 12px;
   font-weight: 900;
   border-radius: 50%;
-  background: var(--grad);
+  background: var(--primary);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.5);
+  box-shadow: 0 3px 0 var(--primary-dk);
 }
 .hint {
   position: absolute;
@@ -2164,7 +2180,7 @@ section > h2 {
   grid-template-rows: 1fr auto;
   justify-items: center;
   padding: 12px 12px 4px 280px;
-  background: radial-gradient(700px 500px at 50% 0%, #ffffff, transparent 70%), var(--bg2);
+  background: var(--bg2);
 }
 .map2d {
   width: 100%;
@@ -2178,13 +2194,13 @@ section > h2 {
   font-weight: 700;
 }
 .m-bowl {
-  fill: #d9d2f3;
+  fill: #e3dacb;
 }
 .m-apron {
-  fill: #cfc6ee;
+  fill: #d6cab8;
 }
 .m-grass {
-  fill: #8fd18a;
+  fill: #86c078;
 }
 .m-line {
   fill: none;
@@ -2195,10 +2211,10 @@ section > h2 {
   fill: #d8c39b;
 }
 .m-stage {
-  fill: #2b2450;
+  fill: #24211d;
 }
 .m-foh {
-  fill: #6b6290;
+  fill: #6e665b;
 }
 .m-sec {
   cursor: pointer;
@@ -2308,10 +2324,10 @@ section > h2 {
 }
 .seat.on {
   background: var(--ink);
-  box-shadow: 0 0 0 3px #c4b5fd;
+  box-shadow: 0 0 0 3px var(--sun);
 }
 .seat.sold {
-  background: #d6d1e8;
+  background: #ddd4c6;
   color: #fff;
   cursor: not-allowed;
 }
@@ -2338,7 +2354,7 @@ section > h2 {
   background: var(--ink);
 }
 .seat-dot.sold {
-  background: #d6d1e8;
+  background: #ddd4c6;
 }
 
 @media (max-width: 860px) {

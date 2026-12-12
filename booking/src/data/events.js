@@ -28,7 +28,7 @@ export const EVENTS = [
     priceFactor: 1,
     hype: 1.15,
     trending: true,
-    colors: ['#8b5cf6', '#ec4899'],
+    colors: ['#c2385f', '#ec4899'],
     emoji: '🎤',
     tagline: 'The biggest pop night of the winter.',
     description:
@@ -51,7 +51,7 @@ export const EVENTS = [
     priceFactor: 1,
     hype: 1.05,
     trending: true,
-    colors: ['#2563eb', '#22c55e'],
+    colors: ['#2f6db0', '#22c55e'],
     emoji: '🏏',
     tagline: 'Floodlights, sixes and a sold-out bowl.',
     description:
@@ -74,7 +74,7 @@ export const EVENTS = [
     priceFactor: 1.15,
     hype: 1.0,
     trending: true,
-    colors: ['#06b6d4', '#6366f1'],
+    colors: ['#6a4bb3', '#6366f1'],
     emoji: '🎧',
     tagline: 'Six hours, four headliners, one very loud arena.',
     description:
@@ -96,7 +96,7 @@ export const EVENTS = [
     age: '16+',
     priceFactor: 0.6,
     hype: 0.8,
-    colors: ['#f59e0b', '#ef4444'],
+    colors: ['#a86a12', '#ef4444'],
     emoji: '😂',
     tagline: 'Fifty thousand people, one microphone.',
     description:
@@ -119,7 +119,7 @@ export const EVENTS = [
     priceFactor: 0.85,
     hype: 0.9,
     trending: true,
-    colors: ['#10b981', '#0ea5e9'],
+    colors: ['#2f7d4f', '#0ea5e9'],
     emoji: '⚽',
     tagline: 'The derby the whole city waits for.',
     description:
@@ -141,7 +141,7 @@ export const EVENTS = [
     age: 'All ages',
     priceFactor: 0.8,
     hype: 0.7,
-    colors: ['#f97316', '#be185d'],
+    colors: ['#b4471f', '#be185d'],
     emoji: '🌙',
     tagline: 'A night of qawwali, poetry and 50,000 voices.',
     description:
@@ -163,7 +163,7 @@ export const EVENTS = [
     age: 'All ages',
     priceFactor: 0.55,
     hype: 0.65,
-    colors: ['#14b8a6', '#a855f7'],
+    colors: ['#1f7a70', '#a855f7'],
     emoji: '🎨',
     tagline: 'Projection art on a stadium-sized canvas.',
     description:
@@ -185,7 +185,7 @@ export const EVENTS = [
     age: '16+',
     priceFactor: 0.5,
     hype: 0.55,
-    colors: ['#6366f1', '#0ea5e9'],
+    colors: ['#3d5a80', '#0ea5e9'],
     emoji: '🚀',
     tagline: 'One day, 40 speakers, 10,000 founders.',
     description:
@@ -207,7 +207,7 @@ export const EVENTS = [
     age: 'All ages',
     priceFactor: 1.05,
     hype: 0.95,
-    colors: ['#ec4899', '#f59e0b'],
+    colors: ['#b8325f', '#f59e0b'],
     emoji: '💃',
     tagline: 'Forty years of filmi hits, with a 60-dancer troupe.',
     description:
