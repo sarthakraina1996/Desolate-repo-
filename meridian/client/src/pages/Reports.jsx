@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Archive, Download, ExternalLink, FileSpreadsheet, Sparkles } from 'lucide-react';
-import { api } from '../lib/api.js';
+import { api, inArtifact } from '../lib/api.js';
 import { useAuth, canWrite } from '../lib/auth.js';
 import { useApi } from '../lib/hooks.js';
 import { metric, money, signed, shortDate } from '../lib/format.js';
@@ -258,9 +258,11 @@ export default function Reports() {
               <LinkButton href={`${base}/csv`} icon={FileSpreadsheet}>
                 CSV
               </LinkButton>
-              <a className="btn" href={`${base}/pdf?inline=1`} target="_blank" rel="noreferrer">
-                <ExternalLink size={15} /> <span>View PDF</span>
-              </a>
+              {!inArtifact() && (
+                <a className="btn" href={`${base}/pdf?inline=1`} target="_blank" rel="noreferrer">
+                  <ExternalLink size={15} /> <span>View PDF</span>
+                </a>
+              )}
               <LinkButton href={`${base}/pdf`} icon={Download} variant="primary">
                 Download PDF
               </LinkButton>

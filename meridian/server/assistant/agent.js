@@ -12,7 +12,7 @@ const WEB_SEARCH = { type: 'web_search_20260318', name: 'web_search', max_uses: 
 let webSearchAvailable = process.env.MERIDIAN_WEB_SEARCH !== 'off';
 
 // What the UI shows while a tool runs.
-const TOOL_LABEL = {
+export const TOOL_LABEL = {
   get_business_overview: 'Reading the numbers', get_metric_series: 'Pulling the trend', forecast_metric: 'Running a forecast',
   run_scenario: 'Modelling the scenario', search_knowledge: 'Searching the playbooks', read_knowledge: 'Reading a playbook',
   list_records: 'Checking records', get_report: 'Preparing the report', create_task: 'Adding a task', update_record: 'Updating a record',

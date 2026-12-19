@@ -6,7 +6,7 @@ import { ArrowUp, Bot, CheckCircle2, Download, FileText, Loader2, Plus, Sparkles
 import { api, streamChat } from '../lib/api.js';
 import { useApi } from '../lib/hooks.js';
 import Markdown from './Markdown.jsx';
-import { Callout, useToast } from './ui.jsx';
+import { Callout, LinkButton, useToast } from './ui.jsx';
 
 export const SUGGESTIONS = [
   'Give me my CEO briefing for today',
@@ -30,19 +30,19 @@ function ActionCard({ a }) {
       {a.downloads && (
         <span className="action-downloads">
           {a.downloads.pdf && (
-            <a className="btn btn-small" href={a.downloads.pdf}>
-              <Download size={13} /> PDF
-            </a>
+            <LinkButton size="small" href={a.downloads.pdf} icon={Download} iconSize={13}>
+              PDF
+            </LinkButton>
           )}
           {a.downloads.csv && (
-            <a className="btn btn-small" href={a.downloads.csv}>
-              <Download size={13} /> CSV
-            </a>
+            <LinkButton size="small" href={a.downloads.csv} icon={Download} iconSize={13}>
+              CSV
+            </LinkButton>
           )}
           {a.downloads.md && (
-            <a className="btn btn-small" href={a.downloads.md}>
-              <FileText size={13} /> Markdown
-            </a>
+            <LinkButton size="small" href={a.downloads.md} icon={FileText} iconSize={13}>
+              Markdown
+            </LinkButton>
           )}
         </span>
       )}
@@ -148,7 +148,7 @@ export default function Assistant({ compact = false, initialPrompt, onDataChange
         signal: controller.signal,
         onEvent: (ev) => {
           if (ev.type === 'conversation') setConvId(ev.id);
-          else if (ev.type === 'text') patch((m) => ({ ...m, text: m.text + ev.delta }));
+          else if (ev.type === 'text') patch((m) => ({ ...m, text: ev.text !== undefined ? ev.text : m.text + ev.delta }));
           else if (ev.type === 'tool') patch((m) => ({ ...m, tools: [...m.tools, ev.label], text: m.text && !m.text.endsWith('\n') ? `${m.text}\n\n` : m.text }));
           else if (ev.type === 'action') {
             changed = true;

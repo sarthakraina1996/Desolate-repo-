@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, X, XOctagon } from 'lucide-react';
+import { getTransport } from '../lib/api.js';
 
 export function Card({ title, subtitle, actions, children, className = '', pad = true, id }) {
   return (
@@ -40,12 +41,37 @@ export function Button({ variant = 'default', size, icon: Icon, children, loadin
   );
 }
 
-export function LinkButton({ href, icon: Icon, children, variant = 'default', download, size }) {
+export function LinkButton({ href, icon: Icon, children, variant = 'default', download, size, iconSize = 15 }) {
+  const cls = `btn btn-${variant} ${size ? `btn-${size}` : ''}`;
+  // In the Claude artifact build, API files are produced in the page and offered through
+  // the artifact's downloads capability.
+  if (getTransport() && href?.startsWith('/api/')) return <ApiDownload href={href} className={cls} icon={Icon} iconSize={iconSize}>{children}</ApiDownload>;
   return (
-    <a className={`btn btn-${variant} ${size ? `btn-${size}` : ''}`} href={href} download={download}>
-      {Icon && <Icon size={15} aria-hidden />}
+    <a className={cls} href={href} download={download}>
+      {Icon && <Icon size={iconSize} aria-hidden />}
       <span>{children}</span>
     </a>
+  );
+}
+
+function ApiDownload({ href, className, icon: Icon, iconSize, children }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      await getTransport().download(href);
+    } catch (e) {
+      toast?.(e.message || 'The download did not start.', 'critical');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" className={className} onClick={go} disabled={busy}>
+      {busy ? <Loader2 size={iconSize} className="spin" aria-hidden /> : Icon && <Icon size={iconSize} aria-hidden />}
+      <span>{children}</span>
+    </button>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Database, Download, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
-import { api } from '../lib/api.js';
+import { api, inArtifact } from '../lib/api.js';
 import { useAuth, isOwner } from '../lib/auth.js';
 import { useApi, notifyDataChanged } from '../lib/hooks.js';
 import { shortDate } from '../lib/format.js';
@@ -256,15 +256,23 @@ function Ai() {
               The assistant is connected to Claude (<code>{s.model}</code>) and can reason over your data, run forecasts and scenarios, prepare reports and
               do work for you.
             </p>
-            <p>Web research: {s.webSearch ? 'on (for market and competitor questions)' : 'off'}.</p>
+            {inArtifact() ? (
+              <p>It runs through the claude.ai account of whoever is using the page, so it needs no API key. Web research is not available in this version.</p>
+            ) : (
+              <p>Web research: {s.webSearch ? 'on (for market and competitor questions)' : 'off'}.</p>
+            )}
           </>
         ) : (
           <>
             <p>The assistant is running in built-in mode: it answers common questions from your data and the playbooks, and can create tasks.</p>
-            <Callout tone="info">
-              To switch on full AI, set <code>ANTHROPIC_API_KEY</code> in the server's environment (or <code>.env</code> file) and restart. Everything
-              else stays the same.
-            </Callout>
+            {inArtifact() ? (
+              <Callout tone="info">Claude is not available on this page right now. Open it on claude.ai while signed in, and allow Claude when the page asks.</Callout>
+            ) : (
+              <Callout tone="info">
+                To switch on full AI, set <code>ANTHROPIC_API_KEY</code> in the server's environment (or <code>.env</code> file) and restart. Everything
+                else stays the same.
+              </Callout>
+            )}
           </>
         )}
       </Card>
@@ -319,7 +327,8 @@ export default function Settings() {
   const tab = params.get('tab') || 'company';
   const tabs = [
     { id: 'company', label: 'Company' },
-    ...(owner ? [{ id: 'users', label: 'Team & access' }, { id: 'data', label: 'Data', icon: Database }] : []),
+    ...(owner && !inArtifact() ? [{ id: 'users', label: 'Team & access' }] : []),
+    ...(owner ? [{ id: 'data', label: 'Data', icon: Database }] : []),
     { id: 'ai', label: 'AI', icon: Sparkles },
     ...(owner ? [{ id: 'activity', label: 'Activity log' }] : []),
   ];

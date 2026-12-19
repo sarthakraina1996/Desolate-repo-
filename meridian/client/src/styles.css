@@ -238,6 +238,9 @@ kbd { font: 11px var(--font); border: 1px solid rgba(255,255,255,.35); border-ra
 .badge { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 11.5px; font-weight: 600; background: var(--hover); color: var(--text-2); text-transform: none; }
 .badge-info { background: var(--info-tint); color: var(--info-text); }
 .badge-good { background: var(--good-tint); color: var(--good-text); }
+.badge-warning { background: var(--warning-tint); color: var(--warning-text); }
+.menu-note { margin: 4px 0 0; padding: 6px 10px; max-width: 230px; }
+.boot-status { font: 15px/1.5 system-ui, sans-serif; color: #5b6472; padding: 38vh 24px 0; margin: 0; text-align: center; }
 .progress { flex: 1; height: 6px; border-radius: 99px; background: var(--grid); overflow: hidden; min-width: 50px; }
 .progress-bar { height: 100%; border-radius: 99px; background: var(--s1); }
 .progress-good { background: var(--good); }

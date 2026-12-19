@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../lib/auth.js';
 import { notifyDataChanged, useLocalState } from '../lib/hooks.js';
-import { api } from '../lib/api.js';
+import { api, inArtifact, getTransport } from '../lib/api.js';
 import Assistant from './Assistant.jsx';
 import { Button, Field, Modal, useAction } from './ui.jsx';
 
@@ -149,6 +149,7 @@ export default function Layout({ children }) {
           <div className="topbar-company">
             <strong>{company?.name}</strong>
             {company?.demo ? <span className="badge badge-info">Demo data</span> : null}
+            {inArtifact() && <SaveState />}
           </div>
           <div className="topbar-actions">
             <button className="btn btn-ai" onClick={() => setDrawer(true)}>
@@ -168,17 +169,23 @@ export default function Layout({ children }) {
                     <span className="muted small">{user.title || user.email}</span>
                     <span className="badge">{user.role}</span>
                   </div>
-                  <button onClick={() => { setPw(true); setMenu(false); }}>
-                    <KeyRound size={15} /> Change password
-                  </button>
-                  {user.role === 'owner' && (
-                    <NavLink to="/settings?tab=users">
-                      <Users size={15} /> Team & access
-                    </NavLink>
+                  {inArtifact() ? (
+                    <p className="muted small menu-note">Running on Claude. Everyone who can open this page works on the same company.</p>
+                  ) : (
+                    <>
+                      <button onClick={() => { setPw(true); setMenu(false); }}>
+                        <KeyRound size={15} /> Change password
+                      </button>
+                      {user.role === 'owner' && (
+                        <NavLink to="/settings?tab=users">
+                          <Users size={15} /> Team & access
+                        </NavLink>
+                      )}
+                      <button onClick={logout}>
+                        <LogOut size={15} /> Sign out
+                      </button>
+                    </>
                   )}
-                  <button onClick={logout}>
-                    <LogOut size={15} /> Sign out
-                  </button>
                 </div>
               )}
             </div>
@@ -217,5 +224,40 @@ export default function Layout({ children }) {
       )}
       {pw && <PasswordDialog onClose={() => setPw(false)} />}
     </div>
+  );
+}
+
+// Claude artifact build: whether changes are being kept in the artifact's storage.
+const SAVE_LABEL = {
+  saved: 'Saved',
+  saving: 'Saving…',
+  readonly: 'View only',
+  local: 'Not saved',
+  unconfirmed: 'Not saved yet',
+  error: 'Not saved',
+};
+const SAVE_TITLE = {
+  saved: 'Changes are saved with this page.',
+  readonly: 'You can view this company, but your changes are not saved.',
+  local: 'Storage is not available here, so changes last until you close the page.',
+  unconfirmed: 'Could not confirm the saved copy yet; changes are not saved until it answers.',
+};
+
+function SaveState() {
+  const [state, setState] = useState(() => getTransport()?.storageMode?.() || 'local');
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    const on = (e) => {
+      setState(e.detail.state);
+      setMessage(e.detail.message || '');
+    };
+    window.addEventListener('meridian:storage', on);
+    return () => window.removeEventListener('meridian:storage', on);
+  }, []);
+  const tone = state === 'saved' || state === 'saving' ? '' : 'badge-warning';
+  return (
+    <span className={`badge ${tone} save-state`} title={message || SAVE_TITLE[state] || ''} role="status">
+      {SAVE_LABEL[state] || state}
+    </span>
   );
 }

@@ -7,7 +7,17 @@ export class ApiError extends Error {
   }
 }
 
+// In the Claude artifact build the API runs in the page: boot sets a transport that
+// answers requests without the network (see ../claude/boot.js).
+let transport = null;
+export const setTransport = (t) => {
+  transport = t;
+};
+export const getTransport = () => transport;
+export const inArtifact = () => Boolean(transport?.artifact);
+
 async function request(method, url, body) {
+  if (transport) return transport.request(method, url, body);
   const res = await fetch(`/api${url}`, {
     method,
     credentials: 'same-origin',
@@ -32,6 +42,7 @@ export const api = {
 
 // Sends a chat message and calls onEvent for each server-sent event.
 export async function streamChat({ message, conversationId, onEvent, signal }) {
+  if (transport) return transport.chat({ message, conversationId, onEvent, signal });
   const res = await fetch('/api/assistant/chat', {
     method: 'POST',
     credentials: 'same-origin',

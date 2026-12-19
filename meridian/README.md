@@ -155,6 +155,16 @@ On the free tier the app sleeps after 15 minutes without visitors, and the next 
 
 The demo logins are shown on the sign-in page, so anyone with the link can sign in and make changes. Don't put real company data, or an Anthropic API key, on a public demo. For real use, start with `SEED=empty` and your own admin login.
 
+**On Claude (no server)**: `npm run build:claude` builds a version that runs entirely in the browser, as a Claude artifact. Its output goes to `dist-claude/`.
+
+- The same route handlers, services and SQLite database run in the page. SQLite is sql.js, loaded from a CDN.
+- The company's data is saved in the artifact's storage, so everyone who can open the page shares it.
+- The assistant uses Claude through the viewer's own claude.ai account, so it needs no API key. It has the same 20 tools, but no web search.
+- Reports download through the artifact.
+- There are no logins: the page acts as the company's owner. Anyone you share it with as a Viewer can look but not save changes.
+
+The code is in `client/src/claude/`, and `client/vite.claude.config.js` swaps in the browser stand-ins.
+
 ## Security notes
 
 - Passwords are hashed with scrypt. Sessions use an HTTP-only, SameSite cookie.

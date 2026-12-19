@@ -8,6 +8,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   root,
   plugins: [react()],
-  build: { outDir: path.join(root, 'dist'), emptyOutDir: true, chunkSizeWarningLimit: 900 },
+  resolve: { alias: { '@meridian/platform': path.join(root, 'src', 'platform-server.js') } },
+  build: { outDir: path.join(root, 'dist'), emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 900 },
   server: { port: 5173, proxy: { '/api': 'http://localhost:3000' } },
 });

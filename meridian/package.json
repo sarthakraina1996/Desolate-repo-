@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "build": "vite build --config client/vite.config.js",
+    "build:claude": "vite build --config client/vite.claude.config.js --mode claude",
     "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/index.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.js\"",
     "reset-demo": "node --disable-warning=ExperimentalWarning server/reset.js"
