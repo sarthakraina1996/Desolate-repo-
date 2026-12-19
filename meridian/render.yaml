@@ -1,0 +1,22 @@
+# Render Blueprint for Meridian. In Render: New > Blueprint, pick this repository and set
+# the blueprint path to meridian/render.yaml.
+services:
+  - type: web
+    name: meridian-ceo
+    runtime: docker
+    dockerfilePath: ./meridian/Dockerfile
+    dockerContext: ./meridian
+    plan: starter          # a persistent disk needs a paid instance
+    region: singapore
+    healthCheckPath: /api/auth/config
+    disk:
+      name: meridian-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ANTHROPIC_API_KEY
+        sync: false        # Render asks for it; leave blank to use the built-in assistant
