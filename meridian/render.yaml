@@ -1,18 +1,23 @@
-# Render Blueprint for Meridian. In Render: New > Blueprint, pick this repository and set
-# the blueprint path to meridian/render.yaml.
+# Render Blueprint for Meridian (free tier).
+# In Render: New > Blueprint, connect this repository, choose the branch that has
+# meridian/, and set the Blueprint Path to meridian/render.yaml.
+#
+# Free tier: the app sleeps after 15 minutes without visitors (the next visit takes about
+# a minute to wake it), and its disk is not kept, so every restart reloads the demo company.
+# To keep your own data, change plan to starter and uncomment the disk (a paid instance).
 services:
   - type: web
     name: meridian-ceo
     runtime: docker
     dockerfilePath: ./meridian/Dockerfile
     dockerContext: ./meridian
-    plan: starter          # a persistent disk needs a paid instance
+    plan: free
     region: singapore
     healthCheckPath: /api/auth/config
-    disk:
-      name: meridian-data
-      mountPath: /app/data
-      sizeGB: 1
+    # disk:
+    #   name: meridian-data
+    #   mountPath: /app/data
+    #   sizeGB: 1
     envVars:
       - key: COOKIE_SECURE
         value: "true"

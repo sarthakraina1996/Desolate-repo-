@@ -142,7 +142,18 @@ docker run -p 3000:3000 -v meridian-data:/app/data -e ANTHROPIC_API_KEY=... meri
 
 Keep `/app/data` on a volume, because it holds the database.
 
-**Render**: `meridian/render.yaml` is a Blueprint with a Docker web service and a 1 GB disk for the database. In Render, choose *New → Blueprint*, pick this repository, and set the blueprint path to `meridian/render.yaml`. It asks for `ANTHROPIC_API_KEY`; leave it blank to use the built-in assistant. Before you share the link, sign in as the CEO and change the demo passwords, or start with `SEED=empty`.
+**Render (free)**: `meridian/render.yaml` is a Blueprint for a free Docker web service.
+
+1. Sign up at [render.com](https://render.com) with your GitHub account. The free tier needs no paid plan.
+2. Choose **New → Blueprint** and connect this repository.
+3. Set **Branch** to the branch that holds `meridian/`, and **Blueprint Path** to `meridian/render.yaml`.
+4. When asked for `ANTHROPIC_API_KEY`, leave it blank to use the built-in assistant, then choose **Apply**.
+
+The first build takes a few minutes. The app is then at `https://meridian-ceo.onrender.com`, or a similar address that Render shows you.
+
+On the free tier the app sleeps after 15 minutes without visitors, and the next visit takes about a minute to wake it. Its disk isn't kept either, so every restart reloads the demo company. That suits a demo. To keep real data, switch the service to a paid instance and add a disk; the commented lines in `render.yaml` show how.
+
+The demo logins are shown on the sign-in page, so anyone with the link can sign in and make changes. Don't put real company data, or an Anthropic API key, on a public demo. For real use, start with `SEED=empty` and your own admin login.
 
 ## Security notes
 
