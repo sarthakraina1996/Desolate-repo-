@@ -1,0 +1,163 @@
+import { useEffect, useRef, useState, useCallback, createContext, useContext } from 'react';
+import { Icon } from './icons.jsx';
+
+export function Wordmark({ onClick }) {
+  const inner = <span className="wordmark">Bright <b>Board</b></span>;
+  return onClick ? <button className="linkbtn" style={{ padding: 0 }} onClick={onClick} aria-label="Bright Board home">{inner}</button> : inner;
+}
+
+export function TopBar({ children, onHome }) {
+  return (
+    <header className="topbar">
+      <Wordmark onClick={onHome} />
+      <div className="row">{children}</div>
+    </header>
+  );
+}
+
+export function Steps({ current }) {
+  const steps = ['Sign in', 'Profile', 'Display'];
+  return (
+    <nav className="steps" aria-label="Setup progress">
+      {steps.map((s, i) => (
+        <span key={s} className={`step${i < current ? ' done' : ''}`} aria-current={i === current ? 'step' : undefined}>
+          {i >= current && <span>{i + 1}</span>}<span className="lbl">{s}</span>
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+export function Field({ label, hint, children, error }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+      {hint && <span className="hint">{hint}</span>}
+      {error && <ErrorText>{error}</ErrorText>}
+    </label>
+  );
+}
+
+export function ErrorText({ children }) {
+  if (!children) return null;
+  return <p className="error" role="alert"><Icon name="warning" size={20} />{children}</p>;
+}
+
+export function Spinner({ label = 'Loading' }) {
+  return <div className="spinner" role="status" aria-label={label} />;
+}
+
+export function LoadingState({ label = 'Loading' }) {
+  return <div className="state"><Spinner label={label} /><p className="muted">{label}…</p></div>;
+}
+
+export function Dialog({ title, children, onClose, wide, labelledBy = 'dlg-title', footer }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const prev = document.activeElement;
+    const el = ref.current;
+    const first = el?.querySelector('input, select, textarea, button:not([data-close])');
+    (first || el)?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape' && onClose) { e.stopPropagation(); onClose(); }
+      if (e.key === 'Tab' && el) {
+        const f = [...el.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => { window.removeEventListener('keydown', onKey, true); prev?.focus?.(); };
+  }, [onClose]);
+  return (
+    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
+      <div ref={ref} className={`dialog${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1}>
+        <div className="spread" style={{ marginBottom: '1.25rem' }}>
+          <h2 className="h2" id={labelledBy}>{title}</h2>
+          {onClose && <button className="btn ghost icon-only" data-close onClick={onClose} aria-label="Close"><Icon name="close" /></button>}
+        </div>
+        {children}
+        {footer && <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1.75rem' }}>{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------- toasts ----------
+const ToastCtx = createContext(() => {});
+export const useToast = () => useContext(ToastCtx);
+export function ToastHost({ children }) {
+  const [toast, setToast] = useState(null);
+  const timer = useRef(0);
+  const show = useCallback((message, action, ms = 4200) => {
+    clearTimeout(timer.current);
+    setToast({ message, action, key: Date.now() });
+    timer.current = setTimeout(() => setToast(null), ms);
+  }, []);
+  return (
+    <ToastCtx.Provider value={show}>
+      {children}
+      <div aria-live="polite" className="sr-only">{toast?.message}</div>
+      {toast && (
+        <div className="toast" key={toast.key}>
+          <span>{toast.message}</span>
+          {toast.action && <button className="linkbtn" onClick={() => { toast.action.run(); setToast(null); }}>{toast.action.label}</button>}
+        </div>
+      )}
+    </ToastCtx.Provider>
+  );
+}
+
+// Runs an async action with busy and error state; errors become readable messages.
+export function useAction() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const run = useCallback(async (fn) => {
+    setBusy(true); setError('');
+    try { return await fn(); }
+    catch (e) { setError(e.message || 'Something went wrong.'); return undefined; }
+    finally { setBusy(false); }
+  }, []);
+  return { busy, error, setError, run };
+}
+
+export function OfflineBanner({ offline, leaseUntil }) {
+  if (!offline) return null;
+  return (
+    <div className="banner" role="status">
+      <Icon name="offline" />
+      Offline. Boards on this device stay available{leaseUntil ? ` until ${new Date(leaseUntil).toLocaleDateString()}` : ''}; changes are kept here.
+    </div>
+  );
+}
+
+// Minimal router: pathname-based, with history.
+const RouterCtx = createContext({ path: '/', go: () => {} });
+export const useRouter = () => useContext(RouterCtx);
+export function Router({ children }) {
+  const [path, setPath] = useState(location.pathname + location.search);
+  useEffect(() => {
+    const on = () => setPath(location.pathname + location.search);
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
+  }, []);
+  const go = useCallback((to, { replace } = {}) => {
+    if (to === location.pathname + location.search) return;
+    history[replace ? 'replaceState' : 'pushState'](null, '', to);
+    setPath(to);
+    window.scrollTo(0, 0);
+  }, []);
+  return <RouterCtx.Provider value={{ path, go }}>{children}</RouterCtx.Provider>;
+}
+
+export const fmtDate = (iso, opts = { day: 'numeric', month: 'short', year: 'numeric' }) => (iso ? new Date(iso).toLocaleDateString(undefined, opts) : '');
+export const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+export function timeAgo(iso) {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return fmtDate(iso);
+}

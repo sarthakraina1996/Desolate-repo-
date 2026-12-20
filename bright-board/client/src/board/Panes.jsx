@@ -1,0 +1,387 @@
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { Icon } from '../ui/icons.jsx';
+import Surface, { ZOOM } from './Surface.jsx';
+import { openPdf, readWorkbook } from './importers.js';
+import { BACKGROUNDS, layerOf, newPage } from '@shared/board-model.js';
+import { getter, displayCell, verifyCell, colName, refOf, parseRange } from '@shared/workbook.js';
+
+const PDF_SCALE = 1.5; // world units per PDF point
+const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', empty: 'plus' };
+const BG_LABEL = { dots: 'Dots', plain: 'Plain', squared: 'Squared', ruled: 'Ruled' };
+
+// Pane frame: header with title, page controls and a menu; content below.
+export function PaneFrame({ pane, active, maximised, onActivate, menu, controls, children, slotLabel }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <section className={`pane${active ? ' active' : ''}${maximised ? ' maximised' : ''}`} onPointerDownCapture={onActivate} aria-label={slotLabel}>
+      <header className="pane-head">
+        <Icon name={TYPE_ICON[pane.type]} size={22} />
+        <h2 className="pane-title" title={pane.title}>{pane.title}</h2>
+        {controls}
+        <div className="pane-menu" ref={ref}>
+          <button className="btn ghost icon-only" aria-label={`${pane.title} options`} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="down" size={20} /></button>
+          {open && <div className="menu" role="menu" onClick={() => setOpen(false)}>{menu}</div>}
+        </div>
+      </header>
+      <div className="pane-body">{children}</div>
+    </section>
+  );
+}
+
+export function PageControls({ page, count, onPage, onAdd }) {
+  return (
+    <div className="page-controls">
+      <button className="btn ghost icon-only sm" aria-label="Previous page" disabled={page <= 0} onClick={() => onPage(page - 1)}><Icon name="prev" size={18} /></button>
+      <span className="page-num" aria-live="polite">{page + 1} of {count}</span>
+      <button className="btn ghost icon-only sm" aria-label="Next page" disabled={page >= count - 1} onClick={() => onPage(page + 1)}><Icon name="next" size={18} /></button>
+      {onAdd && <button className="btn ghost icon-only sm" aria-label="Add page" title="Add page" onClick={onAdd}><Icon name="plus" size={18} /></button>}
+    </div>
+  );
+}
+
+// Observes an element's size; re-attaches if the ref starts pointing at a different element
+// (for example after a loading state is replaced by the real content).
+export function useSize(ref) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const observed = useRef({ el: null, ro: null });
+  useEffect(() => {
+    const el = ref.current;
+    if (el === observed.current.el) return;
+    observed.current.ro?.disconnect();
+    observed.current = { el, ro: null };
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setSize({ width: Math.round(e.contentRect.width), height: Math.round(e.contentRect.height) }));
+    ro.observe(el);
+    observed.current.ro = ro;
+  });
+  useEffect(() => () => observed.current.ro?.disconnect(), []);
+  return size;
+}
+
+export function fitView(content, box, pad = 24) {
+  if (!content?.width || !box.width) return { x: 0, y: 0, zoom: 1 };
+  const z = Math.min(ZOOM.max, Math.max(ZOOM.min, Math.min((box.width - 2 * pad) / content.width, (box.height - 2 * pad) / content.height)));
+  return { zoom: z, x: (box.width - content.width * z) / 2, y: Math.max(pad, (box.height - content.height * z) / 2) };
+}
+
+// ---------- whiteboard ----------
+export function BoardPane(props) {
+  const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra } = props;
+  const page = pane.pages[pane.page];
+  const key = `${pane.id}:${page.id}`;
+  const view = views[key] || { x: 0, y: 0, zoom: 1 };
+  const setView = useCallback((v) => setViews((s) => ({ ...s, [key]: v })), [key, setViews]);
+  const goPage = (n) => store.change(() => { pane.page = n; });
+  const addPage = () => store.apply({ kind: 'page.add', pane: pane.id, index: pane.page + 1, page: newPage(page.background) });
+  const menu = (
+    <>
+      <p className="menu-label">Paper</p>
+      {BACKGROUNDS.map((b) => (
+        <button key={b} role="menuitemradio" aria-checked={page.background === b} className="menu-item"
+          onClick={() => store.apply({ kind: 'page.background', pane: pane.id, index: pane.page, before: page.background, after: b })}>
+          {page.background === b ? '✓ ' : ''}{BG_LABEL[b]}
+        </button>
+      ))}
+      <hr />
+      <button className="menu-item" onClick={addPage}>Add page after this</button>
+      <button className="menu-item" disabled={pane.pages.length < 2} onClick={() => store.apply({ kind: 'page.remove', pane: pane.id, index: pane.page })}>Delete this page</button>
+      <button className="menu-item" onClick={() => setView({ x: 0, y: 0, zoom: 1 })}>Reset view</button>
+      {menuExtra}
+    </>
+  );
+  return (
+    <PaneFrame {...props} menu={menu} controls={<PageControls page={pane.page} count={pane.pages.length} onPage={goPage} onAdd={addPage} />}>
+      <Surface paneId={pane.id} page={pane.page} objects={page.objects} view={view} setView={setView} tool={tool}
+        apply={store.apply} undo={store.undo} paper={page.background} active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} />
+      <ZoomChip view={view} setView={setView} />
+    </PaneFrame>
+  );
+}
+
+function ZoomChip({ view, setView, onFit }) {
+  return (
+    <div className="zoom-chip" onPointerDown={(e) => e.stopPropagation()}>
+      <button aria-label="Zoom out" onClick={() => setView({ ...view, zoom: Math.max(ZOOM.min, view.zoom / 1.25) })}>−</button>
+      <button aria-label="Reset zoom" onClick={onFit || (() => setView({ ...view, zoom: 1 }))}>{Math.round(view.zoom * 100)}%</button>
+      <button aria-label="Zoom in" onClick={() => setView({ ...view, zoom: Math.min(ZOOM.max, view.zoom * 1.25) })}>+</button>
+    </div>
+  );
+}
+
+// ---------- PDF ----------
+export function PdfPane(props) {
+  const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra } = props;
+  const body = useRef(null);
+  const box = useSize(body);
+  const [doc, setDoc] = useState(null);
+  const [error, setError] = useState('');
+  const [size, setSize] = useState(null);
+  const key = `${pane.id}:${pane.page}`;
+  const view = views[key];
+  const setView = useCallback((v) => setViews((s) => ({ ...s, [key]: v })), [key, setViews]);
+
+  useEffect(() => {
+    let alive = true;
+    store.mediaUrl(pane.source.hash).then((url) => {
+      if (!url) throw new Error('The original PDF is not on this device.');
+      return openPdf(pane.source.hash, url);
+    }).then((d) => alive && setDoc(d), (e) => alive && setError(e.message || 'This PDF could not be opened.'));
+    return () => { alive = false; };
+  }, [pane.source.hash, store.mediaUrl]);
+
+  useEffect(() => {
+    if (!doc) return;
+    let alive = true;
+    doc.getPage(pane.page + 1).then((p) => {
+      const vp = p.getViewport({ scale: PDF_SCALE });
+      if (alive) setSize({ width: vp.width, height: vp.height, page: p });
+    });
+    return () => { alive = false; };
+  }, [doc, pane.page]);
+
+  useEffect(() => { if (size && box.width && !view) setView(fitView(size, box)); }, [size, box.width, view, setView]);
+
+  const goPage = (n) => store.change(() => { pane.page = n; });
+  const objects = layerOf(pane, pane.page);
+  const menu = (
+    <>
+      <button className="menu-item" onClick={() => setView(fitView(size, box))}>Fit page</button>
+      <button className="menu-item" onClick={() => size && setView({ zoom: (box.width - 48) / size.width, x: 24, y: 24 })}>Fit width</button>
+      <button className="menu-item" disabled={!objects.length} onClick={() => store.apply({ kind: 'remove', pane: pane.id, page: pane.page, ids: objects.map((o) => o.id) })}>Clear notes on this page</button>
+      {menuExtra}
+    </>
+  );
+  return (
+    <PaneFrame {...props} menu={menu} controls={<PageControls page={pane.page} count={pane.pageCount} onPage={goPage} />}>
+      <div ref={body} className="fill">
+        {error ? <PaneError message={error} /> : !size || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
+          <>
+            <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
+              apply={store.apply} undo={store.undo} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl}
+              contentSize={size} underlay={<PdfCanvas page={size.page} size={size} zoom={view.zoom} />} />
+            <ZoomChip view={view} setView={setView} onFit={() => setView(fitView(size, box))} />
+          </>
+        )}
+      </div>
+    </PaneFrame>
+  );
+}
+
+function PdfCanvas({ page, size, zoom }) {
+  const ref = useRef(null);
+  const [renderZoom, setRenderZoom] = useState(zoom);
+  // Re-render sharply after zooming settles; scale the last render in the meantime.
+  useEffect(() => { const t = setTimeout(() => setRenderZoom(zoom), 160); return () => clearTimeout(t); }, [zoom]);
+  useEffect(() => {
+    const dpr = window.devicePixelRatio || 1;
+    const k = Math.min(renderZoom * dpr, Math.sqrt(16e6 / (size.width * size.height)));
+    const vp = page.getViewport({ scale: PDF_SCALE * k });
+    const c = ref.current;
+    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    const task = page.render({ canvasContext: c.getContext('2d'), viewport: vp, canvas: c });
+    task.promise.catch(() => {});
+    return () => task.cancel();
+  }, [page, size, renderZoom]);
+  return <canvas ref={ref} className="pdf-page" style={{ width: size.width, height: size.height }} />;
+}
+
+// ---------- image ----------
+export function ImagePane(props) {
+  const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra } = props;
+  const body = useRef(null);
+  const box = useSize(body);
+  const [img, setImg] = useState(null);
+  const [error, setError] = useState('');
+  const key = `${pane.id}:0`;
+  const view = views[key];
+  const setView = useCallback((v) => setViews((s) => ({ ...s, [key]: v })), [key, setViews]);
+  useEffect(() => {
+    let alive = true;
+    store.mediaUrl(pane.source.hash).then((url) => {
+      if (!url) return setError('The original image is not on this device.');
+      const i = new Image();
+      i.onload = () => alive && setImg({ url, width: i.naturalWidth || 800, height: i.naturalHeight || 600 });
+      i.onerror = () => alive && setError('This image could not be displayed.');
+      i.src = url;
+    });
+    return () => { alive = false; };
+  }, [pane.source.hash, store.mediaUrl]);
+  useEffect(() => { if (img && box.width && !view) setView(fitView(img, box)); }, [img, box.width, view, setView]);
+  const objects = layerOf(pane, 0);
+  const menu = (
+    <>
+      <button className="menu-item" onClick={() => setView(fitView(img, box))}>Fit image</button>
+      <button className="menu-item" disabled={!objects.length} onClick={() => store.apply({ kind: 'remove', pane: pane.id, page: 0, ids: objects.map((o) => o.id) })}>Clear notes</button>
+      {menuExtra}
+    </>
+  );
+  return (
+    <PaneFrame {...props} menu={menu}>
+      <div ref={body} className="fill">
+        {error ? <PaneError message={error} /> : !img || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
+          <>
+            <Surface paneId={pane.id} page={0} objects={objects} view={view} setView={setView} tool={tool} apply={store.apply} undo={store.undo}
+              paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl}
+              contentSize={img} underlay={<img src={img.url} alt={pane.title} draggable={false} style={{ width: img.width, height: img.height, display: 'block' }} />} />
+            <ZoomChip view={view} setView={setView} onFit={() => setView(fitView(img, box))} />
+          </>
+        )}
+      </div>
+    </PaneFrame>
+  );
+}
+
+function PaneError({ message }) {
+  return <div className="pane-loading"><div className="notice warn" style={{ maxWidth: '26rem' }}><Icon name="warning" /><span>{message}</span></div></div>;
+}
+
+// ---------- workbook ----------
+const ROW_H = 32;
+const HEAD_W = 52;
+
+export function WorkbookPane(props) {
+  const { pane, store, menuExtra } = props;
+  const [wb, setWb] = useState(null);
+  const [error, setError] = useState('');
+  const [sel, setSel] = useState('A1');
+  const body = useRef(null);
+  const box = useSize(body);
+  const [scroll, setScroll] = useState({ top: 0, left: 0 });
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const url = await store.mediaUrl(pane.source.hash);
+      if (!url) throw new Error('The original workbook is not on this device.');
+      const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+      return readWorkbook(bytes, pane.source.name);
+    })().then((r) => alive && setWb(r), (e) => alive && setError(e.message));
+    return () => { alive = false; };
+  }, [pane.source.hash, pane.source.name, store.mediaUrl]);
+
+  const sheets = wb?.sheets?.filter((s) => !s.hidden) || (wb?.cells ? [{ ...wb, name: pane.title }] : []);
+  const sheet = sheets.find((s) => s.name === pane.sheet) || sheets[0];
+  const get = useMemo(() => (sheet ? getter(sheet) : null), [sheet]);
+  const cell = sheet?.cells[sel];
+  const check = cell && get ? verifyCell(cell, get) : null;
+
+  const merged = useMemo(() => {
+    const hidden = new Set(); const spans = {};
+    for (const m of sheet?.merges || []) {
+      const r = parseRange(m);
+      if (!r) continue;
+      spans[refOf(r.r1, r.c1)] = { rows: r.r2 - r.r1 + 1, cols: r.c2 - r.c1 + 1 };
+      for (let i = r.r1; i <= r.r2; i++) for (let j = r.c1; j <= r.c2; j++) if (i !== r.r1 || j !== r.c1) hidden.add(refOf(i, j));
+    }
+    return { hidden, spans };
+  }, [sheet]);
+
+  const menu = (
+    <>
+      <p className="menu-label">Sheets</p>
+      {sheets.map((s) => <button key={s.name} className="menu-item" onClick={() => store.change(() => { pane.sheet = s.name; })}>{sheet?.name === s.name ? '✓ ' : ''}{s.name}</button>)}
+      {menuExtra}
+    </>
+  );
+
+  let grid = null;
+  if (sheet) {
+    const rows = Math.max(sheet.rows + 20, 60), cols = Math.max(sheet.cols + 4, 12);
+    const widths = Array.from({ length: cols }, (_, c) => sheet.widths?.[c] || 100);
+    const lefts = widths.reduce((a, w, i) => { a.push((a[i - 1] ?? HEAD_W) + (i ? widths[i - 1] : 0)); return a; }, []);
+    const totalW = HEAD_W + widths.reduce((a, b) => a + b, 0);
+    const fr = sheet.frozen?.rows || 0;
+    // Virtualised: only rows and columns in view are rendered.
+    const r0 = Math.max(fr, Math.floor(scroll.top / ROW_H) - 2), r1 = Math.min(rows, r0 + Math.ceil(box.height / ROW_H) + 6);
+    let c0 = 0; while (c0 < cols - 1 && lefts[c0 + 1] < scroll.left) c0++;
+    let c1 = c0; while (c1 < cols && lefts[c1] < scroll.left + box.width + 200) c1++;
+    const visRows = [...Array.from({ length: fr }, (_, i) => i), ...Array.from({ length: Math.max(0, r1 - r0) }, (_, i) => r0 + i)];
+    const cellEl = (r, c) => {
+      const ref = refOf(r, c);
+      if (merged.hidden.has(ref)) return null;
+      const cl = sheet.cells[ref];
+      const span = merged.spans[ref];
+      const w = span ? widths.slice(c, c + span.cols).reduce((a, b) => a + b, 0) : widths[c];
+      const text = cl ? displayCell(cl) : '';
+      const numeric = cl && typeof cl.v === 'number';
+      return (
+        <div key={ref} role="gridcell" aria-selected={sel === ref} className={`wb-cell${sel === ref ? ' sel' : ''}${cl?.f ? ' formula' : ''}`}
+          style={{ left: lefts[c], top: r < fr ? scroll.top + ROW_H + r * ROW_H : ROW_H + r * ROW_H, width: w, height: span ? span.rows * ROW_H : ROW_H,
+            fontWeight: cl?.b ? 800 : undefined, fontStyle: cl?.i ? 'italic' : undefined, background: cl?.bg || undefined,
+            textAlign: cl?.a || (numeric ? 'right' : 'left'), zIndex: r < fr ? 2 : undefined }}
+          onPointerDown={() => setSel(ref)} title={cl?.f || undefined}>{text}</div>
+      );
+    };
+    grid = (
+      <div className="wb-scroll" onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft })} role="grid" aria-label={`${sheet.name} cells`}>
+        <div style={{ width: totalW, height: ROW_H * (rows + 1), position: 'relative' }}>
+          <div className="wb-colhead" style={{ top: scroll.top, width: totalW }}>
+            {Array.from({ length: c1 - c0 }, (_, i) => c0 + i).map((c) => <div key={c} style={{ left: lefts[c], width: widths[c] }}>{colName(c)}</div>)}
+          </div>
+          {visRows.map((r) => (
+            <div key={r}>
+              <div className="wb-rowhead" style={{ top: r < fr ? scroll.top + ROW_H + r * ROW_H : ROW_H + r * ROW_H, left: scroll.left, zIndex: r < fr ? 4 : 3 }}>{r + 1}</div>
+              {Array.from({ length: c1 - c0 }, (_, i) => cellEl(r, c0 + i))}
+            </div>
+          ))}
+          <div className="wb-corner" style={{ top: scroll.top, left: scroll.left }} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <PaneFrame {...props} menu={menu} controls={sheet && <span className="chip grey">{sheets.length} sheet{sheets.length === 1 ? '' : 's'}</span>}>
+      <div className="wb">
+        {error ? <PaneError message={error} /> : !wb ? <div className="pane-loading"><div className="spinner" /></div> : (
+          <>
+            {wb.warnings?.map((w) => <div key={w} className="notice warn wb-warn"><Icon name="warning" size={20} /><span>{w}</span></div>)}
+            <div className="wb-formula">
+              <span className="wb-ref">{sel}</span>
+              <span className="wb-fx">{cell?.f ? <><b>fx</b> {cell.f}</> : cell ? displayCell(cell) : ''}</span>
+              {check && cell?.f && <span className={`chip ${check.status === 'verified' ? 'green' : check.status === 'stale' ? 'red' : 'grey'}`} title={check.note}>
+                {check.status === 'verified' ? '✓ Verified' : check.status === 'stale' ? 'Differs from saved value' : 'Shown as saved'}</span>}
+            </div>
+            <div ref={body} className="wb-body">{grid}</div>
+            <div className="wb-tabs" role="tablist">
+              {sheets.map((s) => (
+                <button key={s.name} role="tab" aria-selected={s.name === sheet?.name} className={s.name === sheet?.name ? 'on' : ''}
+                  onClick={() => { store.change(() => { pane.sheet = s.name; }); setSel('A1'); }}>{s.name}</button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </PaneFrame>
+  );
+}
+
+// ---------- empty slot ----------
+export function EmptyPane({ onWhiteboard, onFile, hidden, onShow }) {
+  return (
+    <section className="pane empty-pane">
+      <div className="empty-inner">
+        <p className="h3">Add to this pane</p>
+        <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button className="btn" onClick={onWhiteboard}><Icon name="pen" />Whiteboard</button>
+          <button className="btn" onClick={onFile}><Icon name="files" />Open a file</button>
+        </div>
+        {hidden?.length > 0 && (
+          <div className="stack" style={{ marginTop: '1rem', justifyItems: 'center' }}>
+            <span className="small muted">Or bring back</span>
+            {hidden.map((p) => <button key={p.id} className="linkbtn" onClick={() => onShow(p.id)}>{p.title}</button>)}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

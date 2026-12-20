@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { Icon } from '../ui/icons.jsx';
+import { Field, ErrorText, useAction, useToast } from '../ui/common.jsx';
+import { buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
+import { EXTENSION } from '@shared/package.js';
+
+// Save session: the board is always kept on this device; this screen names it, writes a
+// portable .brightboard copy and exports pages. Cloud drives stay off until connected.
+export default function SaveSession({ board, me, store, onClose }) {
+  const toast = useToast();
+  const [title, setTitle] = useState(board.title);
+  const { busy, error, run } = useAction();
+  const files = board.panes.filter((p) => p.type !== 'empty');
+  const boardPane = files.find((p) => p.id === board.layout.active && p.type === 'board') || files.find((p) => p.type === 'board');
+  const notesCount = files.reduce((n, p) => n + (p.type === 'board' ? p.pages.reduce((a, pg) => a + pg.objects.length, 0) : Object.values(p.annotations || {}).reduce((a, l) => a + l.length, 0)), 0);
+
+  const rename = () => { if (title.trim() && title !== board.title) store.change((b) => { b.title = title.trim().slice(0, 120); }); };
+
+  const saveToDevice = () => run(async () => {
+    rename();
+    await store.save();
+    const blob = await buildPackage(board, me.user.id, { author: me.user.profile?.preferredName || me.user.displayName });
+    download(blob, safeName(title) + EXTENSION);
+    toast(`Saved ${safeName(title)}${EXTENSION}`);
+  });
+  const studentCopy = () => run(async () => {
+    rename();
+    const blob = await buildPackage(board, me.user.id, { audience: 'student' });
+    download(blob, `${safeName(title)} (student copy)${EXTENSION}`);
+    toast('Student copy saved');
+  });
+  const exportPage = (fmt) => run(async () => {
+    if (!boardPane) throw new Error('There is no page with notes to export.');
+    const { svg, width, height } = await pageSvg(boardPane, me.user.id);
+    const name = `${safeName(title)} - ${safeName(boardPane.title)} p${(boardPane.page || 0) + 1}`;
+    if (fmt === 'svg') download(new Blob([svg], { type: 'image/svg+xml' }), `${name}.svg`);
+    else download(await svgToPng(svg, width, height), `${name}.png`);
+  });
+
+  return (
+    <div className="save-screen" role="dialog" aria-modal="true" aria-labelledby="save-title">
+      <div className="content" style={{ maxWidth: '78rem' }}>
+        <p className="kicker">{board.workspace === 'corporate' ? 'Workshop' : 'Lesson'} / {me.user.profile?.subject || me.user.tenant?.name}</p>
+        <h1 className="h1" id="save-title">Save session</h1>
+        <p className="lead">Keep an editable board and choose what {board.workspace === 'corporate' ? 'participants' : 'students'} receive.</p>
+        <div className="display-grid">
+          <section className="card">
+            <h2 className="h2">Storage</h2>
+            <div style={{ margin: '1.5rem 0 0.5rem' }}>
+              <Field label="Session name"><input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onBlur={rename} /></Field>
+            </div>
+            <div className="listrow">
+              <Icon name="board" />
+              <div className="grow"><b>This device</b><div className="sub">Saved automatically · a .brightboard copy goes to your Downloads</div></div>
+              <span className="linkbtn" style={{ cursor: 'default' }}>Selected</span>
+            </div>
+            <div className="listrow">
+              <Icon name="cloud" />
+              <div className="grow"><b>Google Drive</b><div className="sub">Optional backup · not connected on this server</div></div>
+              <button className="linkbtn" disabled title="Needs a Google Drive client ID configured by your administrator.">Connect</button>
+            </div>
+            <div className="listrow">
+              <Icon name="cloud" />
+              <div className="grow"><b>OneDrive</b><div className="sub">Optional backup · not connected on this server</div></div>
+              <button className="linkbtn" disabled title="Needs a OneDrive client ID configured by your administrator.">Connect</button>
+            </div>
+            <div className="well" style={{ marginTop: '1.25rem' }}>
+              <b>Private by default</b>
+              <p className="small muted" style={{ marginTop: '0.25rem' }}>No cloud copy until you connect and select a drive. Bright Board files hold your board, notes and originals, never passwords or sign-in tokens.</p>
+            </div>
+          </section>
+          <section className="card">
+            <h2 className="h2">{board.workspace === 'corporate' ? 'Participant copy' : 'Student copy'}</h2>
+            <p className="muted" style={{ marginTop: '0.375rem' }}>Review the files before sharing.</p>
+            {files.map((p) => (
+              <div key={p.id} className="listrow">
+                <Icon name={p.type === 'board' ? 'pen' : p.type === 'pdf' ? 'paper' : p.type === 'image' ? 'image' : 'data'} />
+                <div className="grow"><b>{p.title}</b><div className="sub">{p.type === 'board' ? `Whiteboard · ${p.pages.length} page${p.pages.length > 1 ? 's' : ''}` : p.type === 'pdf' ? `PDF · ${p.pageCount} pages · original + notes` : p.type === 'image' ? 'Image · original + notes' : 'Workbook · original file'}</div></div>
+                <span className="linkbtn" style={{ cursor: 'default' }}>Included</span>
+              </div>
+            ))}
+            <div className="listrow">
+              <Icon name="studio" />
+              <div className="grow"><b>Session replay</b><div className="sub">Recording arrives with Live studio (M3)</div></div>
+              <span className="small muted">Not available</span>
+            </div>
+            <p className="muted small" style={{ marginTop: '1rem' }}>Attendance, private messages and answer keys stay out of the {board.workspace === 'corporate' ? 'participant' : 'student'} copy. {notesCount} note{notesCount === 1 ? '' : 's'} on this board.</p>
+            <div className="row" style={{ flexWrap: 'wrap', marginTop: '1.25rem' }}>
+              <button className="btn" disabled={busy} onClick={studentCopy}><Icon name="share" />Save {board.workspace === 'corporate' ? 'participant' : 'student'} copy</button>
+              <button className="btn" disabled={busy || !boardPane} onClick={() => exportPage('png')}><Icon name="download" />Page as PNG</button>
+              <button className="btn" disabled={busy || !boardPane} onClick={() => exportPage('svg')}>SVG</button>
+            </div>
+          </section>
+        </div>
+        <ErrorText>{error}</ErrorText>
+        <div className="spread" style={{ marginTop: '2rem' }}>
+          <button className="btn" onClick={() => { rename(); onClose(); }}>Back to board</button>
+          <button className="btn primary lg" disabled={busy} onClick={saveToDevice}><Icon name="save" />{busy ? 'Saving…' : 'Save to device'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

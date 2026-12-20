@@ -24,6 +24,7 @@ test('package round-trip keeps pages, original + corrected strokes, media and an
   const r = await readPackage(bytes);
   assert.equal(r.board.title, 'Dispersion of light');
   assert.equal(r.board.layout.kind, 'two');
+  assert.deepEqual(r.board.layout.order, b.layout.order.concat('pane_pdf').filter((id, i, a) => a.indexOf(id) === i));
   assert.equal(r.board.panes[0].pages.length, 2);
   assert.equal(r.board.panes[0].pages[1].background, 'ruled');
   const sh = r.board.panes[0].pages[0].objects.find((o) => o.id === 'sh1');

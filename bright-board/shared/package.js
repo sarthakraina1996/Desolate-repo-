@@ -162,12 +162,16 @@ export async function readPackage(bytes, limits = LIMITS) {
   }
   if (!panes.length) throw new PackageError('This Bright Board file has no pages.');
   const kind = ['single', 'two', 'three', 'four'].includes(m.layout?.kind) ? m.layout.kind : 'single';
+  // The saved pane order decides which panes are on screen; unknown IDs are ignored.
+  const ids = panes.map((p) => p.id);
+  const saved = Array.isArray(m.layout?.order) ? m.layout.order.filter((id, i, a) => ids.includes(id) && a.indexOf(id) === i) : [];
+  const order = [...saved, ...ids.filter((id) => !saved.includes(id))];
   const board = {
     id: /^[A-Za-z0-9_-]{1,64}$/.test(m.id) ? m.id : uid('bb'),
     title: String(m.title || 'Untitled board').slice(0, 120),
     workspace: m.workspace === 'corporate' ? 'corporate' : 'education',
     createdAt: m.createdAt, updatedAt: m.updatedAt, seq: 0,
-    layout: { kind, ratio: Math.min(0.7, Math.max(0.3, Number(m.layout?.ratio) || 0.5)), active: panes[0].id, maximised: null, order: panes.map((p) => p.id) },
+    layout: { kind, ratio: Math.min(0.7, Math.max(0.3, Number(m.layout?.ratio) || 0.5)), active: order[0], maximised: null, order },
     panes,
   };
   const thumbnails = Object.fromEntries(Object.keys(files).filter((p) => p.startsWith('thumbnails/')).map((p) => [p.slice(11, -4), files[p]]));

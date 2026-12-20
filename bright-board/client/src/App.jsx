@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
+import { get, ApiError } from './lib/api.js';
+import { kvGet, kvSet, kvDel } from './lib/idb.js';
+import { Router, useRouter, ToastHost, LoadingState, OfflineBanner } from './ui/common.jsx';
+import SignIn from './pages/SignIn.jsx';
+import Invite from './pages/Invite.jsx';
+import Setup from './pages/Setup.jsx';
+import Mfa from './pages/Mfa.jsx';
+import Home from './pages/Home.jsx';
+
+const Admin = lazy(() => import('./pages/Admin.jsx'));
+const DevMailbox = lazy(() => import('./pages/DevMailbox.jsx'));
+const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
+
+export default function App() {
+  return (
+    <Router>
+      <ToastHost>
+        <Session />
+      </ToastHost>
+    </Router>
+  );
+}
+
+// The session state machine. The server decides who someone is; the client only caches the
+// last good answer so a personal device can keep working offline until its lease ends.
+function Session() {
+  const { path, go } = useRouter();
+  const [me, setMe] = useState(null);
+  const [offline, setOffline] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const m = await get('/api/me');
+      setOffline(false);
+      if (m.state === 'active' && m.offlineLeaseUntil) await kvSet('me', m).catch(() => {});
+      else await kvDel('me').catch(() => {});
+      setMe(m);
+      return m;
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'offline') {
+        const cached = await kvGet('me').catch(() => null);
+        setOffline(true);
+        if (cached && cached.offlineLeaseUntil && new Date(cached.offlineLeaseUntil) > new Date()) {
+          setMe({ ...cached, offline: true });
+        } else setMe({ state: 'offline-signed-out' });
+        return null;
+      }
+      setMe({ state: 'error', message: e.message });
+      return null;
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    const on = () => refresh();
+    window.addEventListener('online', on);
+    const off = () => setOffline(true);
+    window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, [refresh]);
+
+  const signedOut = useCallback(async () => {
+    await kvDel('me').catch(() => {});
+    setMe(null);
+    await refresh();
+    go('/', { replace: true });
+  }, [refresh, go]);
+
+  const pathname = path.split('?')[0];
+  const fallback = <LoadingState />;
+
+  if (pathname.startsWith('/invite/')) {
+    return <Invite token={decodeURIComponent(pathname.slice(8))} me={me} refresh={refresh} />;
+  }
+  if (pathname === '/dev/mailbox') return <Suspense fallback={fallback}><DevMailbox /></Suspense>;
+  if (!me) return fallback;
+
+  if (me.state === 'error') {
+    return <div className="state"><p className="h3">Bright Board could not start</p><p className="muted">{me.message}</p><button className="btn primary" onClick={refresh}>Try again</button></div>;
+  }
+  if (me.state === 'offline-signed-out') {
+    return (
+      <div className="state">
+        <div className="icon-ring"><span className="sr-only">Offline</span></div>
+        <p className="h2">You are offline</p>
+        <p className="muted" style={{ maxWidth: '28rem' }}>Sign in once while connected to use Bright Board offline on this device. Shared devices always need a connection to sign in.</p>
+        <button className="btn primary" onClick={refresh}>Try again</button>
+      </div>
+    );
+  }
+  if (me.state !== 'active') return <SignIn me={me} refresh={refresh} />;
+
+  // Admins must set up and pass MFA in every session before anything else.
+  if (me.mfa?.required && !me.offline && (!me.mfa.enabled || !me.mfa.verified)) {
+    return <Mfa me={me} refresh={refresh} onSignOut={signedOut} />;
+  }
+  if (!me.user.profile?.onboardedAt) return <Setup me={me} refresh={refresh} onSignOut={signedOut} />;
+
+  const shared = { me, refresh, offline, onSignOut: signedOut };
+  let page;
+  if (pathname.startsWith('/board/')) page = <BoardScreen {...shared} boardId={decodeURIComponent(pathname.slice(7))} />;
+  else if (pathname === '/admin') page = <Admin {...shared} />;
+  else if (pathname === '/settings/display') page = <Setup me={me} refresh={refresh} onSignOut={signedOut} displayOnly />;
+  else page = <Home {...shared} />;
+  return (
+    <>
+      {!pathname.startsWith('/board/') && <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />}
+      <Suspense fallback={fallback}>{page}</Suspense>
+    </>
+  );
+}
+
+export { ApiError };

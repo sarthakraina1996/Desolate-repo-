@@ -1,0 +1,106 @@
+// Exports: the portable .brightboard package, and SVG/PNG of a whiteboard page. Everything is
+// built in the browser from local data; nothing is uploaded.
+import { writePackage } from '@shared/package.js';
+import { layerOf } from '@shared/board-model.js';
+import { getMedia } from '../lib/idb.js';
+import { strokePath, shapeSvg, unionBounds, PAPER } from './ink.js';
+
+export function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+export const safeName = (s) => (String(s || 'Board').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Board');
+
+function mediaHashes(board) {
+  const set = new Set();
+  for (const p of board.panes) {
+    if (p.source?.hash) set.add(p.source.hash);
+    const layers = p.type === 'board' ? p.pages.map((x) => x.objects) : Object.values(p.annotations || {});
+    for (const l of layers) for (const o of l) if (o.type === 'image') set.add(o.media);
+  }
+  return set;
+}
+
+export async function buildPackage(board, owner, { author, audience = 'owner', thumbnail } = {}) {
+  const media = new Map();
+  for (const h of mediaHashes(board)) {
+    const m = await getMedia(owner, h);
+    if (!m) throw new Error('An original file used on this board is missing from this device, so the package would be incomplete.');
+    media.set(h, { bytes: new Uint8Array(await m.blob.arrayBuffer()), mime: m.mime, name: m.name });
+  }
+  const thumbnails = {};
+  if (thumbnail) thumbnails.board = thumbnail;
+  const panes = board.panes.filter((p) => p.type !== 'empty');
+  const bytes = await writePackage({ ...board, panes }, { media, thumbnails, audience, author });
+  return new Blob([bytes], { type: 'application/vnd.brainadz.brightboard+zip' });
+}
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+async function dataUrl(blob) {
+  return new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
+}
+
+// A standalone SVG of one whiteboard page, cropped to its content with a margin.
+export async function pageSvg(pane, owner, { pad = 48 } = {}) {
+  const objects = pane.type === 'board' ? pane.pages[pane.page].objects : layerOf(pane, pane.page);
+  const b = unionBounds(objects) || { x: 0, y: 0, w: 800, h: 600 };
+  const box = { x: b.x - pad, y: b.y - pad, w: Math.max(320, b.w + 2 * pad), h: Math.max(240, b.h + 2 * pad) };
+  const bg = pane.type === 'board' ? pane.pages[pane.page].background : 'plain';
+  const pat = PAPER[bg];
+  const parts = [];
+  for (const o of objects) {
+    if (o.type === 'stroke') parts.push(`<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"${o.tool === 'highlighter' ? ' style="mix-blend-mode:multiply"' : ''}/>`);
+    else if (o.type === 'shape') {
+      const s = shapeSvg(o);
+      const st = `fill="none" stroke="${o.color}" stroke-width="${o.width}" stroke-linecap="round" stroke-linejoin="round"`;
+      parts.push(s.ellipse ? `<ellipse cx="${s.ellipse.cx}" cy="${s.ellipse.cy}" rx="${s.ellipse.rx}" ry="${s.ellipse.ry}"${s.ellipse.transform ? ` transform="${s.ellipse.transform}"` : ''} ${st}/>` : `<path d="${s.d}" ${st}/>`);
+    } else if (o.type === 'text') {
+      const fam = o.font === 'sans' ? 'Manrope, Arial, sans-serif' : 'Caveat, Segoe Print, cursive';
+      parts.push(`<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="${fam}" font-weight="${o.font === 'sans' ? 600 : 700}">${String(o.text).split('\n').map((l, i) => `<tspan x="${o.x}" dy="${i ? o.size * 1.2 : 0}">${esc(l) || ' '}</tspan>`).join('')}</text>`);
+    } else if (o.type === 'image') {
+      const m = await getMedia(owner, o.media);
+      if (m) parts.push(`<image href="${await dataUrl(m.blob)}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`);
+    }
+  }
+  const defs = pat ? `<defs><pattern id="p" width="${pat.size}" height="${pat.size}" patternUnits="userSpaceOnUse">${pat.el(bg === 'ruled' ? '#cfdaf0' : '#c3cde0')}</pattern></defs>` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${Math.round(box.w)}" height="${Math.round(box.h)}">${defs}<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="#fff"/>${pat ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#p)"/>` : ''}${parts.join('')}</svg>`;
+  return { svg, width: box.w, height: box.h };
+}
+
+export async function svgToPng(svg, width, height, scale = 2) {
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('Could not render this page.')); img.src = url; });
+  const k = Math.min(scale, Math.sqrt(32e6 / (width * height)));
+  const c = document.createElement('canvas');
+  c.width = Math.round(width * k); c.height = Math.round(height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+}
+
+// Small preview for the home screen (SVG data URL of the first whiteboard page, capped in size).
+export function thumbnailOf(board) {
+  const pane = board.panes.find((p) => p.type === 'board');
+  if (!pane) return null;
+  const objects = pane.pages[pane.page]?.objects || [];
+  const vec = objects.filter((o) => o.type !== 'image').slice(-400);
+  if (!vec.length) return null;
+  const b = unionBounds(vec);
+  const pad = 24;
+  const parts = vec.map((o) => {
+    if (o.type === 'stroke') return `<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"/>`;
+    if (o.type === 'shape') { const s = shapeSvg(o); return s.ellipse ? `<ellipse cx="${s.ellipse.cx}" cy="${s.ellipse.cy}" rx="${s.ellipse.rx}" ry="${s.ellipse.ry}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>` : `<path d="${s.d}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>`; }
+    if (o.type === 'text') return `<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="cursive">${esc(String(o.text).split('\n')[0])}</text>`;
+    return '';
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x - pad} ${b.y - pad} ${b.w + 2 * pad} ${b.h + 2 * pad}">${parts}</svg>`;
+  return svg.length > 150_000 ? null : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}

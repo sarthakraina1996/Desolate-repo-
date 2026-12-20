@@ -22,9 +22,9 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.use((req, res, next) => {
     res.set({
       'Content-Security-Policy': [
-        "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+        "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:", "font-src 'self' data:", "media-src 'self' blob:",
-        "worker-src 'self' blob:", "connect-src 'self'", "frame-ancestors 'none'",
+        "worker-src 'self' blob:", "connect-src 'self' blob:", "frame-ancestors 'none'",
         "base-uri 'none'", "form-action 'self'", "object-src 'none'",
       ].join('; '),
       'X-Content-Type-Options': 'nosniff',

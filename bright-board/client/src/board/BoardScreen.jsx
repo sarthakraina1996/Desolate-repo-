@@ -1,0 +1,397 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../ui/icons.jsx';
+import { Wordmark, useRouter, useToast, Dialog, ErrorText, LoadingState, OfflineBanner, timeAgo } from '../ui/common.jsx';
+import { kvGet, kvSet } from '../lib/idb.js';
+import { pendingFiles, isPackage } from '../lib/boards.js';
+import { loadDisplayProfile } from '../lib/display.js';
+import { useBoard } from './useBoard.js';
+import { BoardPane, PdfPane, ImagePane, WorkbookPane, EmptyPane, useSize } from './Panes.jsx';
+import Launcher from './Launcher.jsx';
+import Palette from './Palette.jsx';
+import SaveSession from './SaveSession.jsx';
+import { importFile, imageObject } from './importers.js';
+import { thumbnailOf } from './exports.js';
+import { LAYOUTS, paneRects, plan, DIVIDER } from '@shared/layout.js';
+import { newBoardPane, uid, BACKGROUNDS } from '@shared/board-model.js';
+import { QUICK_COLOURS } from '@shared/color.js';
+import { LayoutThumb } from '../pages/Setup.jsx';
+
+const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv';
+const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penKind: 'pen', highlightWidth: 22, autoShape: 'hold', textSize: 32, font: 'hand' };
+const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane };
+
+export default function BoardScreen({ me, boardId, offline }) {
+  const u = me.user;
+  const { go } = useRouter();
+  const toast = useToast();
+  const store = useBoard(u.id, boardId);
+  const board = store.board;
+  const [tool, setToolState] = useState(DEFAULT_TOOL);
+  const [recent, setRecent] = useState([]);
+  const [palette, setPalette] = useState(false);
+  const [launcherOpen, setLauncherOpen] = useState(false);
+  const [views, setViews] = useState({});
+  const [profile, setProfile] = useState(null);
+  const [focus, setFocus] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [studioInfo, setStudioInfo] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [importError, setImportError] = useState('');
+  const stage = useRef(null);
+  const panesBox = useRef(null);
+  const box = useSize(panesBox);
+  const fileInput = useRef(null);
+  const imageInput = useRef(null);
+  const importTarget = useRef(null);
+  const workspace = board?.workspace || u.profile?.workspace || 'education';
+
+  useEffect(() => { loadDisplayProfile(u.id, { online: !offline }).then(setProfile); }, [u.id]);
+  useEffect(() => {
+    kvGet(`tools:${u.id}`).then((t) => { if (t) { setToolState({ ...DEFAULT_TOOL, ...t.tool, tool: 'pen' }); setRecent(t.recent || []); } }).catch(() => {});
+  }, [u.id]);
+  const setTool = useCallback((patch) => {
+    setToolState((t) => {
+      const n = { ...t, ...patch };
+      const { spaceHeld, ...keep } = n;
+      kvSet(`tools:${u.id}`, { tool: keep, recent }).catch(() => {});
+      return n;
+    });
+  }, [u.id, recent]);
+  const applyColour = (c) => {
+    const r = [c, ...recent.filter((x) => x !== c)].slice(0, 8);
+    setRecent(r);
+    setToolState((t) => { const n = { ...t, color: c, tool: t.tool === 'eraser' || t.tool === 'select' ? 'pen' : t.tool }; kvSet(`tools:${u.id}`, { tool: n, recent: r }).catch(() => {}); return n; });
+    setPalette(false);
+  };
+
+  useEffect(() => { if (board) store.setThumbnailSource(() => thumbnailOf(board)); }, [board]);
+  useEffect(() => { if (store.status === 'ready' && store.recovered) toast(`Recovered ${store.recovered} unsaved edit${store.recovered === 1 ? '' : 's'}`); }, [store.status]);
+  useEffect(() => { if (board) document.title = `${board.title} · Bright Board`; return () => { document.title = 'Bright Board'; }; }, [board?.title]);
+
+  // ---------- layout ----------
+  const L = board?.layout;
+  const slots = L ? LAYOUTS[L.kind].panes : 1;
+  const byId = useMemo(() => new Map((board?.panes || []).map((p) => [p.id, p])), [board, store.version]);
+  const visible = L ? L.order.slice(0, slots).map((id) => byId.get(id)).filter(Boolean) : [];
+  const hidden = L ? board.panes.filter((p) => p.type !== 'empty' && !visible.includes(p)) : [];
+  const fit = profile && box.width ? plan(box, profile.diagonal, L?.kind, { customInches: profile.customInches }) : null;
+  const rects = L && box.width ? paneRects(L.maximised ? 'single' : L.kind, box, { ratio: L.ratio }) : [];
+  const activePane = byId.get(L?.active) || visible[0];
+
+  const setLayout = useCallback((kind, { quiet } = {}) => {
+    const p = plan(box, profile?.diagonal, kind, { customInches: profile?.customInches });
+    const use = p.usable.includes(kind) ? kind : p.use;
+    if (use !== kind && !quiet) toast(p.reason);
+    store.change((b) => {
+      const need = LAYOUTS[use].panes;
+      const real = b.layout.order.filter((id) => b.panes.find((x) => x.id === id && x.type !== 'empty'));
+      b.panes = b.panes.filter((x) => x.type !== 'empty' || b.layout.order.slice(0, need).includes(x.id));
+      const order = [...real];
+      while (order.length < need) {
+        const e = { id: uid('pane'), type: 'empty', title: 'Empty pane' };
+        b.panes.push(e);
+        order.splice(Math.min(order.length, need - 1), 0, e.id);
+      }
+      b.layout = { ...b.layout, kind: use, order, maximised: null };
+      b.panes = b.panes.filter((x) => x.type !== 'empty' || order.slice(0, need).includes(x.id));
+    });
+    setSplitOpen(false);
+  }, [box, profile, store, toast]);
+
+  // Applies the display's preferred layout when a fresh board first opens.
+  useEffect(() => {
+    if (!board || !profile || !box.width || !board.preferredLayout) return;
+    const want = board.preferredLayout;
+    delete board.preferredLayout;
+    if (want !== 'single' && !pendingFiles.has(board.id)) setLayout(want, { quiet: true });
+  }, [board, profile, box.width]);
+
+  const placePane = useCallback((pane, slotId) => {
+    store.change((b) => {
+      const order = b.layout.order;
+      const target = slotId || order.slice(0, LAYOUTS[b.layout.kind].panes).find((id) => b.panes.find((x) => x.id === id)?.type === 'empty');
+      b.panes.push(pane);
+      if (target) {
+        const i = order.indexOf(target);
+        const was = b.panes.find((x) => x.id === target);
+        order.splice(i, 1, pane.id);
+        if (was?.type === 'empty') b.panes = b.panes.filter((x) => x.id !== target);
+        else order.push(target);
+      } else {
+        const kinds = ['single', 'two', 'three', 'four'];
+        const next = kinds[Math.min(3, kinds.indexOf(b.layout.kind) + 1)];
+        const p = plan(box, profile?.diagonal, next, { customInches: profile?.customInches });
+        if (p.usable.includes(next) && next !== b.layout.kind) {
+          b.layout.kind = next;
+          // A document opens on the left, beside the whiteboard.
+          order.splice(pane.type === 'board' ? LAYOUTS[next].panes - 1 : 0, 0, pane.id);
+        } else {
+          const i = Math.max(0, order.indexOf(b.layout.active));
+          order.splice(i, 0, pane.id);
+        }
+      }
+      b.layout.active = pane.id;
+      b.layout.maximised = null;
+    });
+  }, [store, box, profile]);
+
+  const importFiles = useCallback(async (files, slotId) => {
+    setImportError('');
+    for (const f of files) {
+      if (isPackage(f)) { setImportError('Open .brightboard files from the home screen.'); continue; }
+      setBusy(`Opening ${f.name}…`);
+      try { placePane(await importFile(u.id, f), slotId); slotId = null; }
+      catch (e) { setImportError(e.message); }
+    }
+    setBusy('');
+  }, [u.id, placePane]);
+
+  useEffect(() => {
+    if (store.status !== 'ready' || !box.width || !profile) return;
+    const files = pendingFiles.get(boardId);
+    if (files) { pendingFiles.delete(boardId); importFiles(files); }
+  }, [store.status, box.width, profile]);
+
+  const insertImage = async (file) => {
+    const pane = activePane?.type === 'board' ? activePane : board.panes.find((p) => p.type === 'board' && visible.includes(p));
+    if (!pane) { setImportError('Add a whiteboard pane to place an image on.'); return; }
+    const v = views[`${pane.id}:${pane.pages[pane.page].id}`] || { x: 0, y: 0, zoom: 1 };
+    const r = rects[visible.indexOf(pane)] || box;
+    try {
+      const o = await imageObject(u.id, file, { x: (r.width / 2 - v.x) / v.zoom, y: ((r.height - 56) / 2 - v.y) / v.zoom });
+      store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects: [o] });
+      setTool({ tool: 'select' });
+    } catch (e) { setImportError(e.message); }
+  };
+
+  // ---------- dividers ----------
+  const onDivider = (e, axis) => {
+    e.preventDefault();
+    const el = panesBox.current;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const r = el.getBoundingClientRect();
+    const move = (ev) => {
+      const ratio = axis === 'x' ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
+      const clamped = Math.min(0.7, Math.max(0.3, ratio));
+      const test = paneRects(L.kind, box, { ratio: clamped });
+      if (test.every((p) => p.width >= 320 && p.height >= 260)) store.change((b) => { b.layout.ratio = clamped; });
+    };
+    const up = () => { e.target.removeEventListener('pointermove', move); e.target.removeEventListener('pointerup', up); };
+    e.target.addEventListener('pointermove', move);
+    e.target.addEventListener('pointerup', up);
+  };
+
+  // ---------- keyboard ----------
+  useEffect(() => {
+    const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+    const down = (e) => {
+      if (typing()) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (activePane) (e.shiftKey ? store.redo : store.undo)(activePane.id); return; }
+      if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); if (activePane) store.redo(activePane.id); return; }
+      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); store.save().then(() => toast('Saved on this device')); return; }
+      if (mod || e.altKey) return;
+      if (e.key === ' ' && !e.repeat) { e.preventDefault(); setToolState((t) => ({ ...t, spaceHeld: true })); return; }
+      if (e.key === 'Escape' && focus) { setFocus(false); return; }
+      const map = { p: 'pen', h: 'highlighter', e: 'eraser', s: 'shapes', t: 'text', v: 'select' };
+      if (map[e.key.toLowerCase()]) setTool({ tool: map[e.key.toLowerCase()] });
+      else if (e.key === 'f') setFocus((f) => !f);
+      else if (/^[1-4]$/.test(e.key)) applyColour(QUICK_COLOURS[Number(e.key) - 1].hex);
+    };
+    const up = (e) => { if (e.key === ' ') setToolState((t) => ({ ...t, spaceHeld: false })); };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  }, [activePane, store, focus, setTool, toast]);
+
+  if (store.status === 'loading') return <LoadingState label="Opening board" />;
+  if (store.status !== 'ready') {
+    return (
+      <div className="state">
+        <p className="h2">{store.status === 'missing' ? 'Board not found on this device' : 'This board could not be opened'}</p>
+        <p className="muted">{store.status === 'missing' ? 'It may have been deleted, or it belongs to another account on this display.' : store.message}</p>
+        <button className="btn primary" onClick={() => go('/')}>Back to home</button>
+      </div>
+    );
+  }
+
+  const paneMenu = (pane) => (
+    <>
+      <hr />
+      <button className="menu-item" onClick={() => store.change((b) => { b.layout.maximised = b.layout.maximised === pane.id ? null : pane.id; b.layout.active = pane.id; })}>
+        {L.maximised === pane.id ? 'Restore layout' : 'Maximise this pane'}
+      </button>
+      {hidden.length > 0 && <p className="menu-label">Show here instead</p>}
+      {hidden.map((h) => (
+        <button key={h.id} className="menu-item" onClick={() => store.change((b) => { const o = b.layout.order; const i = o.indexOf(pane.id), j = o.indexOf(h.id); o[i] = h.id; o[j] = pane.id; b.layout.active = h.id; })}>{h.title}</button>
+      ))}
+      <button className="menu-item danger" onClick={() => store.change((b) => {
+        const e = { id: uid('pane'), type: 'empty', title: 'Empty pane' };
+        b.panes = b.panes.filter((x) => x.id !== pane.id);
+        b.panes.push(e);
+        b.layout.order = b.layout.order.map((id) => (id === pane.id ? e.id : id));
+        b.layout.maximised = null;
+      })}>Close pane</button>
+    </>
+  );
+
+  const shownRects = L.maximised ? [rects[0]] : rects;
+  const shownPanes = L.maximised ? [byId.get(L.maximised)] : visible;
+  const dividers = [];
+  if (!L.maximised && rects.length > 1) {
+    const r0 = rects[0];
+    const vertical = rects[1].x > r0.x;
+    dividers.push(vertical
+      ? <div key="dv" className="divider v" style={{ left: r0.x + r0.width, top: 0, height: box.height, width: DIVIDER }} onPointerDown={(e) => onDivider(e, 'x')} role="separator" aria-orientation="vertical" aria-label="Resize panes" />
+      : <div key="dh" className="divider h" style={{ top: r0.y + r0.height, left: 0, width: box.width, height: DIVIDER }} onPointerDown={(e) => onDivider(e, 'y')} role="separator" aria-orientation="horizontal" aria-label="Resize panes" />);
+  }
+
+  const isActiveBoardTool = (t) => tool.tool === t;
+  const T = (t, icon, label, extra = {}) => ({ label, icon, run: () => setTool({ tool: t }), pressed: isActiveBoardTool(t), ...extra });
+  const later = (m) => ({ disabled: true, hint: m === 3 ? 'Arrives with Live studio (M3)' : 'Arrives with Astra (M4)' });
+  const sessionItems = workspace === 'corporate'
+    ? [['timer', 'Timer'], ['vote', 'Vote'], ['decision', 'Decision'], ['tasks', 'Actions'], ['chat', 'Chat'], ['studio', 'Studio']]
+    : [['rollcall', 'Roll call'], ['quiz', 'Quiz'], ['chat', 'Chat'], ['timer', 'Timer'], ['homework', 'Homework'], ['studio', 'Studio']];
+  const activeBoardPane = activePane?.type === 'board' ? activePane : null;
+  const groups = [
+    { label: 'Write', items: [T('pen', 'pen', 'Pen'), T('highlighter', 'highlight', 'Highlight'), T('eraser', 'eraser', 'Eraser'), T('shapes', 'shapes', 'Shapes'), T('text', 'text', 'Text'), T('select', 'select', 'Select'), T('hand', 'grip', 'Move view'), { label: 'Colour', icon: 'palette', run: () => setPalette(true) }] },
+    { label: 'Insert', items: [
+      { label: 'File', icon: 'files', run: () => { importTarget.current = null; fileInput.current.click(); } },
+      { label: 'Image', icon: 'image', run: () => imageInput.current.click(), disabled: !board.panes.some((p) => p.type === 'board') },
+      { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
+      { label: 'Page', icon: 'paper', disabled: !activeBoardPane, run: () => activeBoardPane && store.apply({ kind: 'page.add', pane: activeBoardPane.id, index: activeBoardPane.page + 1, page: { id: uid('pg'), background: activeBoardPane.pages[activeBoardPane.page].background, objects: [] } }) },
+    ] },
+    { label: 'Tools', items: [
+      { label: 'Undo', icon: 'undo', disabled: !activePane || !store.canUndo(activePane.id), run: () => store.undo(activePane.id), keepOpen: true },
+      { label: 'Redo', icon: 'redo', disabled: !activePane || !store.canRedo(activePane.id), run: () => store.redo(activePane.id), keepOpen: true },
+      { label: focus ? 'Exit focus' : 'Focus', icon: focus ? 'restore' : 'focus', run: () => setFocus(!focus) },
+      { label: 'Split', icon: 'split', run: () => setSplitOpen(true) },
+      { label: 'Laser', icon: 'laser', ...later(3) },
+      { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
+    ] },
+    { label: 'Session', items: sessionItems.map(([icon, label]) => ({ label, icon, ...later(3), run: () => {} })), note: 'Live sessions, roll call, quizzes and chat arrive with Live studio (milestone M3). Nothing here contacts anyone yet.' },
+    { label: 'Share', items: [
+      { label: 'Save', icon: 'save', run: () => setSaveOpen(true) },
+      { label: 'Share', icon: 'share', run: () => setSaveOpen(true) },
+    ] },
+    { label: 'Astra', items: [['astra', 'Ask Astra'], ['web', 'Research'], ['lesson', 'Lesson plan'], ['notes', 'Summarise']].map(([icon, label]) => ({ label, icon, ...later(4), run: () => {} })), note: 'Astra arrives in milestone M4. It will run without any paid AI provider, and research will only show real, cited sources.' },
+  ];
+  const hand = u.profile?.writingHand || 'right';
+
+  return (
+    <div className={`board-screen${focus ? ' focus' : ''}`}>
+      <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />
+      {!focus && (
+        <header className="topbar board-top">
+          <div className="row" style={{ minWidth: 0 }}>
+            <Wordmark onClick={async () => { await store.save(); go('/'); }} />
+            <input className="title-input" aria-label="Board title" value={board.title} maxLength={120}
+              onChange={(e) => store.change((b) => { b.title = e.target.value; })} />
+          </div>
+          <div className="row">
+            <span className="btn lite"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>
+            <button className="btn" onClick={() => { importTarget.current = null; fileInput.current.click(); }}><Icon name="files" />Import</button>
+            <button className="btn" onClick={() => setSplitOpen(true)} aria-haspopup="dialog"><Icon name="split" />Split</button>
+            <button className="btn" onClick={() => setStudioInfo(true)}><Icon name="studio" />Live studio</button>
+            <button className="btn primary" onClick={() => setSaveOpen(true)}><Icon name="share" />Share</button>
+          </div>
+        </header>
+      )}
+      <div className="stage" ref={stage}>
+        <div className="panes" ref={panesBox}>
+          {shownPanes.map((pane, i) => {
+            const r = shownRects[i];
+            if (!pane || !r) return null;
+            const style = { left: r.x, top: r.y, width: r.width, height: r.height };
+            if (pane.type === 'empty') {
+              return (
+                <div key={pane.id} className="pane-slot" style={style}>
+                  <EmptyPane hidden={hidden}
+                    onWhiteboard={() => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`), pane.id)}
+                    onFile={() => { importTarget.current = pane.id; fileInput.current.click(); }}
+                    onShow={(id) => store.change((b) => { const o = b.layout.order; const a = o.indexOf(pane.id), c = o.indexOf(id); o[a] = id; o[c] = pane.id; b.panes = b.panes.filter((x) => x.id !== pane.id); b.layout.order = o.filter((x) => x !== pane.id); })} />
+                </div>
+              );
+            }
+            const View = PANE_VIEW[pane.type];
+            return (
+              <div key={pane.id} className="pane-slot" style={style}>
+                <View pane={pane} store={store} tool={tool} active={activePane?.id === pane.id} maximised={L.maximised === pane.id}
+                  onActivate={() => { if (L.active !== pane.id) store.change((b) => { b.layout.active = pane.id; }); }}
+                  views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version} />
+              </div>
+            );
+          })}
+          {dividers}
+        </div>
+        {!focus && (
+          <nav className={`dock ${hand === 'left' ? 'left-hand' : 'right-hand'}`} aria-label="Board tools">
+            <div className="dock-tools">
+              <button className="tool" aria-pressed={tool.tool === 'pen'} onClick={() => setTool({ tool: 'pen' })}><Icon name="pen" />Pen</button>
+              <button className="tool" aria-pressed={tool.tool === 'highlighter'} onClick={() => setTool({ tool: 'highlighter' })} aria-label="Highlight"><Icon name="highlight" /><span className="lbl">Highlight</span></button>
+              <button className="tool" aria-pressed={tool.tool === 'eraser'} onClick={() => setTool({ tool: 'eraser' })} aria-label="Eraser"><Icon name="eraser" /><span className="lbl">Eraser</span></button>
+              <button className="tool" aria-pressed={tool.tool === 'shapes'} onClick={() => setTool({ tool: 'shapes' })}><Icon name="shapes" />Shapes</button>
+              <button className="tool" aria-pressed={tool.tool === 'text'} onClick={() => setTool({ tool: 'text' })}><Icon name="text" />Text</button>
+              <button className="tool" aria-pressed={tool.tool === 'select'} onClick={() => setTool({ tool: 'select' })} aria-label="Select"><Icon name="select" /><span className="lbl">Select</span></button>
+              <span className="dock-sep" />
+              <div className="quick-colours" role="group" aria-label="Quick colours">
+                {QUICK_COLOURS.map((c, i) => (
+                  <button key={c.hex} className="swatch" style={{ background: c.hex }} aria-label={`${c.name} ink (${i + 1})`} aria-pressed={tool.color === c.hex} onClick={() => applyColour(c.hex)} />
+                ))}
+                <button className="swatch rainbow" data-palette-toggle aria-label="More colours" aria-expanded={palette} onClick={() => setPalette(!palette)} />
+              </div>
+              <span className="dock-sep" />
+              <button className="tool bare" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Icon name="undo" /></button>
+              <button className="tool bare" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!activePane || !store.canRedo(activePane.id)} onClick={() => store.redo(activePane.id)}><Icon name="redo" /></button>
+              {activeBoardPane && (
+                <PaperButton pane={activeBoardPane} onChange={(bg) => store.apply({ kind: 'page.background', pane: activeBoardPane.id, index: activeBoardPane.page, before: activeBoardPane.pages[activeBoardPane.page].background, after: bg })} />
+              )}
+            </div>
+            <div className="dock-save">
+              <span className="save-status" aria-live="polite">
+                {busy || (store.saveState.error ? <span className="error">{store.saveState.error}</span> : store.saveState.at ? <>Saved on this device · {timeAgo(store.saveState.at)}</> : 'Saved on this device')}
+              </span>
+              <button className="tool" onClick={() => setSaveOpen(true)}><Icon name="save" />Save session</button>
+            </div>
+          </nav>
+        )}
+        {palette && <Palette tool={tool} setTool={setTool} recent={recent} onApply={applyColour} onClose={() => setPalette(false)} />}
+        <Launcher stage={stage} userId={u.id} hand={hand} initial={profile?.launcher} groups={groups} workspace={workspace} open={launcherOpen} setOpen={setLauncherOpen} />
+        {focus && <button className="btn focus-exit" onClick={() => setFocus(false)}><Icon name="restore" />Exit focus</button>}
+      </div>
+      {importError && (
+        <div className="toast" role="alert"><Icon name="warning" size={20} /><span>{importError}</span><button className="linkbtn" onClick={() => setImportError('')}>Dismiss</button></div>
+      )}
+      <input ref={fileInput} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; importFiles(f, importTarget.current); }} />
+      <input ref={imageInput} type="file" hidden accept="image/*" onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) insertImage(f); }} />
+      {splitOpen && (
+        <Dialog title="Split the board" onClose={() => setSplitOpen(false)}>
+          <p className="muted" style={{ marginBottom: '1.25rem' }}>Layouts that cannot keep each pane readable on this window are unavailable. Content is never removed when you switch.</p>
+          <div className="layout-cards" role="radiogroup" aria-label="Layout">
+            {Object.keys(LAYOUTS).map((k) => {
+              const ok = !fit || fit.usable.includes(k);
+              return (
+                <button key={k} role="radio" aria-checked={L.kind === k} className="layout-card" disabled={!ok} onClick={() => setLayout(k)} title={ok ? undefined : 'Not enough room for readable panes on this window.'}>
+                  <LayoutThumb kind={k} /><span>{L.kind === k ? '✓ ' : ''}{LAYOUTS[k].label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Dialog>
+      )}
+      {studioInfo && (
+        <Dialog title="Live studio" onClose={() => setStudioInfo(false)} footer={<button className="btn primary" onClick={() => setStudioInfo(false)}>OK</button>}>
+          <p className="muted">Live studio (camera, microphone, presenting to a class or team, roll call and recording) is milestone M3 and is not part of this build. Nothing is broadcast and no one is contacted from here.</p>
+        </Dialog>
+      )}
+      {saveOpen && <SaveSession board={board} me={me} store={store} onClose={() => setSaveOpen(false)} />}
+    </div>
+  );
+}
+
+function PaperButton({ pane, onChange }) {
+  const bg = pane.pages[pane.page].background;
+  const next = BACKGROUNDS[(BACKGROUNDS.indexOf(bg) + 1) % BACKGROUNDS.length];
+  return <button className="tool" onClick={() => onChange(next)} title={`Paper: ${bg}. Click for ${next}.`}><Icon name="paper" />Paper</button>;
+}

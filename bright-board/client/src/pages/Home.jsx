@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { post } from '../lib/api.js';
+import { listBoards, deleteBoard, storageEstimate, requestPersistence } from '../lib/idb.js';
+import { createBoard, openPackage, isPackage } from '../lib/boards.js';
+import { loadDisplayProfile } from '../lib/display.js';
+import { Icon, BRTile } from '../ui/icons.jsx';
+import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo } from '../ui/common.jsx';
+import { can, ROLE_LABELS } from '@shared/roles.js';
+
+const ACCEPT = '.brightboard,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv';
+const TYPE_ICON = { board: 'board', pdf: 'paper', image: 'image', workbook: 'data' };
+
+export default function Home({ me, offline, onSignOut }) {
+  const { go } = useRouter();
+  const toast = useToast();
+  const u = me.user;
+  const workspace = u.profile?.workspace || u.workspaces[0];
+  const [boards, setBoards] = useState(null);
+  const [q, setQ] = useState('');
+  const [storage, setStorage] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef(null);
+  const { busy, error, run } = useAction();
+
+  const load = () => listBoards(u.id).then(setBoards, () => setBoards([]));
+  useEffect(() => { load(); storageEstimate().then(setStorage); loadDisplayProfile(u.id, { online: !offline }); }, [u.id]);
+
+  const shown = useMemo(() => (boards || []).filter((b) => !q || b.title.toLowerCase().includes(q.toLowerCase())), [boards, q]);
+
+  const newBoard = (files = []) => run(async () => {
+    requestPersistence();
+    const profile = await loadDisplayProfile(u.id, { online: false });
+    const b = await createBoard(u.id, { workspace, layout: files.length ? 'two' : profile.layout, files });
+    go(`/board/${b.id}`);
+  });
+  const openFiles = (list) => {
+    const files = [...list];
+    if (!files.length) return;
+    const pkg = files.find(isPackage);
+    if (pkg) {
+      return run(async () => { const b = await openPackage(u.id, pkg); toast(`Opened ${b.title}`); go(`/board/${b.id}`); });
+    }
+    return newBoard(files);
+  };
+
+  const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
+  const name = u.profile?.preferredName || u.displayName.split(' ')[0];
+
+  return (
+    <div className="shell"
+      onDragOver={(e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); openFiles(e.dataTransfer.files); }}>
+      <TopBar>
+        <span className="btn lite" aria-label="Workspace"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>
+        {can(u, 'members.manage') && <button className="btn" onClick={() => go('/admin')} disabled={offline}><Icon name="user" />Admin</button>}
+        <button className="btn icon-only" onClick={() => go('/settings/display')} aria-label="Display settings" title="Display settings"><Icon name="settings" /></button>
+        <button className="btn icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" /></button>
+      </TopBar>
+      <main className="content">
+        <p className="kicker">{u.tenant?.name} · {ROLE_LABELS[u.role] || u.role}</p>
+        <h1 className="h1">{greeting}, {name}</h1>
+        <p className="lead">{workspace === 'corporate' ? 'Plan a workshop, review a model or pick up where your team left off.' : 'Plan a lesson, annotate a chapter or pick up where your class left off.'}</p>
+
+        <div className="home-actions">
+          <button className="action-card primary" onClick={() => newBoard()} disabled={busy}>
+            <span className="ic"><Icon name="plus" size={28} /></span>
+            <span><b>New board</b><span>Start with this display’s layout</span></span>
+          </button>
+          <button className="action-card" onClick={() => fileInput.current.click()} disabled={busy}>
+            <span className="ic"><Icon name="files" size={28} /></span>
+            <span><b>Open a file</b><span>PDF, image, workbook or .brightboard</span></span>
+          </button>
+          <button className="action-card" disabled title="Live sessions arrive with Live studio (milestone M3).">
+            <span className="ic"><Icon name="studio" size={28} /></span>
+            <span><b>Schedule a session</b><span>Live studio · coming in M3</span></span>
+          </button>
+          <input ref={fileInput} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { openFiles(e.target.files); e.target.value = ''; }} />
+        </div>
+        <ErrorText>{error}</ErrorText>
+
+        <section className="card" style={{ marginTop: '2rem' }}>
+          <div className="spread" style={{ flexWrap: 'wrap' }}>
+            <h2 className="h2">Recent boards</h2>
+            <input className="input" style={{ maxWidth: '22rem', minHeight: '3rem' }} type="search" placeholder="Search boards" aria-label="Search boards" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          {boards === null ? <p className="muted" style={{ padding: '2rem 0' }}>Loading…</p>
+            : shown.length === 0 ? (
+              <div className="empty">
+                <BRTile size={56} />
+                <p className="h3">{q ? 'No boards match that search' : 'No boards on this device yet'}</p>
+                <p className="muted">{q ? 'Try another word from the title.' : 'Create a board or drop a file anywhere on this page.'}</p>
+              </div>
+            ) : (
+              <div className="board-grid">
+                {shown.map((b) => (
+                  <article key={b.id} className="board-card">
+                    <button className="board-open" onClick={() => go(`/board/${b.id}`)} aria-label={`Open ${b.title}`}>
+                      <span className="board-thumb">{b.thumbnail ? <img src={b.thumbnail} alt="" /> : <Icon name="board" size={36} />}</span>
+                      <span className="board-meta">
+                        <b>{b.title}</b>
+                        <span>{timeAgo(b.updatedAt)} · {(b.paneSummary || []).map((p) => p.title).slice(0, 2).join(', ')}</span>
+                      </span>
+                    </button>
+                    <div className="board-tags">
+                      {(b.paneSummary || []).slice(0, 4).map((p, i) => <Icon key={i} name={TYPE_ICON[p.type] || 'board'} size={18} label={p.type} />)}
+                      <button className="btn ghost icon-only" style={{ marginLeft: 'auto', minHeight: '2.5rem', width: '2.5rem' }} aria-label={`Delete ${b.title}`} onClick={() => setConfirmDelete(b)}><Icon name="trash" size={20} /></button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          {storage?.quota && (
+            <p className="small muted" style={{ marginTop: '1.5rem' }}>
+              <Icon name="lock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Boards are stored privately on this device for {u.displayName}. Using {fmtBytes(storage.usage)} of {fmtBytes(storage.quota)} available.
+            </p>
+          )}
+        </section>
+      </main>
+      {dragging && <div className="drop-overlay"><div><Icon name="files" size={40} /><b>Drop to open on a new board</b></div></div>}
+      {confirmDelete && (
+        <Dialog title="Delete this board?" onClose={() => setConfirmDelete(null)} footer={<>
+          <button className="btn" onClick={() => setConfirmDelete(null)}>Keep it</button>
+          <button className="btn primary" onClick={async () => { await deleteBoard(u.id, confirmDelete.id); setConfirmDelete(null); load(); toast('Board deleted from this device'); }}>Delete</button>
+        </>}>
+          <p className="muted"><b>{confirmDelete.title}</b> will be removed from this device. Exported .brightboard copies are not affected.</p>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+export function fmtBytes(n) {
+  if (!n && n !== 0) return '';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return `${n < 10 && i ? n.toFixed(1) : Math.round(n)} ${u[i]}`;
+}

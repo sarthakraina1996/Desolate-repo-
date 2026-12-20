@@ -113,9 +113,9 @@ export function BRGlyph({ size = 32, color = '#223f86' }) {
 }
 
 // White rounded tile, soft shadow, blue glyph and the short red line (BR-reference.webp).
-export function BRTile({ size = 64, className = '', ...rest }) {
+export function BRTile({ size = 64, className = '', style, ...rest }) {
   return (
-    <span className={'br-tile ' + className} style={{ '--tile': size + 'px' }} {...rest}>
+    <span className={'br-tile ' + className} style={{ ...style, '--tile': size + 'px' }} {...rest}>
       <BRGlyph size={size * 0.5} />
     </span>
   );

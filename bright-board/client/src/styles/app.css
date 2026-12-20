@@ -131,10 +131,10 @@ a:hover { text-decoration: underline; }
 .tool {
   position: relative; display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--touch); min-width: var(--touch);
   padding: 0 1rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff;
-  font-weight: 700; color: var(--text); cursor: pointer; justify-content: center;
+  font-weight: 700; color: var(--text); cursor: pointer; justify-content: center; white-space: nowrap; flex: none;
   transition: background var(--t) var(--ease), color var(--t) var(--ease), border-color var(--t) var(--ease);
 }
-.tool svg { color: var(--blue); width: 1.5rem; height: 1.5rem; transition: color var(--t) var(--ease); }
+.tool svg { flex: none; color: var(--blue); width: 1.5rem; height: 1.5rem; transition: color var(--t) var(--ease); }
 .tool:hover, .tool[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff; --accent: #fff; }
 .tool:hover svg, .tool[aria-pressed='true'] svg { color: #fff; }
 .tool[aria-pressed='true']::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--red); }

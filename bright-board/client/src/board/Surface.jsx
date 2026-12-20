@@ -1,0 +1,378 @@
+// The interactive writing surface shared by whiteboard, PDF and image panes. Ink is captured in
+// pane (world) coordinates with coalesced pointer samples and drawn live by updating one SVG
+// path directly, outside React, for low latency. Touch is treated as navigation once a pen has
+// been seen (palm rejection); two fingers always pan and zoom.
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { uid, transformObject } from '@shared/board-model.js';
+import { detectShape, detectArrowHead, SNAP_CONFIDENCE } from '@shared/shapes.js';
+import { strokePath, strokeOutline, outlineToPath, shapeSvg, hits, inRect, unionBounds, PAPER } from './ink.js';
+
+const HOLD_MS = 450;
+const HOLD_STILL = 4; // screen px
+let penSeen = false;
+
+export const ZOOM = { min: 0.2, max: 6 };
+
+export default function Surface({
+  paneId, page, objects, view, setView, tool, apply, undo, paper, underlay, contentSize,
+  active, onActivate, toast, mediaUrl, readOnly,
+}) {
+  const host = useRef(null);
+  const live = useRef(null);
+  const ptrs = useRef(new Map());
+  const g = useRef(null); // gesture in progress
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const [ghost, setGhost] = useState(null);
+  const [erasing, setErasing] = useState(() => new Set());
+  const [selection, setSelection] = useState([]);
+  const [marquee, setMarquee] = useState(null);
+  const [drag, setDrag] = useState(null); // live transform of the selection
+  const [editing, setEditing] = useState(null); // text being typed
+  const recentLines = useRef([]);
+  const toolRef = useRef(tool);
+  toolRef.current = tool;
+
+  useEffect(() => { setSelection([]); setEditing(null); }, [page, paneId, tool.tool]);
+
+  const toWorld = useCallback((e) => {
+    const r = host.current.getBoundingClientRect();
+    const v = viewRef.current;
+    return { x: (e.clientX - r.left - v.x) / v.zoom, y: (e.clientY - r.top - v.y) / v.zoom };
+  }, []);
+
+  const zoomAt = useCallback((sx, sy, factor) => {
+    const v = viewRef.current;
+    const z = Math.min(ZOOM.max, Math.max(ZOOM.min, v.zoom * factor));
+    const k = z / v.zoom;
+    setView({ zoom: z, x: sx - (sx - v.x) * k, y: sy - (sy - v.y) * k });
+  }, [setView]);
+
+  // Wheel: scroll pans, Ctrl/⌘ + wheel or trackpad pinch zooms.
+  useEffect(() => {
+    const el = host.current;
+    const onWheel = (e) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      if (e.ctrlKey || e.metaKey) zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0025));
+      else { const v = viewRef.current; setView({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }); }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt, setView]);
+
+  const selected = objects.filter((o) => selection.includes(o.id));
+
+  // Delete / Escape for the selection.
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e) => {
+      if (editing || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selection.length) {
+        e.preventDefault();
+        apply({ kind: 'remove', pane: paneId, page, ids: selection });
+        setSelection([]);
+      } else if (e.key === 'Escape' && selection.length) setSelection([]);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, selection, editing, apply, paneId, page]);
+
+  const clearHold = () => { if (g.current?.holdTimer) clearTimeout(g.current.holdTimer); };
+
+  const drawLive = () => {
+    const s = g.current;
+    if (!live.current || !s?.stroke) return;
+    live.current.setAttribute('d', outlineToPath(strokeOutline(s.stroke, { last: false })));
+  };
+
+  const armHold = () => {
+    const s = g.current;
+    clearHold();
+    const t = toolRef.current;
+    if (t.autoShape !== 'hold' || t.tool === 'highlighter') return;
+    s.holdTimer = setTimeout(() => {
+      if (g.current !== s) return;
+      const res = detectShape(s.stroke.points.map(([x, y]) => ({ x, y })), { scale: viewRef.current.zoom });
+      if (res && res.confidence >= SNAP_CONFIDENCE) { s.ghost = res; setGhost(res); }
+    }, HOLD_MS);
+  };
+
+  const onPointerDown = (e) => {
+    onActivate?.();
+    if (e.pointerType === 'pen') penSeen = true;
+    if (e.button === 2) return;
+    host.current.setPointerCapture(e.pointerId);
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+    const r = host.current.getBoundingClientRect();
+    const touches = [...ptrs.current.values()].filter((p) => p.type === 'touch');
+
+    // Two fingers: pinch and pan. Cancels any stroke the first finger started.
+    if (touches.length >= 2) {
+      if (g.current?.stroke) { clearHold(); live.current?.setAttribute('d', ''); setGhost(null); }
+      const [a, b] = touches;
+      g.current = { kind: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), c0: { x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top }, v0: { ...viewRef.current } };
+      return;
+    }
+    const t = toolRef.current;
+    const navigate = e.button === 1 || t.tool === 'hand' || t.spaceHeld || (e.pointerType === 'touch' && penSeen) || readOnly;
+    if (navigate) { g.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, v0: { ...viewRef.current } }; return; }
+    if (editing) { commitText(); return; }
+
+    const w = toWorld(e);
+    if (t.tool === 'pen' || t.tool === 'highlighter' || t.tool === 'shapes') {
+      const hl = t.tool === 'highlighter';
+      const stroke = {
+        id: uid('s'), type: 'stroke', tool: hl ? 'highlighter' : t.penKind || 'pen',
+        color: t.color, width: hl ? t.highlightWidth : t.width, opacity: hl ? 0.35 : t.opacity,
+        points: [[w.x, w.y, e.pointerType === 'mouse' ? 0.5 : e.pressure || 0.5, 0]],
+      };
+      g.current = { kind: 'ink', stroke, t0: e.timeStamp, anchor: { x: e.clientX, y: e.clientY } };
+      live.current.setAttribute('fill', stroke.color);
+      live.current.setAttribute('fill-opacity', stroke.opacity);
+      live.current.style.mixBlendMode = hl ? 'multiply' : 'normal';
+      drawLive();
+      armHold();
+    } else if (t.tool === 'eraser') {
+      g.current = { kind: 'erase', ids: new Set() };
+      eraseAt(w);
+    } else if (t.tool === 'select') {
+      const b = unionBounds(selected);
+      if (b && w.x >= b.x && w.y >= b.y && w.x <= b.x + b.w && w.y <= b.y + b.h) {
+        g.current = { kind: 'move', start: w };
+        setDrag({ dx: 0, dy: 0, sx: 1, sy: 1, ox: b.x, oy: b.y });
+      } else {
+        const hit = [...objects].reverse().find((o) => hits(o, w.x, w.y, 6 / viewRef.current.zoom));
+        if (hit) { setSelection([hit.id]); g.current = { kind: 'move', start: w }; const hb = unionBounds([hit]); setDrag({ dx: 0, dy: 0, sx: 1, sy: 1, ox: hb.x, oy: hb.y }); }
+        else { setSelection([]); g.current = { kind: 'marquee', start: w }; setMarquee({ x: w.x, y: w.y, w: 0, h: 0 }); }
+      }
+    } else if (t.tool === 'text') {
+      const hit = [...objects].reverse().find((o) => o.type === 'text' && hits(o, w.x, w.y, 4 / viewRef.current.zoom));
+      setEditing(hit ? { id: hit.id, x: hit.x, y: hit.y, text: hit.text, size: hit.size, color: hit.color, font: hit.font, existing: hit }
+        : { id: uid('t'), x: w.x, y: w.y + t.textSize * 0.8, text: '', size: t.textSize, color: t.color, font: t.font });
+      g.current = null;
+    }
+  };
+
+  const eraseAt = (w) => {
+    const r = 12 / viewRef.current.zoom;
+    const s = g.current;
+    let changed = false;
+    for (const o of objects) if (!s.ids.has(o.id) && hits(o, w.x, w.y, r)) { s.ids.add(o.id); changed = true; }
+    if (changed) setErasing(new Set(s.ids));
+  };
+
+  const onPointerMove = (e) => {
+    if (!ptrs.current.has(e.pointerId)) return;
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+    const s = g.current;
+    if (!s) return;
+    if (s.kind === 'pinch') {
+      const touches = [...ptrs.current.values()].filter((p) => p.type === 'touch');
+      if (touches.length < 2) return;
+      const [a, b] = touches;
+      const r = host.current.getBoundingClientRect();
+      const c = { x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
+      const z = Math.min(ZOOM.max, Math.max(ZOOM.min, s.v0.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / s.d0)));
+      const k = z / s.v0.zoom;
+      setView({ zoom: z, x: c.x - (s.c0.x - s.v0.x) * k, y: c.y - (s.c0.y - s.v0.y) * k });
+      return;
+    }
+    if (s.kind === 'pan') { setView({ ...s.v0, x: s.v0.x + e.clientX - s.sx, y: s.v0.y + e.clientY - s.sy }); return; }
+    const evs = e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e];
+    if (s.kind === 'ink') {
+      for (const ev of evs) {
+        const w = toWorld(ev);
+        s.stroke.points.push([w.x, w.y, ev.pointerType === 'mouse' ? 0.5 : ev.pressure || 0.5, Math.round(ev.timeStamp - s.t0)]);
+      }
+      drawLive();
+      if (Math.hypot(e.clientX - s.anchor.x, e.clientY - s.anchor.y) > HOLD_STILL) {
+        // Moving on after a hold cancels the offered shape and keeps writing.
+        s.anchor = { x: e.clientX, y: e.clientY };
+        if (s.ghost) { s.ghost = null; setGhost(null); }
+        armHold();
+      }
+    } else if (s.kind === 'erase') {
+      for (const ev of evs) eraseAt(toWorld(ev));
+    } else if (s.kind === 'marquee') {
+      const w = toWorld(e);
+      setMarquee({ x: Math.min(s.start.x, w.x), y: Math.min(s.start.y, w.y), w: Math.abs(w.x - s.start.x), h: Math.abs(w.y - s.start.y) });
+    } else if (s.kind === 'move') {
+      const w = toWorld(e);
+      setDrag((d) => ({ ...d, dx: w.x - s.start.x, dy: w.y - s.start.y }));
+    } else if (s.kind === 'scale') {
+      const w = toWorld(e);
+      const b = s.bounds;
+      const sx = Math.max(0.05, (w.x - b.x) / b.w), sy = Math.max(0.05, (w.y - b.y) / b.h);
+      const k = e.shiftKey ? null : Math.max(sx, sy);
+      setDrag({ dx: 0, dy: 0, sx: k ?? sx, sy: k ?? sy, ox: b.x, oy: b.y });
+    }
+  };
+
+  const onPointerUp = (e) => {
+    ptrs.current.delete(e.pointerId);
+    const s = g.current;
+    if (!s) return;
+    if (s.kind === 'pinch') { if (ptrs.current.size === 0) g.current = null; return; }
+    g.current = null;
+    if (s.kind === 'ink') finishInk(s, e.type === 'pointercancel');
+    else if (s.kind === 'erase') {
+      if (s.ids.size) apply({ kind: 'remove', pane: paneId, page, ids: [...s.ids] });
+      setErasing(new Set());
+    } else if (s.kind === 'marquee') {
+      setMarquee((m) => {
+        if (m && (m.w > 2 || m.h > 2)) setSelection(objects.filter((o) => inRect(o, m)).map((o) => o.id));
+        return null;
+      });
+    } else if ((s.kind === 'move' || s.kind === 'scale') && drag) {
+      const moved = drag.dx || drag.dy || drag.sx !== 1 || drag.sy !== 1;
+      if (moved) apply({ kind: 'update', pane: paneId, page, before: selected, after: selected.map((o) => transformObject(o, drag)) });
+      setDrag(null);
+    }
+  };
+
+  const finishInk = (s, cancelled) => {
+    clearHold();
+    live.current.setAttribute('d', '');
+    const ghostShape = s.ghost;
+    setGhost(null);
+    if (cancelled || !s.stroke.points.length) return;
+    const stroke = s.stroke;
+    const t = toolRef.current;
+    apply({ kind: 'add', pane: paneId, page, objects: [stroke] });
+    let res = ghostShape;
+    if (!res && t.tool === 'shapes') {
+      res = detectShape(stroke.points.map(([x, y]) => ({ x, y })), { scale: viewRef.current.zoom });
+      if (!res || res.confidence < SNAP_CONFIDENCE * 0.9) { toast?.('Not recognised as a shape, kept as drawn'); return; }
+    }
+    if (res) {
+      // Replacing in a second step means one Undo brings the original stroke back.
+      const shape = { id: uid('sh'), type: 'shape', shape: res.shape, color: stroke.color, width: Math.max(2, stroke.width * 0.8), raw: stroke };
+      apply({ kind: 'replace', pane: paneId, page, remove: [stroke.id], add: [shape] });
+      if (res.shape.kind === 'line') recentLines.current = [...recentLines.current.filter((l) => Date.now() - l.at < 4000), { id: shape.id, at: Date.now() }];
+      toast?.(`${res.label} straightened`, { label: 'Keep original', run: () => undo(paneId) });
+      return;
+    }
+    // Two-stroke arrow: a small V drawn at the end of a recent straight line.
+    if (t.autoShape !== 'off' && stroke.tool !== 'highlighter') {
+      const fresh = recentLines.current.filter((l) => Date.now() - l.at < 4000);
+      const lines = objects.filter((o) => o.type === 'shape' && o.shape.kind === 'line' && fresh.some((l) => l.id === o.id)).map((o) => ({ id: o.id, ...o.shape }));
+      const head = lines.length && detectArrowHead(stroke.points.map(([x, y]) => ({ x, y })), lines, { scale: viewRef.current.zoom });
+      if (head) {
+        const line = objects.find((o) => o.id === head.lineId);
+        const arrow = { ...line, id: uid('sh'), shape: { ...line.shape, kind: 'arrow', head: head.end } };
+        apply({ kind: 'replace', pane: paneId, page, remove: [line.id, stroke.id], add: [arrow] });
+        recentLines.current = [];
+        toast?.('Arrow joined', { label: 'Keep original', run: () => undo(paneId) });
+      }
+    }
+  };
+
+  const commitText = useCallback(() => {
+    setEditing((ed) => {
+      if (!ed) return null;
+      const text = ed.text.replace(/\s+$/, '');
+      const obj = { id: ed.id, type: 'text', x: ed.x, y: ed.y, text, size: ed.size, color: ed.color, font: ed.font };
+      if (ed.existing) {
+        if (!text) apply({ kind: 'remove', pane: paneId, page, ids: [ed.id] });
+        else if (text !== ed.existing.text) apply({ kind: 'update', pane: paneId, page, before: [ed.existing], after: [obj] });
+      } else if (text) apply({ kind: 'add', pane: paneId, page, objects: [obj] });
+      return null;
+    });
+  }, [apply, paneId, page]);
+
+  const startScale = (e) => {
+    e.stopPropagation();
+    host.current.setPointerCapture(e.pointerId);
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+    const b = unionBounds(selected);
+    g.current = { kind: 'scale', bounds: b };
+    setDrag({ dx: 0, dy: 0, sx: 1, sy: 1, ox: b.x, oy: b.y });
+  };
+
+  const v = view;
+  const pattern = PAPER[paper];
+  const selBounds = unionBounds(drag ? selected.map((o) => transformObject(o, drag)) : selected);
+  const cursor = { pen: 'crosshair', highlighter: 'crosshair', shapes: 'crosshair', eraser: 'cell', select: 'default', text: 'text', hand: 'grab' }[tool.tool] || 'default';
+
+  return (
+    <div ref={host} className="surface" style={{ cursor: tool.spaceHeld ? 'grab' : cursor }}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+      onContextMenu={(e) => e.preventDefault()} data-pane={paneId}>
+      {underlay && (
+        <div className="underlay" style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`, width: contentSize?.width, height: contentSize?.height }}>
+          {underlay}
+        </div>
+      )}
+      <svg className="ink" width="100%" height="100%">
+        {pattern && (
+          <defs>
+            <pattern id={`paper-${paneId}`} width={pattern.size} height={pattern.size} patternUnits="userSpaceOnUse"
+              patternTransform={`translate(${v.x} ${v.y}) scale(${v.zoom})`} dangerouslySetInnerHTML={{ __html: pattern.el(paper === 'ruled' ? '#cfdaf0' : '#c3cde0') }} />
+          </defs>
+        )}
+        {pattern && <rect width="100%" height="100%" fill={`url(#paper-${paneId})`} />}
+        <g transform={`translate(${v.x} ${v.y}) scale(${v.zoom})`}>
+          <Objects objects={objects} hidden={erasing} moving={drag ? selection : null} mediaUrl={mediaUrl} editingId={editing?.id} />
+          {drag && selected.map((o) => <ObjectEl key={o.id} o={transformObject(o, drag)} mediaUrl={mediaUrl} />)}
+          <path ref={live} className="live" />
+          {ghost && <GhostShape res={ghost} width={tool.width} />}
+          {marquee && <rect className="marquee" x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} strokeWidth={1 / v.zoom} />}
+          {selBounds && tool.tool === 'select' && (
+            <g className="selection">
+              <rect x={selBounds.x - 6 / v.zoom} y={selBounds.y - 6 / v.zoom} width={selBounds.w + 12 / v.zoom} height={selBounds.h + 12 / v.zoom} strokeWidth={1.5 / v.zoom} strokeDasharray={`${6 / v.zoom} ${4 / v.zoom}`} />
+              <rect className="handle" x={selBounds.x + selBounds.w + 6 / v.zoom - 9 / v.zoom} y={selBounds.y + selBounds.h + 6 / v.zoom - 9 / v.zoom} width={18 / v.zoom} height={18 / v.zoom} rx={4 / v.zoom}
+                strokeWidth={2 / v.zoom} onPointerDown={startScale} aria-label="Resize selection" />
+            </g>
+          )}
+        </g>
+      </svg>
+      {ghost && <div className="ghost-label" role="status">{ghost.label} · lift to snap</div>}
+      {editing && (
+        <textarea className="text-editor" autoFocus value={editing.text} aria-label="Text on board"
+          style={{ left: v.x + editing.x * v.zoom, top: v.y + (editing.y - editing.size) * v.zoom, fontSize: editing.size * v.zoom, color: editing.color, fontFamily: editing.font === 'sans' ? 'var(--font)' : 'var(--hand)' }}
+          onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+          onPointerDown={(e) => e.stopPropagation()}
+          onBlur={commitText}
+          onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); commitText(); } e.stopPropagation(); }} />
+      )}
+    </div>
+  );
+}
+
+function Objects({ objects, hidden, moving, mediaUrl, editingId }) {
+  return objects.map((o) => (hidden.has(o.id) || moving?.includes(o.id) || o.id === editingId ? null : <ObjectEl key={o.id} o={o} mediaUrl={mediaUrl} />));
+}
+
+export function ObjectEl({ o, mediaUrl }) {
+  if (o.type === 'stroke') {
+    return <path d={strokePath(o)} fill={o.color} fillOpacity={o.opacity} style={o.tool === 'highlighter' ? { mixBlendMode: 'multiply' } : undefined} />;
+  }
+  if (o.type === 'shape') {
+    const s = shapeSvg(o);
+    const common = { fill: 'none', stroke: o.color, strokeWidth: o.width, strokeLinecap: 'round', strokeLinejoin: 'round' };
+    return s.ellipse ? <ellipse {...s.ellipse} {...common} /> : <path d={s.d} {...common} />;
+  }
+  if (o.type === 'text') {
+    const lines = String(o.text).split('\n');
+    return (
+      <text x={o.x} y={o.y} fill={o.color} fontSize={o.size} fontFamily={o.font === 'sans' ? 'Manrope, sans-serif' : 'Caveat, cursive'} fontWeight={o.font === 'sans' ? 600 : 700}>
+        {lines.map((l, i) => <tspan key={i} x={o.x} dy={i ? o.size * 1.2 : 0}>{l || ' '}</tspan>)}
+      </text>
+    );
+  }
+  if (o.type === 'image') return <MediaImage o={o} mediaUrl={mediaUrl} />;
+  return null;
+}
+
+function MediaImage({ o, mediaUrl }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => { let alive = true; mediaUrl?.(o.media).then((u) => alive && setUrl(u)); return () => { alive = false; }; }, [o.media, mediaUrl]);
+  return url ? <image href={url} x={o.x} y={o.y} width={o.w} height={o.h} preserveAspectRatio="none" /> : <rect x={o.x} y={o.y} width={o.w} height={o.h} fill="#eef2fa" />;
+}
+
+function GhostShape({ res, width }) {
+  const s = shapeSvg({ shape: res.shape, width });
+  const common = { className: 'ghost', strokeWidth: Math.max(2, width) };
+  return s.ellipse ? <ellipse {...s.ellipse} {...common} /> : <path d={s.d} {...common} />;
+}

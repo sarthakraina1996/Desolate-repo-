@@ -1,0 +1,16 @@
+{
+  "name": "Bright Board",
+  "short_name": "Bright Board",
+  "description": "Interactive whiteboard for classrooms and teams, by BrainADZ Live.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f8fc",
+  "theme_color": "#223f86",
+  "icons": [
+    { "src": "/icons/br-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/br-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
