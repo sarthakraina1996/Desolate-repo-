@@ -1,0 +1,100 @@
+// Reads and validates server configuration from environment variables.
+// Secrets come only from the environment (or a local .env that git ignores); they are never
+// sent to the client, logged or written into exported packages.
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const bool = (v, d) => (v == null || v === '' ? d : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase()));
+const int = (v, d) => (v == null || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
+
+export function loadConfig(env = process.env, overrides = {}) {
+  const mode = env.BB_ENV || env.NODE_ENV || 'development';
+  const production = mode === 'production';
+  const port = int(env.BB_PORT || env.PORT, 4100);
+  const publicUrl = (env.BB_PUBLIC_URL || `http://localhost:${port}`).replace(/\/$/, '');
+
+  let secret = env.BB_SECRET;
+  if (!secret) {
+    if (production) throw new Error('BB_SECRET must be set in production (32+ random bytes).');
+    // Development only: a per-process secret. Sessions and codes do not survive a restart.
+    secret = crypto.randomBytes(32).toString('hex');
+  }
+  if (secret.length < 32) throw new Error('BB_SECRET must be at least 32 characters.');
+
+  const mailTransport = env.BB_MAIL_TRANSPORT || (production ? 'smtp' : 'capture');
+  if (production && mailTransport === 'capture') {
+    throw new Error('The capture mail transport is for development and tests only.');
+  }
+
+  const providers = {};
+  if (env.BB_GOOGLE_CLIENT_ID && env.BB_GOOGLE_CLIENT_SECRET) {
+    providers.google = {
+      id: 'google',
+      label: 'Google',
+      issuer: 'https://accounts.google.com',
+      clientId: env.BB_GOOGLE_CLIENT_ID,
+      clientSecret: env.BB_GOOGLE_CLIENT_SECRET,
+      scope: 'openid email profile',
+      // Google sets email_verified for addresses it has verified, including Workspace accounts.
+      trustVerifiedEmail: true,
+    };
+  }
+  if (env.BB_MICROSOFT_CLIENT_ID && env.BB_MICROSOFT_CLIENT_SECRET) {
+    const tenant = env.BB_MICROSOFT_TENANT || 'common';
+    providers.microsoft = {
+      id: 'microsoft',
+      label: 'Microsoft',
+      issuer: `https://login.microsoftonline.com/${tenant}/v2.0`,
+      // Multi-tenant endpoints issue tokens whose issuer names the user's own tenant.
+      issuerTemplate: tenant === 'common' || tenant === 'organizations' || tenant === 'consumers'
+        ? 'https://login.microsoftonline.com/{tid}/v2.0'
+        : null,
+      clientId: env.BB_MICROSOFT_CLIENT_ID,
+      clientSecret: env.BB_MICROSOFT_CLIENT_SECRET,
+      scope: 'openid email profile',
+      // Microsoft's email claim is not proof of mailbox control, so invited addresses
+      // still need an email code before an identity is linked.
+      trustVerifiedEmail: false,
+    };
+  }
+
+  const config = {
+    mode,
+    production,
+    root,
+    port,
+    publicUrl,
+    secureCookies: bool(env.BB_SECURE_COOKIES, publicUrl.startsWith('https://')),
+    dataDir: path.resolve(root, env.BB_DATA_DIR || 'data'),
+    secret,
+    mail: {
+      transport: mailTransport,
+      from: env.BB_MAIL_FROM || 'Bright Board <no-reply@localhost>',
+      smtp: {
+        host: env.BB_SMTP_HOST,
+        port: int(env.BB_SMTP_PORT, 587),
+        secure: bool(env.BB_SMTP_SECURE, false),
+        user: env.BB_SMTP_USER,
+        pass: env.BB_SMTP_PASS,
+      },
+    },
+    auth: {
+      sessionHours: int(env.BB_SESSION_HOURS, 12),
+      sharedDeviceIdleMinutes: int(env.BB_SHARED_IDLE_MINUTES, 30),
+      offlineLeaseDays: int(env.BB_OFFLINE_LEASE_DAYS, 7),
+      codeMinutes: int(env.BB_CODE_MINUTES, 10),
+      codeAttempts: int(env.BB_CODE_ATTEMPTS, 5),
+      resendSeconds: int(env.BB_RESEND_SECONDS, 60),
+      inviteDays: int(env.BB_INVITE_DAYS, 7),
+      passwordAttempts: int(env.BB_PASSWORD_ATTEMPTS, 5),
+      // Multiplies the per-address request limits on sign-in endpoints (tests raise it).
+      rateLimitScale: int(env.BB_RATE_LIMIT_SCALE, 1),
+    },
+    providers,
+    ...overrides,
+  };
+  return config;
+}

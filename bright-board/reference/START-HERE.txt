@@ -1,0 +1,5 @@
+Give this folder to Astra in Codex. Paste the following instruction.
+
+Read Bright-Board-Master-Prompt.md in full. Review References, UI-reference.html and Assets. Begin M0 and implement M1 now, then proceed through the remaining milestones. Preserve my existing project and use the original BR vector. Work locally and test each flow. Avoid paid calls, deployment, external broadcasts and real messages. Show the running build, exact tests and remaining gaps. Maintain docs/BUILD_STATUS.md so work can resume.
+
+The PNGs and UI-reference.html are visual references with sample data. Assets/Bright-Board.html is the earlier interactive prototype. Use the master prompt and newer screens for updated behaviour. The product photograph is conceptual. Use the SVG assets for exact marks and the actual subject material for lessons.

@@ -1,0 +1,260 @@
+// HTTP API and static client. Authorisation is enforced here for every route; the client only
+// mirrors it. createApp() takes its dependencies so tests can run it against a temporary DB.
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createAccounts, AppError } from './services/accounts.js';
+import { createOidc } from './services/oidc.js';
+import { createMailer } from './mail.js';
+import { openDatabase, later } from './db.js';
+
+const COOKIE = 'bb_session';
+
+export function createApp({ config, db = openDatabase(path.join(config.dataDir, 'bright-board.db')), fetchImpl } = {}) {
+  const mailer = createMailer(config, db);
+  const accounts = createAccounts({ db, config, mailer });
+  const oidc = createOidc({ config, db, accounts, fetchImpl });
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 'loopback');
+
+  // ---------- security headers ----------
+  app.use((req, res, next) => {
+    res.set({
+      'Content-Security-Policy': [
+        "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:", "font-src 'self' data:", "media-src 'self' blob:",
+        "worker-src 'self' blob:", "connect-src 'self'", "frame-ancestors 'none'",
+        "base-uri 'none'", "form-action 'self'", "object-src 'none'",
+      ].join('; '),
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), geolocation=()',
+    });
+    if (config.secureCookies) res.set('Strict-Transport-Security', 'max-age=31536000');
+    next();
+  });
+
+  app.use('/api', express.json({ limit: '64kb' }));
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    // CSRF: state-changing calls must carry a header a cross-site form cannot set.
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('x-bright-board') !== '1') {
+      return res.status(403).json({ error: 'csrf', message: 'Missing client header.' });
+    }
+    next();
+  });
+
+  // ---------- rate limiting for sign-in endpoints (per client address) ----------
+  const buckets = new Map();
+  const limit = (max, windowMs) => (req, res, next) => {
+    const key = `${req.path}:${req.ip}`;
+    const t = Date.now();
+    const b = buckets.get(key) || { n: 0, reset: t + windowMs };
+    if (t > b.reset) { b.n = 0; b.reset = t + windowMs; }
+    b.n += 1;
+    buckets.set(key, b);
+    if (b.n > max * config.auth.rateLimitScale) return res.status(429).json({ error: 'rate_limited', message: 'Too many attempts. Wait a minute and try again.' });
+    next();
+  };
+
+  // ---------- session cookie ----------
+  const readCookie = (req) => {
+    const m = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(COOKIE + '='));
+    return m ? decodeURIComponent(m.slice(COOKIE.length + 1)) : null;
+  };
+  const setCookie = (res, token) => {
+    res.append('Set-Cookie', `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${config.secureCookies ? '; Secure' : ''}; Max-Age=${config.auth.sessionHours * 3600}`);
+  };
+  const clearCookie = (res) => res.append('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  const deviceOf = (req) => req.get('x-bb-device') || null;
+
+  app.use('/api', (req, res, next) => {
+    req.session = accounts.getSession(readCookie(req));
+    req.user = req.session?.user || null;
+    next();
+  });
+
+  const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+  const requireSession = (req, res, next) =>
+    req.session ? next() : next(new AppError(401, 'signed_out', 'Sign in to continue.'));
+  const requireUser = (req, res, next) =>
+    req.user ? next() : next(new AppError(req.session ? 403 : 401, req.session ? 'no_membership' : 'signed_out', 'You do not have access yet.'));
+  // Admin routes need the admin role, two-step verification set up, and verified this session.
+  const requireAdmin = (req, res, next) => {
+    if (!req.user) return next(new AppError(401, 'signed_out', 'Sign in to continue.'));
+    if (req.user.role !== 'admin') return next(new AppError(403, 'not_admin', 'Only administrators can do this.'));
+    if (!req.user.mfa_enabled_at) return next(new AppError(403, 'mfa_setup_required', 'Set up two-step verification first.'));
+    if (!req.session.mfa_at) return next(new AppError(403, 'mfa_required', 'Confirm your two-step verification code.'));
+    next();
+  };
+
+  function meState(req) {
+    const s = req.session;
+    if (!s) return { state: 'signed-out', providers: oidc.list() };
+    if (!s.user) {
+      const members = s.verified_email ? accounts.membershipsForEmail(s.verified_email) : [];
+      const viaIdentity = s.identity_issuer ? accounts.membershipsForIdentity(s.identity_issuer, s.identity_subject) : [];
+      const all = [...new Map([...members, ...viaIdentity].map((u) => [u.id, u])).values()];
+      if (all.length > 1) {
+        return { state: 'choose', memberships: all.map((u) => ({ id: u.id, org: accounts.tenantOf(u.tenant_id).name, role: u.role })) };
+      }
+      return { state: 'no-membership', verifiedEmail: s.verified_email, provider: s.provider, requests: accounts.myRequests(s) };
+    }
+    const user = accounts.publicUser(s.user);
+    const shared = !!user.profile.sharedDevice;
+    return {
+      state: 'active',
+      user,
+      mfa: { required: user.role === 'admin', enabled: user.mfaEnabled, verified: !!s.mfa_at },
+      // Previously verified personal devices may keep working offline until this time.
+      offlineLeaseUntil: shared ? null : later(config.auth.offlineLeaseDays * 864e5),
+      sessionExpiresAt: s.expires_at,
+    };
+  }
+
+  // ---------- public and sign-in ----------
+  app.get('/api/health', (req, res) => res.json({ ok: true, service: 'bright-board', mode: config.mode }));
+
+  app.get('/api/me', (req, res) => res.json(meState(req)));
+
+  app.post('/api/auth/email/start', limit(10, 60_000), wrap(async (req, res) => {
+    res.json(await accounts.startEmail(req.body?.email));
+  }));
+
+  app.post('/api/auth/email/verify', limit(20, 60_000), wrap(async (req, res) => {
+    const email = accounts.verifyEmailCode(req.body?.email, req.body?.code);
+    // A provider sign-in waiting for mailbox proof (e.g. Microsoft, whose email claim we do not
+    // trust) gains the verified address here: proof of both identities, in one session.
+    if (req.session && !req.session.user_id && req.session.identity_issuer !== 'email') {
+      db.prepare('UPDATE sessions SET verified_email = ? WHERE id = ?').run(email, req.session.id);
+      return res.json({ ok: true, linked: true });
+    }
+    if (req.session) accounts.revokeSession(req.session.id);
+    const s = accounts.signInWithEmail(email, deviceOf(req));
+    setCookie(res, s.token);
+    res.json({ ok: true });
+  }));
+
+  app.post('/api/auth/select', requireSession, wrap(async (req, res) => {
+    res.json({ user: accounts.selectMembership(req.session, String(req.body?.userId || '')) });
+  }));
+
+  app.post('/api/auth/org/activate', limit(10, 60_000), wrap(async (req, res) => {
+    const r = accounts.activateOrgId({ ...req.body, deviceId: deviceOf(req) });
+    setCookie(res, r.token);
+    res.json({ ok: true });
+  }));
+
+  app.post('/api/auth/org/login', limit(10, 60_000), wrap(async (req, res) => {
+    const r = accounts.loginOrgId({ ...req.body, deviceId: deviceOf(req) });
+    setCookie(res, r.token);
+    res.json({ ok: true });
+  }));
+
+  app.get('/api/auth/oidc/:provider/start', limit(20, 60_000), wrap(async (req, res) => {
+    const url = await oidc.start(req.params.provider, {
+      invitationToken: typeof req.query.invite === 'string' ? req.query.invite : null,
+      returnTo: req.query.return,
+      deviceId: typeof req.query.device === 'string' ? req.query.device : null,
+    });
+    res.redirect(302, url);
+  }));
+
+  app.get('/api/auth/oidc/:provider/callback', limit(20, 60_000), async (req, res) => {
+    try {
+      const r = await oidc.callback(req.params.provider, req.query);
+      setCookie(res, r.token);
+      res.redirect(302, r.next);
+    } catch (e) {
+      const code = e instanceof AppError ? e.code : 'sign_in_failed';
+      res.redirect(302, `/?signin_error=${encodeURIComponent(code)}`);
+    }
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    if (req.session) accounts.revokeSession(req.session.id);
+    clearCookie(res);
+    res.json({ ok: true });
+  });
+
+  // ---------- invitations and access requests ----------
+  app.get('/api/invitations/:token', limit(30, 60_000), wrap(async (req, res) => {
+    res.json(accounts.invitationInfo(req.params.token));
+  }));
+  app.post('/api/invitations/:token/accept', requireSession, limit(10, 60_000), wrap(async (req, res) => {
+    res.json({ user: accounts.acceptInvitation(req.params.token, req.session) });
+  }));
+  app.post('/api/access-requests', requireSession, limit(5, 60_000), wrap(async (req, res) => {
+    res.json(accounts.requestAccess(req.session, req.body || {}));
+  }));
+
+  // ---------- profile, displays and MFA ----------
+  app.put('/api/me/profile', requireUser, wrap(async (req, res) => {
+    res.json({ user: accounts.updateProfile(req.user, req.body || {}) });
+  }));
+  app.get('/api/me/displays/:key', requireUser, (req, res) => res.json({ profile: accounts.getDisplayProfile(req.user, req.params.key) }));
+  app.put('/api/me/displays/:key', requireUser, wrap(async (req, res) => {
+    res.json(accounts.saveDisplayProfile(req.user, req.params.key, req.body));
+  }));
+  app.post('/api/mfa/setup', requireUser, wrap(async (req, res) => res.json(accounts.mfaSetup(req.user))));
+  app.post('/api/mfa/enable', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(accounts.mfaEnable(req.session, req.body?.code))));
+  app.post('/api/mfa/verify', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(accounts.mfaVerify(req.session, req.body || {}))));
+
+  // ---------- administration ----------
+  app.get('/api/admin/members', requireAdmin, (req, res) => res.json({ members: accounts.listMembers(req.user, req.query.q || '') }));
+  app.post('/api/admin/members', requireAdmin, wrap(async (req, res) => res.status(201).json(await accounts.createMember(req.user, req.body || {}))));
+  app.post('/api/admin/members/:id/resend', requireAdmin, wrap(async (req, res) => res.json({ member: await accounts.resendInvitation(req.user, req.params.id) })));
+  app.post('/api/admin/members/:id/:action', requireAdmin, wrap(async (req, res) => {
+    res.json({ member: accounts.setMemberStatus(req.user, req.params.id, req.params.action) });
+  }));
+  app.get('/api/admin/requests', requireAdmin, (req, res) => res.json({ requests: accounts.listRequests(req.user) }));
+  app.post('/api/admin/requests/:id/:decision', requireAdmin, wrap(async (req, res) => {
+    if (!['approve', 'decline'].includes(req.params.decision)) throw new AppError(404, 'not_found', 'No such endpoint.');
+    res.json(await accounts.decideRequest(req.user, req.params.id, { ...(req.body || {}), approve: req.params.decision === 'approve' }));
+  }));
+  app.get('/api/admin/audit', requireAdmin, (req, res) => res.json({ events: accounts.auditLog(req.user, Number(req.query.limit) || 100) }));
+
+  // ---------- development mail catcher (never in production, loopback only) ----------
+  if (!config.production && config.mail.transport === 'capture') {
+    const loopback = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+    app.get('/api/dev/mailbox', (req, res) => {
+      if (!loopback(req)) return res.status(404).end();
+      const rows = db.prepare('SELECT id, to_address "to", subject, text_body text, created_at createdAt FROM mail_outbox ORDER BY created_at DESC LIMIT 50').all();
+      res.json({ transport: 'capture', messages: rows });
+    });
+  }
+
+  app.use('/api', (req, res) => res.status(404).json({ error: 'not_found', message: 'No such endpoint.' }));
+
+  // ---------- client ----------
+  const dist = path.join(config.root, 'client', 'dist');
+  if (fs.existsSync(dist)) {
+    app.use(express.static(dist, {
+      index: false,
+      setHeaders: (res, file) => {
+        if (file.endsWith('sw.js') || file.endsWith('.webmanifest')) res.set('Cache-Control', 'no-cache');
+        else if (file.includes(`${path.sep}assets${path.sep}`)) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    }));
+    app.get(/^\/(?!api\/).*/, (req, res) => {
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile(path.join(dist, 'index.html'));
+    });
+  }
+
+  // ---------- errors ----------
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    if (err instanceof AppError) return res.status(err.status).json({ error: err.code, message: err.message });
+    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'too_large', message: 'Request too large.' });
+    if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'bad_json', message: 'Malformed request.' });
+    // Log the error kind only: no request bodies, tokens or content.
+    console.error(`[bright-board] ${req.method} ${req.path}: ${err?.name || 'Error'}: ${err?.message}`);
+    res.status(500).json({ error: 'server_error', message: 'Something went wrong. Try again.' });
+  });
+
+  app.locals = { ...app.locals, db, accounts, oidc, mailer, config };
+  return app;
+}
