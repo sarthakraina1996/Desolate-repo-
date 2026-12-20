@@ -15,7 +15,8 @@
     "migrate": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/migrate.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
     "e2e": "node --disable-warning=ExperimentalWarning e2e/m1-flow.js",
-    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js"
+    "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
+    "samples": "node scripts/make-samples.js"
   },
   "dependencies": {
     "@fontsource/caveat": "5.3.1",
