@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createAccounts, AppError } from './services/accounts.js';
 import { createOidc } from './services/oidc.js';
 import { createStorage } from './services/storage.js';
+import { createAdmin } from './services/admin.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
 import { openDatabase, later } from './db.js';
@@ -17,6 +18,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const accounts = createAccounts({ db, config, mailer });
   const oidc = createOidc({ config, db, accounts, fetchImpl });
   const storage = createStorage({ db, config, accounts });
+  const admin = createAdmin({ db, config, accounts, mailer, storage });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -209,9 +211,20 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.get('/api/admin/members', requireAdmin, (req, res) => res.json({ members: accounts.listMembers(req.user, req.query.q || '') }));
   app.post('/api/admin/members', requireAdmin, wrap(async (req, res) => res.status(201).json(await accounts.createMember(req.user, req.body || {}))));
   app.post('/api/admin/members/:id/resend', requireAdmin, wrap(async (req, res) => res.json({ member: await accounts.resendInvitation(req.user, req.params.id) })));
+  app.get('/api/admin/members/:id/detail', requireAdmin, (req, res) => res.json(admin.memberDetail(req.user, req.params.id)));
+  app.patch('/api/admin/members/:id', requireAdmin, (req, res) => res.json(admin.updateMember(req.user, req.params.id, req.body || {})));
+  app.post('/api/admin/members/:id/sessions/revoke', requireAdmin, (req, res) => res.json(admin.revokeSessions(req.user, req.params.id, req.body || {})));
+  app.post('/api/admin/members/:id/reset-access', requireAdmin, (req, res) => res.json(admin.resetAccess(req.user, req.params.id)));
+  app.post('/api/admin/members/:id/reset-mfa', requireAdmin, (req, res) => res.json(admin.resetMfa(req.user, req.session, req.params.id)));
   app.post('/api/admin/members/:id/:action', requireAdmin, wrap(async (req, res) => {
     res.json({ member: accounts.setMemberStatus(req.user, req.params.id, req.params.action) });
   }));
+  app.get('/api/admin/settings', requireAdmin, (req, res) => res.json(admin.getSettings(req.user)));
+  app.put('/api/admin/settings', requireAdmin, (req, res) => res.json(admin.updateSettings(req.user, req.body || {})));
+  app.get('/api/admin/handover', requireAdmin, (req, res) => res.json({ handover: admin.getHandover(req.user) }));
+  app.post('/api/admin/handover', requireAdmin, wrap(async (req, res) => res.json({ handover: await admin.startHandover(req.user, req.session, req.body || {}) })));
+  app.post('/api/admin/handover/accept', requireAdmin, (req, res) => res.json(admin.acceptHandover(req.user, req.session)));
+  app.post('/api/admin/handover/cancel', requireAdmin, (req, res) => res.json(admin.cancelHandover(req.user)));
   app.get('/api/admin/requests', requireAdmin, (req, res) => res.json({ requests: accounts.listRequests(req.user) }));
   app.post('/api/admin/requests/:id/:decision', requireAdmin, wrap(async (req, res) => {
     if (!['approve', 'decline'].includes(req.params.decision)) throw new AppError(404, 'not_found', 'No such endpoint.');
@@ -280,6 +293,6 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     res.status(500).json({ error: 'server_error', message: 'Something went wrong. Try again.' });
   });
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, mailer, config };
   return app;
 }

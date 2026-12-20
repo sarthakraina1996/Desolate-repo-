@@ -598,7 +598,7 @@ export function createAccounts({ db, config, mailer }) {
     startEmail, verifyEmailCode, signInWithEmail, membershipsForEmail, selectMembership, membershipsForIdentity, linkIdentity,
     invitationInfo, acceptInvitation, activateOrgId, loginOrgId,
     mfaSetup, mfaEnable, mfaVerify,
-    listMembers, createMember, resendInvitation, setMemberStatus,
+    listMembers, createMember, resendInvitation, setMemberStatus, getMember, memberSummary, revokeSession,
     requestAccess, myRequests, listRequests, decideRequest,
     updateProfile, saveDisplayProfile, getDisplayProfile, auditLog,
   };

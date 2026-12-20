@@ -50,7 +50,7 @@ export function createStorage({ db, config, accounts }) {
         SELECT DISTINCT v.sha256, v.size_bytes FROM board_versions v
         JOIN boards b ON b.tenant_id = v.tenant_id AND b.id = v.board_id
         WHERE b.tenant_id = ? AND b.owner_id = ? AND b.deleted_at IS NULL)`).get(owner.tenant_id, owner.id).n;
-    const limitMb = owner.storage_limit_mb ?? limits.defaultQuotaMb;
+    const limitMb = owner.storage_limit_mb ?? settings(owner.tenant_id).defaultQuotaMb ?? limits.defaultQuotaMb;
     return { usedBytes: Number(used), limitBytes: limitMb * MB };
   }
 

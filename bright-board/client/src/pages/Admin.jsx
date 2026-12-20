@@ -1,14 +1,14 @@
 import { useEffect, useState, useCallback } from 'react';
-import { get, post } from '../lib/api.js';
+import { get, post, put, patch, ApiError } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
-import { TopBar, Field, ErrorText, Dialog, useAction, useRouter, useToast, fmtDate, fmtTime } from '../ui/common.jsx';
-import { ROLE_LABELS, ASSIGNABLE_BY } from '@shared/roles.js';
+import { TopBar, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
+import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS } from '@shared/roles.js';
 
 const STATUS_CHIP = { active: '', invited: '', suspended: 'grey', cancelled: 'red', expired: 'red' };
 const STATUS_LABEL = { active: 'Active', invited: 'Invited', suspended: 'Paused', cancelled: 'Cancelled', expired: 'Expired' };
 const WS = { education: 'Education', corporate: 'Corporate', both: 'Both' };
 
-export default function Admin({ me }) {
+export default function Admin({ me, refresh }) {
   const { go } = useRouter();
   const toast = useToast();
   const u = me.user;
@@ -26,7 +26,8 @@ export default function Admin({ me }) {
       setMembers(m.members); setRequests(r.requests); setLoadError('');
     } catch (e) { setLoadError(e.message); }
   }, [q]);
-  useEffect(() => { const t = setTimeout(load, 180); return () => clearTimeout(t); }, [load]);
+  // Reload when the search changes and whenever a tab is opened, so lists are never stale.
+  useEffect(() => { const t = setTimeout(load, 180); return () => clearTimeout(t); }, [load, tab]);
 
   return (
     <div className="shell">
@@ -39,7 +40,7 @@ export default function Admin({ me }) {
         <h1 className="h1">People &amp; permissions</h1>
         <p className="lead">{u.tenant?.name} · {u.isOwner ? 'Primary admin' : 'Admin'} · {u.displayName}</p>
         <div className="row" role="tablist" style={{ marginTop: '1.5rem' }}>
-          {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['audit', 'Audit log']].map(([k, l]) => (
+          {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['audit', 'Audit log']].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={`btn${tab === k ? ' lite' : ''}`} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -75,9 +76,10 @@ export default function Admin({ me }) {
           </div>
         )}
         {tab === 'requests' && <Requests requests={requests} admin={u} onDone={load} />}
+        {tab === 'org' && <Organisation me={u} members={members || []} refresh={refresh} onChanged={load} />}
         {tab === 'audit' && <Audit />}
       </main>
-      {selected && <ManageMember member={selected} me={u} onClose={() => setSelected(null)} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
+      {selected && <ManageMember member={selected} me={u} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
       {csv && <CsvImport admin={u} onClose={() => { setCsv(false); load(); }} />}
     </div>
   );
@@ -153,29 +155,370 @@ function CreateMember({ admin, onCreated }) {
   );
 }
 
-function ManageMember({ member: m, me, onClose, onChanged }) {
+// Friendly names for the switches an admin can turn off for one person.
+const PERM_GROUPS = [
+  ['Boards', [['board.create', 'Create boards'], ['board.edit', 'Write and edit'], ['board.present', 'Present'], ['board.export', 'Export PDF and images'], ['board.download', 'Download packages']]],
+  ['Sessions', [['session.run', 'Run live sessions'], ['session.invite', 'Invite people'], ['media.camera', 'Camera'], ['media.mic', 'Microphone'], ['media.record', 'Record'], ['chat.use', 'Chat']]],
+  ['Tools and storage', [['ai.use', 'Astra AI'], ['web.research', 'Web research'], ['storage.cloud', 'Drive and OneDrive'], ['storage.org', 'Organisation server storage']]],
+  ['Administration', [['members.manage', 'Manage members'], ['policy.manage', 'Organisation policy'], ['audit.view', 'Audit log']]],
+];
+const MB = 1024 * 1024;
+const fmtMb = (bytes) => (bytes >= 1024 * MB ? `${(bytes / (1024 * MB)).toFixed(1)} GB` : `${Math.max(0, bytes / MB).toFixed(bytes < 10 * MB ? 1 : 0)} MB`);
+const dateInput = (iso) => (iso ? iso.slice(0, 10) : '');
+
+// Sensitive admin actions need two-step verification from the last few minutes. When the server
+// asks for it, this prompts for a code, verifies it and retries the action once.
+function useFresh() {
+  const [pending, setPending] = useState(null);
+  const fresh = useCallback(async (fn) => {
+    try { return await fn(); } catch (e) {
+      if (e.code !== 'reauth_required') throw e;
+      await new Promise((resolve, reject) => setPending({ resolve, reject }));
+      return fn();
+    }
+  }, []);
+  const prompt = pending && (
+    <ReauthDialog
+      onDone={() => { pending.resolve(); setPending(null); }}
+      onCancel={() => { pending.reject(new ApiError(0, 'cancelled', 'Cancelled. Nothing was changed.')); setPending(null); }}
+    />
+  );
+  return [prompt, fresh];
+}
+
+function ReauthDialog({ onDone, onCancel }) {
+  const [code, setCode] = useState('');
+  const [recovery, setRecovery] = useState(false);
   const { busy, error, run } = useAction();
-  const act = (action, msg) => run(async () => { await post(`/api/admin/members/${m.id}/${action}`); onChanged(msg); });
-  const protectedMember = m.isOwner || m.id === me.id;
+  const submit = (e) => {
+    e.preventDefault();
+    run(async () => { await post('/api/mfa/verify', recovery ? { recoveryCode: code } : { code }); onDone(); });
+  };
   return (
-    <Dialog title={m.displayName} onClose={onClose}>
-      <dl className="review">
-        <dt>Member ID</dt><dd>{m.memberId}</dd>
-        {m.email && <><dt>Email</dt><dd>{m.email}</dd></>}
-        <dt>Role</dt><dd>{ROLE_LABELS[m.role]}{m.group ? ` · ${m.group}` : ''}</dd>
-        <dt>Status</dt><dd>{STATUS_LABEL[m.status]}{m.invitation ? ` · invitation ${m.invitation.state}` : ''}</dd>
-        {m.expiresAt && <><dt>Access ends</dt><dd>{fmtDate(m.expiresAt)}</dd></>}
-        <dt>Two-step</dt><dd>{m.mfaEnabled ? 'On' : 'Off'}</dd>
-      </dl>
-      {protectedMember && <p className="small muted" style={{ marginTop: '1rem' }}>{m.isOwner ? 'The organisation owner cannot be paused or removed here.' : 'You cannot change your own access.'}</p>}
-      <ErrorText>{error}</ErrorText>
-      <div className="row" style={{ flexWrap: 'wrap', marginTop: '1.5rem' }}>
-        {m.status === 'invited' && m.email && <button className="btn" disabled={busy} onClick={() => run(async () => { await post(`/api/admin/members/${m.id}/resend`); onChanged('Invitation resent'); })}><Icon name="mail" />Resend invitation</button>}
-        {!protectedMember && m.status === 'active' && <button className="btn" disabled={busy} onClick={() => act('suspend', `${m.displayName} paused and signed out`)}>Pause access</button>}
-        {!protectedMember && m.status === 'suspended' && <button className="btn" disabled={busy} onClick={() => act('reactivate', `${m.displayName} reactivated`)}>Reactivate</button>}
-        {!protectedMember && m.status !== 'cancelled' && <button className="btn danger" disabled={busy} onClick={() => act('cancel', `${m.displayName} removed`)}><Icon name="trash" />Remove</button>}
-      </div>
+    <Dialog title="Confirm it’s you" labelledBy="reauth-title" onClose={onCancel}>
+      <form className="stack" onSubmit={submit}>
+        <p className="muted">This is a sensitive admin action, so it needs a fresh code from your authenticator app.</p>
+        <Field label={recovery ? 'Recovery code' : 'Six-digit code'}>
+          {recovery
+            ? <input className="input" required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+            : <input className="input code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="reauth-code" />}
+        </Field>
+        <ErrorText>{error}</ErrorText>
+        <div className="spread">
+          <button type="button" className="linkbtn" onClick={() => { setRecovery(!recovery); setCode(''); }}>{recovery ? 'Use the authenticator app' : 'Use a recovery code'}</button>
+          <div className="row">
+            <button type="button" className="btn" onClick={onCancel}>Cancel</button>
+            <button className="btn primary" disabled={busy}>Confirm</button>
+          </div>
+        </div>
+      </form>
     </Dialog>
+  );
+}
+
+function ManageMember({ member: initial, me, onClose, onChanged }) {
+  const [d, setD] = useState(null);
+  const [f, setF] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [secret, setSecret] = useState(null);
+  const [reauth, fresh] = useFresh();
+  const { busy, error, setError, run } = useAction();
+  const toast = useToast();
+  const m = d?.member || initial;
+
+  const take = useCallback((detail) => {
+    setD(detail);
+    const x = detail.member;
+    setF({ role: x.role, group: x.group || '', workspace: x.workspace, expiresAt: dateInput(x.expiresAt), storageLimitMb: x.storageLimitMb ?? '', features: x.features || {} });
+  }, []);
+  useEffect(() => { get(`/api/admin/members/${initial.id}/detail`).then(take, (e) => setError(e.message)); }, [initial.id, take, setError]);
+
+  const isSelf = m.id === me.id;
+  const protectedMember = m.isOwner || isSelf;
+  const roles = ASSIGNABLE_BY[me.role] || [];
+  const rolePerms = ROLE_PERMISSIONS[f?.role] || new Set();
+  const dirty = d && f && (f.role !== d.member.role || f.group !== (d.member.group || '') || f.workspace !== d.member.workspace
+    || f.expiresAt !== dateInput(d.member.expiresAt) || String(f.storageLimitMb) !== String(d.member.storageLimitMb ?? '')
+    || JSON.stringify(f.features) !== JSON.stringify(d.member.features || {}));
+
+  const save = () => run(async () => {
+    const body = { group: f.group, workspace: f.workspace, storageLimitMb: f.storageLimitMb === '' ? null : Number(f.storageLimitMb), features: f.features };
+    if (f.role !== d.member.role) body.role = f.role;
+    if (f.expiresAt !== dateInput(d.member.expiresAt)) body.expiresAt = f.expiresAt ? new Date(`${f.expiresAt}T23:59:59`).toISOString() : null;
+    take(await patch(`/api/admin/members/${m.id}`, body));
+    toast('Changes saved. They apply straight away.');
+  });
+  const status = (action, msg) => run(async () => { await post(`/api/admin/members/${m.id}/${action}`); onChanged(msg); });
+  const signOut = (sessionId) => run(async () => {
+    take(await post(`/api/admin/members/${m.id}/sessions/revoke`, sessionId ? { sessionId } : {}));
+    toast(sessionId ? 'That device is signed out' : `${m.displayName} is signed out everywhere`);
+  });
+  const doConfirm = () => run(async () => {
+    const c = confirm;
+    setConfirm(null);
+    if (c === 'reset-access') {
+      const r = await post(`/api/admin/members/${m.id}/reset-access`);
+      take(r);
+      if (r.activationSecret) setSecret(r); else toast(`${m.displayName} is signed out and confirms their email at next sign-in`);
+    } else if (c === 'reset-mfa') {
+      take(await fresh(() => post(`/api/admin/members/${m.id}/reset-mfa`)));
+      toast('Two-step verification cleared. They set it up again at next sign-in.');
+    } else {
+      await post(`/api/admin/members/${m.id}/${c}`);
+      onChanged({ suspend: `${m.displayName} paused and signed out`, cancel: `${m.displayName} removed` }[c]);
+    }
+  });
+  const toggle = (perm) => {
+    const next = { ...f.features };
+    if (next[perm] === false) delete next[perm]; else next[perm] = false;
+    setF({ ...f, features: next });
+  };
+
+  const CONFIRM = {
+    'reset-access': m.email
+      ? ['Reset access?', `${m.displayName} will be signed out on every device and must confirm their email again to sign in.`, 'Reset access']
+      : ['Issue a new activation secret?', `${m.displayName}'s current password stops working at once and they are signed out everywhere. You will see a new one-time secret to hand over in person.`, 'Issue new secret'],
+    'reset-mfa': ['Reset two-step verification?', `${m.displayName} is signed out and must set up a new authenticator before using admin tools. Use this only after checking who is asking.`, 'Reset two-step'],
+    suspend: ['Pause access?', `${m.displayName} is signed out everywhere and cannot sign in until reactivated. Their boards are kept.`, 'Pause access'],
+    cancel: ['Remove this member?', `${m.displayName}'s ID is cancelled and they are signed out. Boards they saved on the server are kept for the organisation.`, 'Remove'],
+  };
+
+  return (
+    <>
+      <Dialog title={m.displayName} wide="member" onClose={onClose} footer={<>
+        <button className="btn" onClick={onClose}>Close</button>
+        <button className="btn primary" disabled={!dirty || busy} onClick={save} data-testid="member-save"><Icon name="check" />Save changes</button>
+      </>}>
+        <div className="member-head">
+          <span className="chip">{ROLE_LABELS[m.role]}{m.isOwner ? ' · owner' : ''}</span>
+          <span className={`chip ${STATUS_CHIP[m.status] || ''}`}>{STATUS_LABEL[m.status] || m.status}</span>
+          <span className={`chip ${m.mfaEnabled ? 'green' : 'grey'}`}><Icon name="shield" />Two-step {m.mfaEnabled ? 'on' : 'off'}</span>
+          <span className="small muted">{m.memberId}{m.email ? ` · ${m.email}` : ''}</span>
+        </div>
+        {d?.usage && (
+          <div className="usage" aria-label="Server storage used">
+            <div className="spread small"><b>Server storage</b><span className="muted">{fmtMb(d.usage.usedBytes)} of {fmtMb(d.usage.limitBytes)} · {d.boards} board{d.boards === 1 ? '' : 's'}</span></div>
+            <div className="meter"><span style={{ width: `${Math.min(100, (d.usage.usedBytes / Math.max(1, d.usage.limitBytes)) * 100)}%` }} /></div>
+          </div>
+        )}
+        {!f ? <LoadingState label="Loading member" /> : (
+          <div className="member-grid">
+            <section>
+              <h3 className="h3">Access</h3>
+              <div className="form-grid" style={{ gap: '1rem', marginTop: '0.875rem' }}>
+                <Field label="Role" hint={m.isOwner ? 'The owner stays an admin.' : isSelf ? 'You cannot change your own role.' : undefined}>
+                  <select className="select" value={f.role} disabled={protectedMember} onChange={(e) => setF({ ...f, role: e.target.value })} data-testid="member-role">
+                    {(roles.includes(f.role) ? roles : [f.role, ...roles]).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                  </select>
+                </Field>
+                <Field label="Class or team"><input className="input" maxLength={60} value={f.group} onChange={(e) => setF({ ...f, group: e.target.value })} /></Field>
+                <Field label="Workspace">
+                  <select className="select" value={f.workspace} onChange={(e) => setF({ ...f, workspace: e.target.value })}>
+                    {(me.tenant?.kind === 'both' ? ['both', 'education', 'corporate'] : [me.tenant?.kind]).map((w) => <option key={w} value={w}>{WS[w]}</option>)}
+                  </select>
+                </Field>
+                <Field label="Access ends" hint={m.isOwner ? 'Not for the owner' : 'Blank for no end date'}>
+                  <input className="input" type="date" disabled={m.isOwner} value={f.expiresAt} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} />
+                </Field>
+                <Field label="Storage limit (MB)" hint="Blank uses the organisation default">
+                  <input className="input" type="number" min={0} max={1000000} step={1} value={f.storageLimitMb} onChange={(e) => setF({ ...f, storageLimitMb: e.target.value })} data-testid="member-quota" />
+                </Field>
+              </div>
+              <h3 className="h3" style={{ marginTop: '1.75rem' }}>Features</h3>
+              <p className="small muted" style={{ marginTop: '0.25rem' }}>Switches can only turn off what the role allows.</p>
+              <div className="perm-groups">
+                {PERM_GROUPS.map(([g, perms]) => {
+                  const shown = perms.filter(([k]) => rolePerms.has(k));
+                  if (!shown.length) return null;
+                  return (
+                    <fieldset key={g} className="perm-group">
+                      <legend>{g}</legend>
+                      {shown.map(([k, label]) => {
+                        const selfAdmin = isSelf && (k === 'members.manage' || k === 'policy.manage');
+                        return (
+                          <label key={k} className="check">
+                            <input type="checkbox" checked={f.features[k] !== false} disabled={selfAdmin} onChange={() => toggle(k)} />
+                            <span>{label}</span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                  );
+                })}
+                {!rolePerms.size && <p className="small muted">This role has no features to switch.</p>}
+              </div>
+            </section>
+            <section>
+              <h3 className="h3">Signed-in devices</h3>
+              <div data-testid="member-sessions">
+                {(d.sessions || []).length === 0 ? <p className="small muted" style={{ padding: '0.875rem 0' }}>Not signed in anywhere.</p> : d.sessions.map((s) => (
+                  <div key={s.id} className="listrow">
+                    <div className="grow">
+                      <b>{s.shared ? 'Shared display' : 'Personal device'} <span className="muted small">{s.deviceId}</span></b>
+                      <div className="sub">{s.provider === 'org' ? 'Organisation ID' : s.provider === 'email' ? 'Email code' : s.provider} · active {timeAgo(s.lastSeenAt)}</div>
+                    </div>
+                    <button className="btn" disabled={busy} onClick={() => signOut(s.id)}><Icon name="signout" />Sign out</button>
+                  </div>
+                ))}
+              </div>
+              {!isSelf && (d.sessions || []).length > 1 && <button className="btn block" disabled={busy} onClick={() => signOut()}>Sign out everywhere</button>}
+              <p className="small muted" style={{ marginTop: '0.625rem' }}>Offline devices stop at their next connection or when their offline period ends.</p>
+
+              <h3 className="h3" style={{ marginTop: '1.75rem' }}>Account</h3>
+              {protectedMember && <p className="small muted" style={{ marginTop: '0.25rem' }}>{m.isOwner ? 'The owner cannot be paused, removed or reset here. Use ownership handover in Organisation.' : 'You cannot pause, remove or reset yourself.'}</p>}
+              <div className="row" style={{ flexWrap: 'wrap', marginTop: '0.875rem' }}>
+                {m.status === 'invited' && m.email && <button className="btn" disabled={busy} onClick={() => run(async () => { await post(`/api/admin/members/${m.id}/resend`); onChanged('Invitation resent'); })}><Icon name="mail" />Resend invitation</button>}
+                {!protectedMember && ['active', 'invited'].includes(m.status) && <button className="btn" disabled={busy} onClick={() => setConfirm('reset-access')}><Icon name="key" />{m.email ? 'Reset access' : 'New activation secret'}</button>}
+                {!protectedMember && m.role === 'admin' && m.mfaEnabled && <button className="btn" disabled={busy} onClick={() => setConfirm('reset-mfa')}><Icon name="shield" />Reset two-step</button>}
+                {!protectedMember && m.status === 'active' && <button className="btn" disabled={busy} onClick={() => setConfirm('suspend')}>Pause access</button>}
+                {!protectedMember && m.status === 'suspended' && <button className="btn" disabled={busy} onClick={() => status('reactivate', `${m.displayName} reactivated`)}>Reactivate</button>}
+                {!protectedMember && m.status !== 'cancelled' && <button className="btn danger" disabled={busy} onClick={() => setConfirm('cancel')}><Icon name="trash" />Remove</button>}
+              </div>
+            </section>
+          </div>
+        )}
+        <ErrorText>{error}</ErrorText>
+      </Dialog>
+      {confirm && (
+        <Dialog title={CONFIRM[confirm][0]} labelledBy="confirm-title" onClose={() => setConfirm(null)} footer={<>
+          <button className="btn" onClick={() => setConfirm(null)}>Cancel</button>
+          <button className={`btn ${confirm === 'cancel' ? 'danger' : 'primary'}`} onClick={doConfirm}>{CONFIRM[confirm][2]}</button>
+        </>}>
+          <p className="muted">{CONFIRM[confirm][1]}</p>
+        </Dialog>
+      )}
+      {secret && (
+        <Dialog title="New activation details" labelledBy="secret-title" onClose={() => setSecret(null)} footer={<button className="btn primary" onClick={() => setSecret(null)}>Done</button>}>
+          <p className="muted">Give these to <b>{m.displayName}</b> in person. The secret is shown only once.</p>
+          <dl className="review" style={{ marginTop: '1rem' }}>
+            <dt>Organisation code</dt><dd><code>{secret.orgCode}</code></dd>
+            <dt>Member ID</dt><dd><code>{m.memberId}</code></dd>
+            <dt>Activation secret</dt><dd><code data-testid="reset-secret" style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '0.08em' }}>{secret.activationSecret}</code></dd>
+          </dl>
+        </Dialog>
+      )}
+      {reauth}
+    </>
+  );
+}
+
+function Organisation({ me, members, refresh, onChanged }) {
+  const [settings, setSettings] = useState(null);
+  const [quota, setQuota] = useState('');
+  const [handover, setHandover] = useState(undefined);
+  const [target, setTarget] = useState('');
+  const [confirm, setConfirm] = useState(null);
+  const [reauth, fresh] = useFresh();
+  const { busy, error, run } = useAction();
+  const toast = useToast();
+
+  const load = useCallback(async () => {
+    const [s, h] = await Promise.all([get('/api/admin/settings'), get('/api/admin/handover')]);
+    setSettings(s); setQuota(s.defaultQuotaMb ?? ''); setHandover(h.handover);
+  }, []);
+  useEffect(() => { run(load); }, [load, run]);
+
+  const owner = members.find((x) => x.isOwner);
+  const eligible = members.filter((x) => x.role === 'admin' && x.status === 'active' && x.mfaEnabled && x.id !== me.id);
+  const saveSettings = (patchBody) => run(async () => {
+    setSettings(await put('/api/admin/settings', patchBody));
+    toast('Organisation settings saved');
+  });
+  const start = () => run(async () => {
+    setConfirm(null);
+    const chosen = eligible.find((x) => x.id === target);
+    const r = await fresh(() => post('/api/admin/handover', { memberId: chosen.memberId }));
+    setHandover(r.handover);
+    toast(`Ownership request sent to ${chosen.displayName}`);
+  });
+  const accept = () => run(async () => {
+    setConfirm(null);
+    await fresh(() => post('/api/admin/handover/accept'));
+    toast('You are now the primary owner');
+    await refresh?.();
+    onChanged(); load();
+  });
+  const cancel = () => run(async () => {
+    await post('/api/admin/handover/cancel');
+    toast(handover?.to.id === me.id ? 'You declined the ownership request' : 'Ownership request cancelled');
+    load();
+  });
+
+  return (
+    <div className="admin-grid org-grid">
+      <section className="card">
+        <h2 className="h2">Server storage</h2>
+        <p className="muted" style={{ marginTop: '0.375rem' }}>Where members can keep boards besides their own device. Nothing here is sent to Drive or OneDrive.</p>
+        {!settings ? <LoadingState /> : (
+          <div className="stack" style={{ marginTop: '1.25rem', gap: '1.25rem' }}>
+            <label className="check">
+              <input type="checkbox" checked={settings.orgStorage} disabled={busy} onChange={(e) => saveSettings({ orgStorage: e.target.checked })} data-testid="org-storage" />
+              <span>Allow saving boards on the organisation server<div className="small muted">When off, boards stay on each device. Saved versions are kept.</div></span>
+            </label>
+            <form className="field" onSubmit={(e) => { e.preventDefault(); saveSettings({ defaultQuotaMb: quota === '' ? null : Math.floor(Number(quota)) }); }}>
+              <label htmlFor="org-quota">Default storage per person (MB)</label>
+              <div className="row">
+                <input id="org-quota" className="input" type="number" min={0} max={1000000} value={quota} placeholder={String(settings.serverDefaultQuotaMb)} onChange={(e) => setQuota(e.target.value)} data-testid="org-quota" aria-describedby="org-quota-hint" />
+                <button className="btn" disabled={busy || String(quota) === String(settings.defaultQuotaMb ?? '')}>Save</button>
+              </div>
+              <span className="hint" id="org-quota-hint">Blank uses the server default of {settings.serverDefaultQuotaMb} MB. A person’s own limit wins.</span>
+            </form>
+          </div>
+        )}
+      </section>
+
+      <section className="card" data-testid="ownership">
+        <h2 className="h2">Ownership</h2>
+        <p className="muted" style={{ marginTop: '0.375rem' }}>The primary owner can’t be removed. Ownership moves only when another admin accepts it, and both confirm with two-step verification.</p>
+        <div className="well" style={{ marginTop: '1.25rem' }}>
+          <div className="small muted">Primary owner</div>
+          <b>{owner ? `${owner.displayName} · ${owner.memberId}` : '…'}</b>
+        </div>
+        {handover === undefined ? null : handover ? (
+          <div className="notice" style={{ marginTop: '1rem' }}>
+            <Icon name="key" />
+            <div className="grow">
+              {handover.expired
+                ? <b>The request to {handover.to.name} has expired.</b>
+                : handover.to.id === me.id
+                  ? <b>{handover.from.name} wants to make you the primary owner.</b>
+                  : <b>Waiting for {handover.to.name} to accept ownership.</b>}
+              <div className="small muted">Requested {fmtTime(handover.createdAt)} · {handover.expired ? 'expired' : 'expires'} {fmtTime(handover.expiresAt)}</div>
+              <div className="row" style={{ marginTop: '0.875rem', flexWrap: 'wrap' }}>
+                {handover.to.id === me.id && !handover.expired && <button className="btn primary" disabled={busy} onClick={() => setConfirm('accept')}>Accept ownership</button>}
+                {(handover.to.id === me.id || handover.from.id === me.id) && <button className="btn" disabled={busy} onClick={cancel}>{handover.to.id === me.id ? 'Decline' : 'Cancel request'}</button>}
+              </div>
+            </div>
+          </div>
+        ) : me.isOwner ? (
+          eligible.length ? (
+            <form className="field" style={{ marginTop: '1.25rem' }} onSubmit={(e) => { e.preventDefault(); if (target) setConfirm('start'); }}>
+              <label htmlFor="handover-target">Hand ownership to</label>
+              <div className="row">
+                <select id="handover-target" className="select" required value={target} onChange={(e) => setTarget(e.target.value)} data-testid="handover-target">
+                  <option value="">Choose an admin</option>
+                  {eligible.map((x) => <option key={x.id} value={x.id}>{x.displayName} · {x.memberId}</option>)}
+                </select>
+                <button className="btn" style={{ flex: 'none' }} disabled={busy || !target}>Request handover</button>
+              </div>
+            </form>
+          ) : <p className="small muted" style={{ marginTop: '1rem' }}>To hand over, first add another admin who has turned on two-step verification.</p>
+        ) : <p className="small muted" style={{ marginTop: '1rem' }}>Only the primary owner can start a handover.</p>}
+        <ErrorText>{error}</ErrorText>
+      </section>
+
+      {confirm && (
+        <Dialog title={confirm === 'start' ? 'Request ownership handover?' : 'Accept ownership?'} labelledBy="handover-title" onClose={() => setConfirm(null)} footer={<>
+          <button className="btn" onClick={() => setConfirm(null)}>Cancel</button>
+          <button className="btn primary" onClick={confirm === 'start' ? start : accept}>{confirm === 'start' ? 'Send request' : 'Accept ownership'}</button>
+        </>}>
+          <p className="muted">{confirm === 'start'
+            ? `${eligible.find((x) => x.id === target)?.displayName} will be asked to accept within 72 hours. You stay the owner until they do, then you remain an admin.`
+            : 'You become the primary owner. The current owner stays an admin. This is recorded in the audit log.'}</p>
+        </Dialog>
+      )}
+      {reauth}
+    </div>
   );
 }
 

@@ -60,7 +60,8 @@ export function Dialog({ title, children, onClose, wide, labelledBy = 'dlg-title
     const first = el?.querySelector('input, select, textarea, button:not([data-close])');
     (first || el)?.focus();
     const onKey = (e) => {
-      if (e.key === 'Escape' && onClose) { e.stopPropagation(); onClose(); }
+      // Only the topmost dialog (the one holding focus) answers Escape.
+      if (e.key === 'Escape' && onClose && el?.contains(document.activeElement)) { e.stopPropagation(); onClose(); }
       if (e.key === 'Tab' && el) {
         const f = [...el.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
         if (!f.length) return;
@@ -73,7 +74,7 @@ export function Dialog({ title, children, onClose, wide, labelledBy = 'dlg-title
   }, [onClose]);
   return (
     <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
-      <div ref={ref} className={`dialog${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1}>
+      <div ref={ref} className={`dialog${wide ? ' wide' : ''}${typeof wide === 'string' ? ` ${wide}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1}>
         <div className="spread" style={{ marginBottom: '1.25rem' }}>
           <h2 className="h2" id={labelledBy}>{title}</h2>
           {onClose && <button className="btn ghost icon-only" data-close onClick={onClose} aria-label="Close"><Icon name="close" /></button>}

@@ -48,6 +48,7 @@ export function client(base, { device = 'device-' + Math.random().toString(36).s
     get: (p, o) => req('GET', p, undefined, o),
     post: (p, b = {}, o) => req('POST', p, b, o),
     put: (p, b = {}, o) => req('PUT', p, b, o),
+    patch: (p, b = {}, o) => req('PATCH', p, b, o),
     del: (p, o) => req('DELETE', p, undefined, o),
     // Raw bytes, e.g. a .brightboard package.
     putBytes: (p, bytes, headers = {}) => req('PUT', p, bytes, { headers: { 'content-type': 'application/vnd.brainadz.brightboard+zip', ...headers } }),
@@ -98,4 +99,17 @@ export async function makeMember(srv, admin, { email, memberId, role = 'teacher'
   const acc = await c.post(`/api/invitations/${token}/accept`);
   if (acc.status !== 200) throw new Error('accept failed: ' + JSON.stringify(acc.data));
   return { c, id: r.data.member.id };
+}
+
+// Turns on two-step verification for a signed-in member; returns the TOTP secret.
+export async function enableMfa(c) {
+  const setup = await c.post('/api/mfa/setup');
+  const en = await c.post('/api/mfa/enable', { code: totp(setup.data.secret) });
+  if (en.status !== 200) throw new Error('mfa failed: ' + JSON.stringify(en.data));
+  return setup.data.secret;
+}
+
+// Makes every session of this user look as if verification happened long ago.
+export function staleMfa(srv, userId) {
+  srv.db.prepare("UPDATE sessions SET mfa_at = '2000-01-01T00:00:00.000Z' WHERE user_id = ? AND mfa_at IS NOT NULL").run(userId);
 }

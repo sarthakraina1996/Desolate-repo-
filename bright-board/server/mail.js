@@ -39,6 +39,10 @@ export const templates = {
     subject: owner ? `Set up ${org} on Bright Board` : `${org} invited you to Bright Board`,
     text: `Hello ${name},\n\n${owner ? `You have been designated the primary administrator for ${org}.` : `${org} has created a Bright Board ID for you (${role}).`}\n\nActivate it here: ${link}\n\nThis link works once and expires in ${days} days. You will confirm your email address with a one-time code before your account is activated.`,
   }),
+  handover: ({ name, org, from }) => ({
+    subject: `${from} wants to make you the owner of ${org} on Bright Board`,
+    text: `Hello ${name},\n\n${from} has asked to hand over primary ownership of ${org} to you. Sign in to Bright Board, open Admin → Organisation and confirm with your two-step verification code to accept. The request expires in 72 hours. If you were not expecting this, decline it there.`,
+  }),
   requestDecision: ({ org, approved }) => ({
     subject: approved ? `Your ${org} access is ready` : `Your ${org} access request`,
     text: approved

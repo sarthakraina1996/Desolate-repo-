@@ -12,9 +12,10 @@
     "build": "vite build --config client/vite.config.js",
     "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/index.js",
     "bootstrap-admin": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/bootstrap-admin.js",
+    "reset-owner-mfa": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/reset-owner-mfa.js",
     "migrate": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/migrate.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
-    "e2e": "node --disable-warning=ExperimentalWarning e2e/m1-flow.js && node --disable-warning=ExperimentalWarning e2e/m2-sync.js && node --disable-warning=ExperimentalWarning e2e/m2-documents.js",
+    "e2e": "node --disable-warning=ExperimentalWarning e2e/m1-flow.js && node --disable-warning=ExperimentalWarning e2e/m2-sync.js && node --disable-warning=ExperimentalWarning e2e/m2-documents.js && node --disable-warning=ExperimentalWarning e2e/m2-admin.js",
     "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
     "samples": "node scripts/make-samples.js && node scripts/make-doc-samples.js"
   },
