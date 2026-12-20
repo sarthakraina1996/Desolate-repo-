@@ -11,10 +11,11 @@ import { ROLES, permissionsFor, ASSIGNABLE_BY } from '../../shared/roles.js';
 import { templates } from '../mail.js';
 
 export class AppError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, extra) {
     super(message);
     this.status = status;
     this.code = code;
+    this.extra = extra;
   }
 }
 const fail = (status, code, message) => { throw new AppError(status, code, message); };

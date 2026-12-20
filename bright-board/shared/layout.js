@@ -103,6 +103,18 @@ export function plan(box, diagonal, preferred, opts = {}) {
   return { suggested: rec.suggested, offered, usable, use, reason, unknownSize: !!rec.unknown };
 }
 
+// Arrangement chosen in the split dialog: auto follows the window's orientation, side puts
+// panes next to each other, stack puts them one above the other (portrait stacking).
+export const ARRANGEMENTS = { auto: 'Match the screen', side: 'Side by side', stack: 'Stacked' };
+export const SPLITS = [{ ratio: 0.5, label: '50 / 50' }, { ratio: 0.6, label: '60 / 40' }, { ratio: 0.4, label: '40 / 60' }];
+
+export function layoutOpts(layout = {}) {
+  const o = { ratio: layout.ratio ?? 0.5 };
+  if (layout.arrangement === 'stack') o.portrait = true;
+  else if (layout.arrangement === 'side') o.portrait = false;
+  return o;
+}
+
 export function describeLayout(kind) {
   return {
     single: 'One full-size board.',

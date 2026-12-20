@@ -74,6 +74,7 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
           <Field label="Default save location">
             <select className="select" value={f.saveDestination} onChange={set('saveDestination')}>
               <option value="device">This device</option>
+              {me.user.permissions?.includes('storage.org') && <option value="organisation">This device + {me.user.tenant?.name || 'organisation'} server</option>}
               <option value="google-drive" disabled>Google Drive (not connected)</option>
               <option value="onedrive" disabled>OneDrive (not connected)</option>
             </select>

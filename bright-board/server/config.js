@@ -93,6 +93,11 @@ export function loadConfig(env = process.env, overrides = {}) {
       // Multiplies the per-address request limits on sign-in endpoints (tests raise it).
       rateLimitScale: int(env.BB_RATE_LIMIT_SCALE, 1),
     },
+    storage: {
+      // Per-member quota when the admin sets none, and the largest single package accepted.
+      defaultQuotaMb: int(env.BB_STORAGE_QUOTA_MB, 1024),
+      maxPackageMb: int(env.BB_MAX_PACKAGE_MB, 200),
+    },
     providers,
     ...overrides,
   };

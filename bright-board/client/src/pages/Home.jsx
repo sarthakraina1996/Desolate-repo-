@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { post } from '../lib/api.js';
 import { listBoards, deleteBoard, storageEstimate, requestPersistence } from '../lib/idb.js';
 import { createBoard, openPackage, isPackage } from '../lib/boards.js';
+import { subscribe, statusOf, STATE_LABEL, pull, forgetLocally, deleteRemote } from '../lib/sync.js';
 import { loadDisplayProfile } from '../lib/display.js';
 import { Icon, BRTile } from '../ui/icons.jsx';
 import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo } from '../ui/common.jsx';
@@ -24,14 +25,20 @@ export default function Home({ me, offline, onSignOut }) {
   const { busy, error, run } = useAction();
 
   const load = () => listBoards(u.id).then(setBoards, () => setBoards([]));
+  const [, setTick] = useState(0);
+  const orgAllowed = u.permissions?.includes('storage.org');
   useEffect(() => { load(); storageEstimate().then(setStorage); loadDisplayProfile(u.id, { online: !offline }); }, [u.id]);
+  // Server boards arrive in the background; refresh the list when one lands or changes state.
+  useEffect(() => subscribe(() => { setTick((n) => n + 1); load(); }), [u.id]);
+  useEffect(() => { if (orgAllowed && !offline) pull(u.id).then((r) => { if (r?.pulled?.length) load(); }).catch(() => {}); }, [u.id, offline]);
 
   const shown = useMemo(() => (boards || []).filter((b) => !q || b.title.toLowerCase().includes(q.toLowerCase())), [boards, q]);
 
   const newBoard = (files = []) => run(async () => {
     requestPersistence();
     const profile = await loadDisplayProfile(u.id, { online: false });
-    const b = await createBoard(u.id, { workspace, layout: files.length ? 'two' : profile.layout, files });
+    const storage = orgAllowed && u.profile?.saveDestination === 'organisation' ? 'org' : 'device';
+    const b = await createBoard(u.id, { workspace, layout: files.length ? 'two' : profile.layout, files, storage });
     go(`/board/${b.id}`);
   });
   const openFiles = (list) => {
@@ -105,6 +112,11 @@ export default function Home({ me, offline, onSignOut }) {
                     </button>
                     <div className="board-tags">
                       {(b.paneSummary || []).slice(0, 4).map((p, i) => <Icon key={i} name={TYPE_ICON[p.type] || 'board'} size={18} label={p.type} />)}
+                      {b.storage === 'org' && (
+                        <span className={`sync-chip sync-${statusOf(b.id)?.state || 'pending'}`} title={statusOf(b.id)?.error || undefined}>
+                          <Icon name="cloud" size={14} />{b.remoteAccess === 'view' ? 'View only' : STATE_LABEL[statusOf(b.id)?.state] || 'Server'}
+                        </span>
+                      )}
                       <button className="btn ghost icon-only" style={{ marginLeft: 'auto', minHeight: '2.5rem', width: '2.5rem' }} aria-label={`Delete ${b.title}`} onClick={() => setConfirmDelete(b)}><Icon name="trash" size={20} /></button>
                     </div>
                   </article>
@@ -122,9 +134,21 @@ export default function Home({ me, offline, onSignOut }) {
       {confirmDelete && (
         <Dialog title="Delete this board?" onClose={() => setConfirmDelete(null)} footer={<>
           <button className="btn" onClick={() => setConfirmDelete(null)}>Keep it</button>
-          <button className="btn primary" onClick={async () => { await deleteBoard(u.id, confirmDelete.id); setConfirmDelete(null); load(); toast('Board deleted from this device'); }}>Delete</button>
+          {confirmDelete.storage === 'org' && confirmDelete.remoteAccess !== 'view' && (
+            <button className="btn" disabled={busy || offline} onClick={() => run(async () => {
+              await deleteRemote(confirmDelete.id);
+              await forgetLocally(u.id, confirmDelete.id);
+              await deleteBoard(u.id, confirmDelete.id);
+              setConfirmDelete(null); load(); toast('Board deleted from this device and the server');
+            })}>Delete everywhere</button>
+          )}
+          <button className="btn primary" onClick={async () => {
+            if (confirmDelete.storage === 'org') await forgetLocally(u.id, confirmDelete.id);
+            await deleteBoard(u.id, confirmDelete.id); setConfirmDelete(null); load(); toast('Board deleted from this device');
+          }}>Delete from this device</button>
         </>}>
-          <p className="muted"><b>{confirmDelete.title}</b> will be removed from this device. Exported .brightboard copies are not affected.</p>
+          <p className="muted"><b>{confirmDelete.title}</b> will be removed from this device. Exported .brightboard copies are not affected.{confirmDelete.storage === 'org' ? ' The server copy and its versions stay unless you delete everywhere.' : ''}</p>
+          <ErrorText>{error}</ErrorText>
         </Dialog>
       )}
     </div>

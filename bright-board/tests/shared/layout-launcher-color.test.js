@@ -79,3 +79,27 @@ test('colour parsing, conversion and accessible names', () => {
   assert.ok(contrast('#223F86', '#FFFFFF') > 9);
   assert.ok(contrast('#FFDE20', '#FFFFFF') < 2);
 });
+
+test('arrangements: stacked and side-by-side follow the choice, and the fit check still decides', async () => {
+  const { layoutOpts, paneRects, plan } = await import('../../shared/layout.js');
+  const wide = { width: 1880, height: 900 };
+  const side = paneRects('two', wide, layoutOpts({ arrangement: 'side', ratio: 0.6 }));
+  assert.ok(side[1].x > side[0].x && side[0].width > side[1].width, '60/40 side by side');
+  const stack = paneRects('two', wide, layoutOpts({ arrangement: 'stack' }));
+  assert.ok(stack[1].y > stack[0].y && stack[0].width === wide.width, 'stacked');
+  // Stacking two panes in 1366×768 leaves each under 320 px of content, so it does not fit.
+  const laptop = { width: 1318, height: 590 };
+  assert.ok(plan(laptop, 'laptop', 'two', layoutOpts({ arrangement: 'side' })).usable.includes('two'));
+  assert.ok(!plan(laptop, 'laptop', 'two', layoutOpts({ arrangement: 'stack' })).usable.includes('two'));
+});
+
+test('package keeps arrangement and locked panes', async () => {
+  const { newBoard } = await import('../../shared/board-model.js');
+  const { writePackage, readPackage } = await import('../../shared/package.js');
+  const b = newBoard({ title: 'Arranged' });
+  b.layout.arrangement = 'stack';
+  b.panes[0].locked = true;
+  const r = await readPackage(await writePackage(b, {}));
+  assert.equal(r.board.layout.arrangement, 'stack');
+  assert.equal(r.board.panes[0].locked, true);
+});

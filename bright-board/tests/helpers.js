@@ -3,9 +3,15 @@
 import { loadConfig } from '../server/config.js';
 import { createApp } from '../server/app.js';
 import { openDatabase } from '../server/db.js';
+import { totp } from '../server/security.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 export async function startServer({ env, ...overrides } = {}, { fetchImpl } = {}) {
-  const config = loadConfig({ BB_ENV: 'test', BB_SECRET: 'test-secret-test-secret-test-secret-123', BB_MAIL_TRANSPORT: 'capture', BB_RESEND_SECONDS: '0', BB_RATE_LIMIT_SCALE: '1000', ...env }, overrides);
+  // Blobs for organisation storage go to a throwaway folder, removed on close.
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-test-'));
+  const config = loadConfig({ BB_ENV: 'test', BB_SECRET: 'test-secret-test-secret-test-secret-123', BB_MAIL_TRANSPORT: 'capture', BB_RESEND_SECONDS: '0', BB_RATE_LIMIT_SCALE: '1000', ...env }, { dataDir, ...overrides });
   const db = openDatabase(':memory:');
   const app = createApp({ config, db, fetchImpl });
   const server = await new Promise((resolve) => {
@@ -13,7 +19,7 @@ export async function startServer({ env, ...overrides } = {}, { fetchImpl } = {}
   });
   const base = `http://127.0.0.1:${server.address().port}`;
   config.publicUrl = base;
-  return { app, db, config, base, accounts: app.locals.accounts, close: () => new Promise((r) => server.close(r)) };
+  return { app, db, config, base, accounts: app.locals.accounts, close: () => new Promise((r) => server.close(r)).then(() => fs.rmSync(dataDir, { recursive: true, force: true })) };
 }
 
 export function client(base, { device = 'device-' + Math.random().toString(36).slice(2).padEnd(16, 'x') } = {}) {
@@ -26,7 +32,7 @@ export function client(base, { device = 'device-' + Math.random().toString(36).s
         'content-type': 'application/json', 'x-bright-board': '1', 'x-bb-device': device,
         ...(cookie ? { cookie } : {}), ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : body instanceof Uint8Array ? body : JSON.stringify(body),
     });
     const set = res.headers.getSetCookie?.() || [];
     for (const c of set) {
@@ -42,6 +48,13 @@ export function client(base, { device = 'device-' + Math.random().toString(36).s
     get: (p, o) => req('GET', p, undefined, o),
     post: (p, b = {}, o) => req('POST', p, b, o),
     put: (p, b = {}, o) => req('PUT', p, b, o),
+    del: (p, o) => req('DELETE', p, undefined, o),
+    // Raw bytes, e.g. a .brightboard package.
+    putBytes: (p, bytes, headers = {}) => req('PUT', p, bytes, { headers: { 'content-type': 'application/vnd.brainadz.brightboard+zip', ...headers } }),
+    getBytes: async (p) => {
+      const res = await fetch(base + p, { headers: { 'x-bb-device': device, ...(cookie ? { cookie } : {}) } });
+      return { status: res.status, headers: res.headers, bytes: new Uint8Array(await res.arrayBuffer()) };
+    },
     get cookie() { return cookie; },
     set cookie(v) { cookie = v; },
     device,
@@ -61,4 +74,28 @@ export async function emailSignIn(srv, email, c = client(srv.base)) {
   const r = await c.post('/api/auth/email/verify', { email, code: codeFrom(lastMail(srv.db, email)) });
   if (r.status !== 200) throw new Error('sign-in failed: ' + JSON.stringify(r.data));
   return c;
+}
+
+// Activates the owner of a fresh organisation and returns an MFA-verified admin client.
+export async function makeOwner(srv, code, email, name = 'Owner') {
+  await srv.accounts.bootstrapOwner({ orgCode: code, orgName: `${code} org`, kind: 'both', ownerName: name, ownerEmail: email });
+  const token = linkFrom(lastMail(srv.db, email));
+  const c = await emailSignIn(srv, email);
+  const accepted = await c.post(`/api/invitations/${token}/accept`);
+  if (accepted.status !== 200) throw new Error('accept failed: ' + JSON.stringify(accepted.data));
+  const setup = await c.post('/api/mfa/setup');
+  const en = await c.post('/api/mfa/enable', { code: totp(setup.data.secret) });
+  if (en.status !== 200) throw new Error('mfa failed');
+  return { c, secret: setup.data.secret, recovery: en.data.recoveryCodes };
+}
+
+// Creates and activates an invited member; returns their signed-in client.
+export async function makeMember(srv, admin, { email, memberId, role = 'teacher', displayName = memberId, ...rest }) {
+  const r = await admin.post('/api/admin/members', { displayName, memberId, email, role, ...rest });
+  if (r.status !== 201) throw new Error('create failed: ' + JSON.stringify(r.data));
+  const token = linkFrom(lastMail(srv.db, email));
+  const c = await emailSignIn(srv, email);
+  const acc = await c.post(`/api/invitations/${token}/accept`);
+  if (acc.status !== 200) throw new Error('accept failed: ' + JSON.stringify(acc.data));
+  return { c, id: r.data.member.id };
 }

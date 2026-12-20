@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSyncStatus, STATE_LABEL, setStorage, versions as loadVersions, restoreVersion } from '../lib/sync.js';
+import { fmtTime } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { Field, ErrorText, useAction, useToast } from '../ui/common.jsx';
 import { buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
@@ -6,8 +8,20 @@ import { EXTENSION } from '@shared/package.js';
 
 // Save session: the board is always kept on this device; this screen names it, writes a
 // portable .brightboard copy and exports pages. Cloud drives stay off until connected.
-export default function SaveSession({ board, me, store, onClose }) {
+export default function SaveSession({ board, me, store, onClose, offline }) {
   const toast = useToast();
+  const sync = useSyncStatus(board.id);
+  const orgAllowed = me.user.permissions?.includes('storage.org');
+  const onServer = board.storage === 'org';
+  const [history, setHistory] = useState(null);
+  const refreshHistory = () => loadVersions(board.id).then(setHistory, (e) => setHistory({ error: e.message, versions: [] }));
+  useEffect(() => { if (onServer && !offline) refreshHistory(); }, [onServer, offline, sync?.version]);
+  const toggleServer = (on) => store.change((b) => { setStorage(me.user.id, b, on); });
+  const restore = (v) => run(async () => {
+    const n = await restoreVersion(me.user.id, board.id, v);
+    toast(`Restored version ${v} as version ${n}`);
+    onClose();
+  });
   const [title, setTitle] = useState(board.title);
   const { busy, error, run } = useAction();
   const files = board.panes.filter((p) => p.type !== 'empty');
@@ -54,6 +68,20 @@ export default function SaveSession({ board, me, store, onClose }) {
               <div className="grow"><b>This device</b><div className="sub">Saved automatically · a .brightboard copy goes to your Downloads</div></div>
               <span className="linkbtn" style={{ cursor: 'default' }}>Selected</span>
             </div>
+            <div className="listrow" data-testid="org-storage">
+              <Icon name="cloud" />
+              <div className="grow">
+                <b>{me.user.tenant?.name || 'Organisation'} server</b>
+                <div className="sub">
+                  {!orgAllowed ? 'Not enabled for your account'
+                    : onServer ? <>Versioned copy · {sync ? STATE_LABEL[sync.state] : 'Waiting to sync'}{sync?.error ? ` · ${sync.error}` : ''}</>
+                      : 'Optional · keeps versions and opens on your other displays'}
+                </div>
+              </div>
+              {orgAllowed && (onServer
+                ? <button className="linkbtn" onClick={() => toggleServer(false)} title="Stops syncing. The server copy stays until you delete it.">Stop syncing</button>
+                : <button className="linkbtn" onClick={() => toggleServer(true)}>Keep on server</button>)}
+            </div>
             <div className="listrow">
               <Icon name="cloud" />
               <div className="grow"><b>Google Drive</b><div className="sub">Optional backup · not connected on this server</div></div>
@@ -66,8 +94,28 @@ export default function SaveSession({ board, me, store, onClose }) {
             </div>
             <div className="well" style={{ marginTop: '1.25rem' }}>
               <b>Private by default</b>
-              <p className="small muted" style={{ marginTop: '0.25rem' }}>No cloud copy until you connect and select a drive. Bright Board files hold your board, notes and originals, never passwords or sign-in tokens.</p>
+              <p className="small muted" style={{ marginTop: '0.25rem' }}>Nothing leaves this device until you choose a server or drive for this board. Bright Board files hold your board, notes and originals, never passwords or sign-in tokens.</p>
             </div>
+            {onServer && (
+              <div style={{ marginTop: '1.25rem' }}>
+                <h3 className="h3" style={{ fontSize: '1.0625rem' }}>Versions</h3>
+                {offline ? <p className="small muted">Version history needs a connection.</p>
+                  : !history ? <p className="small muted">Loading…</p>
+                    : history.error ? <p className="small error">{history.error}</p>
+                      : history.versions.length === 0 ? <p className="small muted">No server versions yet.</p>
+                        : (
+                          <ul className="version-list" data-testid="versions">
+                            {history.versions.slice(0, 8).map((v, i) => (
+                              <li key={v.version}>
+                                <span><b>v{v.version}</b> · {fmtTime(v.createdAt)} · {v.author}{v.note ? ` · ${v.note}` : ''}</span>
+                                {i === 0 ? <span className="small muted">Current</span>
+                                  : <button className="linkbtn" disabled={busy} onClick={() => restore(v.version)}>Restore</button>}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+              </div>
+            )}
           </section>
           <section className="card">
             <h2 className="h2">{board.workspace === 'corporate' ? 'Participant copy' : 'Student copy'}</h2>

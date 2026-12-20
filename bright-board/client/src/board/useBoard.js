@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyOp, inverse } from '@shared/board-model.js';
 import { getBoard, readJournal, appendJournal, checkpoint, getMedia, isQuotaError } from '../lib/idb.js';
+import { registerEditor, schedule } from '../lib/sync.js';
 import { summarise } from '../lib/boards.js';
 
 const CHECKPOINT_MS = 5000;
@@ -18,9 +19,13 @@ export function useBoard(owner, id) {
   const [saveState, setSaveState] = useState({ at: null, error: null });
   const mediaUrls = useRef(new Map());
   const thumbFn = useRef(null);
+  const frozen = useRef(false);
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    frozen.current = false;
+    history.current = new Map();
     (async () => {
       try {
         const b = await getBoard(owner, id);
@@ -35,14 +40,16 @@ export function useBoard(owner, id) {
       }
     })();
     return () => { alive = false; };
-  }, [owner, id]);
+  }, [owner, id, reloads]);
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
   const save = useCallback(async () => {
     const b = boardRef.current;
-    if (!b || !dirty.current) return;
+    if (!b || !dirty.current || frozen.current) return;
     dirty.current = false;
+    // Each checkpoint with changes is a new generation; sync uploads generations it has not sent.
+    b.gen = (b.gen || 0) + 1;
     b.updatedAt = new Date().toISOString();
     b.paneSummary = summarise(b);
     try {
@@ -51,11 +58,20 @@ export function useBoard(owner, id) {
     try {
       await checkpoint(b);
       setSaveState({ at: b.updatedAt, error: null });
+      if (b.storage === 'org') schedule(owner, b.id, 1500);
     } catch (e) {
       dirty.current = true;
       setSaveState({ at: null, error: isQuotaError(e) ? 'This device is out of storage. Export a copy or free space; recent edits are still in memory.' : e.message });
     }
-  }, []);
+  }, [owner]);
+
+  // Sync may replace this board (another device's version, or a restored one): it flushes and
+  // freezes the editor first, then asks it to reload from storage.
+  useEffect(() => registerEditor(id, {
+    flush: () => save(),
+    freeze: () => { frozen.current = true; },
+    reload: () => { boardRef.current = null; setState({ status: 'loading' }); setReloads((n) => n + 1); },
+  }), [id, save]);
 
   useEffect(() => {
     if (state.status !== 'ready') return;
@@ -80,6 +96,7 @@ export function useBoard(owner, id) {
 
   const commit = useCallback((op) => {
     const b = boardRef.current;
+    if (frozen.current) return;
     b.seq = (b.seq || 0) + 1;
     dirty.current = true;
     appendJournal(b.id, b.seq, op).catch((e) => setSaveState({ at: null, error: isQuotaError(e) ? 'This device is out of storage.' : e.message }));

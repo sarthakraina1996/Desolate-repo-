@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createAccounts, AppError } from './services/accounts.js';
 import { createOidc } from './services/oidc.js';
+import { createStorage } from './services/storage.js';
+import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
 import { openDatabase, later } from './db.js';
 
@@ -14,6 +16,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const mailer = createMailer(config, db);
   const accounts = createAccounts({ db, config, mailer });
   const oidc = createOidc({ config, db, accounts, fetchImpl });
+  const storage = createStorage({ db, config, accounts });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -216,6 +219,28 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   }));
   app.get('/api/admin/audit', requireAdmin, (req, res) => res.json({ events: accounts.auditLog(req.user, Number(req.query.limit) || 100) }));
 
+
+  // ---------- organisation storage (versioned boards) ----------
+  const rawPackage = express.raw({ type: () => true, limit: `${config.storage.maxPackageMb}mb` });
+  app.get('/api/boards', requireUser, (req, res) => res.json(storage.list(req.user)));
+  app.get('/api/boards/:id', requireUser, (req, res) => res.json(storage.get(req.user, req.params.id)));
+  app.get('/api/boards/:id/versions/:version/package', requireUser, (req, res) => {
+    const v = storage.readVersion(req.user, req.params.id, req.params.version);
+    res.set({ 'Content-Type': MIME, 'x-bb-version': String(v.version), 'x-bb-sha256': v.sha256 });
+    res.sendFile(v.file);
+  });
+  app.put('/api/boards/:id/package', requireUser, rawPackage, wrap(async (req, res) => {
+    const r = await storage.putVersion(req.user, req.params.id, {
+      bytes: Buffer.isBuffer(req.body) ? req.body : null,
+      baseVersion: req.get('x-bb-base-version'), opId: req.get('x-bb-op'), deviceId: deviceOf(req),
+    });
+    res.status(r.duplicate ? 200 : 201).json(r);
+  }));
+  app.post('/api/boards/:id/restore', requireUser, (req, res) => res.json(storage.restore(req.user, req.params.id, req.body || {})));
+  app.delete('/api/boards/:id', requireUser, (req, res) => res.json(storage.remove(req.user, req.params.id)));
+  app.get('/api/boards/:id/grants', requireUser, (req, res) => res.json({ grants: storage.grants(req.user, req.params.id) }));
+  app.post('/api/boards/:id/grants', requireUser, (req, res) => res.json(storage.grant(req.user, req.params.id, req.body || {})));
+
   // ---------- development mail catcher (never in production, loopback only) ----------
   if (!config.production && config.mail.transport === 'capture') {
     const loopback = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
@@ -247,7 +272,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   // ---------- errors ----------
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
-    if (err instanceof AppError) return res.status(err.status).json({ error: err.code, message: err.message });
+    if (err instanceof AppError) return res.status(err.status).json({ ...err.extra, error: err.code, message: err.message });
     if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'too_large', message: 'Request too large.' });
     if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'bad_json', message: 'Malformed request.' });
     // Log the error kind only: no request bodies, tokens or content.
@@ -255,6 +280,6 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     res.status(500).json({ error: 'server_error', message: 'Something went wrong. Try again.' });
   });
 
-  app.locals = { ...app.locals, db, accounts, oidc, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, mailer, config };
   return app;
 }

@@ -4,6 +4,7 @@ import { Wordmark, useRouter, useToast, Dialog, ErrorText, LoadingState, Offline
 import { kvGet, kvSet } from '../lib/idb.js';
 import { pendingFiles, isPackage } from '../lib/boards.js';
 import { loadDisplayProfile } from '../lib/display.js';
+import { useSyncStatus, STATE_LABEL } from '../lib/sync.js';
 import { useBoard } from './useBoard.js';
 import { BoardPane, PdfPane, ImagePane, WorkbookPane, EmptyPane, useSize } from './Panes.jsx';
 import Launcher from './Launcher.jsx';
@@ -11,7 +12,7 @@ import Palette from './Palette.jsx';
 import SaveSession from './SaveSession.jsx';
 import { importFile, imageObject } from './importers.js';
 import { thumbnailOf } from './exports.js';
-import { LAYOUTS, paneRects, plan, DIVIDER } from '@shared/layout.js';
+import { LAYOUTS, paneRects, plan, DIVIDER, layoutOpts, ARRANGEMENTS, SPLITS } from '@shared/layout.js';
 import { newBoardPane, uid, BACKGROUNDS } from '@shared/board-model.js';
 import { QUICK_COLOURS } from '@shared/color.js';
 import { LayoutThumb } from '../pages/Setup.jsx';
@@ -26,6 +27,15 @@ export default function BoardScreen({ me, boardId, offline }) {
   const toast = useToast();
   const store = useBoard(u.id, boardId);
   const board = store.board;
+  const sync = useSyncStatus(boardId);
+  // Tell the person once when another device's save turned this board into two.
+  const conflictSeen = useRef(null);
+  useEffect(() => {
+    if (sync?.state === 'conflict' && sync.copyId && conflictSeen.current !== sync.copyId) {
+      conflictSeen.current = sync.copyId;
+      toast('This board was saved on another device. Its version is open now; your edits are kept as a copy.', { label: 'Open my copy', run: () => go(`/board/${sync.copyId}`) }, 12000);
+    }
+  }, [sync, toast, go]);
   const [tool, setToolState] = useState(DEFAULT_TOOL);
   const [recent, setRecent] = useState([]);
   const [palette, setPalette] = useState(false);
@@ -75,12 +85,12 @@ export default function BoardScreen({ me, boardId, offline }) {
   const byId = useMemo(() => new Map((board?.panes || []).map((p) => [p.id, p])), [board, store.version]);
   const visible = L ? L.order.slice(0, slots).map((id) => byId.get(id)).filter(Boolean) : [];
   const hidden = L ? board.panes.filter((p) => p.type !== 'empty' && !visible.includes(p)) : [];
-  const fit = profile && box.width ? plan(box, profile.diagonal, L?.kind, { customInches: profile.customInches }) : null;
-  const rects = L && box.width ? paneRects(L.maximised ? 'single' : L.kind, box, { ratio: L.ratio }) : [];
+  const fit = profile && box.width ? plan(box, profile.diagonal, L?.kind, { customInches: profile.customInches, ...layoutOpts(L) }) : null;
+  const rects = L && box.width ? paneRects(L.maximised ? 'single' : L.kind, box, layoutOpts(L)) : [];
   const activePane = byId.get(L?.active) || visible[0];
 
   const setLayout = useCallback((kind, { quiet } = {}) => {
-    const p = plan(box, profile?.diagonal, kind, { customInches: profile?.customInches });
+    const p = plan(box, profile?.diagonal, kind, { customInches: profile?.customInches, ...layoutOpts(board?.layout) });
     const use = p.usable.includes(kind) ? kind : p.use;
     if (use !== kind && !quiet) toast(p.reason);
     store.change((b) => {
@@ -97,7 +107,17 @@ export default function BoardScreen({ me, boardId, offline }) {
       b.panes = b.panes.filter((x) => x.type !== 'empty' || order.slice(0, need).includes(x.id));
     });
     setSplitOpen(false);
-  }, [box, profile, store, toast]);
+  }, [box, profile, store, toast, board]);
+
+  // Arrangement and split ratio apply only when every pane stays readable.
+  const fitsWith = (changes) => {
+    const next = { ...L, ...changes };
+    return plan(box, profile?.diagonal, next.kind, { customInches: profile?.customInches, ...layoutOpts(next) }).usable.includes(next.kind);
+  };
+  const setArrangement = (changes) => {
+    if (!fitsWith(changes)) { toast('That arrangement would make a pane too small to read on this window.'); return; }
+    store.change((b) => { Object.assign(b.layout, changes); });
+  };
 
   // Applies the display's preferred layout when a fresh board first opens.
   useEffect(() => {
@@ -174,7 +194,7 @@ export default function BoardScreen({ me, boardId, offline }) {
     const move = (ev) => {
       const ratio = axis === 'x' ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
       const clamped = Math.min(0.7, Math.max(0.3, ratio));
-      const test = paneRects(L.kind, box, { ratio: clamped });
+      const test = paneRects(L.kind, box, { ...layoutOpts(L), ratio: clamped });
       if (test.every((p) => p.width >= 320 && p.height >= 260)) store.change((b) => { b.layout.ratio = clamped; });
     };
     const up = () => { e.target.removeEventListener('pointermove', move); e.target.removeEventListener('pointerup', up); };
@@ -222,6 +242,20 @@ export default function BoardScreen({ me, boardId, offline }) {
       <button className="menu-item" onClick={() => store.change((b) => { b.layout.maximised = b.layout.maximised === pane.id ? null : pane.id; b.layout.active = pane.id; })}>
         {L.maximised === pane.id ? 'Restore layout' : 'Maximise this pane'}
       </button>
+      {visible.length > 1 && !L.maximised && (
+        <button className="menu-item" onClick={() => store.change((b) => {
+          const o = b.layout.order;
+          const n = LAYOUTS[b.layout.kind].panes;
+          const i = o.indexOf(pane.id);
+          const j = (i + 1) % n;
+          [o[i], o[j]] = [o[j], o[i]];
+        })}>Swap with the next pane</button>
+      )}
+      {pane.type !== 'empty' && pane.type !== 'workbook' && (
+        <button className="menu-item" onClick={() => store.change((b) => { const p = b.panes.find((x) => x.id === pane.id); p.locked = !p.locked; })}>
+          {pane.locked ? 'Unlock writing' : 'Lock this pane'}
+        </button>
+      )}
       {hidden.length > 0 && <p className="menu-label">Show here instead</p>}
       {hidden.map((h) => (
         <button key={h.id} className="menu-item" onClick={() => store.change((b) => { const o = b.layout.order; const i = o.indexOf(pane.id), j = o.indexOf(h.id); o[i] = h.id; o[j] = pane.id; b.layout.active = h.id; })}>{h.title}</button>
@@ -350,7 +384,9 @@ export default function BoardScreen({ me, boardId, offline }) {
             </div>
             <div className="dock-save">
               <span className="save-status" aria-live="polite">
-                {busy || (store.saveState.error ? <span className="error">{store.saveState.error}</span> : store.saveState.at ? <>Saved on this device · {timeAgo(store.saveState.at)}</> : 'Saved on this device')}
+                {busy || (store.saveState.error ? <span className="error">{store.saveState.error}</span>
+                  : board?.storage === 'org' && sync ? <span className={`sync-${sync.state}`} data-testid="sync-status" title={sync.error || STATE_LABEL[sync.state]}><Icon name="cloud" size={18} /><span className="lbl">{STATE_LABEL[sync.state]}{sync.state === 'synced' && sync.version ? ` · v${sync.version}` : ''}</span></span>
+                  : store.saveState.at ? <>Saved on this device · {timeAgo(store.saveState.at)}</> : 'Saved on this device')}
               </span>
               <button className="tool" onClick={() => setSaveOpen(true)}><Icon name="save" />Save session</button>
             </div>
@@ -378,6 +414,28 @@ export default function BoardScreen({ me, boardId, offline }) {
               );
             })}
           </div>
+          {L.kind !== 'single' && (
+            <div className="split-options">
+              <div>
+                <p className="menu-label">Arrangement</p>
+                <div className="seg" role="radiogroup" aria-label="Arrangement">
+                  {Object.entries(ARRANGEMENTS).map(([k, label]) => (
+                    <button key={k} role="radio" aria-checked={(L.arrangement || 'auto') === k} className="btn" disabled={!fitsWith({ arrangement: k })}
+                      onClick={() => setArrangement({ arrangement: k })}>{label}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="menu-label">Main split</p>
+                <div className="seg" role="radiogroup" aria-label="Main split">
+                  {SPLITS.map((sp) => (
+                    <button key={sp.label} role="radio" aria-checked={Math.abs((L.ratio ?? 0.5) - sp.ratio) < 0.01} className="btn" disabled={!fitsWith({ ratio: sp.ratio })}
+                      onClick={() => setArrangement({ ratio: sp.ratio })}>{sp.label}</button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </Dialog>
       )}
       {studioInfo && (
@@ -385,7 +443,7 @@ export default function BoardScreen({ me, boardId, offline }) {
           <p className="muted">Live studio (camera, microphone, presenting to a class or team, roll call and recording) is milestone M3 and is not part of this build. Nothing is broadcast and no one is contacted from here.</p>
         </Dialog>
       )}
-      {saveOpen && <SaveSession board={board} me={me} store={store} onClose={() => setSaveOpen(false)} />}
+      {saveOpen && <SaveSession board={board} me={me} store={store} offline={offline} onClose={() => setSaveOpen(false)} />}
     </div>
   );
 }

@@ -63,7 +63,7 @@ export async function kvDel(key) {
 export async function listBoards(owner) {
   const db = await open();
   const all = await req(db.transaction('boards').objectStore('boards').index('owner').getAll(owner));
-  return all.map(({ id, title, workspace, updatedAt, createdAt, thumbnail, paneSummary }) => ({ id, title, workspace, updatedAt, createdAt, thumbnail, paneSummary }))
+  return all.map(({ id, title, workspace, updatedAt, createdAt, thumbnail, paneSummary, storage, remoteAccess }) => ({ id, title, workspace, updatedAt, createdAt, thumbnail, paneSummary, storage, remoteAccess }))
     .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 }
 
@@ -80,6 +80,13 @@ export async function checkpoint(board) {
   t.objectStore('boards').put(board);
   const j = t.objectStore('journal');
   j.delete(IDBKeyRange.bound([board.id, 0], [board.id, board.seq]));
+  return done(t);
+}
+
+export async function clearJournal(boardId) {
+  const db = await open();
+  const t = db.transaction('journal', 'readwrite');
+  t.objectStore('journal').delete(IDBKeyRange.bound([boardId, 0], [boardId, Number.MAX_SAFE_INTEGER]));
   return done(t);
 }
 

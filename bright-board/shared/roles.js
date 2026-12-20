@@ -18,7 +18,7 @@ export const ROLE_LABELS = {
 export const PERMISSIONS = [
   'board.create', 'board.edit', 'board.present', 'board.export', 'board.download',
   'session.run', 'session.invite', 'media.camera', 'media.mic', 'media.record',
-  'chat.use', 'ai.use', 'web.research', 'storage.cloud',
+  'chat.use', 'ai.use', 'web.research', 'storage.cloud', 'storage.org',
   'members.manage', 'policy.manage', 'audit.view',
 ];
 
@@ -26,7 +26,7 @@ const all = new Set(PERMISSIONS);
 const host = new Set([
   'board.create', 'board.edit', 'board.present', 'board.export', 'board.download',
   'session.run', 'session.invite', 'media.camera', 'media.mic', 'media.record',
-  'chat.use', 'ai.use', 'web.research', 'storage.cloud',
+  'chat.use', 'ai.use', 'web.research', 'storage.cloud', 'storage.org',
 ]);
 
 export const ROLE_PERMISSIONS = {
@@ -34,10 +34,10 @@ export const ROLE_PERMISSIONS = {
   teacher: host,
   host,
   // Co-hosts start with presenting and chat only; a host delegates the rest per session.
-  cohost: new Set(['board.create', 'board.edit', 'board.present', 'board.export', 'chat.use', 'media.camera', 'media.mic']),
-  editor: new Set(['board.create', 'board.edit', 'board.export', 'board.download', 'chat.use', 'ai.use', 'storage.cloud']),
-  student: new Set(['board.create', 'board.edit', 'board.export', 'chat.use']),
-  participant: new Set(['board.create', 'board.edit', 'board.export', 'chat.use']),
+  cohost: new Set(['board.create', 'board.edit', 'board.present', 'board.export', 'chat.use', 'media.camera', 'media.mic', 'storage.org']),
+  editor: new Set(['board.create', 'board.edit', 'board.export', 'board.download', 'chat.use', 'ai.use', 'storage.cloud', 'storage.org']),
+  student: new Set(['board.create', 'board.edit', 'board.export', 'chat.use', 'storage.org']),
+  participant: new Set(['board.create', 'board.edit', 'board.export', 'chat.use', 'storage.org']),
   viewer: new Set([]),
   guest: new Set([]),
 };

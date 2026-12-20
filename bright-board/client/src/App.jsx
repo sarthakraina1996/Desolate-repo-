@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
 import { get, ApiError } from './lib/api.js';
 import { kvGet, kvSet, kvDel } from './lib/idb.js';
+import { startSync } from './lib/sync.js';
 import { Router, useRouter, ToastHost, LoadingState, OfflineBanner } from './ui/common.jsx';
 import SignIn from './pages/SignIn.jsx';
 import Invite from './pages/Invite.jsx';
@@ -59,6 +60,11 @@ function Session() {
     window.addEventListener('offline', off);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, [refresh]);
+
+  // Organisation storage sync runs while signed in with a live session (not on an offline lease:
+  // the server would refuse it, and edits are queued on the device anyway).
+  const syncOwner = me?.state === 'active' && !me.offline && me.user.permissions?.includes('storage.org') ? me.user.id : null;
+  useEffect(() => (syncOwner ? startSync(syncOwner) : undefined), [syncOwner]);
 
   const signedOut = useCallback(async () => {
     await kvDel('me').catch(() => {});

@@ -35,7 +35,7 @@ export async function buildPackage(board, owner, { author, audience = 'owner', t
     media.set(h, { bytes: new Uint8Array(await m.blob.arrayBuffer()), mime: m.mime, name: m.name });
   }
   const thumbnails = {};
-  if (thumbnail) thumbnails.board = thumbnail;
+  if (thumbnail instanceof Uint8Array) thumbnails.board = thumbnail; // PNG bytes only
   const panes = board.panes.filter((p) => p.type !== 'empty');
   const bytes = await writePackage({ ...board, panes }, { media, thumbnails, audience, author });
   return new Blob([bytes], { type: 'application/vnd.brainadz.brightboard+zip' });

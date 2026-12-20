@@ -33,7 +33,7 @@ export async function writePackage(board, { media = new Map(), thumbnails = {}, 
   };
   const panes = [];
   for (const pane of board.panes) {
-    const meta = { id: pane.id, type: pane.type, title: pane.title };
+    const meta = { id: pane.id, type: pane.type, title: pane.title, ...(pane.locked ? { locked: true } : {}) };
     if (pane.type === 'board') {
       meta.page = pane.page;
       meta.pages = [];
@@ -81,7 +81,7 @@ export async function writePackage(board, { media = new Map(), thumbnails = {}, 
     createdAt: board.createdAt, updatedAt: board.updatedAt,
     author: author ? { displayName: author } : undefined,
     audience,
-    layout: { kind: board.layout.kind, ratio: board.layout.ratio, order: board.layout.order },
+    layout: { kind: board.layout.kind, ratio: board.layout.ratio, order: board.layout.order, arrangement: board.layout.arrangement || 'auto' },
     panes,
     files: listed,
     mediaIndex: Object.fromEntries([...media.entries()].filter(([h]) => Object.keys(files).some((f) => f.startsWith(`media/${h}.`))).map(([h, m]) => [h, { name: m.name, mime: m.mime, size: m.bytes.byteLength }])),
@@ -144,7 +144,7 @@ export async function readPackage(bytes, limits = LIMITS) {
 
   const panes = [];
   for (const p of Array.isArray(m.panes) ? m.panes.slice(0, 8) : []) {
-    const base = { id: /^[A-Za-z0-9_-]{1,64}$/.test(p.id) ? p.id : uid('pane'), title: String(p.title || 'Pane').slice(0, 120) };
+    const base = { id: /^[A-Za-z0-9_-]{1,64}$/.test(p.id) ? p.id : uid('pane'), title: String(p.title || 'Pane').slice(0, 120), ...(p.locked === true ? { locked: true } : {}) };
     if (p.type === 'board') {
       const pages = (p.pages || []).map((pg) => ({
         id: /^[A-Za-z0-9_-]{1,64}$/.test(pg.id) ? pg.id : uid('pg'),
@@ -171,7 +171,7 @@ export async function readPackage(bytes, limits = LIMITS) {
     title: String(m.title || 'Untitled board').slice(0, 120),
     workspace: m.workspace === 'corporate' ? 'corporate' : 'education',
     createdAt: m.createdAt, updatedAt: m.updatedAt, seq: 0,
-    layout: { kind, ratio: Math.min(0.7, Math.max(0.3, Number(m.layout?.ratio) || 0.5)), active: order[0], maximised: null, order },
+    layout: { kind, ratio: Math.min(0.7, Math.max(0.3, Number(m.layout?.ratio) || 0.5)), active: order[0], maximised: null, order, arrangement: ['side', 'stack'].includes(m.layout?.arrangement) ? m.layout.arrangement : 'auto' },
     panes,
   };
   const thumbnails = Object.fromEntries(Object.keys(files).filter((p) => p.startsWith('thumbnails/')).map((p) => [p.slice(11, -4), files[p]]));
