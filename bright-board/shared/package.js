@@ -153,7 +153,7 @@ export async function readPackage(bytes, limits = LIMITS) {
       }));
       if (!pages.length) pages.push({ id: uid('pg'), background: 'dots', objects: [] });
       panes.push({ ...base, type: 'board', page: Math.min(Math.max(0, p.page | 0), pages.length - 1), pages });
-    } else if (['pdf', 'image', 'workbook'].includes(p.type) && p.source && /^[a-f0-9]{64}$/.test(p.source.hash) && media.has(p.source.hash)) {
+    } else if (['pdf', 'image', 'workbook', 'document'].includes(p.type) && p.source && /^[a-f0-9]{64}$/.test(p.source.hash) && media.has(p.source.hash)) {
       const annotations = {};
       for (const a of p.annotations || []) annotations[a.page | 0] = clean(json(a.file).objects);
       const src = { hash: p.source.hash, name: String(p.source.name || '').slice(0, 200), mime: String(p.source.mime || '').slice(0, 100), size: Number(p.source.size) || 0 };

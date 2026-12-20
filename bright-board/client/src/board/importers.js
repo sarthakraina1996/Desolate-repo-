@@ -4,6 +4,7 @@
 import { sha256 } from '@shared/package.js';
 import { uid } from '@shared/board-model.js';
 import { putMedia } from '../lib/idb.js';
+import { documentType } from '@shared/documents.js';
 
 export const MAX_FILE = 250 * 1024 * 1024;
 
@@ -21,12 +22,14 @@ const KIND = [
 ];
 
 const LATER = {
-  docx: 'Word documents', doc: 'Word documents', pptx: 'PowerPoint decks', ppt: 'PowerPoint decks', xls: 'legacy .xls workbooks',
+  doc: 'Legacy .doc files', odt: 'OpenDocument text files', pptx: 'PowerPoint decks', ppt: 'PowerPoint decks', odp: 'OpenDocument presentations', xls: 'legacy .xls workbooks', ods: 'OpenDocument spreadsheets',
   rvt: 'Revit models', dwg: 'DWG drawings', ifc: 'IFC models', obj: '3D models', glb: '3D models', gltf: '3D models', stl: '3D models',
 };
 
 export function classify(file) {
   for (const [re, mime, kind] of KIND) if (re.test(file.name)) return { mime, kind };
+  const d = documentType(file.name);
+  if (d) return { mime: d.mime, kind: 'document' };
   const ext = (/\.([a-z0-9]+)$/i.exec(file.name)?.[1] || '').toLowerCase();
   if (LATER[ext]) return { error: `${LATER[ext]} need a converter that is not part of this build yet. Export a PDF from the original app and open that instead.` };
   return { error: `${file.name} is not a format Bright Board can open.` };
@@ -54,7 +57,7 @@ export async function openPdf(hash, url) {
 let excelP = null;
 export const exceljs = () => (excelP ||= import('exceljs').then((m) => m.default || m));
 
-export async function importFile(owner, file) {
+export async function importFile(owner, file, { onProgress = () => {} } = {}) {
   const c = classify(file);
   if (c.error) throw new Error(c.error);
   if (file.size > MAX_FILE) throw new Error(`${file.name} is larger than 250 MB.`);
@@ -81,6 +84,11 @@ export async function importFile(owner, file) {
       img.src = u;
     });
     pane = { id: uid('pane'), type: 'image', title, source, page: 0, annotations: {} };
+  } else if (c.kind === 'document') {
+    // Convert once now so a damaged or protected document is reported before it becomes a pane.
+    const { convertDocument } = await import('./documents.js');
+    const d = await convertDocument(hash, bytes, file.name, { onProgress });
+    pane = { id: uid('pane'), type: 'document', title: d.title && d.format === 'epub' ? d.title.slice(0, 120) : title, source, page: 0, pageCount: d.sections.length, annotations: {} };
   } else {
     // Parse once now so a damaged or protected workbook is reported before it becomes a pane.
     await readWorkbook(bytes, file.name);

@@ -8,8 +8,8 @@ import { Icon, BRTile } from '../ui/icons.jsx';
 import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo } from '../ui/common.jsx';
 import { can, ROLE_LABELS } from '@shared/roles.js';
 
-const ACCEPT = '.brightboard,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv';
-const TYPE_ICON = { board: 'board', pdf: 'paper', image: 'image', workbook: 'data' };
+const ACCEPT = '.brightboard,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
+const TYPE_ICON = { board: 'board', pdf: 'paper', image: 'image', workbook: 'data', document: 'book' };
 
 export default function Home({ me, offline, onSignOut }) {
   const { go } = useRouter();
@@ -77,7 +77,7 @@ export default function Home({ me, offline, onSignOut }) {
           </button>
           <button className="action-card" onClick={() => fileInput.current.click()} disabled={busy}>
             <span className="ic"><Icon name="files" size={28} /></span>
-            <span><b>Open a file</b><span>PDF, image, workbook or .brightboard</span></span>
+            <span><b>Open a file</b><span>PDF, image, workbook, Word, EPUB or .brightboard</span></span>
           </button>
           <button className="action-card" disabled title="Live sessions arrive with Live studio (milestone M3).">
             <span className="ic"><Icon name="studio" size={28} /></span>

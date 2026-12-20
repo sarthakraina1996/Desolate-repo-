@@ -6,7 +6,7 @@ import { pendingFiles, isPackage } from '../lib/boards.js';
 import { loadDisplayProfile } from '../lib/display.js';
 import { useSyncStatus, STATE_LABEL } from '../lib/sync.js';
 import { useBoard } from './useBoard.js';
-import { BoardPane, PdfPane, ImagePane, WorkbookPane, EmptyPane, useSize } from './Panes.jsx';
+import { BoardPane, PdfPane, ImagePane, WorkbookPane, DocumentPane, EmptyPane, useSize } from './Panes.jsx';
 import Launcher from './Launcher.jsx';
 import Palette from './Palette.jsx';
 import SaveSession from './SaveSession.jsx';
@@ -17,9 +17,9 @@ import { newBoardPane, uid, BACKGROUNDS } from '@shared/board-model.js';
 import { QUICK_COLOURS } from '@shared/color.js';
 import { LayoutThumb } from '../pages/Setup.jsx';
 
-const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv';
+const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
 const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penKind: 'pen', highlightWidth: 22, autoShape: 'hold', textSize: 32, font: 'hand' };
-const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane };
+const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane, document: DocumentPane };
 
 export default function BoardScreen({ me, boardId, offline }) {
   const u = me.user;
@@ -161,7 +161,7 @@ export default function BoardScreen({ me, boardId, offline }) {
     for (const f of files) {
       if (isPackage(f)) { setImportError('Open .brightboard files from the home screen.'); continue; }
       setBusy(`Opening ${f.name}…`);
-      try { placePane(await importFile(u.id, f), slotId); slotId = null; }
+      try { placePane(await importFile(u.id, f, { onProgress: (m) => setBusy(m) }), slotId); slotId = null; }
       catch (e) { setImportError(e.message); }
     }
     setBusy('');

@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '../ui/icons.jsx';
 import Surface, { ZOOM } from './Surface.jsx';
 import { openPdf, readWorkbook } from './importers.js';
+import { convertDocument } from './documents.js';
+import { sectionText } from '@shared/documents.js';
+import { Dialog } from '../ui/common.jsx';
 import { BACKGROUNDS, layerOf, newPage } from '@shared/board-model.js';
 import { getter, displayCell, verifyCell, colName, refOf, parseRange } from '@shared/workbook.js';
 
 const PDF_SCALE = 1.5; // world units per PDF point
-const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', empty: 'plus' };
+const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', empty: 'plus' };
 const BG_LABEL = { dots: 'Dots', plain: 'Plain', squared: 'Squared', ruled: 'Ruled' };
 
 // Pane frame: header with title, page controls and a menu; content below.
@@ -115,6 +119,111 @@ function ZoomChip({ view, setView, onFit }) {
       <button aria-label="Reset zoom" onClick={onFit || (() => setView({ ...view, zoom: 1 }))}>{Math.round(view.zoom * 100)}%</button>
       <button aria-label="Zoom in" onClick={() => setView({ ...view, zoom: Math.min(ZOOM.max, view.zoom * 1.25) })}>+</button>
     </div>
+  );
+}
+
+// ---------- documents (text, Markdown, Word, EPUB) ----------
+const DOC_W = 760; // reading column in world units
+
+export function DocumentPane(props) {
+  const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra } = props;
+  const body = useRef(null);
+  const box = useSize(body);
+  const [doc, setDoc] = useState(null);
+  const [error, setError] = useState('');
+  const [height, setHeight] = useState(0);
+  const [contents, setContents] = useState(false);
+  const key = `${pane.id}:${pane.page}`;
+  const view = views[key];
+  const setView = useCallback((v) => setViews((s) => ({ ...s, [key]: v })), [key, setViews]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const m = await store.mediaUrl(pane.source.hash);
+      if (!m) throw new Error('The original document is not on this device.');
+      const bytes = new Uint8Array(await (await fetch(m)).arrayBuffer());
+      return convertDocument(pane.source.hash, bytes, pane.source.name);
+    })().then((d) => alive && setDoc(d), (e) => alive && setError(e.message || 'This document could not be opened.'));
+    return () => { alive = false; };
+  }, [pane.source.hash, store.mediaUrl]);
+
+  const section = doc?.sections[Math.min(pane.page, doc.sections.length - 1)];
+  const size = { width: DOC_W, height: Math.max(height, 400) };
+  const fitWidth = useCallback(() => setView({ zoom: Math.min(1.6, Math.max(ZOOM.min, (box.width - 48) / DOC_W)), x: Math.max(24, (box.width - DOC_W * Math.min(1.6, (box.width - 48) / DOC_W)) / 2), y: 24 }), [box.width, setView]);
+  useEffect(() => { if (section && box.width && !view) fitWidth(); }, [section, box.width, view, fitWidth]);
+
+  const goPage = (n) => store.change(() => { pane.page = n; });
+  const objects = layerOf(pane, pane.page);
+  const menu = (
+    <>
+      <button className="menu-item" disabled={!doc} onClick={() => setContents(true)}>Contents and search</button>
+      <button className="menu-item" onClick={fitWidth}>Fit width</button>
+      <button className="menu-item" disabled={!objects.length} onClick={() => store.apply({ kind: 'remove', pane: pane.id, page: pane.page, ids: objects.map((o) => o.id) })}>Clear notes in this section</button>
+      {menuExtra}
+    </>
+  );
+  return (
+    <PaneFrame {...props} menu={menu} controls={<>
+      {doc?.warnings?.length > 0 && <span className="pane-lock conv" title={doc.warnings.join(' ')}><Icon name="warning" size={16} />Converted</span>}
+      <PageControls page={pane.page} count={doc?.sections.length || pane.pageCount || 1} onPage={goPage} />
+    </>}>
+      <div ref={body} className="fill">
+        {error ? <PaneError message={error} /> : !section || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
+          <>
+            <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
+              apply={store.apply} undo={store.undo} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
+              contentSize={size} underlay={<DocPage html={section.html} lang={doc.language} onHeight={setHeight} />} />
+            <ZoomChip view={view} setView={setView} onFit={fitWidth} />
+          </>
+        )}
+      </div>
+      {contents && doc && <DocContents doc={doc} current={pane.page} onGo={(i) => { goPage(i); setContents(false); }} onClose={() => setContents(false)} />}
+    </PaneFrame>
+  );
+}
+
+function DocPage({ html, lang, onHeight }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    const ro = new ResizeObserver(() => onHeight(el.offsetHeight));
+    ro.observe(el);
+    onHeight(el.offsetHeight);
+    return () => ro.disconnect();
+  }, [html, onHeight]);
+  // html was sanitised when the document was converted (see documents.js).
+  return <article ref={ref} className="doc-page" lang={lang || undefined} style={{ width: DOC_W }} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+function DocContents({ doc, current, onGo, onClose }) {
+  const [q, setQ] = useState('');
+  const texts = useMemo(() => doc.sections.map(sectionText), [doc]);
+  const needle = q.trim().toLowerCase();
+  const rows = doc.sections.map((s, i) => {
+    if (!needle) return { i, title: s.title, hits: 0 };
+    const t = texts[i].toLowerCase();
+    let hits = 0;
+    for (let k = t.indexOf(needle); k !== -1 && hits < 999; k = t.indexOf(needle, k + needle.length)) hits++;
+    const at = t.indexOf(needle);
+    return { i, title: s.title, hits, snippet: at >= 0 ? '…' + texts[i].slice(Math.max(0, at - 40), at + needle.length + 60) + '…' : '' };
+  }).filter((r) => !needle || r.hits);
+  return createPortal(
+    <Dialog title={doc.title || 'Contents'} onClose={onClose}>
+      {doc.warnings?.map((w) => <p key={w} className="notice warn small" style={{ marginBottom: '0.75rem' }}><Icon name="warning" size={18} /><span>{w}</span></p>)}
+      <input className="input" type="search" placeholder="Search this document" aria-label="Search this document" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+      <p className="small muted" style={{ margin: '0.5rem 0' }}>{needle ? `${rows.reduce((n, r) => n + r.hits, 0)} matches in ${rows.length} section${rows.length === 1 ? '' : 's'}` : `${doc.sections.length} sections`}</p>
+      <ol className="doc-toc">
+        {rows.slice(0, 200).map((r) => (
+          <li key={r.i}>
+            <button className="menu-item" aria-current={r.i === current ? 'true' : undefined} onClick={() => onGo(r.i)}>
+              <span className="n">{r.i + 1}</span><span><b>{r.title}</b>{r.snippet && <span className="snip">{r.snippet}</span>}</span>{r.hits > 0 && <span className="hits">{r.hits}</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </Dialog>,
+    document.body,
   );
 }
 

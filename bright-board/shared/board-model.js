@@ -37,7 +37,7 @@ export function newBoard({ title = 'Untitled board', workspace = 'education', la
 // Where a pane keeps the objects for its current page.
 export function layerOf(pane, page = pane.page) {
   if (pane.type === 'board') return pane.pages[page]?.objects;
-  if (pane.type === 'pdf' || pane.type === 'image') {
+  if (pane.type === 'pdf' || pane.type === 'image' || pane.type === 'document') {
     pane.annotations ||= {};
     return (pane.annotations[page] ||= []);
   }
