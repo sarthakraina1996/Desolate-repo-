@@ -31,7 +31,7 @@ export default defineConfig({
   resolve: { alias: { '@shared': path.join(here, '..', 'shared') } },
   server: {
     port: 5180,
-    proxy: { '/api': `http://localhost:${process.env.BB_PORT || 4100}` },
+    proxy: { '/api': { target: `http://localhost:${process.env.BB_PORT || 4100}`, ws: true } },
   },
   worker: { format: 'es' },
   build: {

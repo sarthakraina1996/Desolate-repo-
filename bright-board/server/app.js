@@ -1,12 +1,14 @@
 // HTTP API and static client. Authorisation is enforced here for every route; the client only
 // mirrors it. createApp() takes its dependencies so tests can run it against a temporary DB.
 import express from 'express';
+import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createAccounts, AppError } from './services/accounts.js';
 import { createOidc } from './services/oidc.js';
 import { createStorage } from './services/storage.js';
 import { createAdmin } from './services/admin.js';
+import { createLive } from './services/live.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
 import { openDatabase, later } from './db.js';
@@ -19,6 +21,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const oidc = createOidc({ config, db, accounts, fetchImpl });
   const storage = createStorage({ db, config, accounts });
   const admin = createAdmin({ db, config, accounts, mailer, storage });
+  const live = createLive({ db, config, accounts, storage });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -240,6 +243,22 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.get('/api/admin/audit', requireAdmin, (req, res) => res.json({ events: accounts.auditLog(req.user, Number(req.query.limit) || 100) }));
 
 
+  // ---------- live studio ----------
+  app.get('/api/live/policy', requireUser, (req, res) => res.json(live.orgPolicy(req.user.tenant_id)));
+  app.get('/api/live/sessions', requireUser, (req, res) => res.json({ sessions: live.list(req.user) }));
+  app.post('/api/live/sessions', requireUser, (req, res) => res.status(201).json({ session: live.create(req.user, req.body || {}) }));
+  app.get('/api/live/sessions/:id', requireUser, (req, res) => res.json({ session: live.get(req.user, req.params.id) }));
+  app.patch('/api/live/sessions/:id', requireUser, (req, res) => res.json({ session: live.update(req.user, req.params.id, req.body || {}) }));
+  app.post('/api/live/sessions/:id/start', requireUser, (req, res) => res.json({ session: live.start(req.user, req.params.id) }));
+  app.post('/api/live/sessions/:id/end', requireUser, (req, res) => res.json({ session: live.end(req.user, req.params.id) }));
+  app.post('/api/live/sessions/:id/cohosts', requireUser, (req, res) => res.json({ session: live.setCohost(req.user, req.params.id, req.body || {}) }));
+  app.post('/api/live/sessions/:id/links', requireUser, (req, res) => res.status(201).json(live.createLink(req.user, req.params.id, req.body || {})));
+  app.post('/api/live/sessions/:id/links/:linkId/revoke', requireUser, (req, res) => res.json({ session: live.revokeLink(req.user, req.params.id, req.params.linkId) }));
+  app.post('/api/live/sessions/:id/ticket', requireUser, limit(30, 60_000), (req, res) => res.json(live.memberTicket(req.user, req.params.id, deviceOf(req))));
+  app.get('/api/live/links/:token', limit(30, 60_000), (req, res) => res.json(live.linkInfo(req.params.token)));
+  app.post('/api/live/links/:token/ticket', requireUser, limit(30, 60_000), (req, res) => res.json(live.linkTicket(req.user, req.params.token, deviceOf(req))));
+  app.post('/api/live/links/:token/guest', limit(20, 60_000), (req, res) => res.json(live.guestTicket(req.params.token, req.body || {}, deviceOf(req))));
+
   // ---------- organisation storage (versioned boards) ----------
   const rawPackage = express.raw({ type: () => true, limit: `${config.storage.maxPackageMb}mb` });
   app.get('/api/boards', requireUser, (req, res) => res.json(storage.list(req.user)));
@@ -300,6 +319,16 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     res.status(500).json({ error: 'server_error', message: 'Something went wrong. Try again.' });
   });
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, mailer, config };
+  // Live rooms use WebSockets on the same port. listen() is wrapped so every caller (the server,
+  // tests, browser checks) gets the upgrade handler, and closing the server ends open rooms.
+  app.listen = function listen(...args) {
+    const server = http.createServer(this);
+    server.on('upgrade', (req, socket, head) => live.handleUpgrade(req, socket, head));
+    const close = server.close.bind(server);
+    server.close = (cb) => { live.closeAll(); return close(cb); };
+    return server.listen(...args);
+  };
+
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, mailer, config };
   return app;
 }

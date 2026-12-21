@@ -61,6 +61,7 @@ export default function Home({ me, offline, onSignOut }) {
       onDrop={(e) => { e.preventDefault(); setDragging(false); openFiles(e.dataTransfer.files); }}>
       <TopBar>
         <span className="btn lite" aria-label="Workspace"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>
+        <button className="btn" onClick={() => go('/live')} disabled={offline}><Icon name="studio" />Live</button>
         {can(u, 'members.manage') && <button className="btn" onClick={() => go('/admin')} disabled={offline}><Icon name="user" />Admin</button>}
         <button className="btn icon-only" onClick={() => go('/settings/display')} aria-label="Display settings" title="Display settings"><Icon name="settings" /></button>
         <button className="btn icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" /></button>
@@ -79,9 +80,9 @@ export default function Home({ me, offline, onSignOut }) {
             <span className="ic"><Icon name="files" size={28} /></span>
             <span><b>Open a file</b><span>PDF, image, workbook, Word, EPUB or .brightboard</span></span>
           </button>
-          <button className="action-card" disabled title="Live sessions arrive with Live studio (milestone M3).">
+          <button className="action-card" onClick={() => go('/live')} disabled={offline}>
             <span className="ic"><Icon name="studio" size={28} /></span>
-            <span><b>Schedule a session</b><span>Live studio · coming in M3</span></span>
+            <span><b>{can(u, 'session.run') ? 'Schedule a session' : 'Live sessions'}</b><span>{can(u, 'session.run') ? 'Private classroom or meeting' : 'Join your class or team'}</span></span>
           </button>
           <input ref={fileInput} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { openFiles(e.target.files); e.target.value = ''; }} />
         </div>

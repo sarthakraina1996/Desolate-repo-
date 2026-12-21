@@ -15,7 +15,7 @@
     "reset-owner-mfa": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/reset-owner-mfa.js",
     "migrate": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/migrate.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
-    "e2e": "node --disable-warning=ExperimentalWarning e2e/m1-flow.js && node --disable-warning=ExperimentalWarning e2e/m2-sync.js && node --disable-warning=ExperimentalWarning e2e/m2-documents.js && node --disable-warning=ExperimentalWarning e2e/m2-admin.js",
+    "e2e": "node --disable-warning=ExperimentalWarning e2e/m1-flow.js && node --disable-warning=ExperimentalWarning e2e/m2-sync.js && node --disable-warning=ExperimentalWarning e2e/m2-documents.js && node --disable-warning=ExperimentalWarning e2e/m2-admin.js && node --disable-warning=ExperimentalWarning e2e/m3-live.js",
     "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
     "samples": "node scripts/make-samples.js && node scripts/make-doc-samples.js"
   },
@@ -31,8 +31,10 @@
     "nodemailer": "10.6.8",
     "pdfjs-dist": "6.5.438",
     "perfect-freehand": "1.2.3",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "ws": "8.23.4"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.7.0",

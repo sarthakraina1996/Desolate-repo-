@@ -120,3 +120,49 @@ export function totpAgain(srv, secret) {
   srv.db.prepare('UPDATE users SET mfa_last_step = NULL').run();
   return totp(secret);
 }
+
+// A live-room socket for tests: keeps every message and waits for the next one that matches.
+export async function liveSocket(srv, ticket, { origin = srv.base } = {}) {
+  const { WebSocket } = await import('ws');
+  const url = `${srv.base.replace('http', 'ws')}/api/live/ws?ticket=${encodeURIComponent(ticket)}`;
+  const ws = new WebSocket(url, origin ? { origin } : {});
+  const seen = [];
+  const waiters = [];
+  ws.on('message', (d) => {
+    const m = JSON.parse(String(d));
+    seen.push(m);
+    for (const w of [...waiters]) if (w.pred(m)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(m); }
+  });
+  const closed = new Promise((resolve) => ws.on('close', (code) => resolve(code)));
+  await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
+  return {
+    ws, seen, closed,
+    send: (m) => ws.send(JSON.stringify(m)),
+    // Resolves with the first message (already received or arriving within ms) matching pred.
+    next(pred, ms = 3000) {
+      const p = typeof pred === 'string' ? (m) => m.t === pred : pred;
+      const i = seen.findIndex(p);
+      if (i >= 0) return Promise.resolve(seen.splice(i, 1)[0]);
+      return new Promise((resolve, reject) => {
+        const w = { pred: p, resolve: (m) => { clearTimeout(timer); seen.splice(seen.indexOf(m), 1); resolve(m); } };
+        const timer = setTimeout(() => { waiters.splice(waiters.indexOf(w), 1); reject(new Error(`timed out waiting; saw ${JSON.stringify(seen.map((x) => x.t))}`)); }, ms);
+        waiters.push(w);
+      });
+    },
+    // True if nothing matching arrives within ms.
+    async none(pred, ms = 300) {
+      await new Promise((r) => setTimeout(r, ms));
+      return !seen.some(typeof pred === 'string' ? (m) => m.t === pred : pred);
+    },
+    close: () => ws.close(),
+  };
+}
+
+// Opens a socket and returns it with its first room message, which is the welcome or a waiting notice.
+export async function joinLive(srv, c, sessionId, opts) {
+  const t = await c.post(`/api/live/sessions/${sessionId}/ticket`);
+  if (t.status !== 200) throw new Error('ticket failed: ' + JSON.stringify(t.data));
+  const s = await liveSocket(srv, t.data.ticket, opts);
+  const first = await s.next((m) => m.t === 'welcome' || m.t === 'waiting');
+  return { s, first };
+}

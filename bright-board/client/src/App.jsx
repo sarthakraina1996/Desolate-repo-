@@ -12,6 +12,9 @@ import Home from './pages/Home.jsx';
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const DevMailbox = lazy(() => import('./pages/DevMailbox.jsx'));
 const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
+const Live = lazy(() => import('./pages/Live.jsx'));
+const LiveRoom = lazy(() => import('./live/MemberRoom.jsx'));
+const Join = lazy(() => import('./live/Join.jsx'));
 
 export default function App() {
   return (
@@ -79,6 +82,8 @@ function Session() {
   if (pathname.startsWith('/invite/')) {
     return <Invite token={decodeURIComponent(pathname.slice(8))} me={me} refresh={refresh} />;
   }
+  // Join links work before sign-in: guests never need an account.
+  if (pathname.startsWith('/join/')) return <Suspense fallback={fallback}><Join token={decodeURIComponent(pathname.slice(6))} me={me} /></Suspense>;
   if (pathname === '/dev/mailbox') return <Suspense fallback={fallback}><DevMailbox /></Suspense>;
   if (!me) return fallback;
 
@@ -103,15 +108,21 @@ function Session() {
   }
   if (!me.user.profile?.onboardedAt) return <Setup me={me} refresh={refresh} onSignOut={signedOut} />;
 
+  // Someone who signed in from a join link goes back to it.
+  const back = sessionStorage.getItem('bb-return');
+  if (back && !me.offline) { sessionStorage.removeItem('bb-return'); setTimeout(() => go(back, { replace: true })); }
+
   const shared = { me, refresh, offline, onSignOut: signedOut };
   let page;
   if (pathname.startsWith('/board/')) page = <BoardScreen {...shared} boardId={decodeURIComponent(pathname.slice(7))} />;
   else if (pathname === '/admin') page = <Admin {...shared} />;
+  else if (pathname === '/live') page = <Live {...shared} />;
+  else if (pathname.startsWith('/live/')) page = <LiveRoom {...shared} sessionId={decodeURIComponent(pathname.slice(6))} />;
   else if (pathname === '/settings/display') page = <Setup me={me} refresh={refresh} onSignOut={signedOut} displayOnly />;
   else page = <Home {...shared} />;
   return (
     <>
-      {!pathname.startsWith('/board/') && <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />}
+      {!pathname.startsWith('/board/') && !pathname.startsWith('/live/') && <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />}
       <Suspense fallback={fallback}>{page}</Suspense>
     </>
   );

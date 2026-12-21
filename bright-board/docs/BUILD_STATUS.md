@@ -13,8 +13,8 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 |---|---|---|
 | M0 baseline | Done | Workspace, pinned deps, tokens, secure config, SQL migrations, test harness, compatibility matrix below |
 | M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
-| M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | 91/91 unit tests; E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
-| M3 live studio | Not started | UI entry points are disabled and labelled |
+| M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
+| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, attendance intervals. Next: attendance reports and QR, shared ink and audience scene, camera/mic/screen, recording, delivery | 12 live unit tests; E2E 13/13 live |
 | M4 Astra | Not started | Launcher tab is disabled and labelled |
 | M5 hardening and packaging | Not started | |
 
@@ -67,6 +67,21 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Google Drive / OneDrive saves | Not done; shown as unavailable | |
 | CAD/BIM adapters | Not done; refused with a reason | |
 
+## M3 requirement checklist
+
+| Requirement (master prompt §7, §5, §3) | Status | Where |
+|---|---|---|
+| Private classroom and meeting rooms, host/co-host roles | Done. Hosts need `session.run`. Audience: named classes/teams, the whole organisation, or link only. The host chooses co-hosts from the same organisation; co-hosts admit, moderate and run polls but cannot end the session | `server/services/live.js`, `server/migrations/005_live.sql`, `client/src/pages/Live.jsx` |
+| Short-lived room tokens | Done. The socket at `/api/live/ws` opens only with a 60-second, single-use, HMAC-signed ticket for one person in one session, from an authorised REST call; same-origin check on upgrade | `services/live.js` |
+| Signed join links | Done. 256-bit random tokens, only a keyed hash stored, one session each, 15 min to 30 days, revocable, shown once with a QR code. Member links need sign-in with the same organisation; guest links need the organisation's policy and the session's setting, and end with the session | same, Manage dialog |
+| Waiting room and moderation | Done. Waiting before the start and until admitted; guests always wait; admit/deny/admit all; pause a person's chat; remove (cannot rejoin, audited); suspended members leave at the next heartbeat | same, `client/src/live/LivePanel.jsx` |
+| Side chat: public messages, host announcements, moderated Q&A, polls, raise hand, pinned messages, reporting | Done. Questions reach hosts first and appear when approved; hidden messages vanish for participants; reports notify hosts and are audited (metadata only); per-person burst limit | same |
+| Private chat, and turning it off between minors | Done. Off, with hosts only (default), or between participants only if the organisation allows it (off by default) | `services/live.js`, Admin → Organisation |
+| Presenter view separate from the audience | Partly. Live studio previews only the board page; the presenter's panel, dock and launcher are outside it. The audience scene itself (shared ink) is the next slice | `client/src/live/Studio.jsx`, `board/BoardScreen.jsx` |
+| Verified attendance | Partly. Server-timed intervals per admitted connection, reconnects add intervals, open intervals end at the last heartbeat after a crash; guests kept apart. Reports, thresholds, QR and corrections are the next slice | `services/live.js` |
+| Breakout groups, translation | Not done | |
+| Shared ink, camera, microphone, screen, recording, broadcast, delivery channels | Not done yet (next slices). YouTube RTMPS and an SFU such as LiveKit are not integrated | |
+
 ## Commands
 
 ```bash
@@ -98,6 +113,10 @@ check; it signs them out everywhere and is audited.
 `npm run samples` regenerates the sample workbook, Word, EPUB and Markdown files
 (the workbook with `scripts/lib/xlsx-writer.js`).
 
+Live rooms use WebSockets on the same port (`/api/live/ws`; the Vite dev proxy
+forwards them). `BB_LIVE_HEARTBEAT_MS` (default 15000) sets how often sockets
+are checked; attendance ends at the last answered check.
+
 Storage settings: `BB_STORAGE_QUOTA_MB` (default 1024 MB per person) and
 `BB_MAX_PACKAGE_MB` (default 200 MB per upload). Blobs live under
 `BB_DATA_DIR/blobs/<tenant>/`.
@@ -111,14 +130,14 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-21)
 
-- `npm test`: 91 tests, 91 pass (accounts incl. TOTP replay, OIDC with a fake
+- `npm test`: 103 tests, 103 pass (accounts incl. TOTP replay, OIDC with a fake
   provider, organisation storage, admin incl. reassignment, assigned boards and
-  audit export, documents, XLSX reader, layouts, package, shapes).
+  audit export, live rooms, documents, XLSX reader, layouts, package, shapes).
 - `npm audit`: 0 vulnerabilities (exceljs removed; Vite bumped to 6.4.6 for
   the dev-server advisories).
 - `npm run build`: succeeds. pdf.js, mammoth and the EPUB reader are split and
   loaded on demand; the 940 KB ExcelJS chunk is gone.
-- `npm run e2e` runs four browser checks against in-process servers with
+- `npm run e2e` runs five browser checks against in-process servers with
   capture mail; screenshots and results go to `e2e/output/` (gitignored):
   - `e2e/m1-flow.js`: 25/25 (bootstrap to offline reopen, including the
     sample XLSX opened with the new reader and its total verified).
@@ -129,7 +148,13 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
     package round trip).
   - `e2e/m2-admin.js`: 10/10 (member edit, device sign-out, new activation
     secret, settings, board sharing at Create ID, moving boards, handover with
-    single-use re-verification on both sides, audit CSV download).
+    single-use re-verification on both sides, audit CSV download, live policy).
+  - `e2e/m3-live.js`: 13/13 (schedule for 7A with a member link and QR, 7B
+    cannot see or open it, early waiting, Live studio preview and start,
+    admission, chat, announcement, approved question, poll, raised hand,
+    member link join, removal blocks return, guest by name, dropped socket
+    reconnects with a new attendance interval, end closes everything, dock
+    fits beside the panel at 1366 px).
 
 These are fake-provider and local tests. No real Google, Microsoft, Drive,
 OneDrive or mail provider was called.
@@ -147,7 +172,7 @@ OneDrive or mail provider was called.
 
 Manrope and Caveat: SIL OFL 1.1. pdfjs-dist: Apache-2.0. nodemailer: MIT-0.
 mammoth: BSD-2-Clause. dompurify: MPL-2.0 OR Apache-2.0. marked,
-express, fflate, jose, perfect-freehand, react, react-dom, vite,
+express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 @vitejs/plugin-react: MIT. The BR mark and icons come from
 `reference/Assets/` (BrainADZ Live).
 
@@ -176,9 +201,10 @@ express, fflate, jose, perfect-freehand, react, react-dom, vite,
 
 ## Next task
 
-M3 live studio: sessions, invitations through capture mail, camera and
-microphone with explicit permission, chat and roll call. Then M4 Astra and M5
-hardening. Resume with:
+M3 slice 2: attendance reports (merged intervals, late/partial thresholds,
+rotating in-person QR, audited manual corrections, CSV export). Then shared ink
+with a separate audience scene, camera/mic/screen over WebRTC, recording and
+delivery. Then M4 Astra and M5 hardening. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

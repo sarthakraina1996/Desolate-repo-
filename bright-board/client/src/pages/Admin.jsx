@@ -455,6 +455,22 @@ function ManageMember({ member: initial, me, members = [], onClose, onChanged })
   );
 }
 
+function ThresholdField({ label, hint, value, min, max, busy, onSave, testid }) {
+  const [v, setV] = useState(String(value));
+  useEffect(() => setV(String(value)), [value]);
+  const n = Math.floor(Number(v));
+  return (
+    <form className="field" onSubmit={(e) => { e.preventDefault(); onSave(n); }}>
+      <label htmlFor={testid}>{label}</label>
+      <div className="row">
+        <input id={testid} className="input" type="number" min={min} max={max} value={v} onChange={(e) => setV(e.target.value)} data-testid={testid} aria-describedby={`${testid}-hint`} />
+        <button className="btn" disabled={busy || v === '' || n === value || n < min || n > max}>Save</button>
+      </div>
+      <span className="hint" id={`${testid}-hint`}>{hint}</span>
+    </form>
+  );
+}
+
 function Organisation({ me, members, refresh, onChanged }) {
   const [settings, setSettings] = useState(null);
   const [quota, setQuota] = useState('');
@@ -516,6 +532,25 @@ function Organisation({ me, members, refresh, onChanged }) {
               </div>
               <span className="hint" id="org-quota-hint">Blank uses the server default of {settings.serverDefaultQuotaMb} MB. A person’s own limit wins.</span>
             </form>
+          </div>
+        )}
+      </section>
+
+      <section className="card" data-testid="live-policy">
+        <h2 className="h2">Live sessions</h2>
+        <p className="muted" style={{ marginTop: '0.375rem' }}>Rules every host’s sessions follow. Attendance thresholds apply when a session sets none of its own.</p>
+        {!settings ? <LoadingState /> : (
+          <div className="stack" style={{ marginTop: '1.25rem', gap: '1.25rem' }}>
+            <label className="check">
+              <input type="checkbox" checked={settings.liveGuests} disabled={busy} onChange={(e) => saveSettings({ liveGuests: e.target.checked })} data-testid="live-guests" />
+              <span>Allow guests through signed links<div className="small muted">Guests give a name only, always wait for the host, and never count as verified attendance.</div></span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.peerPrivateChat} disabled={busy} onChange={(e) => saveSettings({ peerPrivateChat: e.target.checked })} data-testid="peer-private" />
+              <span>Allow private chat between participants<div className="small muted">Leave off where participants are minors. Private messages with hosts stay available.</div></span>
+            </label>
+            <ThresholdField label="Late after (minutes)" hint="Joining this long after the start counts as late." value={settings.lateMinutes} min={0} max={240} busy={busy} onSave={(v) => saveSettings({ lateMinutes: v })} testid="late-minutes" />
+            <ThresholdField label="Partial below (% of session)" hint="Attending less than this share of the session counts as partial." value={settings.partialPercent} min={1} max={100} busy={busy} onSave={(v) => saveSettings({ partialPercent: v })} testid="partial-percent" />
           </div>
         )}
       </section>

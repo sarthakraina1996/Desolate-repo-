@@ -16,6 +16,11 @@ import { LAYOUTS, paneRects, plan, DIVIDER, layoutOpts, ARRANGEMENTS, SPLITS } f
 import { newBoardPane, uid, BACKGROUNDS } from '@shared/board-model.js';
 import { QUICK_COLOURS } from '@shared/color.js';
 import { LayoutThumb } from '../pages/Setup.jsx';
+import { get as apiGet, post as apiPost } from '../lib/api.js';
+import { useLiveRoom } from '../lib/live.js';
+import LivePanel from '../live/LivePanel.jsx';
+import Studio from '../live/Studio.jsx';
+import { can } from '@shared/roles.js';
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
 const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penKind: 'pen', highlightWidth: 22, autoShape: 'hold', textSize: 32, font: 'hand' };
@@ -45,7 +50,29 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [focus, setFocus] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
-  const [studioInfo, setStudioInfo] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
+  // Presenting live: the session this board is shown in, and the presenter's side panel.
+  const [liveId, setLiveId] = useState(null);
+  const [panel, setPanel] = useState({ open: true, tab: 'chat', n: 0 });
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const canHost = can(u, 'session.run');
+  const getTicket = useCallback(async () => (await apiPost(`/api/live/sessions/${liveId}/ticket`)).ticket, [liveId]);
+  const room = useLiveRoom(getTicket, { enabled: !!liveId, key: liveId });
+  // Rejoin a session this board is already live in (after a reload or on another device).
+  useEffect(() => {
+    if (!canHost || offline) return;
+    apiGet('/api/live/sessions').then((r) => {
+      const s = r.sessions.find((x) => x.status === 'live' && x.boardId === boardId && (x.role === 'host' || x.role === 'cohost'));
+      if (s) setLiveId(s.id);
+    }, () => {});
+  }, [boardId, canHost]);
+  useEffect(() => {
+    if (!liveId) return;
+    if (room.status === 'ended') { toast('The live session has ended'); setLiveId(null); }
+    else if (room.status === 'failed' || room.status === 'removed') { toast(room.error?.message || 'You left the live session'); setLiveId(null); }
+  }, [room.status]);
+  useEffect(() => { if (room.notice) toast(room.notice.text); }, [room.notice?.at]);
+  const openPanel = (tab) => { if (!liveId) { setStudioOpen(true); return; } setPanel((p) => ({ open: true, tab, n: p.n + 1 })); };
   const [busy, setBusy] = useState('');
   const [importError, setImportError] = useState('');
   const stage = useRef(null);
@@ -310,7 +337,12 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Laser', icon: 'laser', ...later(3) },
       { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
     ] },
-    { label: 'Session', items: sessionItems.map(([icon, label]) => ({ label, icon, ...later(3), run: () => {} })), note: 'Live sessions, roll call, quizzes and chat arrive with Live studio (milestone M3). Nothing here contacts anyone yet.' },
+    { label: 'Session', items: sessionItems.map(([icon, label]) => {
+      const tab = { chat: 'chat', quiz: 'polls', vote: 'polls', rollcall: 'people', studio: null }[icon];
+      if (tab === undefined) return { label, icon, disabled: true, hint: 'Not part of this build yet', run: () => {} };
+      if (!canHost) return { label, icon, disabled: true, hint: 'Your account cannot run live sessions', run: () => {} };
+      return { label, icon, run: () => (tab ? openPanel(tab) : liveId ? openPanel('people') : setStudioOpen(true)) };
+    }), note: liveId ? 'You are live. Chat, polls and people open in the side panel, which is never shown to the audience.' : 'Start a private session from Live studio. Nothing is broadcast until you start, and only the board is shared.' },
     { label: 'Share', items: [
       { label: 'Save', icon: 'save', run: () => setSaveOpen(true) },
       { label: 'Share', icon: 'share', run: () => setSaveOpen(true) },
@@ -320,7 +352,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const hand = u.profile?.writingHand || 'right';
 
   return (
-    <div className={`board-screen${focus ? ' focus' : ''}`}>
+    <div className={`board-screen${focus ? ' focus' : ''}${liveId && panel.open && !focus ? ' with-panel' : ''}`}>
       <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />
       {!focus && (
         <header className="topbar board-top">
@@ -333,11 +365,18 @@ export default function BoardScreen({ me, boardId, offline }) {
             <span className="btn lite"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>
             <button className="btn" onClick={() => { importTarget.current = null; fileInput.current.click(); }}><Icon name="files" />Import</button>
             <button className="btn" onClick={() => setSplitOpen(true)} aria-haspopup="dialog"><Icon name="split" />Split</button>
-            <button className="btn" onClick={() => setStudioInfo(true)}><Icon name="studio" />Live studio</button>
+            {liveId ? (
+              <>
+                <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {room.people.filter((p) => p.state === 'in').length}</span>
+                <button className="btn" aria-pressed={panel.open} onClick={() => setPanel((p) => ({ ...p, open: !p.open }))}><Icon name="chat" />Panel</button>
+                {room.you?.role === 'host' && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End</button>}
+              </>
+            ) : <button className="btn" onClick={() => setStudioOpen(true)} disabled={!canHost || offline} title={canHost ? undefined : 'Your account cannot run live sessions'}><Icon name="studio" />Live studio</button>}
             <button className="btn primary" onClick={() => setSaveOpen(true)}><Icon name="share" />Share</button>
           </div>
         </header>
       )}
+      <div className="board-body">
       <div className="stage" ref={stage}>
         <div className="panes" ref={panesBox}>
           {shownPanes.map((pane, i) => {
@@ -368,11 +407,11 @@ export default function BoardScreen({ me, boardId, offline }) {
         {!focus && (
           <nav className={`dock ${hand === 'left' ? 'left-hand' : 'right-hand'}`} aria-label="Board tools">
             <div className="dock-tools">
-              <button className="tool" aria-pressed={tool.tool === 'pen'} onClick={() => setTool({ tool: 'pen' })}><Icon name="pen" />Pen</button>
+              <button className="tool" aria-pressed={tool.tool === 'pen'} onClick={() => setTool({ tool: 'pen' })} aria-label="Pen"><Icon name="pen" /><span className="lbl-wide">Pen</span></button>
               <button className="tool" aria-pressed={tool.tool === 'highlighter'} onClick={() => setTool({ tool: 'highlighter' })} aria-label="Highlight"><Icon name="highlight" /><span className="lbl">Highlight</span></button>
               <button className="tool" aria-pressed={tool.tool === 'eraser'} onClick={() => setTool({ tool: 'eraser' })} aria-label="Eraser"><Icon name="eraser" /><span className="lbl">Eraser</span></button>
-              <button className="tool" aria-pressed={tool.tool === 'shapes'} onClick={() => setTool({ tool: 'shapes' })}><Icon name="shapes" />Shapes</button>
-              <button className="tool" aria-pressed={tool.tool === 'text'} onClick={() => setTool({ tool: 'text' })}><Icon name="text" />Text</button>
+              <button className="tool" aria-pressed={tool.tool === 'shapes'} onClick={() => setTool({ tool: 'shapes' })} aria-label="Shapes"><Icon name="shapes" /><span className="lbl-wide">Shapes</span></button>
+              <button className="tool" aria-pressed={tool.tool === 'text'} onClick={() => setTool({ tool: 'text' })} aria-label="Text"><Icon name="text" /><span className="lbl-wide">Text</span></button>
               <button className="tool" aria-pressed={tool.tool === 'select'} onClick={() => setTool({ tool: 'select' })} aria-label="Select"><Icon name="select" /><span className="lbl">Select</span></button>
               <span className="dock-sep" />
               <div className="quick-colours" role="group" aria-label="Quick colours">
@@ -395,13 +434,15 @@ export default function BoardScreen({ me, boardId, offline }) {
                   : board?.storage === 'org' && sync ? <span className={`sync-${sync.state}`} data-testid="sync-status" title={sync.error || STATE_LABEL[sync.state]}><Icon name="cloud" size={18} /><span className="lbl">{STATE_LABEL[sync.state]}{sync.state === 'synced' && sync.version ? ` · v${sync.version}` : ''}</span></span>
                   : store.saveState.at ? <>Saved on this device · {timeAgo(store.saveState.at)}</> : 'Saved on this device')}
               </span>
-              <button className="tool" onClick={() => setSaveOpen(true)}><Icon name="save" />Save session</button>
+              <button className="tool" onClick={() => setSaveOpen(true)} aria-label="Save session"><Icon name="save" /><span className="lbl-wide">Save session</span></button>
             </div>
           </nav>
         )}
         {palette && <Palette tool={tool} setTool={setTool} recent={recent} onApply={applyColour} onClose={() => setPalette(false)} />}
         <Launcher stage={stage} userId={u.id} hand={hand} initial={profile?.launcher} groups={groups} workspace={workspace} open={launcherOpen} setOpen={setLauncherOpen} />
         {focus && <button className="btn focus-exit" onClick={() => setFocus(false)}><Icon name="restore" />Exit focus</button>}
+      </div>
+      {liveId && panel.open && !focus && room.session && <LivePanel key={panel.n} room={room} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
       </div>
       {importError && (
         <div className="toast" role="alert"><Icon name="warning" size={20} /><span>{importError}</span><button className="linkbtn" onClick={() => setImportError('')}>Dismiss</button></div>
@@ -445,9 +486,16 @@ export default function BoardScreen({ me, boardId, offline }) {
           )}
         </Dialog>
       )}
-      {studioInfo && (
-        <Dialog title="Live studio" onClose={() => setStudioInfo(false)} footer={<button className="btn primary" onClick={() => setStudioInfo(false)}>OK</button>}>
-          <p className="muted">Live studio (camera, microphone, presenting to a class or team, roll call and recording) is milestone M3 and is not part of this build. Nothing is broadcast and no one is contacted from here.</p>
+      {studioOpen && (
+        <Studio me={me} board={board} pane={activeBoardPane || visible.find((p) => p.type === 'board') || board.panes.find((p) => p.type === 'board')}
+          onClose={() => setStudioOpen(false)} onStarted={(id) => { setStudioOpen(false); setLiveId(id); setPanel((p) => ({ open: true, tab: 'people', n: p.n + 1 })); toast('You are live'); }} />
+      )}
+      {confirmEnd && (
+        <Dialog title="End the session for everyone?" onClose={() => setConfirmEnd(false)} footer={<>
+          <button className="btn" onClick={() => setConfirmEnd(false)}>Keep going</button>
+          <button className="btn primary" onClick={() => { setConfirmEnd(false); apiPost(`/api/live/sessions/${liveId}/end`).catch((e) => toast(e.message)); }}>End session</button>
+        </>}>
+          <p className="muted">Everyone leaves, attendance closes and guest links stop working. Your board stays on this device.</p>
         </Dialog>
       )}
       {saveOpen && <SaveSession board={board} me={me} store={store} offline={offline} onClose={() => setSaveOpen(false)} />}
@@ -458,5 +506,5 @@ export default function BoardScreen({ me, boardId, offline }) {
 function PaperButton({ pane, onChange }) {
   const bg = pane.pages[pane.page].background;
   const next = BACKGROUNDS[(BACKGROUNDS.indexOf(bg) + 1) % BACKGROUNDS.length];
-  return <button className="tool" onClick={() => onChange(next)} title={`Paper: ${bg}. Click for ${next}.`}><Icon name="paper" />Paper</button>;
+  return <button className="tool" onClick={() => onChange(next)} title={`Paper: ${bg}. Click for ${next}.`} aria-label="Paper"><Icon name="paper" /><span className="lbl-wide">Paper</span></button>;
 }

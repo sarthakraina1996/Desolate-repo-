@@ -98,6 +98,10 @@ export function loadConfig(env = process.env, overrides = {}) {
       defaultQuotaMb: int(env.BB_STORAGE_QUOTA_MB, 1024),
       maxPackageMb: int(env.BB_MAX_PACKAGE_MB, 200),
     },
+    live: {
+      // How often open sockets are checked; attendance ends at the last answered check.
+      heartbeatMs: int(env.BB_LIVE_HEARTBEAT_MS, 15_000),
+    },
     providers,
     ...overrides,
   };

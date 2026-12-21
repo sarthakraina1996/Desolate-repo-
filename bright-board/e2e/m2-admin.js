@@ -127,11 +127,23 @@ try {
     const p = owner.page;
     await p.getByRole('tab', { name: 'Organisation' }).click();
     await p.getByTestId('org-quota').fill('256');
-    await p.getByRole('button', { name: 'Save', exact: true }).click();
+    await p.locator('form', { has: p.getByTestId('org-quota') }).getByRole('button', { name: 'Save', exact: true }).click();
     await toast(p, 'Organisation settings saved');
     const s = JSON.parse(row('SELECT data FROM tenant_settings WHERE tenant_id = ?', ownerRow().tenant_id).data);
     assert.equal(s.defaultQuotaMb, 256);
     assert.equal(await p.getByTestId('ownership').getByText('To hand over, first add another admin').count(), 1);
+    // Live-session policy: guests and peer private chat stay off until an admin allows them.
+    assert.equal(await p.getByTestId('live-guests').isChecked(), false);
+    await p.getByTestId('live-guests').click();
+    await toast(p, 'Organisation settings saved');
+    await p.getByTestId('late-minutes').fill('15');
+    await p.locator('form', { has: p.getByTestId('late-minutes') }).getByRole('button', { name: 'Save' }).click();
+    await toast(p, 'Organisation settings saved');
+    const s2 = JSON.parse(row('SELECT data FROM tenant_settings WHERE tenant_id = ?', ownerRow().tenant_id).data);
+    assert.equal(s2.liveGuests, true);
+    assert.equal(s2.lateMinutes, 15);
+    await p.getByTestId('live-guests').click();
+    await toast(p, 'Organisation settings saved');
   });
 
   await step('A second admin joins with two-step verification', async () => {

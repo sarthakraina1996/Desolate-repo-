@@ -52,6 +52,17 @@ export async function teacherPage(srv, browser, { email = 'teacher@e2e.test', vi
   await srv.app.locals.accounts.bootstrapOwner({ orgCode: org, orgName: 'E2E School', kind: 'education', ownerName: 'Owner', ownerEmail: `owner@${org}.test` });
   const owner = srv.app.locals.db.prepare('SELECT * FROM users WHERE email = ?').get(`owner@${org}.test`);
   await srv.app.locals.accounts.createMember(owner, { displayName: 'Meera Rao', memberId: 'T-0001', email, role: 'teacher', workspace: 'education' });
+  return acceptInvite(srv, browser, { email, viewport, heading: /Meera/ });
+}
+
+// Creates another member in an existing organisation and signs them in on a new page.
+export async function memberPage(srv, browser, { org = 'e2e-school', email, displayName, memberId, role = 'student', group, viewport = { width: 1366, height: 768 } }) {
+  const owner = srv.app.locals.db.prepare('SELECT * FROM users WHERE email = ?').get(`owner@${org}.test`);
+  await srv.app.locals.accounts.createMember(owner, { displayName, memberId, email, role, workspace: 'education', group });
+  return acceptInvite(srv, browser, { email, viewport, heading: new RegExp(displayName.split(' ')[0]) });
+}
+
+async function acceptInvite(srv, browser, { email, viewport, heading }) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true });
   const page = await ctx.newPage();
   await page.goto(await srv.linkFor(email));
@@ -62,6 +73,6 @@ export async function teacherPage(srv, browser, { email = 'teacher@e2e.test', vi
   await page.getByRole('button', { name: 'Set up display' }).click();
   await page.getByLabel('Diagonal').selectOption('laptop');
   await page.getByRole('button', { name: 'Open Bright Board' }).click();
-  await page.getByRole('heading', { name: /Meera/ }).waitFor();
+  await page.getByRole('heading', { name: heading }).waitFor();
   return { ctx, page };
 }
