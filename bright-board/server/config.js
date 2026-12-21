@@ -129,6 +129,16 @@ export function loadConfig(env = process.env, overrides = {}) {
       // How much source text one request may give the model, and the longest reply.
       contextChars: int(env.BB_ASTRA_CONTEXT_CHARS, 6000),
       maxTokens: int(env.BB_ASTRA_MAX_TOKENS, 700),
+      // Web research through Grounding with Google Search (Gemini API). Off unless a key and a
+      // model are set here AND an organisation admin turns on web research.
+      web: {
+        key: env.BB_GEMINI_API_KEY || null,
+        model: env.BB_ASTRA_WEB_MODEL || null,
+        endpoint: env.BB_GEMINI_ENDPOINT || 'https://generativelanguage.googleapis.com/v1beta',
+        timeoutMs: int(env.BB_ASTRA_WEB_TIMEOUT_MS, 20_000),
+        dailyPerOrg: int(env.BB_ASTRA_WEB_DAILY, 50),
+        maxTokens: 700,
+      },
     },
     providers,
     ...overrides,

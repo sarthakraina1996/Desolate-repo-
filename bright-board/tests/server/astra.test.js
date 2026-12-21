@@ -78,7 +78,8 @@ test('only people allowed to use Astra can, and the organisation can turn it off
   assert.equal(s.status, 200);
   assert.equal(s.data.model.state, 'ready');
   assert.equal(s.data.model.locality, 'device');
-  assert.equal(s.data.web.available, false);
+  assert.deepEqual([s.data.web.live, s.data.web.reason], [false, 'org_off']);
+  assert.equal(s.data.library.available, true);
   assert.equal((await student.get('/api/astra/status')).status, 403);
   assert.equal((await ask(student, { prompt: 'refraction' })).status, 403);
   await owner.put('/api/admin/settings', { astra: false });

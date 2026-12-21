@@ -3,10 +3,11 @@
 import { deviceId } from './device.js';
 
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, data = null) {
     super(message);
     this.status = status;
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -28,7 +29,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   let data = null;
   try { data = await res.json(); } catch { /* empty or non-JSON body */ }
-  if (!res.ok) throw new ApiError(res.status, data?.error || 'error', data?.message || `Request failed (${res.status}).`);
+  if (!res.ok) throw new ApiError(res.status, data?.error || 'error', data?.message || `Request failed (${res.status}).`, data);
   return data;
 }
 

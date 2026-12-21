@@ -223,6 +223,23 @@ export default function BoardScreen({ me, boardId, offline }) {
     if (files) { pendingFiles.delete(boardId); importFiles(files); }
   }, [store.status, box.width, profile]);
 
+  // Opened from an Astra library citation: go to the cited pane and page.
+  useEffect(() => {
+    if (store.status !== 'ready' || store.board?.id !== boardId) return;
+    let jump = null;
+    try { jump = JSON.parse(sessionStorage.getItem('bb-astra-jump') || 'null'); } catch { /* ignore */ }
+    if (!jump || jump.board !== boardId) return;
+    sessionStorage.removeItem('bb-astra-jump');
+    const pane = store.board.panes.find((p) => p.id === jump.pane);
+    if (!pane) { toast('The cited part of this board is no longer there.'); return; }
+    store.change((b) => {
+      const p = b.panes.find((x) => x.id === jump.pane);
+      if (p.type !== 'workbook' && Number.isInteger(jump.page)) p.page = Math.max(0, Math.min(jump.page, (p.type === 'board' ? p.pages.length : p.pageCount || 1) - 1));
+      b.layout.active = p.id;
+      if (!b.layout.order.slice(0, { single: 1, two: 2, three: 3, four: 4 }[b.layout.kind] || 1).includes(p.id)) b.layout.order = [p.id, ...b.layout.order.filter((id) => id !== p.id)];
+    });
+  }, [store.status, store.board?.id, boardId]);
+
   const insertImage = async (file) => {
     const pane = activePane?.type === 'board' ? activePane : board.panes.find((p) => p.type === 'board' && visible.includes(p));
     if (!pane) { setImportError('Add a whiteboard pane to place an image on.'); return; }
@@ -572,7 +589,7 @@ export default function BoardScreen({ me, boardId, offline }) {
         {liveId && media.screen && <div className="sharing-chip" role="status"><Icon name="screen" size={18} />You are sharing your screen<button className="linkbtn" onClick={media.stopScreen}>Stop</button></div>}
       </div>
       {astra.open && !focus && (
-        <AstraPanel board={board} store={store} activePane={activePane} visibleIds={shownPanes.filter(Boolean).map((p) => p.id)} toast={toast}
+        <AstraPanel owner={u.id} board={board} store={store} activePane={activePane} visibleIds={shownPanes.filter(Boolean).map((p) => p.id)} toast={toast}
           fitPage={(paneId, pageId, objects) => {
             // A new Astra page opens showing all of its content (never zoomed in past 100%).
             const b = objects.map(boundsOf).filter(Boolean).reduce((m, x) => ({ w: Math.max(m.w, x.x + x.w), h: Math.max(m.h, x.y + x.h) }), { w: 0, h: 0 });

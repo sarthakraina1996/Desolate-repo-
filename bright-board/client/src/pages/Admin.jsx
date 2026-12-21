@@ -579,6 +579,14 @@ function Organisation({ me, members, refresh, onChanged }) {
               <input type="checkbox" checked={settings.astraCloud} disabled={busy} onChange={(e) => saveSettings({ astraCloud: e.target.checked })} data-testid="astra-cloud" />
               <span>Allow a model on a cloud server<div className="small muted">Off: Astra works only with a model on this server or on your own network, so board content stays inside.</div></span>
             </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.astraLibrary} disabled={busy} onChange={(e) => saveSettings({ astraLibrary: e.target.checked })} data-testid="astra-library" />
+              <span>Astra library<div className="small muted">Board owners can add saved boards; Astra then searches them for people who can open them.</div></span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.astraWeb} disabled={busy} onChange={(e) => saveSettings({ astraWeb: e.target.checked })} data-testid="astra-web" />
+              <span>Live web lookup through Google<div className="small muted">Sends only a short public query that the person approves (no board content, names, contacts or figures) to Google, using this server’s key and daily limit. Off: people can still open a Google search themselves.</div></span>
+            </label>
           </div>
         )}
       </section>

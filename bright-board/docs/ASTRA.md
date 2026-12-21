@@ -90,8 +90,9 @@ participants do not.
 ## How a request is handled
 
 1. The browser extracts text from the chosen scope only (board text, PDF text, document sections,
-   workbook rows with their cell ranges) and sends it with the command and prompt. Handwriting is not read
-   yet.
+   workbook rows with their cell ranges, and any recognised text the user has checked and approved; see
+   "Reading handwriting, pictures and scans") and sends it with the command and prompt. For the Library
+   scope the browser sends only the prompt; the server searches its own index (see "Library").
 2. The server checks the user, the permission, the organisation setting and the request shape, then
    splits the text into passages, ranks them (BM25, Hindi and English) and keeps the best within the
    budget. Passages get ids `c1`, `c2`, ….
@@ -136,7 +137,86 @@ The bar before any low-risk command may run without a preview: zero unauthorised
 links shown, and at least 98% correct supported actions. The runner prints that verdict. Indexing a
 document or running this evaluation does not train a model, and Astra does not claim otherwise.
 
+## Library
+
+An owner can add a board that is saved to the organisation to the Astra library: open Astra, choose
+**Library**, then **Add this board**. Only the owner can add or remove it. The Library scope then searches
+every library board **the asking person can open**: the permission check runs at query time against the
+same board grants as opening the board, so taking away someone's access also takes the board out of their
+results. Nothing is shared with anyone who could not already open the board.
+
+- The server reads the saved board itself (`server/astra/ingest.js`): typed board text, PDF text (up to 300
+  pages), Word, EPUB, Markdown and text sections, and workbook rows in 25-row blocks with cell ranges. A PDF
+  page with no text layer is reported, not guessed.
+- Passages go into SQLite FTS5 (`astra_passages_fts`, a tokenizer that keeps Devanagari letters and marks
+  together), with candidates re-ranked by BM25. There are no embeddings.
+- A new saved version is indexed again in the background; deleting the board or taking it out of the
+  library removes its passages. Pending work resumes after a restart.
+- Results are labelled "Board › Pane · page" and **Open** goes to that board, pane and page.
+- Admins can turn the library off for the organisation (Admin → Astra). It needs organisation storage.
+
+## Web research (Google, opt-in)
+
+Off by default. It runs only when **both** of these are true:
+
+1. The server has credentials: `BB_GEMINI_API_KEY` and `BB_ASTRA_WEB_MODEL` (a Gemini model that supports the
+   Google Search tool), kept in `.env` on the server, never in the browser.
+2. An organisation admin turns on "Live web lookup through Google" on the Admin page (Astra section).
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `BB_GEMINI_API_KEY` | none | Gemini API key, sent as `x-goog-api-key` from the server only |
+| `BB_ASTRA_WEB_MODEL` | none | Model name, e.g. one listed as supporting "Grounding with Google Search" |
+| `BB_GEMINI_ENDPOINT` | `https://generativelanguage.googleapis.com/v1beta` | API base |
+| `BB_ASTRA_WEB_DAILY` | `50` | Searches per organisation per day (a cost control) |
+| `BB_ASTRA_WEB_TIMEOUT_MS` | `20000` | Longest wait for Google |
+
+How a lookup works:
+
+1. The person picks **Web** and types a question. **Prepare query** makes a public query on the server: it
+   removes email addresses, links, money amounts, phone and long account-like numbers, and the names and
+   member IDs of people in the organisation. The removed kinds are listed. Nothing from the board is used.
+2. The person reads and can edit the query. **Search Google** sends only that query. The server checks it
+   again and refuses one that still contains something it would remove (and suggests the cleaned one).
+3. The server calls `models/{model}:generateContent` with the `googleSearch` tool. The answer is marked
+   `[w1]`, `[w2]` from Google's grounding supports; each source shows its title, publisher, exact URL (or
+   Google's link when the target could not be checked), retrieval time and "Publication date not given"
+   (Google does not return one). Links in the answer that are not one of the sources are replaced with
+   "[link removed]". Google's search suggestions are shown in a sandboxed frame without scripts.
+4. Google's grounding links are redirects. The server follows one redirect without sending anything else and
+   only accepts a public HTTPS target (no private, local or credential-bearing address).
+5. A source can be added to the board as a reference card (title, URL, retrieval date) with **Undo**.
+6. The audit records that a lookup happened, the mode, the number of sources and the time, never the query
+   or the answer. Nothing is stored on the server.
+
+Without credentials, with the organisation switch off, past the daily cap, or when Google fails, the panel
+says live lookup was not available and offers **Open Google Search** for the cleaned query: a plain link the
+person opens themselves. No answer is made up.
+
+**Not verified:** Google's documentation and terms pages could not be reached from the build environment.
+The request and response shapes were taken from Google's official `@google/genai` SDK types, and tests use a
+fake Google endpoint only. **No real Google call has been made.** Before turning this on, an admin must check
+Google's current rules for grounded results: eligibility and billing of the key, how search suggestions and
+citations must be displayed, attribution, retention and redistribution, and whether grounding is free or
+paid at the chosen tier.
+
+## Reading handwriting, pictures and scans
+
+**Read …** under the scope reads the current page of a board (pen ink), an image pane, or a PDF page with
+Tesseract (tesseract.js 7, English and Hindi). It runs **in the browser on this device**. The engine and
+language data are served by the Bright Board server from `/ocr/`, so nothing is sent elsewhere.
+
+The result is a draft: the person sees the text and the reader's confidence, corrects it, and chooses
+**Use when Astra reads this page**. Only then does Astra read it, labelled "(recognised text, checked)". The
+approved text is kept for the session on that device only; it is not saved into the board.
+
+Board ink is drawn black on white at a letter height of about 50 px before reading. In the browser test,
+block capitals drawn with the pen were read correctly; **joined or cursive handwriting, mixed Hindi and
+English, formulas and real pen samples have not been measured** and are expected to be much weaker. Scanned
+PDF pages use the same path but have not been covered by a browser test yet.
+
 ## Not built yet
 
-Web research (Google grounding, opt-in), handwriting recognition, library-wide search with embeddings,
-voice and captions, next-session preparation, specialist tools, LMS connectors.
+Embeddings for library search, OCR of a whole document at once, handwriting accuracy measured on real
+samples, voice and captions, next-session preparation, specialist tools, LMS connectors. Library, web and
+OCR scenarios are not in the evaluation benchmark yet.

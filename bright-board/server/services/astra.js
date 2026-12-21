@@ -21,9 +21,12 @@ import { validate } from '../astra/schema.js';
 import { TOOLS, COMMANDS, LANGUAGES, replySchema, registryManual } from '../astra/registry.js';
 import { chunk, rank, select } from '../astra/retrieval.js';
 import { createProvider, LOCALITY_LABEL } from '../astra/provider.js';
+import { createLibrary } from './library.js';
+import { createWebResearch, sanitiseQuery, googleSearchUrl } from '../astra/web.js';
+import { now } from '../db.js';
 
-const fail = (status, code, message) => { throw new AppError(status, code, message); };
-export const ORG_ASTRA_DEFAULTS = { astra: true, astraCloud: false };
+const fail = (status, code, message, extra) => { throw new AppError(status, code, message, extra); };
+export const ORG_ASTRA_DEFAULTS = { astra: true, astraCloud: false, astraLibrary: true, astraWeb: false };
 const PANE_KINDS = ['board', 'pdf', 'image', 'workbook', 'document'];
 const MAX_TEXT = 400_000;
 
@@ -37,7 +40,7 @@ const REQUEST = {
     requestId: { type: 'string', maxLength: 64 },
     scope: {
       type: 'object', additionalProperties: false, required: ['kind'],
-      properties: { kind: { enum: ['selection', 'page', 'pane', 'board', 'help'] }, label: { type: 'string', maxLength: 160 } },
+      properties: { kind: { enum: ['selection', 'page', 'pane', 'board', 'library', 'help'] }, label: { type: 'string', maxLength: 160 } },
     },
     panes: {
       type: 'array', maxItems: 12,
@@ -81,6 +84,17 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
   const provider = injected || createProvider(config.astra, { fetchImpl });
   const manual = loadManual(config.root);
   const policy = (tenantId) => ({ ...ORG_ASTRA_DEFAULTS, ...Object.fromEntries(Object.entries(storage.settings(tenantId)).filter(([k]) => k in ORG_ASTRA_DEFAULTS)) });
+  const library = createLibrary({ db, accounts, storage, policy });
+  const web = createWebResearch(config.astra.web, { fetchImpl });
+
+  function libraryStatus(u) {
+    try {
+      const { boards } = library.list(u);
+      return { available: true, boards: boards.length, message: boards.length ? null : 'No boards you can open are in the library yet. A board’s owner can add it from Astra’s Library scope.' };
+    } catch (e) {
+      return { available: false, boards: 0, message: e.message };
+    }
+  }
 
   function allowed(u) {
     const pu = publicUser(u);
@@ -104,7 +118,8 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
       commands: Object.fromEntries(Object.entries(COMMANDS).map(([k, c]) => [k, { label: c.label, needsModel: c.model }])),
       languages: LANGUAGES,
       manualVersion: manual.version,
-      web: { available: false, message: 'Web research is not connected in this version. Astra answers from the board and Bright Board help only.' },
+      library: libraryStatus(u),
+      web: webStatus(u),
     };
   }
 
@@ -177,17 +192,21 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
     if (body.sources.some((s) => !paneIds.has(s.pane))) fail(400, 'bad_request', 'A source names a pane that is not on this board.');
     if ((cmdName === 'ask' || cmdName === 'search') && !String(body.prompt || '').trim()) fail(400, 'no_prompt', 'Type what you want to ask or find.');
 
-    // Passages from the scope (or from Bright Board help).
+    // Passages from the scope: Bright Board help, the library (read on the server, filtered by
+    // what this person can open), or what the device sent from the open board.
+    const query = `${body.prompt || ''}`.trim() || cmd.task;
+    const fromLibrary = body.scope.kind === 'library';
+    if (fromLibrary && !String(body.prompt || '').trim()) fail(400, 'no_prompt', 'Say what to look for in the library.');
     const all = body.scope.kind === 'help'
       ? manual.passages
+      : fromLibrary ? library.search(u, query, { limit: cmd.model ? 30 : 6 })
       : body.sources.flatMap((s) => chunk(clean(s.text, 60000), 700).map((text) => ({ pane: s.pane, kind: s.kind, page: s.page ?? 0, range: s.range || null, label: clean(s.label, 160), text })));
-    const query = `${body.prompt || ''}`.trim() || cmd.task;
     let selected;
     let truncated = false;
     if (!cmd.model) selected = rank(all, query).filter((p) => p.score > 0).sort((a, b) => b.score - a.score).slice(0, 6);
-    else ({ selected, truncated } = select(all, query, { whole: cmd.whole && body.scope.kind !== 'help', budget: config.astra.contextChars, max: 12 }));
+    else ({ selected, truncated } = select(all, query, { whole: cmd.whole && !['help', 'library'].includes(body.scope.kind), budget: config.astra.contextChars, max: 12 }));
     const ids = selected.map((_, i) => `c${i + 1}`);
-    const sources = selected.map((p, i) => ({ id: ids[i], pane: p.pane, kind: p.kind, page: p.page, range: p.range, label: p.label, quote: p.text.slice(0, 600) }));
+    const sources = selected.map((p, i) => ({ id: ids[i], pane: p.pane, kind: p.kind, page: p.page, range: p.range, label: p.label, quote: p.text.slice(0, 600), ...(p.board ? { board: p.board, boardTitle: p.boardTitle } : {}) }));
     const notes = [];
     if (truncated) notes.push('This scope is longer than Astra reads at once, so only its first part was used. Choose a page or a selection for the rest.');
 
@@ -202,7 +221,8 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
     };
 
     if (!all.length) {
-      return finish({ mode: 'empty', answer: body.scope.kind === 'help' ? 'Bright Board help is not available on this server.' : 'There is nothing Astra can read in this scope yet. Typed text, documents, PDF text and workbook cells can be read; handwriting and pictures cannot yet.' });
+      return finish({ mode: 'empty', answer: body.scope.kind === 'help' ? 'Bright Board help is not available on this server.'
+        : fromLibrary ? 'Nothing in the library boards you can open matches those words.' : 'There is nothing Astra can read in this scope yet. Typed text, documents, PDF text and workbook cells are read directly; for handwriting, pictures and scans, use Read on the page first.' });
     }
     if (!cmd.model) {
       return finish({ mode: 'search', cited: ids, answer: selected.length ? `Found ${selected.length} matching passage${selected.length === 1 ? '' : 's'}.` : 'Nothing in this scope matches those words.' });
@@ -260,5 +280,71 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
     return finish({ answer: answer.trim(), cited: [...cited], actions, dropped, unsupported: cmdName !== 'translate' && !cited.size });
   }
 
-  return { status, ask, policy, manual: () => manual };
+  // ---------- web research ----------
+  const day = () => now().slice(0, 10);
+  const usedToday = (tenantId) => db.prepare('SELECT requests FROM astra_web_usage WHERE tenant_id = ? AND day = ?').get(tenantId, day())?.requests || 0;
+
+  function webStatus(u) {
+    const p = policy(u.tenant_id);
+    if (!p.astraWeb) return { live: false, reason: 'org_off', message: 'Live web lookup is off for your organisation. You can still open a Google search yourself.' };
+    if (!web.configured) return { live: false, reason: 'not_configured', message: 'Live web lookup is not set up on this server. You can still open a Google search yourself.' };
+    const left = Math.max(0, config.astra.web.dailyPerOrg - usedToday(u.tenant_id));
+    if (!left) return { live: false, reason: 'cap', message: 'Your organisation has used today’s web lookups. You can still open a Google search yourself.' };
+    return { live: true, left, message: 'Only the query you approve is sent to Google. Nothing from your board is sent.' };
+  }
+
+  // People's names and member IDs in this organisation never go into a web query.
+  const orgNames = (tenantId) => db.prepare('SELECT display_name, member_id FROM users WHERE tenant_id = ?').all(tenantId).flatMap((r) => [r.display_name, r.member_id]);
+
+  // Step 1: the public query, for the person to see, edit and approve. Nothing is sent anywhere.
+  function webPrepare(u, body) {
+    allowed(u);
+    const prompt = clean(body?.prompt, 2000).trim();
+    if (!prompt) fail(400, 'no_prompt', 'Type what you want to look up.');
+    const { query, removed } = sanitiseQuery(prompt, { names: orgNames(u.tenant_id) });
+    if (!query) fail(400, 'nothing_public', 'Nothing in that request can be searched publicly. Write the question without names, figures or contact details.');
+    return { query, removed, openUrl: googleSearchUrl(query), ...webStatus(u) };
+  }
+
+  // Step 2: the approved query goes to Google. It must already be clean.
+  async function webSearch(u, body) {
+    allowed(u);
+    const query = clean(body?.query, 400).trim();
+    const lang = LANGUAGES[body?.language] ? body.language : 'en';
+    const { query: safe, removed } = sanitiseQuery(query, { names: orgNames(u.tenant_id) });
+    if (!query || safe !== query) fail(400, 'query_not_public', `This query still contains ${removed.join(', ') || 'something that cannot be sent'}. Approve the suggested query instead.`, { suggestion: safe });
+    const st = webStatus(u);
+    const t0 = Date.now();
+    const base = { query, openUrl: googleSearchUrl(query), retrievedAt: new Date().toISOString() };
+    const record = (mode, n = 0) => audit({ tenantId: u.tenant_id, actorId: u.id, action: 'astra.web', detail: { mode, sources: n, ms: Date.now() - t0 } });
+    if (!st.live) { record('unavailable'); return { ...base, mode: 'unavailable', answer: `Live lookup was not available. ${st.message}`, sources: [], notes: [] }; }
+    db.prepare('INSERT INTO astra_web_usage (tenant_id, day, requests) VALUES (?, ?, 1) ON CONFLICT (tenant_id, day) DO UPDATE SET requests = requests + 1').run(u.tenant_id, day());
+    let r;
+    try {
+      r = await web.search({ query, language: LANGUAGES[lang] });
+    } catch (e) {
+      record('failed');
+      const why = e.code === 'quota' ? 'Google refused the request because a quota was reached.' : e.code === 'denied' ? 'Google refused the server’s key.' : 'Google did not answer in time.';
+      return { ...base, mode: 'unavailable', answer: `Live lookup was not available. ${why} You can open a Google search yourself.`, sources: [], notes: [] };
+    }
+    const notes = [];
+    // Links in the text must be one of the sources; others are removed.
+    const urls = new Set(r.sources.flatMap((x) => [x.url, x.via]).filter(Boolean));
+    let removedLinks = 0;
+    let answer = clean(r.text, 4000).replace(URL_RE, (url) => (urls.has(url.replace(/[.,;:!?]+$/, '')) ? url : (removedLinks += 1, '[link removed]')));
+    if (removedLinks) notes.push('A link that was not one of the search results was removed.');
+    const ids = new Set(r.sources.map((x) => x.id));
+    answer = answer.replace(/ ?\[(w\d{1,2})\]/g, (m, id) => (ids.has(id) ? m : ''));
+    const cited = [...new Set([...answer.matchAll(/\[(w\d{1,2})\]/g)].map((m) => m[1]))];
+    if (!r.sources.length) notes.push('Google returned no sources for this answer, so it is not shown as a researched answer.');
+    else if (!cited.length) notes.push('No sentence of this answer was linked to a source. Check the sources before using it.');
+    if (r.sources.some((x) => !x.url)) notes.push('Some results are shown through Google’s link because their final address could not be confirmed as a public HTTPS page.');
+    record('live', r.sources.length);
+    return {
+      ...base, mode: r.sources.length ? 'live' : 'unsupported', answer: r.sources.length ? answer.trim() : '', sources: r.sources, cited, notes,
+      searchQueries: r.queries, suggestionsHtml: r.suggestionsHtml, model: { name: r.model, ms: r.ms, where: 'Google (external)' },
+    };
+  }
+
+  return { status, ask, policy, library, webPrepare, webSearch, manual: () => manual };
 }

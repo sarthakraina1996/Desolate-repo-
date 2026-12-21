@@ -20,6 +20,9 @@ const MB = 1024 * 1024;
 export function createStorage({ db, config, accounts }) {
   const root = path.join(config.dataDir, 'blobs');
   const limits = config.storage;
+  // Other services (the Astra library) hear about new versions and deletions.
+  const listeners = new Set();
+  const emit = (e) => { for (const fn of listeners) { try { fn(e); } catch { /* a listener never breaks a save */ } } };
 
   const checkId = (id) => { if (!ID_RE.test(String(id || ''))) throw new AppError(400, 'bad_id', 'That board ID is not valid.'); };
   const boardRow = (tenantId, id) => db.prepare('SELECT * FROM boards WHERE tenant_id = ? AND id = ? AND deleted_at IS NULL').get(tenantId, id);
@@ -152,7 +155,7 @@ export function createStorage({ db, config, accounts }) {
     writeBlob(user.tenant_id, sha, bytes);
     const title = String(parsed.board.title || 'Board').slice(0, 120);
 
-    return tx(db, () => {
+    const result = tx(db, () => {
       const b = boardRow(user.tenant_id, id);
       const head = b ? b.head_version : 0;
       if (head !== base) {
@@ -174,6 +177,8 @@ export function createStorage({ db, config, accounts }) {
       if (!b) accounts.audit({ tenantId: user.tenant_id, actorId: user.id, action: 'board.stored', targetType: 'board', targetId: id });
       return { version, duplicate: false };
     });
+    if (!result.duplicate) emit({ type: 'version', tenantId: user.tenant_id, boardId: id, version: result.version });
+    return result;
   }
 
   // Restoring makes the old version the newest one; history is never rewritten.
@@ -185,7 +190,7 @@ export function createStorage({ db, config, accounts }) {
     if (!access) throw new AppError(404, 'not_found', 'Board not found.');
     if (access === 'view') throw new AppError(403, 'read_only', 'You can view this board but not restore versions.');
     if (!OP_RE.test(String(opId || ''))) throw new AppError(400, 'bad_op', 'Missing request ID.');
-    return tx(db, () => {
+    const result = tx(db, () => {
       const dup = db.prepare('SELECT version FROM board_versions WHERE tenant_id = ? AND board_id = ? AND op_id = ?').get(user.tenant_id, id, opId);
       if (dup) return { version: dup.version, duplicate: true };
       const cur = boardRow(user.tenant_id, id);
@@ -200,6 +205,8 @@ export function createStorage({ db, config, accounts }) {
       accounts.audit({ tenantId: user.tenant_id, actorId: user.id, action: 'board.restored', targetType: 'board', targetId: id, detail: { from: old.version, to: next } });
       return { version: next, duplicate: false };
     });
+    if (!result.duplicate) emit({ type: 'version', tenantId: user.tenant_id, boardId: id, version: result.version });
+    return result;
   }
 
   function remove(user, id) {
@@ -211,6 +218,7 @@ export function createStorage({ db, config, accounts }) {
     if (access !== 'owner') throw new AppError(403, 'not_owner', 'Only the owner can delete this board from the server.');
     db.prepare('UPDATE boards SET deleted_at = ? WHERE tenant_id = ? AND id = ?').run(now(), user.tenant_id, id);
     accounts.audit({ tenantId: user.tenant_id, actorId: user.id, action: 'board.deleted', targetType: 'board', targetId: id });
+    emit({ type: 'deleted', tenantId: user.tenant_id, boardId: id });
     return { ok: true };
   }
 
@@ -242,5 +250,16 @@ export function createStorage({ db, config, accounts }) {
                        WHERE g.tenant_id = ? AND g.board_id = ? ORDER BY u.display_name`).all(user.tenant_id, id);
   }
 
-  return { list, get, readVersion, putVersion, restore, remove, grant, grants, usage, settings };
+  // The head package of a board, for server-side readers that already checked access.
+  async function readHead(tenantId, id) {
+    const b = boardRow(tenantId, id);
+    if (!b || !b.head_version) return null;
+    const row = db.prepare('SELECT sha256 FROM board_versions WHERE tenant_id = ? AND board_id = ? AND version = ?').get(tenantId, id, b.head_version);
+    const file = row && blobPath(tenantId, row.sha256);
+    if (!file || !fs.existsSync(file)) return null;
+    const bytes = fs.readFileSync(file);
+    return { board: b, version: b.head_version, parsed: await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)) };
+  }
+
+  return { list, get, readVersion, putVersion, restore, remove, grant, grants, usage, settings, accessOf, boardRow, readHead, subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
 }

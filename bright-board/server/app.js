@@ -298,6 +298,11 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   // ---------- Astra ----------
   app.get('/api/astra/status', requireUser, wrap(async (req, res) => res.json(await astra.status(req.user))));
   app.post('/api/astra/ask', requireUser, limit(30, 60_000), wrap(async (req, res) => res.json(await astra.ask(req.user, req.body || {}))));
+  app.post('/api/astra/web/prepare', requireUser, limit(60, 60_000), (req, res) => res.json(astra.webPrepare(req.user, req.body || {})));
+  app.post('/api/astra/web/search', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(await astra.webSearch(req.user, req.body || {}))));
+  app.get('/api/astra/library', requireUser, (req, res) => res.json(astra.library.list(req.user)));
+  app.get('/api/astra/library/:id', requireUser, (req, res) => res.json(astra.library.boardState(req.user, req.params.id)));
+  app.put('/api/astra/library/:id', requireUser, limit(30, 60_000), (req, res) => res.json(astra.library.setIncluded(req.user, req.params.id, req.body?.include === true)));
 
   // Opening a shared link: signed-in members of the session, or anyone if the link allows it.
   app.get('/api/replay/:token', limit(60, 60_000), (req, res) => res.json(recordings.open(req.params.token, req.user)));
@@ -338,6 +343,27 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   }
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'not_found', message: 'No such endpoint.' }));
+
+  // ---------- on-device text recognition files (tesseract.js) ----------
+  // A fixed list of files from installed packages, so the browser never fetches them elsewhere.
+  const nm = path.join(config.root, 'node_modules');
+  const OCR_FILES = {
+    'worker.min.js': path.join(nm, 'tesseract.js', 'dist', 'worker.min.js'),
+    'lang/eng.traineddata.gz': path.join(nm, '@tesseract.js-data', 'eng', '4.0.0_best_int', 'eng.traineddata.gz'),
+    'lang/hin.traineddata.gz': path.join(nm, '@tesseract.js-data', 'hin', '4.0.0_best_int', 'hin.traineddata.gz'),
+  };
+  for (const f of ['tesseract-core', 'tesseract-core-simd', 'tesseract-core-lstm', 'tesseract-core-simd-lstm', 'tesseract-core-relaxedsimd', 'tesseract-core-relaxedsimd-lstm']) {
+    OCR_FILES[`core/${f}.wasm.js`] = path.join(nm, 'tesseract.js-core', `${f}.wasm.js`);
+    OCR_FILES[`core/${f}.js`] = path.join(nm, 'tesseract.js-core', `${f}.js`);
+    OCR_FILES[`core/${f}.wasm`] = path.join(nm, 'tesseract.js-core', `${f}.wasm`);
+  }
+  app.get(/^\/ocr\/(.+)$/, (req, res) => {
+    const file = OCR_FILES[req.params[0]];
+    if (!file || !fs.existsSync(file)) return res.status(404).end();
+    res.set('Cache-Control', 'public, max-age=604800');
+    res.type(file.endsWith('.wasm') ? 'application/wasm' : file.endsWith('.gz') ? 'application/octet-stream' : 'text/javascript');
+    res.sendFile(file);
+  });
 
   // ---------- client ----------
   const dist = path.join(config.root, 'client', 'dist');

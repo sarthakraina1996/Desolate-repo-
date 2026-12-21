@@ -14,14 +14,14 @@ try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = cre
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const out = path.join(root, 'e2e', 'output');
 
-export async function startServer(name, env = {}) {
+export async function startServer(name, env = {}, { fetchImpl } = {}) {
   fs.mkdirSync(out, { recursive: true });
   if (!fs.existsSync(path.join(root, 'client', 'dist', 'index.html'))) throw new Error('Run npm run build first.');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), `bb-e2e-${name}-`));
   const port = 5200 + Math.floor(Math.random() * 600);
   const base = `http://localhost:${port}`;
   const config = loadConfig({ BB_ENV: 'development', BB_PORT: String(port), BB_PUBLIC_URL: base, BB_DATA_DIR: dataDir, BB_SECRET: `e2e-${name}-`.padEnd(64, 'x'), BB_MAIL_TRANSPORT: 'capture', BB_RATE_LIMIT_SCALE: '50', BB_RESEND_SECONDS: '0', ...env });
-  const app = createApp({ config });
+  const app = createApp({ config, fetchImpl });
   const server = await new Promise((resolve) => { const s = app.listen(port, () => resolve(s)); });
   const mailbox = async () => (await (await fetch(`${base}/api/dev/mailbox`)).json()).messages;
   const results = [];
@@ -56,21 +56,21 @@ export async function startServer(name, env = {}) {
 }
 
 // Seeds an organisation with a teacher and signs them in on a new page; returns the page.
-export async function teacherPage(srv, browser, { email = 'teacher@e2e.test', viewport = { width: 1366, height: 768 }, org = 'e2e-school' } = {}) {
+export async function teacherPage(srv, browser, { email = 'teacher@e2e.test', viewport = { width: 1366, height: 768 }, org = 'e2e-school', saveTo } = {}) {
   await srv.app.locals.accounts.bootstrapOwner({ orgCode: org, orgName: 'E2E School', kind: 'education', ownerName: 'Owner', ownerEmail: `owner@${org}.test` });
   const owner = srv.app.locals.db.prepare('SELECT * FROM users WHERE email = ?').get(`owner@${org}.test`);
   await srv.app.locals.accounts.createMember(owner, { displayName: 'Meera Rao', memberId: 'T-0001', email, role: 'teacher', workspace: 'education' });
-  return acceptInvite(srv, browser, { email, viewport, heading: /Meera/ });
+  return acceptInvite(srv, browser, { email, viewport, heading: /Meera/, saveTo });
 }
 
 // Creates another member in an existing organisation and signs them in on a new page.
-export async function memberPage(srv, browser, { org = 'e2e-school', email, displayName, memberId, role = 'student', group, viewport = { width: 1366, height: 768 } }) {
+export async function memberPage(srv, browser, { org = 'e2e-school', email, displayName, memberId, role = 'student', group, viewport = { width: 1366, height: 768 }, saveTo }) {
   const owner = srv.app.locals.db.prepare('SELECT * FROM users WHERE email = ?').get(`owner@${org}.test`);
   await srv.app.locals.accounts.createMember(owner, { displayName, memberId, email, role, workspace: 'education', group });
-  return acceptInvite(srv, browser, { email, viewport, heading: new RegExp(displayName.split(' ')[0]) });
+  return acceptInvite(srv, browser, { email, viewport, heading: new RegExp(displayName.split(' ')[0]), saveTo });
 }
 
-async function acceptInvite(srv, browser, { email, viewport, heading }) {
+async function acceptInvite(srv, browser, { email, viewport, heading, saveTo }) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true });
   const page = await ctx.newPage();
   await page.goto(await srv.linkFor(email));
@@ -78,6 +78,7 @@ async function acceptInvite(srv, browser, { email, viewport, heading }) {
   await page.getByRole('button', { name: 'Send a one-time code' }).click();
   await page.getByLabel('Six-digit code').fill(await srv.codeFor(email));
   await page.getByRole('button', { name: 'Continue' }).click();
+  if (saveTo) await page.getByLabel('Default save location').selectOption(saveTo);
   await page.getByRole('button', { name: 'Set up display' }).click();
   await page.getByLabel('Diagonal').selectOption('laptop');
   await page.getByRole('button', { name: 'Open Bright Board' }).click();

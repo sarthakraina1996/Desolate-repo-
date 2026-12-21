@@ -78,6 +78,29 @@ export function sourceCard(source, includeTitle, frame, objects) {
   return out;
 }
 
+// A web reference: title, the exact link, then publisher and retrieval date. No quotation of the
+// result's text.
+export function referenceCard(ref, frame, objects) {
+  const size = Math.round(Math.max(18, Math.min(26, frame.w / 46)));
+  const max = Math.max(24, Math.round((frame.w * 0.7) / (size * 0.56)));
+  const title = wrap(ref.title, max);
+  const url = wrap(ref.url, Math.round(max * 1.1));
+  const meta = wrap(ref.meta, Math.round(max * 1.15));
+  const pad = size * 0.8;
+  const small = Math.round(size * 0.8);
+  const h = title.length * size * 1.2 + (url.length + meta.length) * small * 1.2 + pad * 2.4;
+  const w = Math.max(textWidth(title, size), textWidth([...url, ...meta], small)) + pad * 2;
+  const at = freeSpot(objects, frame, { w, h });
+  let y = at.y + pad + size;
+  const out = [{ id: uid('s'), type: 'shape', shape: { kind: 'rect', cx: Math.round(at.x + w / 2), cy: Math.round(at.y + h / 2), w: Math.round(w), h: Math.round(h) }, color: '#8BA3D6', width: 2 }];
+  out.push(textObj(at.x + pad, y, title.join('\n'), size, INK));
+  y += title.length * size * 1.2 + small * 0.3;
+  out.push(textObj(at.x + pad, y, url.join('\n'), small, INK));
+  y += url.length * small * 1.2;
+  out.push(textObj(at.x + pad, y, meta.join('\n'), small, RED));
+  return out;
+}
+
 // A new page with the questions and their options. The answer key is not written on it.
 export function quizPage(action, background = 'plain') {
   const page = newPage(background);

@@ -267,6 +267,8 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     shareLinks: (v) => typeof v === 'boolean',
     astra: (v) => typeof v === 'boolean',
     astraCloud: (v) => typeof v === 'boolean',
+    astraLibrary: (v) => typeof v === 'boolean',
+    astraWeb: (v) => typeof v === 'boolean',
     lateMinutes: (v) => Number.isInteger(v) && v >= 0 && v <= 240,
     partialPercent: (v) => Number.isInteger(v) && v >= 1 && v <= 100,
   };
