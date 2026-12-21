@@ -15,7 +15,7 @@ export const ZOOM = { min: 0.2, max: 6 };
 
 export default function Surface({
   paneId, page, objects, view, setView, tool, apply, undo, paper, underlay, contentSize,
-  active, onActivate, toast, mediaUrl, readOnly,
+  active, onActivate, toast, mediaUrl, readOnly, onLiveInk, onLaser,
 }) {
   const host = useRef(null);
   const live = useRef(null);
@@ -32,6 +32,23 @@ export default function Surface({
   const recentLines = useRef([]);
   const toolRef = useRef(tool);
   toolRef.current = tool;
+  // Presenting: ink in progress and the laser pointer are reported as they happen.
+  const report = useRef({ onLiveInk, onLaser });
+  report.current = { onLiveInk, onLaser };
+  const laserEl = useRef(null);
+  const laserOff = useRef(0);
+  const laserAt = (w) => {
+    clearTimeout(laserOff.current);
+    const el = laserEl.current;
+    if (el) { el.setAttribute('transform', `translate(${w.x} ${w.y})`); el.style.display = ''; }
+    report.current.onLaser?.(w);
+  };
+  const laserHide = (delay = 0) => {
+    clearTimeout(laserOff.current);
+    laserOff.current = setTimeout(() => { if (laserEl.current) laserEl.current.style.display = 'none'; report.current.onLaser?.(null); }, delay);
+  };
+  useEffect(() => { if (tool.tool !== 'laser') laserHide(); }, [tool.tool]);
+  useEffect(() => () => clearTimeout(laserOff.current), []);
 
   useEffect(() => { setSelection([]); setEditing(null); }, [page, paneId, tool.tool]);
 
@@ -84,6 +101,7 @@ export default function Surface({
     const s = g.current;
     if (!live.current || !s?.stroke) return;
     live.current.setAttribute('d', outlineToPath(strokeOutline(s.stroke, { last: false })));
+    report.current.onLiveInk?.(s.stroke);
   };
 
   const armHold = () => {
@@ -115,6 +133,7 @@ export default function Surface({
       return;
     }
     const t = toolRef.current;
+    if (t.tool === 'laser' && e.button !== 1 && !(e.pointerType === 'touch' && penSeen)) { g.current = { kind: 'laser' }; laserAt(toWorld(e)); return; }
     const navigate = e.button === 1 || t.tool === 'hand' || t.spaceHeld || (e.pointerType === 'touch' && penSeen) || readOnly;
     if (navigate) { g.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, v0: { ...viewRef.current } }; return; }
     if (editing) { commitText(); return; }
@@ -147,6 +166,8 @@ export default function Surface({
         else { setSelection([]); g.current = { kind: 'marquee', start: w }; setMarquee({ x: w.x, y: w.y, w: 0, h: 0 }); }
       }
     } else if (t.tool === 'text') {
+      // Keep the browser's mousedown from moving focus away from the editor that opens now.
+      e.preventDefault();
       const hit = [...objects].reverse().find((o) => o.type === 'text' && hits(o, w.x, w.y, 4 / viewRef.current.zoom));
       setEditing(hit ? { id: hit.id, x: hit.x, y: hit.y, text: hit.text, size: hit.size, color: hit.color, font: hit.font, existing: hit }
         : { id: uid('t'), x: w.x, y: w.y + t.textSize * 0.8, text: '', size: t.textSize, color: t.color, font: t.font });
@@ -163,7 +184,8 @@ export default function Surface({
   };
 
   const onPointerMove = (e) => {
-    if (!ptrs.current.has(e.pointerId)) return;
+    // A mouse or pen hovering with the laser shows it without pressing.
+    if (!ptrs.current.has(e.pointerId)) { if (toolRef.current.tool === 'laser' && e.pointerType !== 'touch') laserAt(toWorld(e)); return; }
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
     const s = g.current;
     if (!s) return;
@@ -179,6 +201,7 @@ export default function Surface({
       return;
     }
     if (s.kind === 'pan') { setView({ ...s.v0, x: s.v0.x + e.clientX - s.sx, y: s.v0.y + e.clientY - s.sy }); return; }
+    if (s.kind === 'laser') { laserAt(toWorld(e)); return; }
     const evs = e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e];
     if (s.kind === 'ink') {
       for (const ev of evs) {
@@ -215,6 +238,7 @@ export default function Surface({
     if (!s) return;
     if (s.kind === 'pinch') { if (ptrs.current.size === 0) g.current = null; return; }
     g.current = null;
+    if (s.kind === 'laser') { if (e.pointerType === 'touch') laserHide(600); return; }
     if (s.kind === 'ink') finishInk(s, e.type === 'pointercancel');
     else if (s.kind === 'erase') {
       if (s.ids.size) apply({ kind: 'remove', pane: paneId, page, ids: [...s.ids] });
@@ -236,6 +260,7 @@ export default function Surface({
     live.current.setAttribute('d', '');
     const ghostShape = s.ghost;
     setGhost(null);
+    report.current.onLiveInk?.(null, s.stroke.id);
     if (cancelled || !s.stroke.points.length) return;
     const stroke = s.stroke;
     const t = toolRef.current;
@@ -293,11 +318,12 @@ export default function Surface({
   const v = view;
   const pattern = PAPER[paper];
   const selBounds = unionBounds(drag ? selected.map((o) => transformObject(o, drag)) : selected);
-  const cursor = { pen: 'crosshair', highlighter: 'crosshair', shapes: 'crosshair', eraser: 'cell', select: 'default', text: 'text', hand: 'grab' }[tool.tool] || 'default';
+  const cursor = { pen: 'crosshair', highlighter: 'crosshair', shapes: 'crosshair', eraser: 'cell', select: 'default', text: 'text', hand: 'grab', laser: 'none' }[tool.tool] || 'default';
 
   return (
     <div ref={host} className="surface" style={{ cursor: tool.spaceHeld ? 'grab' : cursor }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+      onPointerLeave={(e) => { if (toolRef.current.tool === 'laser' && !ptrs.current.has(e.pointerId)) laserHide(300); }}
       onContextMenu={(e) => e.preventDefault()} data-pane={paneId}>
       {underlay && (
         <div className="underlay" style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`, width: contentSize?.width, height: contentSize?.height }}>
@@ -316,6 +342,11 @@ export default function Surface({
           <Objects objects={objects} hidden={erasing} moving={drag ? selection : null} mediaUrl={mediaUrl} editingId={editing?.id} />
           {drag && selected.map((o) => <ObjectEl key={o.id} o={transformObject(o, drag)} mediaUrl={mediaUrl} />)}
           <path ref={live} className="live" />
+          <g ref={laserEl} className="laser" style={{ display: 'none' }} pointerEvents="none" data-testid="local-laser">
+            <circle r={13 / v.zoom} fill="#e5162b" fillOpacity="0.28" />
+            <circle r={5.5 / v.zoom} fill="#e5162b" />
+            <circle r={2 / v.zoom} fill="#fff" fillOpacity="0.85" />
+          </g>
           {ghost && <GhostShape res={ghost} width={tool.width} />}
           {marquee && <rect className="marquee" x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} strokeWidth={1 / v.zoom} />}
           {selBounds && tool.tool === 'select' && (

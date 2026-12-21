@@ -5,20 +5,17 @@ import { useEffect, useState } from 'react';
 import { get, post, patch } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
 import { useAction, ErrorText, fmtTime } from '../ui/common.jsx';
-import { pageSvg } from '../board/exports.js';
+import AudienceStage from './AudienceStage.jsx';
+import { buildScene } from './scene.js';
 import { SessionForm } from '../pages/Live.jsx';
 
-export default function Studio({ me, board, pane, onStarted, onClose }) {
-  const [preview, setPreview] = useState(null);
+export default function Studio({ me, board, pane, frame, mediaUrl, onStarted, onClose }) {
+  // The preview is drawn by the same audience renderer the room uses, from the same scene data.
+  const scene = pane ? buildScene(pane) : null;
   const [existing, setExisting] = useState(null);
   const [policy, setPolicy] = useState(null);
   const { busy, error, run } = useAction();
 
-  useEffect(() => {
-    let off = false;
-    if (pane) pageSvg(pane, me.user.id).then((r) => { if (!off) setPreview(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(r.svg)}`); }).catch(() => {});
-    return () => { off = true; };
-  }, [pane?.id, pane?.page]);
   useEffect(() => {
     get('/api/live/sessions').then((r) => setExisting(r.sessions.filter((s) => (s.boardId === board.id || !s.boardId) && s.status !== 'ended' && (s.role === 'host' || s.role === 'cohost'))), () => setExisting([]));
     get('/api/live/policy').then(setPolicy, () => {});
@@ -46,10 +43,10 @@ export default function Studio({ me, board, pane, onStarted, onClose }) {
           <section className="card preview-card" aria-label="Audience preview">
             <header className="preview-head"><Icon name="board" size={20} /><b>Audience preview</b><span className="muted">/</span><span>Not live</span></header>
             <div className="preview-body">
-              {pane ? (preview ? <img src={preview} alt={`Audience view of ${pane.title}`} /> : <p className="muted">Preparing preview…</p>)
+              {scene ? <AudienceStage scene={scene} frame={frame} mediaUrl={mediaUrl} label={`Audience view of ${pane.title}`} />
                 : <p className="muted">Add a whiteboard pane to present it. Documents and other panes are shared in a later update.</p>}
             </div>
-            <footer className="preview-foot small muted"><Icon name="lock" size={14} />Only this page is shared. Tools, chat, people and notifications are never part of the audience view.</footer>
+            <footer className="preview-foot small muted"><Icon name="lock" size={14} />Only this page, as you frame it, and your laser pointer are shared. Tools, chat, people and notifications are never part of the audience view.</footer>
           </section>
           <section className="card settings-card">
             <h2 className="h2">Session settings</h2>

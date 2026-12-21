@@ -1,12 +1,36 @@
 // Live-room connection. A ticket comes from an authorised REST call; the socket carries chat,
-// people, hands and polls. Unexpected drops reconnect with a fresh ticket and back-off; the
+// people, hands, polls and the audience stage (the presented board page). Unexpected drops reconnect with a fresh ticket and back-off; the
 // server keeps the attendance record, so a reconnect is a new interval, not a new person.
 import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { cleanScene, cleanFrame } from '../live/scene.js';
 
 const FINAL = { 4000: 'ended', 4001: 'denied', 4002: 'removed', 4003: 'removed' };
 const BACKOFF = [1000, 2000, 4000, 8000, 15000];
 
-const initial = { status: 'connecting', session: null, you: null, people: [], messages: [], polls: [], notice: null, error: null, waiting: null, serverOffset: 0, attempt: 0 };
+const initial = { status: 'connecting', session: null, you: null, people: [], messages: [], polls: [], notice: null, error: null, waiting: null, serverOffset: 0, attempt: 0, stage: { scene: null, frame: null, media: {}, ink: {}, pointer: null } };
+const INK_STALE_MS = 4000;
+
+// The stage only changes through these messages, and everything is cleaned before it is kept.
+function stage(st, m) {
+  switch (m.t) {
+    case 'scene': {
+      const scene = cleanScene(m.scene);
+      if (!scene) return st;
+      const ids = new Set(scene.objects.map((o) => o.id));
+      const ink = Object.fromEntries(Object.entries(st.ink).filter(([id, k]) => !ids.has(id) && Date.now() - k.at < INK_STALE_MS));
+      return { ...st, scene, frame: cleanFrame(m.frame) || st.frame, ink };
+    }
+    case 'frame': return { ...st, frame: cleanFrame(m.frame) || st.frame };
+    case 'media': return typeof m.data === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(m.data) ? { ...st, media: { ...st.media, [m.hash]: m.data } } : st;
+    case 'ink': {
+      if (m.cancel) { const { [m.cancel]: _, ...rest } = st.ink; return { ...st, ink: rest }; }
+      if (!m.stroke?.id) return st;
+      return { ...st, ink: { ...st.ink, [m.stroke.id]: { ...m.stroke, at: Date.now() } } };
+    }
+    case 'pointer': return { ...st, pointer: m.off || !Number.isFinite(m.x) || !Number.isFinite(m.y) ? null : { x: m.x, y: m.y } };
+    default: return st;
+  }
+}
 
 function upsert(list, item) {
   const i = list.findIndex((x) => x.id === item.id);
@@ -18,11 +42,11 @@ function upsert(list, item) {
 
 function reducer(s, a) {
   switch (a.type) {
-    case 'connecting': return { ...s, status: s.status === 'in' || s.status === 'reconnecting' ? 'reconnecting' : 'connecting', attempt: a.attempt };
+    case 'connecting': return { ...s, status: s.status === 'in' || s.status === 'share' || s.status === 'reconnecting' ? 'reconnecting' : 'connecting', attempt: a.attempt };
     case 'msg': {
       const m = a.msg;
       switch (m.t) {
-        case 'welcome': return { ...s, status: 'in', attempt: 0, session: m.session, you: m.you, people: m.people, messages: m.messages, polls: m.polls, waiting: null, error: null, serverOffset: Date.parse(m.serverTime) - Date.now() };
+        case 'welcome': return { ...s, status: 'in', stage: { ...s.stage, ink: {}, pointer: null }, attempt: 0, session: m.session, you: m.you, people: m.people, messages: m.messages, polls: m.polls, waiting: null, error: null, serverOffset: Date.parse(m.serverTime) - Date.now() };
         case 'state': return { ...s, session: m.session, you: m.you, people: m.people, status: m.you.state === 'in' && s.status !== 'waiting' ? 'in' : s.status };
         case 'waiting': return { ...s, status: 'waiting', waiting: m, attempt: 0 };
         case 'message': return { ...s, messages: upsert(s.messages, m.message) };
@@ -33,6 +57,8 @@ function reducer(s, a) {
         case 'denied': return { ...s, status: 'denied' };
         case 'removed': return { ...s, status: 'removed', removedReason: m.reason };
         case 'ended': return { ...s, status: 'ended' };
+        case 'share.welcome': return { ...s, status: 'share', session: m.session, attempt: 0, error: null };
+        case 'scene': case 'frame': case 'media': case 'ink': case 'pointer': return { ...s, stage: stage(s.stage, m) };
         default: return s;
       }
     }

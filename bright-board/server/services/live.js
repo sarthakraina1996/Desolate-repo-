@@ -16,6 +16,16 @@ const TICKET_MS = 60_000;
 const MAX_TEXT = 1000;
 const HISTORY = 200;
 const CHAT_BURST = { n: 8, ms: 10_000 };
+// The audience stage. Hosts publish the board page they present as data (never a capture of
+// their screen); everyone admitted renders it in their own read-only view.
+const STAGE = {
+  small: 32 * 1024,              // largest message anyone but a host may send
+  scene: 1_500_000,              // one page of board content, as JSON
+  media: 5_600_000,              // one image as a data URL (about 4 MB of image)
+  mediaTotal: 24 * 1024 * 1024,  // images kept per room
+  burst: 90,                     // ink and pointer messages per second per connection
+};
+const MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 export const LIVE_DEFAULTS = {
   waitingRoom: true,
@@ -298,11 +308,14 @@ export function createLive({ db, config, accounts, storage }) {
     return p;
   }
 
-  function memberTicket(u, id, deviceId) {
+  // mode 'share': a host's clean share window. It shows only the audience stage, is not a
+  // person in the room and does not count toward attendance.
+  function memberTicket(u, id, deviceId, { mode } = {}) {
     const s = sessionRow(id);
     const role = roleIn(s, u);
     if (!role) fail(404, 'not_found', 'No such session.');
-    return ticketFor(s, u, role, deviceId, null);
+    if (mode === 'share' && role !== 'host' && role !== 'cohost') fail(403, 'not_host', 'Only hosts open a share window.');
+    return ticketFor(s, u, role, deviceId, null, mode === 'share' ? 'share' : null);
   }
   function linkTicket(u, token, deviceId) {
     const { l, s } = findLink(token);
@@ -310,10 +323,10 @@ export function createLive({ db, config, accounts, storage }) {
     db.prepare('UPDATE live_links SET uses = uses + 1 WHERE id = ?').run(l.id);
     return ticketFor(s, u, roleIn(s, u) || 'participant', deviceId, l.id);
   }
-  function ticketFor(s, u, role, deviceId, linkId) {
+  function ticketFor(s, u, role, deviceId, linkId, mode = null) {
     if (s.status === 'ended') fail(410, 'ended', 'This session has ended.');
     if (removed(s.id, `u:${u.id}`)) fail(403, 'removed', 'The host removed you from this session.');
-    return { ticket: issueTicket({ s: s.id, u: u.id, r: role, d: deviceId ? String(deviceId).slice(0, 80) : null, l: linkId }), sessionId: s.id };
+    return { ticket: issueTicket({ s: s.id, u: u.id, r: role, d: deviceId ? String(deviceId).slice(0, 80) : null, l: linkId, ...(mode ? { m: mode } : {}) }), sessionId: s.id };
   }
 
   function guestTicket(token, { name, resume } = {}, deviceId) {
@@ -341,7 +354,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   function roomFor(s) {
     let r = rooms.get(s.id);
-    if (!r) { r = { id: s.id, tenantId: s.tenant_id, session: s, conns: new Set(), admitted: new Set(), hands: new Map(), muted: new Set() }; rooms.set(s.id, r); }
+    if (!r) { r = { id: s.id, tenantId: s.tenant_id, session: s, conns: new Set(), admitted: new Set(), hands: new Map(), muted: new Set(), stage: null, media: new Map(), mediaBytes: 0 }; rooms.set(s.id, r); }
     return r;
   }
 
@@ -362,11 +375,74 @@ export function createLive({ db, config, accounts, storage }) {
     room.admitted.add(c.subject);
     openInterval(room, c);
     send(c, welcome(room, c));
+    sendStage(room, c);
+  }
+
+  // ---------- audience stage ----------
+  // Who receives the stage: admitted people and share windows. Waiting people see nothing.
+  const watching = (c) => c.state === 'in' || c.mode === 'share';
+  function sendStage(room, c) {
+    for (const [hash, m] of room.media) send(c, { t: 'media', hash, mime: m.mime, data: m.data });
+    if (room.stage) send(c, { t: 'scene', scene: room.stage.scene, frame: room.stage.frame });
+  }
+  function relay(room, from, m) {
+    const out = JSON.stringify(m);
+    for (const x of room.conns) if (x !== from && watching(x) && x.ws.readyState === 1) x.ws.send(out);
+  }
+  const num = (v) => typeof v === 'number' && Number.isFinite(v);
+  const isFrame = (f) => f && num(f.x) && num(f.y) && num(f.w) && num(f.h) && f.w > 0 && f.h > 0;
+  function burst(c) {
+    const t = Math.floor(Date.now() / 1000);
+    if (c.burstAt !== t) { c.burstAt = t; c.burstN = 0; }
+    c.burstN += 1;
+    return c.burstN > STAGE.burst;
+  }
+  function stageMessage(room, c, msg, size) {
+    if (!isHost(c)) return err(c, 'not_host', 'Only hosts present to the room.');
+    switch (msg.t) {
+      case 'scene': {
+        const sc = msg.scene;
+        if (size > STAGE.scene || !sc || typeof sc !== 'object' || !Array.isArray(sc.objects) || !isFrame(msg.frame)) return err(c, 'bad_scene', 'That board page could not be shared.');
+        room.stage = { scene: sc, frame: msg.frame, by: c.subject };
+        return relay(room, c, { t: 'scene', scene: sc, frame: msg.frame });
+      }
+      case 'frame': {
+        if (!room.stage || !isFrame(msg.frame)) return undefined;
+        room.stage.frame = msg.frame;
+        return relay(room, c, { t: 'frame', frame: msg.frame });
+      }
+      case 'ink': {
+        if (burst(c)) return undefined;
+        const k = msg.stroke;
+        if (msg.cancel) return relay(room, c, { t: 'ink', cancel: String(msg.cancel).slice(0, 64) });
+        if (!k || typeof k.id !== 'string' || !Array.isArray(k.points)) return undefined;
+        return relay(room, c, { t: 'ink', stroke: k });
+      }
+      case 'pointer': {
+        if (burst(c)) return undefined;
+        if (msg.off) return relay(room, c, { t: 'pointer', off: true });
+        if (!num(msg.x) || !num(msg.y)) return undefined;
+        return relay(room, c, { t: 'pointer', x: msg.x, y: msg.y });
+      }
+      case 'media': {
+        const hash = String(msg.hash || '');
+        const mime = String(msg.mime || '');
+        const data = String(msg.data || '');
+        if (!/^[\w-]{8,128}$/.test(hash) || !MEDIA_TYPES.includes(mime) || !data.startsWith(`data:${mime};base64,`) || data.length > STAGE.media) return err(c, 'bad_media', 'That image could not be shared. Images up to 4 MB in PNG, JPEG, WebP or GIF are shown to the audience.');
+        if (room.media.has(hash)) return undefined;
+        if (room.mediaBytes + data.length > STAGE.mediaTotal) return err(c, 'media_full', 'This session has shared as many images as it can hold.');
+        room.media.set(hash, { mime, data });
+        room.mediaBytes += data.length;
+        return relay(room, c, { t: 'media', hash, mime, data });
+      }
+      default: return undefined;
+    }
   }
 
   function people(room, forHost) {
     const by = new Map();
     for (const c of room.conns) {
+      if (c.mode === 'share') continue;
       if (!forHost && c.state !== 'in') continue;
       const p = by.get(c.subject) || { subject: c.subject, name: c.name, role: c.role, guest: !!c.guestId, state: c.state, devices: 0 };
       p.devices += 1;
@@ -387,7 +463,7 @@ export function createLive({ db, config, accounts, storage }) {
       you: { subject: c.subject, name: c.name, role: c.role, state: c.state, muted: room.muted.has(c.subject), hand: room.hands.has(c.subject) },
       people: people(room, isHost(c)) };
   }
-  const broadcastState = (room) => { for (const c of room.conns) send(c, stateFor(room, c)); };
+  const broadcastState = (room) => { for (const c of room.conns) if (c.mode !== 'share') send(c, stateFor(room, c)); };
 
   // ---------- messages ----------
   function canSee(m, c) {
@@ -434,7 +510,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   // ---------- actions ----------
   const err = (c, code, message) => send(c, { t: 'error', code, message });
-  function subjectConns(room, subject) { return [...room.conns].filter((c) => c.subject === subject); }
+  function subjectConns(room, subject) { return [...room.conns].filter((c) => c.subject === subject && c.mode !== 'share'); }
   function actorUser(c) { return c.userId ? userRow(c.userId) : null; }
 
   function postMessage(room, c, { kind = 'public', text, to }) {
@@ -502,11 +578,13 @@ export function createLive({ db, config, accounts, storage }) {
     pushMessage(room, messageRow(room, m.id), prev);
   }
 
-  function handle(room, c, msg) {
+  function handle(room, c, msg, size) {
     const st = room.session;
     if (msg.t === 'ping') return send(c, { t: 'pong', serverTime: now() });
+    if (c.mode === 'share') return undefined; // a share window only watches
     if (c.state !== 'in') return err(c, 'waiting', 'Wait for the host to let you in.');
     switch (msg.t) {
+      case 'scene': case 'frame': case 'ink': case 'pointer': case 'media': return stageMessage(room, c, msg, size);
       case 'chat': return postMessage(room, c, msg);
       case 'message': return moderateMessage(room, c, msg);
       case 'hand': {
@@ -581,21 +659,33 @@ export function createLive({ db, config, accounts, storage }) {
     const room = roomFor(s);
     room.session = s;
     const c = { ws, subject, userId: u?.id || null, guestId: g?.id || null, linkId: p.l || null, name: u ? u.display_name : `${g.name} (guest)`, role, device: p.d, state: 'waiting', alive: true, intervalId: null };
+    if (p.m === 'share') {
+      if (!isHost(c)) { ws.close(4003, 'not allowed'); return; }
+      c.mode = 'share';
+      c.state = 'share';
+    }
     room.conns.add(c);
+    if (c.mode === 'share') {
+      send(c, { t: 'share.welcome', session: { id: s.id, title: s.title, status: s.status } });
+      sendStage(room, c);
+    }
     const st = settingsOf(s);
     const skipWaiting = isHost(c) || (s.status === 'live' && (room.admitted.has(subject) || (!st.waitingRoom && !c.guestId)));
-    if (skipWaiting) admitConn(room, c);
+    if (c.mode === 'share') { /* watches only */ }
+    else if (skipWaiting) admitConn(room, c);
     else send(c, { t: 'waiting', reason: s.status === 'live' ? 'admission' : 'not_started', session: { title: s.title, host: userRow(s.host_id).display_name, scheduledFor: s.scheduled_for } });
-    broadcastState(room);
+    if (c.mode !== 'share') broadcastState(room);
     ws.on('pong', () => {
       c.alive = true;
       if (c.intervalId) db.prepare('UPDATE attendance_intervals SET last_seen_at = ? WHERE id = ?').run(now(), c.intervalId);
     });
     ws.on('message', (data, isBinary) => {
       if (isBinary) return;
+      // Only hosts may send board pages and images; anything else that large closes the socket.
+      if (data.length > STAGE.small && !(isHost(c) && c.state === 'in')) { ws.close(1009, 'message too big'); return; }
       const msg = json(String(data), null);
       if (!msg || typeof msg.t !== 'string') return err(c, 'bad_message', 'Malformed message.');
-      try { room.session = sessionRow(room.id) || room.session; handle(room, c, msg); }
+      try { room.session = sessionRow(room.id) || room.session; handle(room, c, msg, data.length); }
       catch (e) { console.error(`[bright-board] live ${msg.t}: ${e?.name}: ${e?.message}`); err(c, 'server_error', 'Something went wrong.'); }
     });
     ws.on('close', () => {
@@ -609,7 +699,7 @@ export function createLive({ db, config, accounts, storage }) {
   }
 
   // ---------- WebSocket plumbing ----------
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: STAGE.media + 4096 });
   function originOk(req) {
     const origin = req.headers.origin;
     if (!origin) return false;

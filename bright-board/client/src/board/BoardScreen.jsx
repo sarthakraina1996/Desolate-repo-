@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import { Wordmark, useRouter, useToast, Dialog, ErrorText, LoadingState, OfflineBanner, timeAgo } from '../ui/common.jsx';
-import { kvGet, kvSet } from '../lib/idb.js';
+import { kvGet, kvSet, getMedia } from '../lib/idb.js';
 import { pendingFiles, isPackage } from '../lib/boards.js';
 import { loadDisplayProfile } from '../lib/display.js';
 import { useSyncStatus, STATE_LABEL } from '../lib/sync.js';
@@ -20,6 +20,8 @@ import { get as apiGet, post as apiPost } from '../lib/api.js';
 import { useLiveRoom } from '../lib/live.js';
 import LivePanel from '../live/LivePanel.jsx';
 import Studio from '../live/Studio.jsx';
+import ShareOut from '../live/ShareOut.jsx';
+import { buildScene, frameOf, cleanObject, mediaHashes } from '../live/scene.js';
 import { can } from '@shared/roles.js';
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
@@ -235,6 +237,77 @@ export default function BoardScreen({ me, boardId, offline }) {
     e.target.addEventListener('pointerup', up);
   };
 
+  // ---------- presenting: the audience scene ----------
+  // The presented pane is the whiteboard the host last worked in. Its page is published as data
+  // (buildScene) with the area the host is looking at; nothing else on this screen is sent.
+  const [presentedId, setPresentedId] = useState(null);
+  const [shareOut, setShareOut] = useState(false);
+  useEffect(() => { if (activePane?.type === 'board') setPresentedId(activePane.id); }, [activePane?.id, activePane?.type]);
+  const presented = byId.get(presentedId)?.type === 'board' ? byId.get(presentedId) : visible.find((p) => p.type === 'board') || null;
+  const presentedView = presented ? views[`${presented.id}:${presented.pages[presented.page].id}`] || { x: 0, y: 0, zoom: 1 } : null;
+  const surfaceSize = (paneId) => {
+    const el = document.querySelector(`.surface[data-pane="${CSS.escape(paneId)}"]`);
+    const r = el?.getBoundingClientRect();
+    return r && r.width ? { width: r.width, height: r.height } : { width: 1280, height: 720 };
+  };
+  const presenting = !!liveId && room.status === 'in' && room.isHost;
+  const pub = useRef({ scene: '', frame: '', media: new Set(), timer: 0, ink: 0, inkNext: null, laser: 0, laserNext: undefined });
+  const publish = useCallback(() => {
+    const st = pub.current;
+    if (!presenting || !presented) return;
+    const scene = buildScene(presented);
+    const frame = frameOf(presentedView, surfaceSize(presented.id));
+    const sj = JSON.stringify(scene);
+    const fj = JSON.stringify(frame);
+    // Images first, once per connection, so the page never points at a missing picture for long.
+    for (const hash of mediaHashes(scene)) {
+      if (st.media.has(hash)) continue;
+      st.media.add(hash);
+      getMedia(u.id, hash).then((m) => {
+        const mime = m?.mime || m?.blob.type;
+        if (!m || m.blob.size > 4 * 1024 * 1024 || !/^image\/(png|jpeg|webp|gif)$/.test(mime)) { toast('An image on this page is too large or not a PNG, JPEG, WebP or GIF, so the audience sees a blank box for it.'); return; }
+        const r = new FileReader();
+        r.onload = () => room.send({ t: 'media', hash, mime, data: String(r.result).replace(/^data:[^;]*;/, `data:${mime};`) });
+        r.readAsDataURL(m.blob);
+      }).catch(() => {});
+    }
+    if (sj !== st.scene) { st.scene = sj; st.frame = fj; room.send({ t: 'scene', scene, frame }); }
+    else if (fj !== st.frame) { st.frame = fj; room.send({ t: 'frame', frame }); }
+  }, [presenting, presented, presentedView, room.send, u.id, toast]);
+  // A new connection (start, reconnect) starts from nothing: send everything again.
+  useEffect(() => { if (presenting) pub.current = { ...pub.current, scene: '', frame: '', media: new Set() }; }, [presenting]);
+  const publishRef = useRef(publish);
+  publishRef.current = publish;
+  // Throttled, not debounced: a long pan still updates the audience about 16 times a second.
+  useEffect(() => {
+    if (!presenting || pub.current.timer) return;
+    pub.current.timer = setTimeout(() => { pub.current.timer = 0; publishRef.current(); }, 60);
+  }, [publish, store.version, presented?.page, box.width, box.height, L?.kind, L?.maximised]);
+  useEffect(() => () => clearTimeout(pub.current.timer), []);
+  // Ink in progress and the laser go out at most every 50 and 33 ms; the last sample always does.
+  const onLiveInk = useCallback((stroke, doneId) => {
+    const st = pub.current;
+    if (!presenting) return;
+    if (stroke) {
+      st.inkNext = stroke;
+      if (st.ink) return;
+      st.ink = setTimeout(() => { st.ink = 0; if (st.inkNext) room.send({ t: 'ink', stroke: cleanObject(st.inkNext) }); st.inkNext = null; }, 50);
+      return;
+    }
+    clearTimeout(st.ink); st.ink = 0; st.inkNext = null;
+    // After pen-up the page (with the finished stroke or the shape it became) goes first.
+    setTimeout(() => { publishRef.current(); room.send({ t: 'ink', cancel: doneId }); }, 0);
+  }, [presenting, room.send]);
+  const onLaser = useCallback((w) => {
+    const st = pub.current;
+    if (!presenting) return;
+    st.laserNext = w;
+    if (!w) { clearTimeout(st.laser); st.laser = 0; room.send({ t: 'pointer', off: true }); return; }
+    if (st.laser) return;
+    st.laser = setTimeout(() => { st.laser = 0; const p = st.laserNext; if (p) room.send({ t: 'pointer', x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }); }, 33);
+  }, [presenting, room.send]);
+  const presentingProps = useMemo(() => ({ onLiveInk, onLaser }), [onLiveInk, onLaser]);
+
   // ---------- keyboard ----------
   useEffect(() => {
     const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
@@ -247,7 +320,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       if (mod || e.altKey) return;
       if (e.key === ' ' && !e.repeat) { e.preventDefault(); setToolState((t) => ({ ...t, spaceHeld: true })); return; }
       if (e.key === 'Escape' && focus) { setFocus(false); return; }
-      const map = { p: 'pen', h: 'highlighter', e: 'eraser', s: 'shapes', t: 'text', v: 'select' };
+      const map = { p: 'pen', h: 'highlighter', e: 'eraser', s: 'shapes', t: 'text', v: 'select', l: 'laser' };
       if (map[e.key.toLowerCase()]) setTool({ tool: map[e.key.toLowerCase()] });
       else if (e.key === 'f') setFocus((f) => !f);
       else if (/^[1-4]$/.test(e.key)) applyColour(QUICK_COLOURS[Number(e.key) - 1].hex);
@@ -334,7 +407,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Redo', icon: 'redo', disabled: !activePane || !store.canRedo(activePane.id), run: () => store.redo(activePane.id), keepOpen: true },
       { label: focus ? 'Exit focus' : 'Focus', icon: focus ? 'restore' : 'focus', run: () => setFocus(!focus) },
       { label: 'Split', icon: 'split', run: () => setSplitOpen(true) },
-      { label: 'Laser', icon: 'laser', ...later(3) },
+      T('laser', 'laser', 'Laser'),
       { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
     ] },
     { label: 'Session', items: sessionItems.map(([icon, label]) => {
@@ -362,7 +435,8 @@ export default function BoardScreen({ me, boardId, offline }) {
               onChange={(e) => store.change((b) => { b.title = e.target.value; })} />
           </div>
           <div className="row">
-            <span className="btn lite"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>
+            {liveId ? <button className="btn" onClick={() => setShareOut(true)} data-testid="audience-view"><Icon name="web" />Audience</button>
+              : <span className="btn lite"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>}
             <button className="btn" onClick={() => { importTarget.current = null; fileInput.current.click(); }}><Icon name="files" />Import</button>
             <button className="btn" onClick={() => setSplitOpen(true)} aria-haspopup="dialog"><Icon name="split" />Split</button>
             {liveId ? (
@@ -398,7 +472,8 @@ export default function BoardScreen({ me, boardId, offline }) {
               <div key={pane.id} className="pane-slot" style={style}>
                 <View pane={pane} store={store} tool={tool} active={activePane?.id === pane.id} maximised={L.maximised === pane.id}
                   onActivate={() => { if (L.active !== pane.id) store.change((b) => { b.layout.active = pane.id; }); }}
-                  views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version} />
+                  views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version}
+                  presenting={presenting && presented?.id === pane.id ? presentingProps : null} />
               </div>
             );
           })}
@@ -487,8 +562,13 @@ export default function BoardScreen({ me, boardId, offline }) {
         </Dialog>
       )}
       {studioOpen && (
-        <Studio me={me} board={board} pane={activeBoardPane || visible.find((p) => p.type === 'board') || board.panes.find((p) => p.type === 'board')}
+        <Studio me={me} board={board} pane={presented || board.panes.find((p) => p.type === 'board')}
+          frame={presented ? frameOf(presentedView, surfaceSize(presented.id)) : null} mediaUrl={store.mediaUrl}
           onClose={() => setStudioOpen(false)} onStarted={(id) => { setStudioOpen(false); setLiveId(id); setPanel((p) => ({ open: true, tab: 'people', n: p.n + 1 })); toast('You are live'); }} />
+      )}
+      {shareOut && liveId && (
+        <ShareOut sessionId={liveId} scene={presented ? buildScene(presented) : null} frame={presented ? frameOf(presentedView, surfaceSize(presented.id)) : null}
+          mediaUrl={store.mediaUrl} onClose={() => setShareOut(false)} />
       )}
       {confirmEnd && (
         <Dialog title="End the session for everyone?" onClose={() => setConfirmEnd(false)} footer={<>

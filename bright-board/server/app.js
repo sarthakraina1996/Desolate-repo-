@@ -256,7 +256,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.post('/api/live/sessions/:id/cohosts', requireUser, (req, res) => res.json({ session: live.setCohost(req.user, req.params.id, req.body || {}) }));
   app.post('/api/live/sessions/:id/links', requireUser, (req, res) => res.status(201).json(live.createLink(req.user, req.params.id, req.body || {})));
   app.post('/api/live/sessions/:id/links/:linkId/revoke', requireUser, (req, res) => res.json({ session: live.revokeLink(req.user, req.params.id, req.params.linkId) }));
-  app.post('/api/live/sessions/:id/ticket', requireUser, limit(30, 60_000), (req, res) => res.json(live.memberTicket(req.user, req.params.id, deviceOf(req))));
+  app.post('/api/live/sessions/:id/ticket', requireUser, limit(30, 60_000), (req, res) => res.json(live.memberTicket(req.user, req.params.id, deviceOf(req), { mode: req.body?.mode })));
   const sendExport = (res, x, name) => {
     res.set({ 'content-type': x.type, 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store' });
     res.send(x.body);

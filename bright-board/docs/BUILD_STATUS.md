@@ -14,7 +14,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M0 baseline | Done | Workspace, pinned deps, tokens, secure config, SQL migrations, test harness, compatibility matrix below |
 | M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
 | M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
-| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX). Next: shared ink and audience scene, camera/mic/screen, recording, delivery | 12 live + 9 attendance unit tests; E2E 13/13 live, 13/13 attendance |
+| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window). Next: camera/mic/screen, recording, delivery | 12 live + 9 attendance + 5 stage + 3 scene unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage |
 | M4 Astra | Not started | Launcher tab is disabled and labelled |
 | M5 hardening and packaging | Not started | |
 
@@ -77,7 +77,11 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Waiting room and moderation | Done. Waiting before the start and until admitted; guests always wait; admit/deny/admit all; pause a person's chat; remove (cannot rejoin, audited); suspended members leave at the next heartbeat | same, `client/src/live/LivePanel.jsx` |
 | Side chat: public messages, host announcements, moderated Q&A, polls, raise hand, pinned messages, reporting | Done. Questions reach hosts first and appear when approved; hidden messages vanish for participants; reports notify hosts and are audited (metadata only); per-person burst limit | same |
 | Private chat, and turning it off between minors | Done. Off, with hosts only (default), or between participants only if the organisation allows it (off by default) | `services/live.js`, Admin → Organisation |
-| Presenter view separate from the audience | Partly. Live studio previews only the board page; the presenter's panel, dock and launcher are outside it. The audience scene itself (shared ink) is the next slice | `client/src/live/Studio.jsx`, `board/BoardScreen.jsx` |
+| Separate presenter and audience render trees; publish only the audience scene | Done for whiteboard panes. The host's page is sent as data built from an allow-list (strokes, shapes, text, images; the area being viewed), never a screen capture, so the dock, launcher, panel, chat, people, attendance and notifications cannot be in it. The audience draws it with its own read-only renderer (`AudienceStage`), which cleans everything again. Only admitted people and the host's share window receive it | `client/src/live/scene.js`, `client/src/live/AudienceStage.jsx`, `services/live.js` |
+| Preview before going live | Done. Live studio and the Audience dialog draw the preview with the same renderer and the same scene the room receives | `live/Studio.jsx`, `live/ShareOut.jsx` |
+| Live ink, laser pointer, reframing | Done. Ink in progress is sent about 20 times a second and replaced by the finished stroke (or the shape it snapped to) at pen-up; the laser follows the pen or mouse and hides when it leaves; zoom and pan reframe the audience view; images up to 4 MB (PNG, JPEG, WebP, GIF) are sent once. Per-connection rate limit; only hosts may publish; anything over 32 KB from anyone else closes the socket | `board/Surface.jsx`, `board/BoardScreen.jsx`, `services/live.js` |
+| Clean share window; guided Discord Go Live; window sharing for Teams/Zoom/Meet | Done as a share window plus written steps. `/live/<id>/share` shows only the audience view (no controls, no cursor), is host-only, is not a person and adds no attendance. Bright Board is not connected to these apps: the host picks the window there | `live/ShareWindow.jsx`, `live/ShareOut.jsx` |
+| PDF, image, spreadsheet and document panes in the audience view | Not done: only whiteboard panes are presented in this build | |
 | Verified attendance: authorised join/leave, reconnects, server time | Done. One interval per admitted connection, timed by the server; reconnects and second devices add intervals that are merged per person, so time is never counted twice; open intervals end at the last heartbeat after a crash | `services/live.js`, `services/attendance.js` |
 | Late and partial thresholds | Done. Organisation defaults (late after 10 min, partial below 75 %) with per-session overrides; partial is judged once the session ends; time outside the session is clipped | `services/attendance.js`, Admin → Organisation, Room rules |
 | Rotating in-person QR | Done. HMAC code per 30-second step (current and previous accepted), only while live, only for people allowed in the session, once per person; a signed-out scan returns to the check-in after sign-in | `services/attendance.js`, `client/src/live/Attendance.jsx` |
@@ -86,7 +90,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Class, team, person and date-range reports; protected export | Done. Hosts see their own sessions, admins with audit permission see the organisation. CSV (UTF-8 BOM, formula-looking cells neutralised) and XLSX (values only, no formulas); every export is audited | `services/attendance.js`, `server/csv.js`, Admin → Attendance, Live → Attendance |
 | Guests and public viewers | Guests are listed apart as not verified and never counted. Public stream views do not exist yet | same |
 | Breakout groups, translation | Not done | |
-| Shared ink, camera, microphone, screen, recording, broadcast, delivery channels | Not done yet (next slices). YouTube RTMPS and an SFU such as LiveKit are not integrated | |
+| Camera, microphone, screen, recording, broadcast, delivery channels | Not done yet (next slice). YouTube RTMPS (the guide points to an encoder the host controls, such as OBS) and an SFU such as LiveKit are not integrated | |
 
 ## Commands
 
@@ -136,14 +140,14 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-21)
 
-- `npm test`: 112 tests, 112 pass (accounts incl. TOTP replay, OIDC with a fake
+- `npm test`: 120 tests, 120 pass (accounts incl. TOTP replay, OIDC with a fake
   provider, organisation storage, admin incl. reassignment, assigned boards and
-  audit export, live rooms, attendance, documents, XLSX reader, layouts, package, shapes).
+  audit export, live rooms, attendance, the audience stage and scene cleaning, documents, XLSX reader, layouts, package, shapes).
 - `npm audit`: 0 vulnerabilities (exceljs removed; Vite bumped to 6.4.6 for
   the dev-server advisories).
 - `npm run build`: succeeds. pdf.js, mammoth and the EPUB reader are split and
   loaded on demand; the 940 KB ExcelJS chunk is gone.
-- `npm run e2e` runs six browser checks against in-process servers with
+- `npm run e2e` runs seven browser checks against in-process servers with
   capture mail; screenshots and results go to `e2e/output/` (gitignored):
   - `e2e/m1-flow.js`: 25/25 (bootstrap to offline reopen, including the
     sample XLSX opened with the new reader and its total verified).
@@ -168,6 +172,13 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
     checked in, the live register, late and partial after the session,
     correction with a reason, CSV and Excel downloads, the date-range report
     filtered to one person, students refused the register).
+  - `e2e/m3-stage.js`: 13/13 (Studio preview through the audience renderer,
+    a waiting student sees nothing, the admitted student's room draws the
+    page, ink appears while the pen is still down and is not doubled after
+    pen-up, board text arrives while a private message stays out of the
+    stage, laser pointer shows and hides, zoom reframes, an image is sent,
+    Audience dialog with app guides, share window with no controls, no extra
+    person or attendance, end clears every view).
 
 These are fake-provider and local tests. No real Google, Microsoft, Drive,
 OneDrive or mail provider was called.
@@ -214,11 +225,12 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 
 ## Next task
 
-M3 slice 3: shared ink with a separate audience render tree (the audience
-room shows the host's board page, never the presenter's controls), a clean
-share window for Discord/Teams/Zoom/Meet, and the laser pointer. Then
-camera/mic/screen over WebRTC, recording and delivery. Then M4 Astra and M5
-hardening. Resume with:
+M3 slice 4: camera, microphone and screen over WebRTC (signalled over the
+live socket, device checks, audio-only fallback; without a TURN server this
+works on the same network only), local recording in crash-tolerant chunks
+with indicators and consent (private chat never recorded), and delivery
+(expiring revocable links, email through the configured mail capture, QR,
+user-started WhatsApp compose). Then M4 Astra and M5 hardening. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

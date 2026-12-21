@@ -106,7 +106,8 @@ export function BoardPane(props) {
   return (
     <PaneFrame {...props} menu={menu} controls={<PageControls page={pane.page} count={pane.pages.length} onPage={goPage} onAdd={addPage} />}>
       <Surface paneId={pane.id} page={pane.page} objects={page.objects} view={view} setView={setView} tool={tool}
-        apply={store.apply} undo={store.undo} paper={page.background} active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'} />
+        apply={store.apply} undo={store.undo} paper={page.background} active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
+        onLiveInk={props.presenting?.onLiveInk} onLaser={props.presenting?.onLaser} />
       <ZoomChip view={view} setView={setView} />
     </PaneFrame>
   );

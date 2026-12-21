@@ -6,6 +6,7 @@ import { Wordmark, LoadingState, Spinner, Dialog, useToast } from '../ui/common.
 import { post } from '../lib/api.js';
 import { useLiveRoom } from '../lib/live.js';
 import LivePanel from './LivePanel.jsx';
+import AudienceStage from './AudienceStage.jsx';
 
 export default function Room({ getTicket, onHome, homeLabel = 'Back to home' }) {
   const room = useLiveRoom(getTicket);
@@ -69,11 +70,18 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home' }) 
       </header>
       <div className="room-body">
         <main className="room-stage" aria-label="Session stage">
-          <div className="stage-card">
-            <div className="icon-ring"><Icon name="board" /></div>
-            <p className="h3">{s?.title}</p>
-            <p className="muted">{host ? 'Present a board from the board screen with Live studio. This console runs the room without one.' : 'The host has not shared a board yet. Chat, questions and polls work in the panel.'}</p>
-          </div>
+          {room.stage.scene ? (
+            <div className="stage-frame">
+              <AudienceStage {...room.stage} />
+              <span className="stage-caption">{room.stage.scene.pane.title} · page {room.stage.scene.page.index + 1} of {room.stage.scene.page.count}</span>
+            </div>
+          ) : (
+            <div className="stage-card">
+              <div className="icon-ring"><Icon name="board" /></div>
+              <p className="h3">{s?.title}</p>
+              <p className="muted">{host ? 'Present a board from the board screen with Live studio. This console runs the room without one.' : 'The host has not shared a board yet. Chat, questions and polls work in the panel.'}</p>
+            </div>
+          )}
         </main>
         {panel && <LivePanel room={room} onClose={() => setPanel(false)} />}
       </div>
