@@ -14,7 +14,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M0 baseline | Done | Workspace, pinned deps, tokens, secure config, SQL migrations, test harness, compatibility matrix below |
 | M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
 | M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
-| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window). Next: camera/mic/screen, recording, delivery | 12 live + 9 attendance + 5 stage + 3 scene unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage |
+| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). Not done: breakout groups, translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media |
 | M4 Astra | Not started | Launcher tab is disabled and labelled |
 | M5 hardening and packaging | Not started | |
 
@@ -90,7 +90,15 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Class, team, person and date-range reports; protected export | Done. Hosts see their own sessions, admins with audit permission see the organisation. CSV (UTF-8 BOM, formula-looking cells neutralised) and XLSX (values only, no formulas); every export is audited | `services/attendance.js`, `server/csv.js`, Admin → Attendance, Live → Attendance |
 | Guests and public viewers | Guests are listed apart as not verified and never counted. Public stream views do not exist yet | same |
 | Breakout groups, translation | Not done | |
-| Camera, microphone, screen, recording, broadcast, delivery channels | Not done yet (next slice). YouTube RTMPS (the guide points to an encoder the host controls, such as OBS) and an SFU such as LiveKit are not integrated | |
+| Camera, microphone, screen sharing | Done as a peer-to-peer WebRTC mesh signalled over the live socket (perfect negotiation). The server decides who may send: hosts always, participants only when the session allows "everyone", screen sharing hosts only, never guests or viewers, and never when the account's feature switch is off. It relays only sanitised signalling and tells every receiver which streams are on, so a client shows only what the server declared. Hosts can turn off a participant's mic or camera (never the main host's) | `services/live.js`, `client/src/live/media.js`, `client/src/live/MediaUI.jsx` |
+| Device selector, permission checks, mic level, test sound, mute, camera switch, screen preview, echo suppression, low bandwidth, reconnection, audio-only fallback | Done. Choose mic, camera and speaker (where the browser allows it); a blocked or missing camera shows the reason and the rest keeps working; echo cancellation, noise suppression and auto gain are requested; "Low bandwidth" lowers the video bitrates for that person; "Audio only" stops receiving video; after the socket reconnects, the device re-announces what it sends and peer connections are rebuilt (covered by code, not by the browser test). A screen is shown to the host as a preview before it is shared, and Bright Board's own tab is excluded from the picker | same |
+| STUN/TURN | `BB_STUN_URLS`, `BB_TURN_URLS`, `BB_TURN_SECRET` (coturn `use-auth-secret`, short-lived HMAC credentials per connection, `BB_TURN_TTL_SECONDS`). None is configured by default, so without a TURN server only devices that can reach each other directly connect | `server/config.js`, `services/live.js` |
+| Recording: consent, persistent indicator for everyone, pause/resume/stop, post-session review | Done for local recording by a host or co-host (`media.record` permission and the organisation's switch). The host confirms a consent list (what is and is never recorded); everyone in the room sees "Recording" or "Recording paused" and a notice; recording stops if the host leaves for more than 30 s or the session ends. Stop opens a review with a player, length, size, Save to session, Download and Delete | `services/live.js`, `client/src/live/Recording.jsx` |
+| What a recording can contain | Only the audience view: the audience scene drawn by the audience renderer (or the shared screen) plus camera tiles that are on, and the mixed voices. Admin controls, private notes, chat (public or private), people, attendance, answer keys and notifications are not drawn into it, because the recording is composed from the audience scene, not the screen | `client/src/live/recorder.js` |
+| Crash-tolerant local recording, storage checks, finalisation | Done. 1-second chunks are written to IndexedDB as they arrive; recording needs about 300 MB free to start and stops below 100 MB (checked every 15 s); after a crash or reload the next visit offers to recover the recording from its chunks | same |
+| Saved recordings | Upload is streamed and checked server-side (WebM/MP4 signature, size limit `BB_MAX_RECORDING_MB`, organisation quota `BB_RECORDING_QUOTA_MB`), idempotent per device recording, private by default, range requests for playback, deletion removes the file and turns off its links; all audited | `server/services/recordings.js`, `server/migrations/006_recordings.sql` |
+| Delivery: secure expiring links, QR, OS share sheet, WhatsApp, email | Done for recordings. Before sending, a preview shows the audience, what is shared, the permissions and the expiry. Links are 256-bit, only a keyed hash is stored, 1 hour to 30 days, revocable, view counts shown; "Anyone with the link" is off unless the organisation turns on share links, otherwise only invited signed-in members can open them. Download is off unless chosen. Sharing uses the OS share sheet where available, a QR code, a WhatsApp compose link the user sends themselves (wa.me), and a mailto compose. "Email the invited people" sends one message per person through the configured mail transport (capture in development), tracks queued/sent/failed with Retry failed, never sends the same link twice to one person, and never lists recipients to each other or stores addresses in the audit. The dialog says downloaded copies cannot be recalled | `services/recordings.js`, `client/src/live/Delivery.jsx`, `client/src/live/Replay.jsx` |
+| WhatsApp Business templates, notes and homework delivery, broadcast | Not done. WhatsApp is compose-only (no Business API account). Only recordings are delivered. YouTube RTMPS (the guide points to an encoder the host controls, such as OBS) and an SFU such as LiveKit are not integrated | |
 
 ## Commands
 
@@ -140,14 +148,16 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-21)
 
-- `npm test`: 120 tests, 120 pass (accounts incl. TOTP replay, OIDC with a fake
+- `npm test`: 129 tests, 129 pass (accounts incl. TOTP replay, OIDC with a fake
   provider, organisation storage, admin incl. reassignment, assigned boards and
-  audit export, live rooms, attendance, the audience stage and scene cleaning, documents, XLSX reader, layouts, package, shapes).
+  audit export, live rooms, attendance, the audience stage and scene cleaning,
+  media signalling and permissions, TURN credentials, recording rules, recording
+  upload/links/email/delete, documents, XLSX reader, layouts, package, shapes).
 - `npm audit`: 0 vulnerabilities (exceljs removed; Vite bumped to 6.4.6 for
   the dev-server advisories).
 - `npm run build`: succeeds. pdf.js, mammoth and the EPUB reader are split and
   loaded on demand; the 940 KB ExcelJS chunk is gone.
-- `npm run e2e` runs seven browser checks against in-process servers with
+- `npm run e2e` runs eight browser checks against in-process servers with
   capture mail; screenshots and results go to `e2e/output/` (gitignored):
   - `e2e/m1-flow.js`: 25/25 (bootstrap to offline reopen, including the
     sample XLSX opened with the new reader and its total verified).
@@ -179,9 +189,22 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
     stage, laser pointer shows and hides, zoom reframes, an image is sent,
     Audience dialog with app guides, share window with no controls, no extra
     person or attendance, end clears every view).
+  - `e2e/m3-media.js`: 13/13 with Chromium's fake camera and microphone
+    (`--use-fake-device-for-media-stream`): the teacher's camera and mic reach
+    a student peer to peer and the student's reach the teacher; the host turns
+    a student's camera off; a blocked camera (simulated with a
+    `NotAllowedError`, since headless Chromium shows no real prompt) is
+    explained and the mic still works; device dialog with level meter and test
+    sound; a screen is previewed then shared and stopped; consent, the
+    indicator for every student, a private message sent during recording is
+    absent from what is recorded; pause and resume; the recorded WebM decodes
+    to a 1280×720 frame showing the board and its ink; saved; share preview
+    ("7A (2 with email)"), link, QR and WhatsApp compose; two capture emails
+    to the two students; a student watches through the link, download stays
+    off; revocation blocks it; an interrupted recording is recovered.
 
 These are fake-provider and local tests. No real Google, Microsoft, Drive,
-OneDrive or mail provider was called.
+OneDrive, mail, TURN or WhatsApp service was called, and no real camera was used.
 
 ## Compatibility matrix
 
@@ -222,15 +245,24 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
   inline script anyway.
 - The demo's MFA step needs an authenticator app (or `oathtool --totp -b`).
 - No Windows installer or Android package (M5).
+- Live media is a mesh: every person connects to every sender, which suits a
+  class with a few cameras on, not a large one. No SFU (such as LiveKit) and no
+  TURN server are set up; without TURN, devices behind strict NAT do not
+  connect. Who may send is decided by the server, but in a mesh the receiving
+  browsers enforce it (they ignore undeclared streams).
+- Recordings are made in the host's browser. A WebM from MediaRecorder has no
+  duration in its header, so some players show the length only after loading.
+  Only the Latin 600/700 Manrope weights are embedded into recorded text.
+- A link's URL is shown once, when it is made; emailing it later needs that
+  URL (only its hash is stored).
+- Breakout groups, translation, captions, transcripts, chapters, server
+  recording and YouTube RTMPS broadcast are not built.
 
 ## Next task
 
-M3 slice 4: camera, microphone and screen over WebRTC (signalled over the
-live socket, device checks, audio-only fallback; without a TURN server this
-works on the same network only), local recording in crash-tolerant chunks
-with indicators and consent (private chat never recorded), and delivery
-(expiring revocable links, email through the configured mail capture, QR,
-user-started WhatsApp compose). Then M4 Astra and M5 hardening. Resume with:
+The rest of M3 (breakout groups, translation and captions, server-side
+recording or broadcast through an SFU, PDF and document panes on the audience
+stage) or M4 Astra, as the owner decides. Then M5 hardening. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

@@ -9,6 +9,7 @@ import { createOidc } from './services/oidc.js';
 import { createStorage } from './services/storage.js';
 import { createAdmin } from './services/admin.js';
 import { createLive } from './services/live.js';
+import { createRecordings } from './services/recordings.js';
 import { createAttendance } from './services/attendance.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
@@ -24,6 +25,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const admin = createAdmin({ db, config, accounts, mailer, storage });
   const live = createLive({ db, config, accounts, storage });
   const attendance = createAttendance({ db, config, accounts, live });
+  const recordings = createRecordings({ db, config, accounts, live, mailer });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -273,6 +275,29 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.post('/api/live/links/:token/ticket', requireUser, limit(30, 60_000), (req, res) => res.json(live.linkTicket(req.user, req.params.token, deviceOf(req))));
   app.post('/api/live/links/:token/guest', limit(20, 60_000), (req, res) => res.json(live.guestTicket(req.params.token, req.body || {}, deviceOf(req))));
 
+  // ---------- recordings and their delivery ----------
+  const sendVideo = (res, f, download) => {
+    res.set({ 'Content-Type': f.mime, 'Cache-Control': 'private, no-store', 'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${f.name}"` });
+    res.sendFile(f.path, { acceptRanges: true, cacheControl: false, lastModified: false });
+  };
+  app.post('/api/live/sessions/:id/recordings', requireUser, limit(20, 60_000), wrap(async (req, res) => {
+    const r = await recordings.save(req.user, req.params.id, req);
+    res.status(r.duplicate ? 200 : 201).json(r);
+  }));
+  app.get('/api/live/sessions/:id/recordings', requireUser, (req, res) => res.json(recordings.list(req.user, req.params.id)));
+  app.get('/api/live/recordings/:rid/file', requireUser, (req, res) => sendVideo(res, recordings.file(req.user, req.params.rid), req.query.download === '1'));
+  app.delete('/api/live/recordings/:rid', requireUser, (req, res) => res.json(recordings.remove(req.user, req.params.rid)));
+  app.post('/api/live/recordings/:rid/shares', requireUser, (req, res) => res.status(201).json(recordings.createShare(req.user, req.params.rid, req.body || {})));
+  app.post('/api/live/shares/:sid/revoke', requireUser, (req, res) => res.json(recordings.revokeShare(req.user, req.params.sid)));
+  app.get('/api/live/shares/:sid/preview', requireUser, (req, res) => res.json(recordings.preview(req.user, req.params.sid)));
+  app.post('/api/live/shares/:sid/email', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(await recordings.email(req.user, req.params.sid, req.body || {}))));
+  // Opening a shared link: signed-in members of the session, or anyone if the link allows it.
+  app.get('/api/replay/:token', limit(60, 60_000), (req, res) => res.json(recordings.open(req.params.token, req.user)));
+  app.get('/api/replay/:token/file', limit(600, 60_000), (req, res) => {
+    const download = req.query.download === '1';
+    sendVideo(res, recordings.openFile(req.params.token, req.user, { download }), download);
+  });
+
   // ---------- organisation storage (versioned boards) ----------
   const rawPackage = express.raw({ type: () => true, limit: `${config.storage.maxPackageMb}mb` });
   app.get('/api/boards', requireUser, (req, res) => res.json(storage.list(req.user)));
@@ -343,6 +368,6 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     return server.listen(...args);
   };
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, mailer, config };
   return app;
 }

@@ -551,6 +551,14 @@ function Organisation({ me, members, refresh, onChanged }) {
               <input type="checkbox" checked={settings.peerPrivateChat} disabled={busy} onChange={(e) => saveSettings({ peerPrivateChat: e.target.checked })} data-testid="peer-private" />
               <span>Allow private chat between participants<div className="small muted">Leave off where participants are minors. Private messages with hosts stay available.</div></span>
             </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.recording} disabled={busy} onChange={(e) => saveSettings({ recording: e.target.checked })} data-testid="live-recording" />
+              <span>Allow hosts to record sessions<div className="small muted">Recordings are made on the host’s device, show an indicator to everyone, and never include private chat.</div></span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.shareLinks} disabled={busy} onChange={(e) => saveSettings({ shareLinks: e.target.checked })} data-testid="share-links" />
+              <span>Allow recordings to be shared with anyone who has the link<div className="small muted">Off: recordings open only for signed-in people invited to the session. Leave off where participants are minors.</div></span>
+            </label>
             <ThresholdField label="Late after (minutes)" hint="Joining this long after the start counts as late." value={settings.lateMinutes} min={0} max={240} busy={busy} onSave={(v) => saveSettings({ lateMinutes: v })} testid="late-minutes" />
             <ThresholdField label="Partial below (% of session)" hint="Attending less than this share of the session counts as partial." value={settings.partialPercent} min={1} max={100} busy={busy} onSave={(v) => saveSettings({ partialPercent: v })} testid="partial-percent" />
           </div>

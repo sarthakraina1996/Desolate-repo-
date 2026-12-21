@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const bool = (v, d) => (v == null || v === '' ? d : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase()));
+const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
 const int = (v, d) => (v == null || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
 
 export function loadConfig(env = process.env, overrides = {}) {
@@ -101,6 +102,19 @@ export function loadConfig(env = process.env, overrides = {}) {
     live: {
       // How often open sockets are checked; attendance ends at the last answered check.
       heartbeatMs: int(env.BB_LIVE_HEARTBEAT_MS, 15_000),
+      // Camera, mic and screen run peer to peer (WebRTC). With no ICE servers, people connect only
+      // when their devices can reach each other directly (the same network). A TURN relay you
+      // run (for example coturn with use-auth-secret) lets them connect across networks; the
+      // server hands out short-lived TURN credentials, never the shared secret.
+      stunUrls: list(env.BB_STUN_URLS),
+      turnUrls: list(env.BB_TURN_URLS),
+      turnSecret: env.BB_TURN_SECRET || null,
+      turnTtlSeconds: int(env.BB_TURN_TTL_SECONDS, 4 * 3600),
+    },
+    recordings: {
+      // The largest single recording accepted, and the default per-organisation total.
+      maxMb: int(env.BB_MAX_RECORDING_MB, 1024),
+      orgQuotaMb: int(env.BB_RECORDING_QUOTA_MB, 10240),
     },
     providers,
     ...overrides,

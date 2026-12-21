@@ -5,6 +5,7 @@
 // The room itself runs over a WebSocket at /api/live/ws. A socket opens only with a ticket: a
 // short-lived (60 s), single-use, HMAC-signed grant for one person in one session, issued by an
 // authorised REST call. The server is the authority for every action; clients only render.
+import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { tx, now, later } from '../db.js';
 import { randomId, randomToken, keyedHash, safeEqual } from '../security.js';
@@ -26,6 +27,12 @@ const STAGE = {
   burst: 90,                     // ink and pointer messages per second per connection
 };
 const MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+// Camera, mic and screen signalling (WebRTC offers, answers and ICE candidates) per connection.
+const RTC_BURST = 120;
+// A recording indicator stays on this long after the recording host's connection drops, so a
+// brief reconnect does not hide a recording that is still running on their device.
+const REC_GRACE_MS = 30_000;
+const NO_MEDIA = Object.freeze({ mic: false, cam: false, screen: false });
 
 export const LIVE_DEFAULTS = {
   waitingRoom: true,
@@ -35,6 +42,7 @@ export const LIVE_DEFAULTS = {
   allowGuests: false,      // guest links work only if the organisation also allows guests
   lateMinutes: null,       // null: organisation default
   partialPercent: null,
+  media: 'hosts',          // who may turn on a camera or mic: hosts | everyone (guests never)
 };
 const SETTING_RULES = {
   waitingRoom: (v) => typeof v === 'boolean',
@@ -44,9 +52,12 @@ const SETTING_RULES = {
   allowGuests: (v) => typeof v === 'boolean',
   lateMinutes: (v) => v === null || (Number.isInteger(v) && v >= 0 && v <= 240),
   partialPercent: (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 100),
+  media: (v) => ['hosts', 'everyone'].includes(v),
 };
 // Organisation-wide live policy, kept in tenant_settings beside storage settings.
-export const ORG_LIVE_DEFAULTS = { liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75 };
+// recording: hosts may record sessions on their own device. shareLinks: recordings may be shared
+// with anyone who has the link (off: only people invited to the session can open them).
+export const ORG_LIVE_DEFAULTS = { liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false };
 
 const json = (s, d) => { try { return JSON.parse(s ?? ''); } catch { return d; } };
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -92,7 +103,7 @@ export function createLive({ db, config, accounts, storage }) {
       id: s.id, title: s.title, kind: s.kind, status: s.status, role,
       scheduledFor: s.scheduled_for, startedAt: s.started_at, endedAt: s.ended_at,
       host: { id: host.id, name: host.display_name }, org: tenantOf(s.tenant_id).name,
-      chat: settings.chat, questions: settings.questions, privateChat: settings.privateChat,
+      chat: settings.chat, questions: settings.questions, privateChat: settings.privateChat, media: settings.media,
     };
     if (role !== 'host' && role !== 'cohost') return base;
     const links = db.prepare('SELECT id, kind, label, expires_at expiresAt, revoked_at revokedAt, uses, created_at createdAt FROM live_links WHERE session_id = ? ORDER BY created_at DESC').all(s.id)
@@ -179,7 +190,7 @@ export function createLive({ db, config, accounts, storage }) {
       db.prepare(`UPDATE live_sessions SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...cols.map((c) => v[c]), now(), s.id);
       audit({ tenantId: s.tenant_id, actorId: u.id, action: 'live.session_updated', targetType: 'live_session', targetId: s.id, detail: { fields: cols } });
       const room = rooms.get(s.id);
-      if (room) { room.session = sessionRow(s.id); broadcastState(room); }
+      if (room) { room.session = sessionRow(s.id); enforceMedia(room); broadcastState(room); }
     }
     return sessionOut(sessionRow(s.id), role);
   }
@@ -218,6 +229,8 @@ export function createLive({ db, config, accounts, storage }) {
       const room = rooms.get(s.id);
       if (room) {
         for (const c of [...room.conns]) { c.intervalId = null; send(c, { t: 'ended' }); c.ws.close(4000, 'ended'); }
+        clearTimeout(room.recTimer);
+        if (room.rec) audit({ tenantId: s.tenant_id, actorId: u.id, action: 'live.recording_stopped', targetType: 'live_session', targetId: s.id, detail: { reason: 'ended' } });
         rooms.delete(s.id);
       }
     }
@@ -237,6 +250,7 @@ export function createLive({ db, config, accounts, storage }) {
     const room = rooms.get(s.id);
     if (room) {
       for (const c of room.conns) if (c.userId === target.id) { c.role = on ? 'cohost' : 'participant'; if (on && c.state === 'waiting') admitConn(room, c); }
+      enforceMedia(room);
       broadcastState(room);
     }
     return sessionOut(sessionRow(s.id), 'host');
@@ -354,7 +368,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   function roomFor(s) {
     let r = rooms.get(s.id);
-    if (!r) { r = { id: s.id, tenantId: s.tenant_id, session: s, conns: new Set(), admitted: new Set(), hands: new Map(), muted: new Set(), stage: null, media: new Map(), mediaBytes: 0 }; rooms.set(s.id, r); }
+    if (!r) { r = { id: s.id, tenantId: s.tenant_id, session: s, conns: new Set(), admitted: new Set(), hands: new Map(), muted: new Set(), stage: null, media: new Map(), mediaBytes: 0, rec: null, recTimer: 0 }; rooms.set(s.id, r); }
     return r;
   }
 
@@ -444,9 +458,9 @@ export function createLive({ db, config, accounts, storage }) {
     for (const c of room.conns) {
       if (c.mode === 'share') continue;
       if (!forHost && c.state !== 'in') continue;
-      const p = by.get(c.subject) || { subject: c.subject, name: c.name, role: c.role, guest: !!c.guestId, state: c.state, devices: 0 };
+      const p = by.get(c.subject) || { subject: c.subject, name: c.name, role: c.role, guest: !!c.guestId, state: c.state, devices: 0, media: { ...NO_MEDIA } };
       p.devices += 1;
-      if (c.state === 'in') p.state = 'in';
+      if (c.state === 'in') { p.state = 'in'; for (const k of Object.keys(NO_MEDIA)) p.media[k] = p.media[k] || c.media[k]; }
       by.set(c.subject, p);
     }
     return [...by.values()].map((p) => ({
@@ -459,9 +473,98 @@ export function createLive({ db, config, accounts, storage }) {
 
   function stateFor(room, c) {
     const s = room.session;
-    return { t: 'state', session: { id: s.id, title: s.title, kind: s.kind, status: s.status, startedAt: s.started_at, ...pick(settingsOf(s), ['chat', 'questions', 'privateChat', 'waitingRoom']) },
-      you: { subject: c.subject, name: c.name, role: c.role, state: c.state, muted: room.muted.has(c.subject), hand: room.hands.has(c.subject) },
-      people: people(room, isHost(c)) };
+    const rec = room.rec ? { state: room.rec.state, name: room.rec.name, since: room.rec.since, mine: room.rec.by === c.subject } : null;
+    return { t: 'state', session: { id: s.id, title: s.title, kind: s.kind, status: s.status, startedAt: s.started_at, rec, ...pick(settingsOf(s), ['chat', 'questions', 'privateChat', 'waitingRoom', 'media']) },
+      you: { subject: c.subject, name: c.name, role: c.role, state: c.state, muted: room.muted.has(c.subject), hand: room.hands.has(c.subject),
+        cid: c.cid, media: c.media, may: mayMedia(room, c), mayRecord: mayRecord(room, c) },
+      people: people(room, isHost(c)),
+      // The other connections this one exchanges camera, mic and screen with. Waiting people get none.
+      peers: c.state === 'in' ? [...room.conns].filter((x) => x !== c && x.state === 'in').map((x) => ({ cid: x.cid, subject: x.subject, name: x.name, role: x.role, media: x.media })) : [] };
+  }
+
+  // ---------- camera, mic and screen ----------
+  // Hosts and co-hosts may use a camera and mic; participants only when the session allows it;
+  // guests and viewers never. Screen sharing is for hosts. An account whose admin switched a
+  // permission off cannot use it in any session.
+  const switchedOff = (u, perm) => publicUser(u).features?.[perm] === false;
+  function mayMedia(room, c) {
+    const u = actorUser(c);
+    if (!u || c.guestId || u.role === 'viewer' || u.role === 'guest' || c.mode === 'share') return { ...NO_MEDIA };
+    const allowed = isHost(c) || settingsOf(room.session).media === 'everyone';
+    return { mic: allowed && !switchedOff(u, 'media.mic'), cam: allowed && !switchedOff(u, 'media.camera'), screen: isHost(c) && !switchedOff(u, 'media.camera') };
+  }
+  function mayRecord(room, c) {
+    const u = actorUser(c);
+    return !!u && isHost(c) && can(publicUser(u), 'media.record') && orgPolicy(room.tenantId).recording !== false;
+  }
+  // After a rule or role change, anyone now sending more than they may is told to stop.
+  function enforceMedia(room) {
+    for (const c of room.conns) {
+      if (!c.media) continue;
+      const may = mayMedia(room, c);
+      const stop = Object.keys(NO_MEDIA).filter((k) => c.media[k] && !may[k]);
+      if (!stop.length) continue;
+      c.media = Object.fromEntries(Object.keys(NO_MEDIA).map((k) => [k, c.media[k] && may[k]]));
+      send(c, { t: 'media.stopped', kinds: stop, reason: 'rules' });
+    }
+  }
+  // Short-lived TURN credentials in the coturn "use-auth-secret" form. The secret never leaves the server.
+  function iceServers(c) {
+    const L = config.live || {};
+    const out = [];
+    if (L.stunUrls?.length) out.push({ urls: L.stunUrls });
+    if (L.turnUrls?.length && L.turnSecret) {
+      const username = `${Math.floor(Date.now() / 1000) + (L.turnTtlSeconds || 14400)}:${H(`turn:${c.subject}`).slice(0, 16)}`;
+      out.push({ urls: L.turnUrls, username, credential: crypto.createHmac('sha1', L.turnSecret).update(username).digest('base64') });
+    }
+    return out;
+  }
+  function rtcBurst(c) {
+    const t = Math.floor(Date.now() / 1000);
+    if (c.rtcAt !== t) { c.rtcAt = t; c.rtcN = 0; }
+    c.rtcN += 1;
+    return c.rtcN > RTC_BURST;
+  }
+  // Relays one signalling message to another admitted connection, keeping only known fields.
+  function relayRtc(room, c, msg) {
+    if (rtcBurst(c)) return undefined;
+    const to = [...room.conns].find((x) => x.cid === String(msg.to || '') && x.state === 'in');
+    if (!to || to === c) return undefined;
+    const out = { t: 'rtc', from: c.cid };
+    const d = msg.desc;
+    if (d && typeof d === 'object' && ['offer', 'answer', 'rollback'].includes(d.type)) out.desc = { type: d.type, sdp: typeof d.sdp === 'string' ? d.sdp : '' };
+    const k = msg.cand;
+    if (k && typeof k === 'object') {
+      out.cand = { candidate: String(k.candidate ?? '').slice(0, 1024), sdpMid: k.sdpMid == null ? null : String(k.sdpMid).slice(0, 64),
+        sdpMLineIndex: Number.isInteger(k.sdpMLineIndex) ? k.sdpMLineIndex : null, usernameFragment: k.usernameFragment == null ? null : String(k.usernameFragment).slice(0, 256) };
+    }
+    if (msg.streams && typeof msg.streams === 'object') {
+      out.streams = Object.fromEntries(Object.entries(msg.streams).slice(0, 4).filter(([id, kind]) => /^[\w{}-]{1,80}$/.test(id) && ['cam', 'screen'].includes(kind)));
+    }
+    if (msg.prefs && typeof msg.prefs === 'object') out.prefs = { low: !!msg.prefs.low, audioOnly: !!msg.prefs.audioOnly };
+    if (!out.desc && !out.cand && !out.streams && !out.prefs) return undefined;
+    return send(to, out);
+  }
+  function setRec(room, c, msg) {
+    if (!mayRecord(room, c)) return err(c, 'record_not_allowed', orgPolicy(room.tenantId).recording === false ? 'Your organisation has turned off recording.' : 'Your account cannot record sessions.');
+    const state = String(msg.state || '');
+    if (!['recording', 'paused', 'off'].includes(state)) return err(c, 'bad_state', 'Unknown recording state.');
+    const prev = room.rec;
+    if (prev && prev.by !== c.subject) return err(c, 'rec_busy', `${prev.name} is already recording this session.`);
+    clearTimeout(room.recTimer);
+    if (state === 'off') {
+      if (!prev) return undefined;
+      room.rec = null;
+      audit({ tenantId: room.tenantId, actorId: c.userId, action: 'live.recording_stopped', targetType: 'live_session', targetId: room.id });
+      for (const x of room.conns) if (x !== c && x.state === 'in') send(x, { t: 'notice', text: `${c.name} stopped recording.` });
+    } else {
+      room.rec = { state, by: c.subject, name: c.name, since: prev?.since || now() };
+      if (!prev) {
+        audit({ tenantId: room.tenantId, actorId: c.userId, action: 'live.recording_started', targetType: 'live_session', targetId: room.id });
+        for (const x of room.conns) if (x !== c && x.state === 'in') send(x, { t: 'notice', text: `${c.name} started recording. The board, shared screens, cameras that are on and voices can be recorded. Private chat is never recorded.` });
+      }
+    }
+    return broadcastState(room);
   }
   const broadcastState = (room) => { for (const c of room.conns) if (c.mode !== 'share') send(c, stateFor(room, c)); };
 
@@ -505,7 +608,7 @@ export function createLive({ db, config, accounts, storage }) {
     const msgs = db.prepare('SELECT * FROM (SELECT * FROM live_messages WHERE session_id = ? ORDER BY created_at DESC LIMIT ?) ORDER BY created_at ASC').all(room.id, HISTORY * 2)
       .filter((m) => canSee(m, c)).slice(-HISTORY).map((m) => msgOut(m, c));
     const polls = db.prepare('SELECT * FROM live_polls WHERE session_id = ? ORDER BY created_at ASC').all(room.id).map((p) => pollOut(p, c));
-    return { ...stateFor(room, c), t: 'welcome', serverTime: now(), messages: msgs, polls };
+    return { ...stateFor(room, c), t: 'welcome', serverTime: now(), messages: msgs, polls, ice: iceServers(c) };
   }
 
   // ---------- actions ----------
@@ -585,6 +688,29 @@ export function createLive({ db, config, accounts, storage }) {
     if (c.state !== 'in') return err(c, 'waiting', 'Wait for the host to let you in.');
     switch (msg.t) {
       case 'scene': case 'frame': case 'ink': case 'pointer': case 'media': return stageMessage(room, c, msg, size);
+      case 'rtc': return relayRtc(room, c, msg);
+      case 'media.state': {
+        const may = mayMedia(room, c);
+        const want = { mic: !!msg.mic, cam: !!msg.cam, screen: !!msg.screen };
+        const refused = Object.keys(want).filter((k) => want[k] && !may[k]);
+        c.media = { mic: want.mic && may.mic, cam: want.cam && may.cam, screen: want.screen && may.screen };
+        if (refused.length) { send(c, { t: 'media.stopped', kinds: refused, reason: 'rules' }); err(c, 'media_not_allowed', refused.includes('screen') ? 'Only hosts share their screen.' : 'The host has not turned on cameras and mics for participants.'); }
+        return broadcastState(room);
+      }
+      case 'media.stop': {
+        if (!isHost(c)) return err(c, 'not_host', 'Only hosts can turn off someone’s camera or mic.');
+        const kinds = (Array.isArray(msg.kinds) ? msg.kinds : Object.keys(NO_MEDIA)).filter((k) => k in NO_MEDIA);
+        const targets = subjectConns(room, String(msg.subject || ''));
+        if (!targets.length || targets.some((x) => x.role === 'host')) return err(c, 'bad_target', 'You cannot turn this off for this person.');
+        for (const x of targets) {
+          const on = kinds.filter((k) => x.media[k]);
+          if (!on.length) continue;
+          x.media = { ...x.media, ...Object.fromEntries(on.map((k) => [k, false])) };
+          send(x, { t: 'media.stopped', kinds: on, reason: 'host', by: c.name });
+        }
+        return broadcastState(room);
+      }
+      case 'rec': return setRec(room, c, msg);
       case 'chat': return postMessage(room, c, msg);
       case 'message': return moderateMessage(room, c, msg);
       case 'hand': {
@@ -658,7 +784,7 @@ export function createLive({ db, config, accounts, storage }) {
     if (!role) { ws.close(4003, 'not allowed'); return; }
     const room = roomFor(s);
     room.session = s;
-    const c = { ws, subject, userId: u?.id || null, guestId: g?.id || null, linkId: p.l || null, name: u ? u.display_name : `${g.name} (guest)`, role, device: p.d, state: 'waiting', alive: true, intervalId: null };
+    const c = { ws, cid: randomId(), subject, userId: u?.id || null, guestId: g?.id || null, linkId: p.l || null, name: u ? u.display_name : `${g.name} (guest)`, role, device: p.d, state: 'waiting', alive: true, intervalId: null, media: { ...NO_MEDIA } };
     if (p.m === 'share') {
       if (!isHost(c)) { ws.close(4003, 'not allowed'); return; }
       c.mode = 'share';
@@ -691,7 +817,20 @@ export function createLive({ db, config, accounts, storage }) {
     ws.on('close', () => {
       closeInterval(c);
       room.conns.delete(c);
-      if (!subjectConns(room, subject).length) room.hands.delete(subject);
+      if (!subjectConns(room, subject).length) {
+        room.hands.delete(subject);
+        // The recording runs on the host's device; if they do not come back, the indicator ends.
+        if (room.rec?.by === subject) {
+          clearTimeout(room.recTimer);
+          room.recTimer = setTimeout(() => {
+            if (!room.rec || room.rec.by !== subject || subjectConns(room, subject).length) return;
+            room.rec = null;
+            audit({ tenantId: room.tenantId, actorId: c.userId, action: 'live.recording_stopped', targetType: 'live_session', targetId: room.id, detail: { reason: 'left' } });
+            broadcastState(room);
+          }, REC_GRACE_MS);
+          room.recTimer.unref?.();
+        }
+      }
       // An empty live room keeps who was admitted and whose chat is paused until the session ends.
       if (!room.conns.size && room.session.status !== 'live') rooms.delete(room.id);
       else broadcastState(room);
@@ -738,7 +877,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   function closeAll() {
     clearInterval(beat);
-    for (const room of rooms.values()) for (const c of room.conns) { closeInterval(c); c.ws.terminate(); }
+    for (const room of rooms.values()) { clearTimeout(room.recTimer); for (const c of room.conns) { closeInterval(c); c.ws.terminate(); } }
     rooms.clear();
   }
 

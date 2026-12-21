@@ -6,6 +6,7 @@ import { Icon } from '../ui/icons.jsx';
 import { TopBar, Dialog, Field, ErrorText, useAction, useRouter, useToast, fmtTime } from '../ui/common.jsx';
 import { can } from '@shared/roles.js';
 import { AttendanceDialog, AttendanceReport, CheckinDialog } from '../live/Attendance.jsx';
+import { RecordingsDialog } from '../live/Delivery.jsx';
 
 const STATUS = { live: ['Live now', 'red'], scheduled: ['Scheduled', ''], ended: ['Ended', 'grey'] };
 const EXPIRY = [[1, '1 hour'], [8, '8 hours'], [24, '1 day'], [168, '7 days'], [720, '30 days']];
@@ -18,6 +19,7 @@ export default function Live({ me, offline }) {
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(null);
   const [register, setRegister] = useState(null);
+  const [recordings, setRecordings] = useState(null);
   const [reports, setReports] = useState(false);
   const [error, setError] = useState('');
   const host = can(u, 'session.run');
@@ -58,6 +60,7 @@ export default function Live({ me, offline }) {
                   </span>
                   <span className={`chip ${STATUS[s.status][1]}`}>{STATUS[s.status][0]}</span>
                   {(s.role === 'host' || s.role === 'cohost') && s.status !== 'scheduled' && <button className="btn" onClick={() => setRegister(s)}><Icon name="rollcall" />Attendance</button>}
+                  {(s.role === 'host' || s.role === 'cohost') && s.status !== 'scheduled' && <button className="btn" onClick={() => setRecordings(s)} data-testid="session-recordings"><Icon name="play" />Recordings</button>}
                   {(s.role === 'host' || s.role === 'cohost') && s.status !== 'ended' && <button className="btn" onClick={() => setManaging(s)}><Icon name="settings" />Manage</button>}
                   {s.status !== 'ended' && <button className={`btn${s.status === 'live' ? ' primary' : ''}`} onClick={() => go(`/live/${s.id}`)} disabled={offline}>{s.role === 'host' || s.role === 'cohost' ? 'Open room' : 'Join'}</button>}
                 </div>
@@ -69,6 +72,7 @@ export default function Live({ me, offline }) {
       {managing && <Manage initial={managing} policy={policy} onClose={() => { setManaging(null); load(); }} />}
       {reports && <Dialog title="Attendance reports" wide onClose={() => setReports(false)} footer={<button className="btn primary" onClick={() => setReports(false)}>Done</button>}><AttendanceReport embedded /></Dialog>}
       {register && <AttendanceDialog sessionId={register.id} onClose={() => setRegister(null)} />}
+      {recordings && <RecordingsDialog sessionId={recordings.id} onClose={() => setRecordings(null)} />}
     </div>
   );
 }
@@ -81,7 +85,7 @@ export function SessionForm({ me, policy, session, defaults, boardId, onClose, o
     title: base.title || '', kind: base.kind || (u.profile?.workspace === 'corporate' ? 'meeting' : 'classroom'),
     audience: base.audience || (u.group ? 'groups' : 'org'), groups: (base.groups || (u.group ? [u.group] : [])).join(', '),
     scheduledFor: base.scheduledFor ? toLocalInput(base.scheduledFor) : '',
-    waitingRoom: st.waitingRoom ?? true, chat: st.chat || 'everyone', questions: st.questions ?? true, privateChat: st.privateChat || 'hosts', allowGuests: st.allowGuests ?? false,
+    waitingRoom: st.waitingRoom ?? true, chat: st.chat || 'everyone', questions: st.questions ?? true, privateChat: st.privateChat || 'hosts', allowGuests: st.allowGuests ?? false, media: st.media || 'hosts',
   });
   const set = (k) => (e) => setV({ ...v, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const { busy, error, run } = useAction();
@@ -91,7 +95,7 @@ export function SessionForm({ me, policy, session, defaults, boardId, onClose, o
       const body = {
         title: v.title, kind: v.kind, audience: v.audience, groups: v.audience === 'groups' ? v.groups.split(',').map((g) => g.trim()).filter(Boolean) : [],
         scheduledFor: v.scheduledFor ? new Date(v.scheduledFor).toISOString() : null,
-        settings: { waitingRoom: v.waitingRoom, chat: v.chat, questions: v.questions, privateChat: v.privateChat, allowGuests: v.allowGuests },
+        settings: { waitingRoom: v.waitingRoom, chat: v.chat, questions: v.questions, privateChat: v.privateChat, allowGuests: v.allowGuests, media: v.media },
         ...(boardId ? { boardId } : {}),
       };
       const r = session ? await patch(`/api/live/sessions/${session.id}`, body) : await post('/api/live/sessions', body);
@@ -124,6 +128,9 @@ export function SessionForm({ me, policy, session, defaults, boardId, onClose, o
         <div className="form-grid">
           <Field label="Chat">
             <select className="select" value={v.chat} onChange={set('chat')}><option value="everyone">Everyone can post</option><option value="hosts">Hosts only</option><option value="off">Off</option></select>
+          </Field>
+          <Field label="Cameras and mics" hint="Guests never send video or sound.">
+            <select className="select" value={v.media} onChange={set('media')} data-testid="media-rule"><option value="hosts">Hosts only</option><option value="everyone">Everyone can turn theirs on</option></select>
           </Field>
           <Field label="Private messages">
             <select className="select" value={v.privateChat} onChange={set('privateChat')}>

@@ -16,6 +16,7 @@ const Live = lazy(() => import('./pages/Live.jsx'));
 const LiveRoom = lazy(() => import('./live/MemberRoom.jsx'));
 const ShareWindow = lazy(() => import('./live/ShareWindow.jsx'));
 const Join = lazy(() => import('./live/Join.jsx'));
+const Replay = lazy(() => import('./live/Replay.jsx'));
 const Checkin = lazy(() => import('./live/Attendance.jsx').then((m) => ({ default: m.CheckinPage })));
 
 export default function App() {
@@ -86,6 +87,8 @@ function Session() {
   }
   // Join links work before sign-in: guests never need an account.
   if (pathname.startsWith('/join/')) return <Suspense fallback={fallback}><Join token={decodeURIComponent(pathname.slice(6))} me={me} /></Suspense>;
+  // Shared recordings: the page explains when sign-in is needed.
+  if (pathname.startsWith('/r/')) return <Suspense fallback={fallback}><Replay token={decodeURIComponent(pathname.slice(3))} /></Suspense>;
   if (pathname === '/dev/mailbox') return <Suspense fallback={fallback}><DevMailbox /></Suspense>;
   if (!me) return fallback;
 

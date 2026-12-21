@@ -7,7 +7,7 @@ import { cleanScene, cleanFrame } from '../live/scene.js';
 const FINAL = { 4000: 'ended', 4001: 'denied', 4002: 'removed', 4003: 'removed' };
 const BACKOFF = [1000, 2000, 4000, 8000, 15000];
 
-const initial = { status: 'connecting', session: null, you: null, people: [], messages: [], polls: [], notice: null, error: null, waiting: null, serverOffset: 0, attempt: 0, stage: { scene: null, frame: null, media: {}, ink: {}, pointer: null } };
+const initial = { status: 'connecting', session: null, you: null, people: [], peers: [], ice: [], messages: [], polls: [], notice: null, error: null, waiting: null, serverOffset: 0, attempt: 0, stage: { scene: null, frame: null, media: {}, ink: {}, pointer: null } };
 const INK_STALE_MS = 4000;
 
 // The stage only changes through these messages, and everything is cleaned before it is kept.
@@ -46,8 +46,8 @@ function reducer(s, a) {
     case 'msg': {
       const m = a.msg;
       switch (m.t) {
-        case 'welcome': return { ...s, status: 'in', stage: { ...s.stage, ink: {}, pointer: null }, attempt: 0, session: m.session, you: m.you, people: m.people, messages: m.messages, polls: m.polls, waiting: null, error: null, serverOffset: Date.parse(m.serverTime) - Date.now() };
-        case 'state': return { ...s, session: m.session, you: m.you, people: m.people, status: m.you.state === 'in' && s.status !== 'waiting' ? 'in' : s.status };
+        case 'welcome': return { ...s, status: 'in', stage: { ...s.stage, ink: {}, pointer: null }, attempt: 0, session: m.session, you: m.you, people: m.people, peers: m.peers || [], ice: Array.isArray(m.ice) ? m.ice : [], messages: m.messages, polls: m.polls, waiting: null, error: null, serverOffset: Date.parse(m.serverTime) - Date.now() };
+        case 'state': return { ...s, session: m.session, you: m.you, people: m.people, peers: m.peers || [], status: m.you.state === 'in' && s.status !== 'waiting' ? 'in' : s.status };
         case 'waiting': return { ...s, status: 'waiting', waiting: m, attempt: 0 };
         case 'message': return { ...s, messages: upsert(s.messages, m.message) };
         case 'message.removed': return { ...s, messages: s.messages.filter((x) => x.id !== m.id) };
@@ -78,6 +78,8 @@ export function useLiveRoom(getTicket, { enabled = true, key = null } = {}) {
   const timer = useRef(0);
   const getTicketRef = useRef(getTicket);
   getTicketRef.current = getTicket;
+  // Camera and mic signalling is handled outside React state: listeners get those messages as they arrive.
+  const listeners = useRef(new Set());
 
   const connect = useCallback(async () => {
     if (stopped.current) return;
@@ -93,7 +95,12 @@ export function useLiveRoom(getTicket, { enabled = true, key = null } = {}) {
     const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live/ws?ticket=${encodeURIComponent(ticket)}`;
     const sock = new WebSocket(url);
     ws.current = sock;
-    sock.onmessage = (ev) => { try { dispatch({ type: 'msg', msg: JSON.parse(ev.data) }); } catch { /* ignore malformed */ } };
+    sock.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      if (msg.t === 'rtc' || msg.t === 'media.stopped') { for (const fn of listeners.current) fn(msg); if (msg.t === 'rtc') return; }
+      dispatch({ type: 'msg', msg });
+    };
     sock.onopen = () => { attempt.current = 0; };
     sock.onclose = (ev) => {
       if (ws.current === sock) ws.current = null;
@@ -133,6 +140,7 @@ export function useLiveRoom(getTicket, { enabled = true, key = null } = {}) {
   }, []);
   const leave = useCallback(() => { stopped.current = true; ws.current?.close(1000, 'left'); }, []);
   const clearError = useCallback(() => dispatch({ type: 'clearError' }), []);
+  const listen = useCallback((fn) => { listeners.current.add(fn); return () => listeners.current.delete(fn); }, []);
 
-  return { ...state, send, leave, clearError, isHost: state.you?.role === 'host' || state.you?.role === 'cohost' };
+  return { ...state, send, leave, clearError, listen, isHost: state.you?.role === 'host' || state.you?.role === 'cohost' };
 }

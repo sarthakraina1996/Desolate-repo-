@@ -262,6 +262,8 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     defaultQuotaMb: (v) => v === null || (Number.isInteger(v) && v >= 0 && v <= 1e6),
     liveGuests: (v) => typeof v === 'boolean',
     peerPrivateChat: (v) => typeof v === 'boolean',
+    recording: (v) => typeof v === 'boolean',
+    shareLinks: (v) => typeof v === 'boolean',
     lateMinutes: (v) => Number.isInteger(v) && v >= 0 && v <= 240,
     partialPercent: (v) => Number.isInteger(v) && v >= 1 && v <= 100,
   };

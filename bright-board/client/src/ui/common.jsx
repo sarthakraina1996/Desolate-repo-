@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback, createContext, useContext } from 'react';
+import { useEffect, useId, useRef, useState, useCallback, createContext, useContext } from 'react';
 import { Icon } from './icons.jsx';
 
 export function Wordmark({ onClick }) {
@@ -52,7 +52,10 @@ export function LoadingState({ label = 'Loading' }) {
   return <div className="state"><Spinner label={label} /><p className="muted">{label}…</p></div>;
 }
 
-export function Dialog({ title, children, onClose, wide, labelledBy = 'dlg-title', footer }) {
+// Each dialog gets its own title ID, so a dialog opened over another is named by its own title.
+export function Dialog({ title, children, onClose, wide, labelledBy: given, footer }) {
+  const auto = `dlg-${useId().replace(/:/g, '')}`;
+  const labelledBy = given || auto;
   const ref = useRef(null);
   useEffect(() => {
     const prev = document.activeElement;

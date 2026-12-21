@@ -15,7 +15,7 @@
     "reset-owner-mfa": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/reset-owner-mfa.js",
     "migrate": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/migrate.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
-    "e2e": "node --disable-warning=ExperimentalWarning e2e/m1-flow.js && node --disable-warning=ExperimentalWarning e2e/m2-sync.js && node --disable-warning=ExperimentalWarning e2e/m2-documents.js && node --disable-warning=ExperimentalWarning e2e/m2-admin.js && node --disable-warning=ExperimentalWarning e2e/m3-live.js && node --disable-warning=ExperimentalWarning e2e/m3-attendance.js && node --disable-warning=ExperimentalWarning e2e/m3-stage.js",
+    "e2e": "node --disable-warning=ExperimentalWarning e2e/m1-flow.js && node --disable-warning=ExperimentalWarning e2e/m2-sync.js && node --disable-warning=ExperimentalWarning e2e/m2-documents.js && node --disable-warning=ExperimentalWarning e2e/m2-admin.js && node --disable-warning=ExperimentalWarning e2e/m3-live.js && node --disable-warning=ExperimentalWarning e2e/m3-attendance.js && node --disable-warning=ExperimentalWarning e2e/m3-stage.js && node --disable-warning=ExperimentalWarning e2e/m3-media.js",
     "demo": "node --disable-warning=ExperimentalWarning scripts/demo.js",
     "samples": "node scripts/make-samples.js && node scripts/make-doc-samples.js"
   },

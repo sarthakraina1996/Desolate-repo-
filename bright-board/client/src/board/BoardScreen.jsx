@@ -22,6 +22,10 @@ import LivePanel from '../live/LivePanel.jsx';
 import Studio from '../live/Studio.jsx';
 import ShareOut from '../live/ShareOut.jsx';
 import { buildScene, frameOf, cleanObject, mediaHashes } from '../live/scene.js';
+import { useMedia } from '../live/media.js';
+import { MediaControls, DevicesDialog, ScreenPreviewDialog, RemoteAudios, VideoTiles } from '../live/MediaUI.jsx';
+import { useRecording, RecordControls, ReviewDialog, RecoveryNotice, RecordingSource, createFeed } from '../live/Recording.jsx';
+import { RecordingsDialog } from '../live/Delivery.jsx';
 import { can } from '@shared/roles.js';
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
@@ -74,6 +78,11 @@ export default function BoardScreen({ me, boardId, offline }) {
     else if (room.status === 'failed' || room.status === 'removed') { toast(room.error?.message || 'You left the live session'); setLiveId(null); }
   }, [room.status]);
   useEffect(() => { if (room.notice) toast(room.notice.text); }, [room.notice?.at]);
+  // Camera, mic and screen while presenting.
+  const media = useMedia(room);
+  const [devicesOpen, setDevicesOpen] = useState(false);
+  useEffect(() => { if (media.notice) toast(media.notice.text); }, [media.notice?.at]);
+  useEffect(() => { const e = media.errors.cam || media.errors.mic || media.errors.screen; if (e) toast(e); }, [media.errors.cam, media.errors.mic, media.errors.screen]);
   const openPanel = (tab) => { if (!liveId) { setStudioOpen(true); return; } setPanel((p) => ({ open: true, tab, n: p.n + 1 })); };
   const [busy, setBusy] = useState('');
   const [importError, setImportError] = useState('');
@@ -289,6 +298,7 @@ export default function BoardScreen({ me, boardId, offline }) {
     const st = pub.current;
     if (!presenting) return;
     if (stroke) {
+      recFeed.current.set({ ink: { [stroke.id]: stroke } });
       st.inkNext = stroke;
       if (st.ink) return;
       st.ink = setTimeout(() => { st.ink = 0; if (st.inkNext) room.send({ t: 'ink', stroke: cleanObject(st.inkNext) }); st.inkNext = null; }, 50);
@@ -296,17 +306,43 @@ export default function BoardScreen({ me, boardId, offline }) {
     }
     clearTimeout(st.ink); st.ink = 0; st.inkNext = null;
     // After pen-up the page (with the finished stroke or the shape it became) goes first.
-    setTimeout(() => { publishRef.current(); room.send({ t: 'ink', cancel: doneId }); }, 0);
+    setTimeout(() => { publishRef.current(); room.send({ t: 'ink', cancel: doneId }); recFeed.current.set({ ink: {} }); }, 0);
   }, [presenting, room.send]);
   const onLaser = useCallback((w) => {
     const st = pub.current;
     if (!presenting) return;
     st.laserNext = w;
+    recFeed.current.set({ pointer: w ? { x: w.x, y: w.y } : null });
     if (!w) { clearTimeout(st.laser); st.laser = 0; room.send({ t: 'pointer', off: true }); return; }
     if (st.laser) return;
     st.laser = setTimeout(() => { st.laser = 0; const p = st.laserNext; if (p) room.send({ t: 'pointer', x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }); }, 33);
   }, [presenting, room.send]);
   const presentingProps = useMemo(() => ({ onLiveInk, onLaser }), [onLiveInk, onLaser]);
+
+  // ---------- recording ----------
+  // The recorder draws a hidden copy of the audience view (the same scene data the audience
+  // gets), a screen being shared, and cameras. Images are given to it as data URLs because an
+  // SVG drawn into a video frame cannot load anything else.
+  const recFeed = useRef(null);
+  if (!recFeed.current) recFeed.current = createFeed();
+  const recSource = useRef(null);
+  const dataUrls = useRef(new Map());
+  const recMediaUrl = useCallback((hash) => {
+    if (!dataUrls.current.has(hash)) {
+      dataUrls.current.set(hash, getMedia(u.id, hash).then((m) => (m ? new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(m.blob); }) : null)).catch(() => null));
+    }
+    return dataUrls.current.get(hash);
+  }, [u.id]);
+  const recording = useRecording({
+    room, owner: u.id, sessionId: liveId, title: room.session?.title || board?.title || 'Session',
+    source: () => ({
+      svg: recSource.current?.querySelector('svg.audience-stage') || null,
+      screen: media.localScreen,
+      cams: [...(media.localCam ? [{ name: room.you?.name || u.displayName || 'Host', stream: media.localCam }] : []), ...media.remote.filter((x) => x.cam).map((x) => ({ name: x.name, stream: x.cam }))],
+    }),
+    audio: () => [media.micTrack, ...media.remote.filter((x) => x.audio).flatMap((x) => x.audio.getAudioTracks())],
+  });
+  const [recShare, setRecShare] = useState(null);
 
   // ---------- keyboard ----------
   useEffect(() => {
@@ -428,21 +464,23 @@ export default function BoardScreen({ me, boardId, offline }) {
     <div className={`board-screen${focus ? ' focus' : ''}${liveId && panel.open && !focus ? ' with-panel' : ''}`}>
       <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />
       {!focus && (
-        <header className="topbar board-top">
-          <div className="row" style={{ minWidth: 0 }}>
+        <header className={`topbar board-top${liveId ? ' live' : ''}`}>
+          <div className="row top-left">
             <Wordmark onClick={async () => { await store.save(); go('/'); }} />
             <input className="title-input" aria-label="Board title" value={board.title} maxLength={120}
               onChange={(e) => store.change((b) => { b.title = e.target.value; })} />
           </div>
-          <div className="row">
-            {liveId ? <button className="btn" onClick={() => setShareOut(true)} data-testid="audience-view"><Icon name="web" />Audience</button>
+          <div className="row top-right">
+            {liveId ? <button className="btn" onClick={() => setShareOut(true)} data-testid="audience-view" aria-label="Audience" title="Audience view"><Icon name="web" /><span className="tb-lbl">Audience</span></button>
               : <span className="btn lite"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>}
-            <button className="btn" onClick={() => { importTarget.current = null; fileInput.current.click(); }}><Icon name="files" />Import</button>
-            <button className="btn" onClick={() => setSplitOpen(true)} aria-haspopup="dialog"><Icon name="split" />Split</button>
+            <button className="btn" onClick={() => { importTarget.current = null; fileInput.current.click(); }} aria-label="Import" title="Import"><Icon name="files" /><span className="tb-lbl">Import</span></button>
+            <button className="btn" onClick={() => setSplitOpen(true)} aria-haspopup="dialog" aria-label="Split" title="Split"><Icon name="split" /><span className="tb-lbl">Split</span></button>
             {liveId ? (
               <>
+                <MediaControls media={media} room={room} compact onDevices={() => setDevicesOpen(true)} />
+                <RecordControls recording={recording} room={room} compact />
                 <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {room.people.filter((p) => p.state === 'in').length}</span>
-                <button className="btn" aria-pressed={panel.open} onClick={() => setPanel((p) => ({ ...p, open: !p.open }))}><Icon name="chat" />Panel</button>
+                <button className="btn" aria-pressed={panel.open} onClick={() => setPanel((p) => ({ ...p, open: !p.open }))} aria-label="Panel" title="Panel"><Icon name="chat" /><span className="tb-lbl">Panel</span></button>
                 {room.you?.role === 'host' && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End</button>}
               </>
             ) : <button className="btn" onClick={() => setStudioOpen(true)} disabled={!canHost || offline} title={canHost ? undefined : 'Your account cannot run live sessions'}><Icon name="studio" />Live studio</button>}
@@ -516,6 +554,8 @@ export default function BoardScreen({ me, boardId, offline }) {
         {palette && <Palette tool={tool} setTool={setTool} recent={recent} onApply={applyColour} onClose={() => setPalette(false)} />}
         <Launcher stage={stage} userId={u.id} hand={hand} initial={profile?.launcher} groups={groups} workspace={workspace} open={launcherOpen} setOpen={setLauncherOpen} />
         {focus && <button className="btn focus-exit" onClick={() => setFocus(false)}><Icon name="restore" />Exit focus</button>}
+        {liveId && <VideoTiles media={media} room={room} className="board-tiles" />}
+        {liveId && media.screen && <div className="sharing-chip" role="status"><Icon name="screen" size={18} />You are sharing your screen<button className="linkbtn" onClick={media.stopScreen}>Stop</button></div>}
       </div>
       {liveId && panel.open && !focus && room.session && <LivePanel key={panel.n} room={room} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
       </div>
@@ -578,6 +618,15 @@ export default function BoardScreen({ me, boardId, offline }) {
           <p className="muted">Everyone leaves, attendance closes and guest links stop working. Your board stays on this device.</p>
         </Dialog>
       )}
+      {liveId && <RemoteAudios media={media} />}
+      <ScreenPreviewDialog media={media} />
+      {devicesOpen && <DevicesDialog media={media} onClose={() => setDevicesOpen(false)} />}
+      {presenting && room.you?.mayRecord && presented && (
+        <RecordingSource scene={buildScene(presented)} frame={frameOf(presentedView, surfaceSize(presented.id))} mediaUrl={recMediaUrl} feed={recFeed.current} sourceRef={recSource} />
+      )}
+      {canHost && <RecoveryNotice recording={recording} />}
+      {recording.review && <ReviewDialog meta={recording.review} onClose={recording.closeReview} onSaved={(id) => { const sid = recording.review.sessionId; recording.closeReview(); setRecShare({ sessionId: sid, recordingId: id }); }} />}
+      {recShare && <RecordingsDialog sessionId={recShare.sessionId} openShare={recShare.recordingId} onClose={() => setRecShare(null)} />}
       {saveOpen && <SaveSession board={board} me={me} store={store} offline={offline} onClose={() => setSaveOpen(false)} />}
     </div>
   );

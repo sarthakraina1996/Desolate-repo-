@@ -4,8 +4,8 @@ import { post } from '../lib/api.js';
 import { useRouter } from '../ui/common.jsx';
 import Room from './Room.jsx';
 
-export default function MemberRoom({ sessionId }) {
+export default function MemberRoom({ sessionId, me }) {
   const { go } = useRouter();
   const getTicket = useCallback(async () => (await post(`/api/live/sessions/${encodeURIComponent(sessionId)}/ticket`)).ticket, [sessionId]);
-  return <Room key={sessionId} getTicket={getTicket} onHome={() => go('/live')} homeLabel="Back to sessions" />;
+  return <Room key={sessionId} me={me} getTicket={getTicket} onHome={() => go('/live')} homeLabel="Back to sessions" />;
 }

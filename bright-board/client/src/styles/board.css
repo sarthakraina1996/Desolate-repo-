@@ -96,6 +96,14 @@
 /* ---------- board screen ---------- */
 .board-screen { height: 100%; display: flex; flex-direction: column; background: radial-gradient(circle at 12% 0%, #e8effd, transparent 40%), var(--bg); overflow: hidden; }
 .board-top { position: relative; }
+.board-top .top-left { flex: 1 1 auto; min-width: 0; }
+.board-top .top-left .wordmark { flex: none; }
+.board-top .top-left .title-input { flex: 1 1 auto; min-width: 0; }
+.board-top .top-right { flex: none; }
+@media (max-width: 100rem) {
+  .board-top.live .tb-lbl { display: none; }
+  .board-top.live .top-right > .btn:not(.primary):not(.danger) { padding-inline: 0; width: var(--touch); justify-content: center; }
+}
 .title-input { min-width: 6rem; max-width: 22rem; height: 2.5rem; padding: 0 0.625rem; border: 1px solid transparent; border-radius: 0.625rem; background: transparent; font-weight: 700; color: var(--soft); text-overflow: ellipsis; }
 .title-input:hover { border-color: var(--line); }
 .title-input:focus { outline: none; border-color: var(--blue); background: #fff; color: var(--text); }
@@ -211,7 +219,7 @@
 @media (max-width: 64rem) {
   .display-grid, .admin-grid, .member-grid { grid-template-columns: 1fr; }
   .home-actions { grid-template-columns: 1fr; }
-  .board-top .btn span, .board-top .title-input { display: none; }
+  .board-top .tb-lbl, .board-top .title-input { display: none; }
   .dock .lbl { display: none; }
 }
 @media (max-width: 48rem) {
