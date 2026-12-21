@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { get, post, put, patch, ApiError } from '../lib/api.js';
+import { deviceId } from '../lib/device.js';
 import { Icon } from '../ui/icons.jsx';
 import { TopBar, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
 import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS } from '@shared/roles.js';
@@ -79,7 +80,7 @@ export default function Admin({ me, refresh }) {
         {tab === 'org' && <Organisation me={u} members={members || []} refresh={refresh} onChanged={load} />}
         {tab === 'audit' && <Audit />}
       </main>
-      {selected && <ManageMember member={selected} me={u} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
+      {selected && <ManageMember member={selected} me={u} members={members || []} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
       {csv && <CsvImport admin={u} onClose={() => { setCsv(false); load(); }} />}
     </div>
   );
@@ -91,11 +92,16 @@ function CreateMember({ admin, onCreated }) {
   const [f, setF] = useState(empty);
   const [review, setReview] = useState(false);
   const [result, setResult] = useState(null);
+  // Boards this admin keeps on the server, which can be shared with the new member.
+  const [myBoards, setMyBoards] = useState([]);
+  const [share, setShare] = useState({});
   const { busy, error, setError, run } = useAction();
+  useEffect(() => { get('/api/boards').then((r) => setMyBoards(r.boards.filter((b) => b.access === 'owner')), () => setMyBoards([])); }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const shared = Object.entries(share).map(([id, access]) => ({ id, access }));
   const create = () => run(async () => {
-    const r = await post('/api/admin/members', { ...f, email: f.email || null, expiresAt: f.expiresAt || null });
-    setReview(false); setResult({ ...r, email: f.email }); setF(empty); onCreated();
+    const r = await post('/api/admin/members', { ...f, email: f.email || null, expiresAt: f.expiresAt || null, boards: shared });
+    setReview(false); setResult({ ...r, email: f.email }); setF(empty); setShare({}); onCreated();
   });
   return (
     <section className="card">
@@ -118,6 +124,24 @@ function CreateMember({ admin, onCreated }) {
           </Field>
           <Field label="Access ends" hint="Optional"><input className="input" type="date" value={f.expiresAt} onChange={set('expiresAt')} min={new Date().toISOString().slice(0, 10)} /></Field>
         </div>
+        {myBoards.length > 0 && (
+          <fieldset className="perm-group assign-boards">
+            <legend>Share your boards</legend>
+            {myBoards.slice(0, 12).map((b) => (
+              <div key={b.id} className="assign-row">
+                <label className="check grow">
+                  <input type="checkbox" checked={!!share[b.id]} onChange={(e) => { const n = { ...share }; if (e.target.checked) n[b.id] = 'view'; else delete n[b.id]; setShare(n); }} />
+                  <span>{b.title}</span>
+                </label>
+                {share[b.id] && (
+                  <select className="select sm" aria-label={`Access to ${b.title}`} value={share[b.id]} onChange={(e) => setShare({ ...share, [b.id]: e.target.value })}>
+                    <option value="view">Can view</option><option value="edit">Can edit</option>
+                  </select>
+                )}
+              </div>
+            ))}
+          </fieldset>
+        )}
         <button className="btn primary lg block"><Icon name="next" />Review invitation</button>
       </form>
       {review && (
@@ -132,6 +156,7 @@ function CreateMember({ admin, onCreated }) {
             <dt>Workspace</dt><dd>{WS[f.workspace]}</dd>
             <dt>Sign-in</dt><dd>{f.email ? `Invitation email to ${f.email}, valid 7 days` : 'Organisation ID with a one-time activation secret'}</dd>
             {f.expiresAt && <><dt>Access ends</dt><dd>{fmtDate(f.expiresAt)}</dd></>}
+            {shared.length > 0 && <><dt>Boards</dt><dd>{shared.map((x) => `${myBoards.find((b) => b.id === x.id)?.title} (${x.access === 'edit' ? 'can edit' : 'can view'})`).join(', ')}</dd></>}
           </dl>
           <ErrorText>{error}</ErrorText>
         </Dialog>
@@ -216,11 +241,13 @@ function ReauthDialog({ onDone, onCancel }) {
   );
 }
 
-function ManageMember({ member: initial, me, onClose, onChanged }) {
+function ManageMember({ member: initial, me, members = [], onClose, onChanged }) {
   const [d, setD] = useState(null);
   const [f, setF] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [secret, setSecret] = useState(null);
+  const [moveTo, setMoveTo] = useState('');
+  const [keep, setKeep] = useState('none');
   const [reauth, fresh] = useFresh();
   const { busy, error, setError, run } = useAction();
   const toast = useToast();
@@ -260,6 +287,11 @@ function ManageMember({ member: initial, me, onClose, onChanged }) {
       const r = await post(`/api/admin/members/${m.id}/reset-access`);
       take(r);
       if (r.activationSecret) setSecret(r); else toast(`${m.displayName} is signed out and confirms their email at next sign-in`);
+    } else if (c === 'move') {
+      const r = await post(`/api/admin/members/${m.id}/reassign`, { toMemberId: moveTo, keepAccess: keep });
+      take(r);
+      setMoveTo('');
+      toast(`Moved ${r.moved} board${r.moved === 1 ? '' : 's'} to ${r.to.name}`);
     } else if (c === 'reset-mfa') {
       take(await fresh(() => post(`/api/admin/members/${m.id}/reset-mfa`)));
       toast('Two-step verification cleared. They set it up again at next sign-in.');
@@ -279,6 +311,7 @@ function ManageMember({ member: initial, me, onClose, onChanged }) {
       ? ['Reset access?', `${m.displayName} will be signed out on every device and must confirm their email again to sign in.`, 'Reset access']
       : ['Issue a new activation secret?', `${m.displayName}'s current password stops working at once and they are signed out everywhere. You will see a new one-time secret to hand over in person.`, 'Issue new secret'],
     'reset-mfa': ['Reset two-step verification?', `${m.displayName} is signed out and must set up a new authenticator before using admin tools. Use this only after checking who is asking.`, 'Reset two-step'],
+    move: ['Move boards?', `${d?.boards} board${d?.boards === 1 ? '' : 's'} owned by ${m.displayName} will belong to ${members.find((x) => x.memberId === moveTo)?.displayName}, with every saved version. ${keep === 'none' ? `${m.displayName} loses access to them.` : `${m.displayName} keeps ${keep === 'edit' ? 'edit' : 'view'} access.`}`, 'Move boards'],
     suspend: ['Pause access?', `${m.displayName} is signed out everywhere and cannot sign in until reactivated. Their boards are kept.`, 'Pause access'],
     cancel: ['Remove this member?', `${m.displayName}'s ID is cancelled and they are signed out. Boards they saved on the server are kept for the organisation.`, 'Remove'],
   };
@@ -364,6 +397,26 @@ function ManageMember({ member: initial, me, onClose, onChanged }) {
               {!isSelf && (d.sessions || []).length > 1 && <button className="btn block" disabled={busy} onClick={() => signOut()}>Sign out everywhere</button>}
               <p className="small muted" style={{ marginTop: '0.625rem' }}>Offline devices stop at their next connection or when their offline period ends.</p>
 
+              {d.boards > 0 && (
+                <>
+                  <h3 className="h3" style={{ marginTop: '1.75rem' }}>Boards on the server</h3>
+                  <p className="small muted" style={{ marginTop: '0.25rem' }}>{d.boards} board{d.boards === 1 ? '' : 's'}. Move them to someone else, for example before removing this member.</p>
+                  <div className="stack" style={{ marginTop: '0.875rem', gap: '0.75rem' }}>
+                    <select className="select" aria-label="Move boards to" value={moveTo} onChange={(e) => setMoveTo(e.target.value)} data-testid="move-to">
+                      <option value="">Move boards to…</option>
+                      {members.filter((x) => x.id !== m.id && x.status === 'active' && !['viewer', 'guest'].includes(x.role)).map((x) => <option key={x.id} value={x.memberId}>{x.displayName} · {x.memberId}</option>)}
+                    </select>
+                    <div className="row">
+                      <select className="select" aria-label={`${m.displayName} keeps`} value={keep} onChange={(e) => setKeep(e.target.value)}>
+                        <option value="none">{m.displayName.split(' ')[0]} keeps no access</option>
+                        <option value="view">{m.displayName.split(' ')[0]} can still view</option>
+                        <option value="edit">{m.displayName.split(' ')[0]} can still edit</option>
+                      </select>
+                      <button className="btn" style={{ flex: 'none' }} disabled={busy || !moveTo} onClick={() => setConfirm('move')}>Move</button>
+                    </div>
+                  </div>
+                </>
+              )}
               <h3 className="h3" style={{ marginTop: '1.75rem' }}>Account</h3>
               {protectedMember && <p className="small muted" style={{ marginTop: '0.25rem' }}>{m.isOwner ? 'The owner cannot be paused, removed or reset here. Use ownership handover in Organisation.' : 'You cannot pause, remove or reset yourself.'}</p>}
               <div className="row" style={{ flexWrap: 'wrap', marginTop: '0.875rem' }}>
@@ -553,11 +606,34 @@ function Requests({ requests, admin, onDone }) {
 
 function Audit() {
   const [events, setEvents] = useState(null);
+  const [range, setRange] = useState({ from: '', to: '' });
+  const { busy, error, run } = useAction();
   useEffect(() => { get('/api/admin/audit?limit=200').then((r) => setEvents(r.events), () => setEvents([])); }, []);
+  // Downloads the CSV through fetch so the request carries this device's headers.
+  const exportCsv = () => run(async () => {
+    const q = new URLSearchParams(Object.entries(range).filter(([, v]) => v));
+    const res = await fetch(`/api/admin/audit/export?${q}`, { credentials: 'same-origin', headers: { 'x-bright-board': '1', 'x-bb-device': deviceId() } });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'The export failed.');
+    const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'audit.csv';
+    const url = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   return (
     <section className="card" style={{ marginTop: '1.5rem' }}>
-      <h2 className="h2">Audit log</h2>
-      <p className="muted" style={{ marginTop: '0.375rem' }}>Security and membership events. Codes, tokens and passwords are never recorded.</p>
+      <div className="spread" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <div>
+          <h2 className="h2">Audit log</h2>
+          <p className="muted" style={{ marginTop: '0.375rem' }}>Security and membership events. Codes, tokens and passwords are never recorded.</p>
+        </div>
+        <div className="row audit-export">
+          <label className="field small">From<input className="input" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
+          <label className="field small">To<input className="input" type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>
+          <button className="btn" disabled={busy} onClick={exportCsv}><Icon name="download" />Export CSV</button>
+        </div>
+      </div>
+      <ErrorText>{error}</ErrorText>
       <table className="table" style={{ marginTop: '1rem' }}>
         <thead><tr><th>When</th><th>Who</th><th>Event</th></tr></thead>
         <tbody>{(events || []).map((e, i) => (

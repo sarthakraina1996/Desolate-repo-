@@ -8,6 +8,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium, startServer, teacherPage, root, out } from './harness.js';
 import { readPackage } from '../shared/package.js';
+import { zipSync, strToU8 } from 'fflate';
 
 const srv = await startServer('docs');
 const step = (t, fn) => srv.step(t, fn);
@@ -96,6 +97,25 @@ try {
     fs.writeFileSync(deck, 'not really a deck');
     await importFile(deck);
     await page.getByRole('alert').filter({ hasText: /PowerPoint decks need a converter/ }).waitFor();
+    await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click();
+  });
+
+  await step('A long conversion can be cancelled; nothing is added', async () => {
+    // A 1,500-chapter book takes a few seconds to prepare, long enough to press Cancel.
+    const n = 1500;
+    const files = {
+      mimetype: strToU8('application/epub+zip'),
+      'META-INF/container.xml': strToU8('<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="b/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
+      'b/content.opf': strToU8(`<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Long book</dc:title></metadata><manifest>${Array.from({ length: n }, (_, i) => `<item id="c${i}" href="c${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${Array.from({ length: n }, (_, i) => `<itemref idref="c${i}"/>`).join('')}</spine></package>`),
+    };
+    for (let i = 0; i < n; i++) files[`b/c${i}.xhtml`] = strToU8(`<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Chapter ${i + 1}</h1>${'<p>Light travels in straight lines until something bends it.</p>'.repeat(80)}</body></html>`);
+    const book = path.join(out, 'Long book.epub');
+    fs.writeFileSync(book, zipSync(files));
+    const panes = await page.locator('.pane').count();
+    await importFile(book);
+    await page.getByTestId('cancel-import').click({ timeout: 20_000 });
+    await page.getByRole('alert').filter({ hasText: 'Cancelled. Nothing was added to the board.' }).waitFor({ timeout: 20_000 });
+    assert.equal(await page.locator('.pane').count(), panes, 'no pane was added');
     await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click();
   });
 

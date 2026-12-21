@@ -34,7 +34,17 @@ export function convertDocument(hash, bytes, name, opts) {
   return cache.get(hash);
 }
 
-async function convert(bytes, name, { onProgress = () => {} } = {}) {
+export class CancelledError extends Error {
+  constructor() { super('Cancelled. Nothing was added to the board.'); this.name = 'CancelledError'; }
+}
+export const checkCancelled = (signal) => { if (signal?.aborted) throw new CancelledError(); };
+
+async function convert(bytes, name, { onProgress: report = () => {}, signal } = {}) {
+  checkCancelled(signal);
+  // Progress is for people: at most a few updates a second, so the board isn't re-rendered
+  // for every chapter of a long book.
+  let lastReport = 0;
+  const onProgress = (m, force) => { const t = performance.now(); if (force || t - lastReport > 250) { lastReport = t; report(m); } };
   const t = documentType(name);
   if (!t) throw new DocumentError(`${name} is not a supported document.`);
   const base = name.replace(/\.[^.]+$/, '');
@@ -47,7 +57,7 @@ async function convert(bytes, name, { onProgress = () => {} } = {}) {
     return { format: t.format, title: base, sections: mergeTiny(splitByHeadings(html, base)), warnings: [] };
   }
   if (t.format === 'docx') {
-    onProgress('Converting the Word document on this device…');
+    onProgress('Converting the Word document on this device…', true);
     const mammoth = (await import('mammoth')).default;
     let r;
     try {
@@ -55,6 +65,7 @@ async function convert(bytes, name, { onProgress = () => {} } = {}) {
     } catch {
       throw new DocumentError(`${name} could not be read as a Word document. It may be damaged or password-protected.`);
     }
+    checkCancelled(signal); // mammoth can't stop midway; the result is discarded instead
     const html = clean(r.value);
     const warnings = ['Converted on this device. Page layout, fonts, headers and footers, comments and tracked changes are not reproduced.'];
     const unsupported = r.messages.filter((m) => m.type === 'warning').length;
@@ -73,7 +84,9 @@ async function convert(bytes, name, { onProgress = () => {} } = {}) {
     return urls.get(path);
   };
   const sections = [];
+  let lastYield = performance.now();
   for (let i = 0; i < pkg.spine.length; i++) {
+    if (signal?.aborted) { for (const u of urls.values()) URL.revokeObjectURL(u); throw new CancelledError(); }
     onProgress(`Preparing chapter ${i + 1} of ${pkg.spine.length}…`);
     const path = pkg.spine[i];
     const text = new TextDecoder().decode(files[path]);
@@ -92,7 +105,8 @@ async function convert(bytes, name, { onProgress = () => {} } = {}) {
     const html = clean(body ? body.innerHTML : '');
     const heading = (body?.querySelector('h1,h2,h3')?.textContent || doc.querySelector('title')?.textContent || '').trim();
     sections.push({ title: heading.slice(0, 120) || `Chapter ${i + 1}`, html });
-    if (i % 10 === 9) await new Promise((r) => setTimeout(r)); // keep input responsive on long books
+    // Give the page a frame every ~30 ms of work so input, progress and Cancel stay responsive.
+    if (performance.now() - lastYield > 30) { await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); lastYield = performance.now(); }
   }
   return {
     format: 'epub', title: pkg.title || base, language: pkg.language, sections: mergeTiny(sections),

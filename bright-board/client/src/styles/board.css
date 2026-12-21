@@ -74,6 +74,14 @@
 .perm-group { border: 0; padding: 0; margin: 0; display: grid; gap: 0.5rem; align-content: start; }
 .perm-group legend { padding: 0; margin-bottom: 0.375rem; font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .perm-group .check { font-size: 0.9375rem; min-height: 1.75rem; }
+.assign-boards { margin-top: 0.25rem; }
+.assign-row { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; }
+.assign-row .grow { flex: 1; min-width: 0; }
+.assign-row .grow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select.sm { width: auto; min-height: 2.5rem; padding-top: 0; padding-bottom: 0; font-size: 0.875rem; }
+.audit-export { align-items: flex-end; flex-wrap: wrap; }
+.audit-export .field { gap: 0.25rem; font-size: 0.8125rem; }
+.audit-export .input { min-height: 3rem; width: 11rem; }
 .org-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
 /* ---------- menus ---------- */
@@ -135,6 +143,9 @@
 .dock-tools, .dock-save { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
 .dock-sep { width: 1px; height: 2rem; background: var(--line); margin: 0 0.25rem; }
 .quick-colours { display: flex; align-items: center; gap: 0.5rem; }
+.save-status:has(.busy-line) { max-width: 24rem; }
+.busy-line { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; }
+.busy-line .linkbtn { min-height: 2rem; flex: none; }
 .save-status { color: var(--muted); font-size: 0.875rem; font-weight: 600; white-space: nowrap; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
 .dock .tool { padding: 0 0.875rem; }
 .dock .tool:has(.lbl) { padding: 0; width: var(--touch); }
@@ -142,7 +153,7 @@
 @media (min-width: 100rem) { .dock .lbl { display: inline; } .dock .tool:has(.lbl) { padding: 0 0.875rem; width: auto; } }
 /* Narrow docks keep only the sync icon (its label stays available to screen readers). */
 @media (max-width: 90rem) {
-  .save-status:not(:has([data-testid='sync-status'])) { display: none; }
+  .save-status:not(:has([data-testid='sync-status'])):not(:has(.busy-line)) { display: none; }
   .save-status .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 .swatch { width: 2rem; height: 2rem; flex: none; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #d6deec; cursor: pointer; padding: 0; transition: transform var(--t) var(--ease), box-shadow var(--t) var(--ease); }

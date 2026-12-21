@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { tx, now, later } from '../db.js';
 import {
   randomToken, randomId, randomDigits, keyedHash, safeEqual, hashPassword, verifyPassword,
-  passwordProblem, seal, unseal, newTotpSecret, verifyTotp, base32Encode,
+  passwordProblem, seal, unseal, newTotpSecret, totpStep, base32Encode,
 } from '../security.js';
 import { ROLES, permissionsFor, ASSIGNABLE_BY } from '../../shared/roles.js';
 import { templates } from '../mail.js';
@@ -342,11 +342,19 @@ export function createAccounts({ db, config, mailer }) {
   const hashPasswordDummy = hashPassword('timing-equaliser-only');
 
   // ---------- admin MFA ----------
+  // A code counts once: the step is recorded atomically, so the same code (or an older one)
+  // can't be replayed, even by two requests racing each other.
+  function useTotp(u, code) {
+    const step = totpStep(unseal(config.secret, u.mfa_secret), code);
+    if (step === null) return false;
+    return db.prepare('UPDATE users SET mfa_last_step = ? WHERE id = ? AND (mfa_last_step IS NULL OR mfa_last_step < ?)').run(step, u.id, step).changes === 1;
+  }
+
   function mfaSetup(user) {
     const u = userRow(user.id);
     if (u.mfa_enabled_at) fail(409, 'mfa_enabled', 'Two-step verification is already on.');
     const secret = newTotpSecret();
-    db.prepare('UPDATE users SET mfa_secret = ?, updated_at = ? WHERE id = ?').run(seal(config.secret, secret), now(), u.id);
+    db.prepare('UPDATE users SET mfa_secret = ?, mfa_last_step = NULL, updated_at = ? WHERE id = ?').run(seal(config.secret, secret), now(), u.id);
     const t = tenantOf(u.tenant_id);
     const label = encodeURIComponent(`Bright Board (${t.name}):${u.email || u.member_id}`);
     return { secret, uri: `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent('Bright Board')}&algorithm=SHA1&digits=6&period=30` };
@@ -355,7 +363,7 @@ export function createAccounts({ db, config, mailer }) {
   function mfaEnable(session, code) {
     const u = userRow(session.user_id);
     if (u.mfa_enabled_at) fail(409, 'mfa_enabled', 'Two-step verification is already on.');
-    if (!u.mfa_secret || !verifyTotp(unseal(config.secret, u.mfa_secret), code)) fail(400, 'bad_code', 'That code did not match. Check the time on your device and try again.');
+    if (!u.mfa_secret || !useTotp(u, code)) fail(400, 'bad_code', 'That code did not match, or it was already used. Wait for the next code and try again.');
     const codes = Array.from({ length: 10 }, () => `${randomDigits(5)}-${randomDigits(5)}`);
     tx(db, () => {
       db.prepare('UPDATE users SET mfa_enabled_at = ?, updated_at = ? WHERE id = ?').run(now(), now(), u.id);
@@ -371,7 +379,7 @@ export function createAccounts({ db, config, mailer }) {
     const u = userRow(session.user_id);
     if (!u.mfa_enabled_at) fail(400, 'mfa_off', 'Two-step verification is not set up.');
     let ok = false;
-    if (code) ok = verifyTotp(unseal(config.secret, u.mfa_secret), code);
+    if (code) ok = useTotp(u, code);
     else if (recoveryCode) {
       const r = db.prepare('SELECT id FROM recovery_codes WHERE user_id = ? AND code_hash = ? AND used_at IS NULL').get(u.id, H(String(recoveryCode).trim()));
       if (r) {
@@ -380,7 +388,7 @@ export function createAccounts({ db, config, mailer }) {
         ok = true;
       }
     }
-    if (!ok) fail(400, 'bad_code', 'That code did not match.');
+    if (!ok) fail(400, 'bad_code', 'That code did not match, or it was already used. Wait for the next code and try again.');
     db.prepare('UPDATE sessions SET mfa_at = ? WHERE id = ?').run(now(), session.id);
     return { ok: true };
   }

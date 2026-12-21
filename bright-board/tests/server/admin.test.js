@@ -2,8 +2,9 @@
 // organisation settings, the audited ownership handover and tenant isolation for guessed IDs.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, client, makeOwner, makeMember, enableMfa, staleMfa, emailSignIn, lastMail } from '../helpers.js';
-import { totp } from '../../server/security.js';
+import { newBoard } from '../../shared/board-model.js';
+import { writePackage } from '../../shared/package.js';
+import { startServer, client, makeOwner, makeMember, enableMfa, staleMfa, emailSignIn, lastMail, totpAgain } from '../helpers.js';
 
 let srv;
 let owner; let ownerSecret; let ownerId;
@@ -103,7 +104,7 @@ test('resetting another admin\'s two-step verification needs fresh verification'
   const stale = await owner.post(`/api/admin/members/${deputyId}/reset-mfa`);
   assert.equal(stale.status, 403);
   assert.equal(stale.data.error, 'reauth_required');
-  assert.equal((await owner.post('/api/mfa/verify', { code: totp(ownerSecret) })).status, 200);
+  assert.equal((await owner.post('/api/mfa/verify', { code: totpAgain(srv, ownerSecret) })).status, 200);
   const r = await owner.post(`/api/admin/members/${deputyId}/reset-mfa`);
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.member.mfaEnabled, false);
@@ -128,7 +129,7 @@ test('organisation settings validate and set the default storage limit', async (
 test('ownership handover: fresh verification, explicit acceptance, never ownerless', async () => {
   const { c: heir, id: heirId } = await makeMember(srv, owner, { email: 'hema@adm.test', memberId: 'A-3', role: 'admin', displayName: 'Hema' });
   // Not eligible without two-step verification.
-  await owner.post('/api/mfa/verify', { code: totp(ownerSecret) });
+  await owner.post('/api/mfa/verify', { code: totpAgain(srv, ownerSecret) });
   assert.equal((await owner.post('/api/admin/handover', { memberId: 'A-3' })).data.error, 'not_eligible');
   assert.equal((await owner.post('/api/admin/handover', { memberId: 'T-10' })).data.error, 'not_eligible');
   assert.equal((await owner.post('/api/admin/handover', { memberId: 'NOBODY' })).status, 404);
@@ -136,7 +137,7 @@ test('ownership handover: fresh verification, explicit acceptance, never ownerle
 
   staleMfa(srv, ownerId);
   assert.equal((await owner.post('/api/admin/handover', { memberId: 'A-3' })).data.error, 'reauth_required');
-  await owner.post('/api/mfa/verify', { code: totp(ownerSecret) });
+  await owner.post('/api/mfa/verify', { code: totpAgain(srv, ownerSecret) });
   const start = await owner.post('/api/admin/handover', { memberId: 'A-3' });
   assert.equal(start.status, 200, JSON.stringify(start.data));
   assert.equal(start.data.handover.to.id, heirId);
@@ -152,7 +153,7 @@ test('ownership handover: fresh verification, explicit acceptance, never ownerle
 
   staleMfa(srv, heirId);
   assert.equal((await heir.post('/api/admin/handover/accept')).data.error, 'reauth_required');
-  await heir.post('/api/mfa/verify', { code: totp(heirSecret) });
+  await heir.post('/api/mfa/verify', { code: totpAgain(srv, heirSecret) });
   const acc = await heir.post('/api/admin/handover/accept');
   assert.equal(acc.status, 200, JSON.stringify(acc.data));
 
@@ -171,7 +172,7 @@ test('an expired handover cannot be accepted', async () => {
   const xs = await enableMfa(x);
   // A request from the current owner (Hema) that ran out three days after it was made.
   srv.db.prepare("INSERT INTO owner_handovers (id, tenant_id, from_user, to_user, created_at, expires_at) SELECT 'h-old', tenant_id, id, ?, '2000-01-01T00:00:00.000Z', '2000-01-04T00:00:00.000Z' FROM users WHERE member_id = 'A-3'").run(xId);
-  await x.post('/api/mfa/verify', { code: totp(xs) });
+  await x.post('/api/mfa/verify', { code: totpAgain(srv, xs) });
   const r = await x.post('/api/admin/handover/accept');
   assert.equal(r.status, 410);
   assert.equal((await x.get('/api/me')).data.user.isOwner, false);
@@ -206,4 +207,72 @@ test('the owner recovery command clears verification only for the named owner, w
   assert.equal(u.mfa_enabled_at, null);
   assert.equal(u.is_owner, 1);
   assert.equal(audits('owner.mfa_reset').length, 1);
+});
+
+// ---------- boards: assign at creation, reassign work ----------
+
+async function storeBoard(c, title) {
+  const b = newBoard({ title });
+  const r = await c.putBytes(`/api/boards/${b.id}/package`, await writePackage(b, {}), { 'x-bb-base-version': '0', 'x-bb-op': `op-${b.id}` });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  return b.id;
+}
+
+test('Create ID can share boards the admin owns, and nothing else', async () => {
+  // Asha handed ownership over earlier but is still an admin with two-step verification.
+  const heir = owner;
+  const mine = await storeBoard(heir, 'Staff handbook');
+  const theirs = await storeBoard(teacher, 'Tara lesson');
+  const bad = await heir.post('/api/admin/members', { displayName: 'Nope', memberId: 'T-90', email: 'nope@adm.test', role: 'teacher', boards: [{ id: theirs, access: 'view' }] });
+  assert.equal(bad.status, 404);
+  assert.equal(srv.db.prepare("SELECT COUNT(*) n FROM users WHERE member_id = 'T-90'").get().n, 0, 'nothing created when a board is refused');
+  assert.equal((await heir.post('/api/admin/members', { displayName: 'Nope', memberId: 'T-90', email: 'nope@adm.test', role: 'teacher', boards: [{ id: mine, access: 'own' }] })).status, 400);
+
+  const { c: neo } = await makeMember(srv, heir, { email: 'neha@adm.test', memberId: 'T-11', role: 'teacher', displayName: 'Neha', boards: [{ id: mine, access: 'edit' }] });
+  const list = (await neo.get('/api/boards')).data.boards;
+  assert.deepEqual(list.map((b) => [b.title, b.access]), [['Staff handbook', 'edit']]);
+});
+
+test('an admin moves a member\'s boards to someone else, within their storage limit', async () => {
+  const heir = owner;
+  const neoId = srv.db.prepare("SELECT id FROM users WHERE member_id = 'T-11'").get().id;
+  const before = (await teacher.get('/api/boards')).data.boards.filter((b) => b.access === 'owner').length;
+  assert.ok(before >= 1);
+
+  assert.equal((await heir.post(`/api/admin/members/${teacherId}/reassign`, { toMemberId: 'T-10' })).data.error, 'same_member');
+  const stuId = srv.db.prepare("SELECT id FROM users WHERE member_id = 'STU-7'").get().id;
+  await heir.patch(`/api/admin/members/${stuId}`, { role: 'viewer' });
+  assert.equal((await heir.post(`/api/admin/members/${teacherId}/reassign`, { toMemberId: 'STU-7' })).data.error, 'storage_not_allowed', 'viewers cannot keep boards');
+  await heir.patch(`/api/admin/members/${neoId}`, { storageLimitMb: 0 });
+  assert.equal((await heir.post(`/api/admin/members/${teacherId}/reassign`, { toMemberId: 'T-11' })).status, 507);
+  await heir.patch(`/api/admin/members/${neoId}`, { storageLimitMb: null });
+  assert.equal((await other.post(`/api/admin/members/${teacherId}/reassign`, { toMemberId: 'T-11' })).status, 404, 'other organisations cannot');
+
+  const r = await heir.post(`/api/admin/members/${teacherId}/reassign`, { toMemberId: 'T-11', keepAccess: 'view' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.moved, before);
+  assert.equal(r.data.boards, 0);
+  const neo = await emailSignIn(srv, 'neha@adm.test');
+  assert.ok((await neo.get('/api/boards')).data.boards.some((b) => b.title === 'Tara lesson' && b.access === 'owner'));
+  assert.ok((await teacher.get('/api/boards')).data.boards.some((b) => b.title === 'Tara lesson' && b.access === 'view'));
+  assert.equal(audits('member.work_reassigned').length, 1);
+});
+
+test('audit export is CSV, scoped to the organisation, formula-safe and itself audited', async () => {
+  srv.db.prepare("UPDATE users SET display_name = '=HYPERLINK(\"x\")' WHERE email = 'owner@adm.test'").run();
+  const r = await owner.get('/api/admin/audit/export');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /^text\/csv/);
+  assert.match(r.headers.get('content-disposition'), /attachment; filename="audit-\d{4}-\d{2}-\d{2}\.csv"/);
+  const text = String(r.data).replace(/^\uFEFF/, '');
+  const lines = text.trim().split('\r\n');
+  assert.equal(lines[0], 'time,actor,actor_member_id,action,target_type,target,detail');
+  assert.ok(lines.some((l) => l.includes('owner.handover_accepted')));
+  assert.ok(lines.some((l) => l.includes(`"'=HYPERLINK(""x"")"`)), 'formula-looking cells are neutralised');
+  assert.ok(!text.includes('Ravi'), 'no rows from another organisation');
+  assert.ok(audits('audit.exported').length >= 1);
+  assert.equal((await owner.get('/api/admin/audit/export?from=nonsense')).status, 400);
+  const future = await owner.get('/api/admin/audit/export?from=2999-01-01');
+  assert.equal(String(future.data).replace(/^\uFEFF/, '').trim().split('\r\n').length, 1);
+  assert.equal((await teacher.get('/api/admin/audit/export')).status, 403);
 });

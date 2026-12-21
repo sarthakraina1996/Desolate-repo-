@@ -1,9 +1,9 @@
-// Spreadsheet reading for the workbook pane. Opens XLSX/XLSM with ExcelJS and CSV/TSV with a
-// local parser. Shows formula text separately from the cached value the file stores. Never
+// Spreadsheet reading for the workbook pane. Opens XLSX/XLSM with the reader in xlsx.js and
+// CSV/TSV with a local parser. Shows formula text separately from the cached value the file stores. Never
 // executes macros, never refreshes external links and never computes anything it cannot
 // verify: a small evaluator checks supported formulas (SUM, AVERAGE, MIN, MAX, COUNT,
 // arithmetic) against the cached value and marks the rest as not evaluated.
-import { unzipSync } from 'fflate';
+import { readXlsxPackage } from './xlsx.js';
 
 export const LIMITS = { maxBytes: 50 * 1024 * 1024, maxCells: 2_000_000 };
 
@@ -162,92 +162,13 @@ export function verifyCell(cell, getValue) {
 }
 
 // ---------- reading ----------
-function inspectZip(bytes) {
-  const names = [];
-  try {
-    unzipSync(bytes, { filter: (f) => { names.push(f.name); return false; } });
-  } catch {
-    return null;
-  }
-  return {
-    hasMacros: names.some((n) => /vbaProject\.bin$/i.test(n)),
-    externalLinks: names.filter((n) => /^xl\/externalLinks\/externalLink\d+\.xml$/i.test(n)).length,
-    names,
-  };
-}
-
-const cellValue = (c) => {
-  const v = c.value;
-  if (v == null) return null;
-  if (typeof v === 'object' && !(v instanceof Date)) {
-    if ('formula' in v || 'sharedFormula' in v) return v.result ?? null;
-    if ('richText' in v) return v.richText.map((t) => t.text).join('');
-    if ('text' in v && 'hyperlink' in v) return v.text;
-    if ('error' in v) return v.error;
-    return null;
-  }
-  return v;
-};
-
-export async function readXlsx(bytes, ExcelJS) {
-  if (bytes.byteLength > LIMITS.maxBytes) throw new Error('This workbook is larger than 50 MB. Open it in its original app.');
-  const zip = inspectZip(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
-  if (!zip) throw new Error('This file is not a valid Excel workbook, or it is damaged or password-protected.');
-  if (zip.names.includes('EncryptedPackage')) throw new Error('This workbook is password-protected. Open it with its password in Excel and save an unprotected copy.');
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(bytes);
+export async function readXlsx(bytes) {
+  const book = readXlsxPackage(bytes);
   const warnings = [];
-  if (zip.hasMacros) warnings.push('This workbook contains macros. They are kept in the original file and are never run here.');
-  if (zip.externalLinks) warnings.push(`This workbook links to ${zip.externalLinks} external file(s). Links are not refreshed; values are shown as saved.`);
-  let total = 0;
-  const sheets = [];
-  wb.eachSheet((ws) => {
-    if (ws.state === 'veryHidden') return;
-    const cells = {};
-    let rows = 0, cols = 0;
-    ws.eachRow({ includeEmpty: false }, (row, rn) => {
-      row.eachCell({ includeEmpty: false }, (cell, cn) => {
-        total++;
-        if (total > LIMITS.maxCells) throw new Error('This workbook has too many cells to preview.');
-        const raw = cell.value;
-        const f = raw && typeof raw === 'object' && (raw.formula || raw.sharedFormula) ? '=' + (raw.formula || translateShared(raw, cell, ws)) : null;
-        const v = cellValue(cell);
-        const fmt = cell.numFmt || 'General';
-        const font = cell.font || {};
-        const fill = cell.fill?.fgColor?.argb;
-        cells[refOf(rn - 1, cn - 1)] = {
-          v: v instanceof Date ? v.toISOString() : v,
-          d: v instanceof Date,
-          f,
-          fmt,
-          b: !!font.bold,
-          i: !!font.italic,
-          a: cell.alignment?.horizontal || null,
-          bg: fill && /^FF[0-9A-F]{6}$/i.test(fill) && fill.toUpperCase() !== 'FFFFFFFF' ? '#' + fill.slice(2) : null,
-        };
-        rows = Math.max(rows, rn);
-        cols = Math.max(cols, cn);
-      });
-    });
-    const view = ws.views?.[0];
-    const widths = [];
-    for (let c = 1; c <= Math.max(cols, 1); c++) widths.push(Math.round(Math.min(60, Math.max(6, ws.getColumn(c).width || 10)) * 8 + 12));
-    sheets.push({
-      name: ws.name,
-      hidden: ws.state === 'hidden',
-      rows, cols, cells,
-      merges: Object.keys(ws._merges || {}).map((k) => ws._merges[k].range || ws._merges[k].shortRange || k).filter(Boolean),
-      frozen: view?.state === 'frozen' ? { rows: view.ySplit || 0, cols: view.xSplit || 0 } : { rows: 0, cols: 0 },
-      widths,
-    });
-  });
-  if (!sheets.length) throw new Error('This workbook has no visible sheets.');
-  return { kind: 'xlsx', sheets, warnings, macros: zip.hasMacros, externalLinks: zip.externalLinks };
-}
-
-function translateShared(raw, cell) {
-  // ExcelJS reports shared formulas by master address; show the master's text, marked.
-  return raw.sharedFormula ? `(shared from ${raw.sharedFormula})` : '';
+  if (book.hasMacros) warnings.push('This workbook contains macros. They are kept in the original file and are never run here.');
+  if (book.externalLinks) warnings.push(`This workbook links to ${book.externalLinks} external file(s). Links are not refreshed; values are shown as saved.`);
+  if (!book.sheets.length) throw new Error('This workbook has no visible sheets.');
+  return { kind: 'xlsx', sheets: book.sheets, warnings, macros: book.hasMacros, externalLinks: book.externalLinks };
 }
 
 // RFC 4180 CSV / TSV, with quoted fields and embedded newlines.

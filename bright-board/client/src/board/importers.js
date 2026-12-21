@@ -54,14 +54,15 @@ export async function openPdf(hash, url) {
   return docs.get(hash);
 }
 
-let excelP = null;
-export const exceljs = () => (excelP ||= import('exceljs').then((m) => m.default || m));
 
-export async function importFile(owner, file, { onProgress = () => {} } = {}) {
+// signal (an AbortSignal) cancels between steps; nothing is stored or added once it fires.
+export async function importFile(owner, file, { onProgress = () => {}, signal } = {}) {
+  const { checkCancelled } = await import('./documents.js');
   const c = classify(file);
   if (c.error) throw new Error(c.error);
   if (file.size > MAX_FILE) throw new Error(`${file.name} is larger than 250 MB.`);
   const bytes = new Uint8Array(await file.arrayBuffer());
+  checkCancelled(signal);
   const hash = await sha256(bytes);
   const blob = new Blob([bytes], { type: c.mime });
   const source = { hash, name: file.name, mime: c.mime, size: bytes.byteLength };
@@ -70,9 +71,12 @@ export async function importFile(owner, file, { onProgress = () => {} } = {}) {
   if (c.kind === 'pdf') {
     const m = await pdfjs();
     const task = m.getDocument({ data: bytes.slice(), isEvalSupported: false, enableXfa: false });
+    const stop = () => task.destroy?.();
+    signal?.addEventListener('abort', stop, { once: true });
     let doc;
     try { doc = await task.promise; }
-    catch (e) { throw new Error(e?.name === 'PasswordException' ? `${file.name} is password-protected.` : `${file.name} could not be read as a PDF.`); }
+    catch (e) { checkCancelled(signal); throw new Error(e?.name === 'PasswordException' ? `${file.name} is password-protected.` : `${file.name} could not be read as a PDF.`); }
+    signal?.removeEventListener('abort', stop);
     pane = { id: uid('pane'), type: 'pdf', title, source, page: 0, pageCount: doc.numPages, annotations: {} };
     task.destroy?.();
   } else if (c.kind === 'image') {
@@ -87,13 +91,14 @@ export async function importFile(owner, file, { onProgress = () => {} } = {}) {
   } else if (c.kind === 'document') {
     // Convert once now so a damaged or protected document is reported before it becomes a pane.
     const { convertDocument } = await import('./documents.js');
-    const d = await convertDocument(hash, bytes, file.name, { onProgress });
+    const d = await convertDocument(hash, bytes, file.name, { onProgress, signal });
     pane = { id: uid('pane'), type: 'document', title: d.title && d.format === 'epub' ? d.title.slice(0, 120) : title, source, page: 0, pageCount: d.sections.length, annotations: {} };
   } else {
     // Parse once now so a damaged or protected workbook is reported before it becomes a pane.
     await readWorkbook(bytes, file.name);
     pane = { id: uid('pane'), type: 'workbook', title, source, page: 0 };
   }
+  checkCancelled(signal);
   await putMedia(owner, hash, blob, { name: file.name, mime: c.mime, size: bytes.byteLength });
   return pane;
 }
@@ -104,7 +109,7 @@ export async function readWorkbook(bytes, name) {
     const text = new TextDecoder().decode(bytes);
     return wb.readDelimited(text, /\.tsv$/i.test(name) ? '\t' : undefined);
   }
-  return wb.readXlsx(bytes, await exceljs());
+  return wb.readXlsx(bytes);
 }
 
 // An image placed on a whiteboard page, fitted to a sensible size at the given centre.

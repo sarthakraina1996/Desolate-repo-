@@ -113,3 +113,10 @@ export async function enableMfa(c) {
 export function staleMfa(srv, userId) {
   srv.db.prepare("UPDATE sessions SET mfa_at = '2000-01-01T00:00:00.000Z' WHERE user_id = ? AND mfa_at IS NOT NULL").run(userId);
 }
+
+// Codes are single-use per 30-second step. Tests that confirm several times inside one step
+// clear the replay record first; the replay rule itself is tested in accounts.test.js.
+export function totpAgain(srv, secret) {
+  srv.db.prepare('UPDATE users SET mfa_last_step = NULL').run();
+  return totp(secret);
+}

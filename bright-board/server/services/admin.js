@@ -134,7 +134,7 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     if (u.is_owner) fail(403, 'owner_protected', "The owner's two-step verification is reset only with the server command (npm run reset-owner-mfa).");
     if (!u.mfa_enabled_at) fail(409, 'mfa_off', 'Two-step verification is not set up for this member.');
     tx(db, () => {
-      db.prepare('UPDATE users SET mfa_secret = NULL, mfa_enabled_at = NULL, updated_at = ? WHERE id = ?').run(now(), u.id);
+      db.prepare('UPDATE users SET mfa_secret = NULL, mfa_enabled_at = NULL, mfa_last_step = NULL, updated_at = ? WHERE id = ?').run(now(), u.id);
       db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(u.id);
       accounts.revokeUserSessions(u.id);
       audit({ tenantId: u.tenant_id, actorId: admin.id, action: 'member.mfa_reset', targetType: 'user', targetId: u.id });
@@ -151,12 +151,112 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     const u = db.prepare("SELECT * FROM users WHERE tenant_id = ? AND is_owner = 1 AND status <> 'cancelled'").get(t.id);
     if (!u || u.member_id.toLowerCase() !== String(memberId || '').trim().toLowerCase()) fail(404, 'not_owner', 'That member ID is not the primary owner of this organisation.');
     tx(db, () => {
-      db.prepare('UPDATE users SET mfa_secret = NULL, mfa_enabled_at = NULL, updated_at = ? WHERE id = ?').run(now(), u.id);
+      db.prepare('UPDATE users SET mfa_secret = NULL, mfa_enabled_at = NULL, mfa_last_step = NULL, updated_at = ? WHERE id = ?').run(now(), u.id);
       db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(u.id);
       accounts.revokeUserSessions(u.id);
       audit({ tenantId: t.id, actorId: null, action: 'owner.mfa_reset', targetType: 'user', targetId: u.id, detail: { via: 'server-command' } });
     });
     return { name: u.display_name, email: u.email };
+  }
+
+  // ---------- boards: assigning at creation and reassigning work ----------
+  // An admin shares boards they own; being an admin does not open other people's boards.
+  function checkAssignable(admin, boards) {
+    if (boards === undefined || boards === null) return [];
+    if (!Array.isArray(boards) || boards.length > 50) fail(400, 'bad_boards', 'Assign up to 50 boards.');
+    const seen = new Set();
+    return boards.map((b) => {
+      const id = String(b?.id || '');
+      const access = b?.access || 'view';
+      if (!['view', 'edit'].includes(access)) fail(400, 'bad_access', 'Boards are shared to view or to edit.');
+      const row = db.prepare('SELECT id, title FROM boards WHERE tenant_id = ? AND id = ? AND owner_id = ? AND deleted_at IS NULL').get(admin.tenant_id, id, admin.id);
+      if (!row) fail(404, 'board_not_found', 'You can only assign boards you keep on the organisation server.');
+      if (seen.has(id)) fail(400, 'bad_boards', 'Each board can be assigned once.');
+      seen.add(id);
+      return { id, access };
+    });
+  }
+
+  async function createMember(admin, input) {
+    const boards = checkAssignable(admin, input.boards);
+    const r = await accounts.createMember(admin, input);
+    if (boards.length) {
+      tx(db, () => {
+        for (const b of boards) {
+          db.prepare(`INSERT INTO board_grants (tenant_id, board_id, user_id, access, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
+                      ON CONFLICT (tenant_id, board_id, user_id) DO UPDATE SET access = excluded.access`).run(admin.tenant_id, b.id, r.member.id, b.access, admin.id, now());
+          audit({ tenantId: admin.tenant_id, actorId: admin.id, action: 'board.grant', targetType: 'board', targetId: b.id, detail: { member: r.member.memberId, access: b.access } });
+        }
+      });
+    }
+    return { ...r, boards: boards.length };
+  }
+
+  // Moves every server board a member owns to another member, for example when someone leaves.
+  // The receiving member must be able to use server storage and have room for the boards.
+  function reassignWork(admin, id, { toMemberId, keepAccess = 'none' } = {}) {
+    const from = getMember(admin, id);
+    if (!['none', 'view', 'edit'].includes(keepAccess)) fail(400, 'bad_access', 'Choose none, view or edit.');
+    const to = db.prepare("SELECT * FROM users WHERE tenant_id = ? AND member_id = ? AND status = 'active'").get(admin.tenant_id, String(toMemberId || '').trim());
+    if (!to) fail(404, 'member_not_found', 'No active member has that ID.');
+    if (to.id === from.id) fail(400, 'same_member', 'Choose a different member to receive the boards.');
+    if (!accounts.publicUser(to).permissions.includes('storage.org')) fail(409, 'storage_not_allowed', `${to.display_name} cannot keep boards on the server. Change their role or features first.`);
+    const boards = db.prepare('SELECT id FROM boards WHERE tenant_id = ? AND owner_id = ? AND deleted_at IS NULL').all(admin.tenant_id, from.id).map((b) => b.id);
+    if (!boards.length) return { moved: 0, ...memberDetail(admin, id) };
+    // Space the receiving member would need: packages they don't already hold.
+    const extra = Number(db.prepare(`SELECT COALESCE(SUM(size_bytes), 0) n FROM (SELECT DISTINCT v.sha256, v.size_bytes FROM board_versions v
+        JOIN boards b ON b.tenant_id = v.tenant_id AND b.id = v.board_id
+        WHERE b.tenant_id = ? AND b.owner_id = ? AND b.deleted_at IS NULL
+          AND v.sha256 NOT IN (SELECT v2.sha256 FROM board_versions v2 JOIN boards b2 ON b2.tenant_id = v2.tenant_id AND b2.id = v2.board_id
+                               WHERE b2.tenant_id = ? AND b2.owner_id = ? AND b2.deleted_at IS NULL))`).get(admin.tenant_id, from.id, admin.tenant_id, to.id).n);
+    const room = storage.usage(to);
+    if (room.usedBytes + extra > room.limitBytes) {
+      fail(507, 'quota_exceeded', `${to.display_name} does not have room for these boards (${Math.ceil(extra / 1048576)} MB needed). Raise their storage limit first.`);
+    }
+    tx(db, () => {
+      for (const b of boards) {
+        db.prepare('UPDATE boards SET owner_id = ?, updated_at = ? WHERE tenant_id = ? AND id = ?').run(to.id, now(), admin.tenant_id, b);
+        db.prepare('DELETE FROM board_grants WHERE tenant_id = ? AND board_id = ? AND user_id = ?').run(admin.tenant_id, b, to.id);
+        if (keepAccess !== 'none') {
+          db.prepare(`INSERT INTO board_grants (tenant_id, board_id, user_id, access, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
+                      ON CONFLICT (tenant_id, board_id, user_id) DO UPDATE SET access = excluded.access`).run(admin.tenant_id, b, from.id, keepAccess, admin.id, now());
+        }
+      }
+      audit({ tenantId: admin.tenant_id, actorId: admin.id, action: 'member.work_reassigned', targetType: 'user', targetId: from.id, detail: { to: to.member_id, boards: boards.length, keepAccess } });
+    });
+    return { moved: boards.length, to: { name: to.display_name, memberId: to.member_id }, ...memberDetail(admin, id) };
+  }
+
+  // ---------- audit export ----------
+  // CSV of the organisation's audit events (metadata only). Cells that a spreadsheet would treat
+  // as a formula are prefixed with an apostrophe. The export itself is audited.
+  const csvCell = (v) => {
+    let s = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  function exportAudit(admin, { from, to } = {}) {
+    const day = (v, end) => {
+      if (!v) return null;
+      const d = new Date(String(v));
+      if (Number.isNaN(+d)) fail(400, 'bad_date', 'Use dates like 2026-12-01.');
+      if (end) d.setUTCHours(23, 59, 59, 999);
+      return d.toISOString();
+    };
+    const lo = day(from) || '0000';
+    const hi = day(to, true) || '9999';
+    const rows = db.prepare(`SELECT a.at, a.action, a.target_type, a.target_id, a.detail, actor.display_name actor_name, actor.member_id actor_member,
+                               target.member_id target_member
+                             FROM audit_events a
+                             LEFT JOIN users actor ON actor.id = a.actor_id
+                             LEFT JOIN users target ON a.target_type = 'user' AND target.id = a.target_id
+                             WHERE a.tenant_id = ? AND a.at >= ? AND a.at <= ? ORDER BY a.id ASC LIMIT 100000`).all(admin.tenant_id, lo, hi);
+    const lines = [['time', 'actor', 'actor_member_id', 'action', 'target_type', 'target', 'detail'].join(',')];
+    for (const r of rows) {
+      lines.push([r.at, r.actor_name || 'System', r.actor_member, r.action, r.target_type, r.target_member || r.target_id, r.detail === '{}' ? '' : r.detail].map(csvCell).join(','));
+    }
+    audit({ tenantId: admin.tenant_id, actorId: admin.id, action: 'audit.exported', detail: { rows: rows.length, from: from || null, to: to || null } });
+    return { csv: `${lines.join('\r\n')}\r\n`, rows: rows.length };
   }
 
   // ---------- organisation settings ----------
@@ -236,5 +336,5 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     return { ok: true };
   }
 
-  return { memberDetail, updateMember, revokeSessions, resetAccess, resetMfa, resetOwnerMfa, getSettings, updateSettings, getHandover, startHandover, acceptHandover, cancelHandover };
+  return { exportAudit, createMember, reassignWork, memberDetail, updateMember, revokeSessions, resetAccess, resetMfa, resetOwnerMfa, getSettings, updateSettings, getHandover, startHandover, acceptHandover, cancelHandover };
 }

@@ -106,8 +106,13 @@ export function totp(secretB32, time = Date.now(), step = 30) {
   return String(n % 1_000_000).padStart(6, '0');
 }
 
-// Accepts the current code and one step either side for clock drift.
-export function verifyTotp(secretB32, code, time = Date.now()) {
-  if (!/^\d{6}$/.test(String(code || ''))) return false;
-  return [-1, 0, 1].some((d) => safeEqual(totp(secretB32, time + d * 30_000), code));
+// Accepts the current code and one step either side for clock drift. Returns the matching
+// 30-second step (so callers can refuse a replay), or null.
+export function totpStep(secretB32, code, time = Date.now()) {
+  if (!/^\d{6}$/.test(String(code || ''))) return null;
+  for (const d of [-1, 0, 1]) {
+    if (safeEqual(totp(secretB32, time + d * 30_000), String(code))) return Math.floor(time / 30_000) + d;
+  }
+  return null;
 }
+export const verifyTotp = (secretB32, code, time) => totpStep(secretB32, code, time) !== null;

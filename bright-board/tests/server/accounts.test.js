@@ -78,6 +78,16 @@ test('owner invitation → email code → accept → MFA → admin access', asyn
   assert.equal((await c2.get('/api/admin/members')).data.error, 'mfa_required');
   assert.equal((await c2.post('/api/mfa/verify', { recoveryCode: en.data.recoveryCodes[0] })).status, 200);
   assert.equal((await c2.get('/api/admin/members')).status, 200);
+
+  // Authenticator codes are single-use: the code that turned MFA on can't sign in another
+  // session, an older step is refused too, and the next step works once.
+  const r3 = await emailSignIn(srv, email);
+  const t = Date.now();
+  assert.equal((await r3.post('/api/mfa/verify', { code: totp(setup.data.secret, t) })).status, 400);
+  assert.equal((await r3.post('/api/mfa/verify', { code: totp(setup.data.secret, t - 30_000) })).status, 400);
+  assert.equal((await r3.post('/api/mfa/verify', { code: totp(setup.data.secret, t + 30_000) })).status, 200);
+  const r4 = await emailSignIn(srv, email);
+  assert.equal((await r4.post('/api/mfa/verify', { code: totp(setup.data.secret, t + 30_000) })).status, 400, 'replayed code refused');
   const c3 = await emailSignIn(srv, email);
   assert.equal((await c3.post('/api/mfa/verify', { recoveryCode: en.data.recoveryCodes[0] })).status, 400);
 });

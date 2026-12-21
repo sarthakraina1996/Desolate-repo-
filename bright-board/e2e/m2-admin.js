@@ -3,9 +3,12 @@
 // organisation storage settings; and the ownership handover, with the fresh two-step prompt
 // on both sides and an audit trail. Mail is captured locally.
 // Run with: npm run build && node --disable-warning=ExperimentalWarning e2e/m2-admin.js
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium, startServer, out } from './harness.js';
 import { totp } from '../server/security.js';
+import { newBoard } from '../shared/board-model.js';
+import { writePackage } from '../shared/package.js';
 
 const srv = await startServer('admin');
 const step = (t, fn) => srv.step(t, fn);
@@ -16,7 +19,7 @@ const toast = (page, text) => page.locator('.toast', { hasText: text }).waitFor(
 
 // An admin accepts their invitation, turns on two-step verification and reaches Home.
 async function adminPage(browser, email, name) {
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } });
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 }, acceptDownloads: true });
   const page = await ctx.newPage();
   await page.goto(await srv.linkFor(email));
   await page.getByLabel('Confirm the invited email address').fill(email);
@@ -137,6 +140,46 @@ try {
     deputy.page.on('pageerror', (e) => errors.push(e.message));
   });
 
+  await step('Create ID shares a board; a member\'s boards move to a colleague', async () => {
+    const { storage } = srv.app.locals;
+    const seed = async (user, title) => {
+      const b = newBoard({ title });
+      await storage.putVersion(user, b.id, { bytes: await writePackage(b, {}), baseVersion: 0, opId: `seed-${b.id}`, deviceId: 'seed-device-0001' });
+      return b.id;
+    };
+    const handbook = await seed(ownerRow(), 'Staff handbook');
+    await seed(row("SELECT * FROM users WHERE member_id = 'T-0001'"), 'Optics lesson');
+    const p = owner.page;
+    await p.reload();
+    await p.getByRole('tab', { name: 'Members' }).click();
+    const form = p.locator('section', { has: p.getByRole('heading', { name: 'Create member ID' }) });
+    await form.getByLabel('Full name').fill('Ravi Kumar');
+    await form.getByLabel('Member ID').fill('T-0002');
+    await form.getByLabel('Invitation email').fill('ravi@admin-e2e.test');
+    await form.getByLabel('Role').selectOption('teacher');
+    await form.getByLabel('Staff handbook').check();
+    await form.getByLabel('Access to Staff handbook').selectOption('edit');
+    await form.getByRole('button', { name: 'Review invitation' }).click();
+    await p.getByRole('dialog', { name: 'Review invitation' }).getByText('Staff handbook (can edit)').waitFor();
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: `${out}/m2-25-create-share.png` });
+    await p.getByRole('button', { name: 'Create and send invitation' }).click();
+    await p.getByRole('button', { name: 'Done' }).click();
+    const ravi = row("SELECT id FROM users WHERE member_id = 'T-0002'");
+    assert.equal(row('SELECT access FROM board_grants WHERE board_id = ? AND user_id = ?', handbook, ravi.id).access, 'edit');
+
+    const dlg = await openMember('Meera Rao');
+    await dlg.getByText('1 board. Move them').waitFor();
+    await dlg.getByTestId('move-to').selectOption('A-0002');
+    await dlg.getByLabel('Meera Rao keeps').selectOption('view');
+    await dlg.getByRole('button', { name: 'Move', exact: true }).click();
+    await p.getByRole('dialog', { name: 'Move boards?' }).getByRole('button', { name: 'Move boards' }).click();
+    await toast(p, 'Moved 1 board to Dev Malhotra');
+    const moved = row("SELECT b.owner_id, u.email FROM boards b JOIN users u ON u.id = b.owner_id WHERE b.title = 'Optics lesson'");
+    assert.equal(moved.email, 'dev@admin-e2e.test');
+    await dlg.getByRole('button', { name: 'Close' }).last().click();
+  });
+
   await step('Owner requests a handover; an old verification asks for a fresh code first', async () => {
     const p = owner.page;
     await p.reload();
@@ -147,7 +190,7 @@ try {
     await p.getByRole('dialog', { name: 'Request ownership handover?' }).getByRole('button', { name: 'Send request' }).click();
     const re = p.getByRole('dialog', { name: 'Confirm it’s you' });
     await re.waitFor();
-    await re.getByTestId('reauth-code').fill(totp(owner.secret));
+    await re.getByTestId('reauth-code').fill(totp(owner.secret, Date.now() + 30_000)); // the next step: each code counts once
     await re.getByRole('button', { name: 'Confirm' }).click();
     await toast(p, 'Ownership request sent to Dev Malhotra');
     await p.getByText('Waiting for Dev Malhotra to accept ownership.').waitFor();
@@ -165,7 +208,7 @@ try {
     staleMfa('dev@admin-e2e.test');
     await p.getByRole('dialog', { name: 'Accept ownership?' }).getByRole('button', { name: 'Accept ownership' }).click();
     const re = p.getByRole('dialog', { name: 'Confirm it’s you' });
-    await re.getByTestId('reauth-code').fill(totp(deputy.secret));
+    await re.getByTestId('reauth-code').fill(totp(deputy.secret, Date.now() + 30_000));
     await re.getByRole('button', { name: 'Confirm' }).click();
     await toast(p, 'You are now the primary owner');
     await p.getByTestId('ownership').getByText('Dev Malhotra · A-0002').waitFor();
@@ -176,6 +219,11 @@ try {
     await p.getByText('owner handover started').waitFor();
     await p.getByText('member access reset').waitFor();
     await p.screenshot({ path: `${out}/m2-24-audit.png` });
+    const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export CSV' }).click()]);
+    assert.match(download.suggestedFilename(), /^audit-\d{4}-\d{2}-\d{2}\.csv$/);
+    const csv = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');
+    assert.equal(csv.split('\r\n')[0], 'time,actor,actor_member_id,action,target_type,target,detail');
+    assert.ok(csv.includes('owner.handover_accepted') && csv.includes('member.work_reassigned'));
   });
 
   await step('No page errors', async () => {

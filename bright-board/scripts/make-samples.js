@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ExcelJS from 'exceljs';
+import { writeXlsx } from './lib/xlsx-writer.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'samples');
@@ -19,25 +19,20 @@ const cities = {
   Gurugram: [['Displays', 3, 75000], ['Mounts', 3, 2500], ['Install', 1, 10000], ['Freight', 1, 6500]],
   Mumbai: [['Displays', 5, 78000], ['Mounts', 5, 2600], ['Install', 2, 12500], ['Freight', 1, 9500]],
 };
-const wb = new ExcelJS.Workbook();
-wb.creator = 'Bright Board samples';
-for (const [city, rows] of Object.entries(cities)) {
-  const ws = wb.addWorksheet(city, { views: [{ state: 'frozen', ySplit: 1 }] });
-  ws.columns = [{ width: 16 }, { width: 10 }, { width: 14 }, { width: 16 }];
-  ws.addRow(['Item', 'Units', 'Rate (₹)', 'Total (₹)']).font = { bold: true };
-  rows.forEach(([item, units, rate], i) => {
-    const r = i + 2;
-    ws.addRow([item, units, rate, { formula: `B${r}*C${r}`, result: units * rate }]);
-    ws.getCell(`C${r}`).numFmt = INR;
-    ws.getCell(`D${r}`).numFmt = INR;
-  });
-  const total = rows.reduce((s, [, u, r]) => s + u * r, 0);
-  const t = ws.addRow(['Total', null, null, { formula: 'SUM(D2:D5)', result: total }]);
-  t.font = { bold: true };
-  ws.getCell('D6').numFmt = INR;
-  ws.getCell('D6').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDF3FF' } };
-}
-await wb.xlsx.writeFile(path.join(out, 'Rollout budget.xlsx'));
+const sheets = Object.entries(cities).map(([city, rows]) => {
+  const total = rows.reduce((sum, [, u, r]) => sum + u * r, 0);
+  return {
+    name: city,
+    frozen: { rows: 1, cols: 0 },
+    widths: [16, 10, 14, 16],
+    rows: [
+      ['Item', 'Units', 'Rate (₹)', 'Total (₹)'].map((v) => ({ v, bold: true })),
+      ...rows.map(([item, units, rate], i) => [item, units, { v: rate, fmt: INR }, { v: units * rate, f: `B${i + 2}*C${i + 2}`, fmt: INR }]),
+      [{ v: 'Total', bold: true }, null, null, { v: total, f: 'SUM(D2:D5)', fmt: INR, bold: true, fill: 'EDF3FF' }],
+    ],
+  };
+});
+fs.writeFileSync(path.join(out, 'Rollout budget.xlsx'), writeXlsx(sheets));
 console.log('wrote samples/Rollout budget.xlsx');
 
 // ---------- figure, PDF and image (rendered with the pre-installed Chromium) ----------

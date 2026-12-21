@@ -156,16 +156,22 @@ export default function BoardScreen({ me, boardId, offline }) {
     });
   }, [store, box, profile]);
 
+  const importAbort = useRef(null);
   const importFiles = useCallback(async (files, slotId) => {
     setImportError('');
+    const ctl = new AbortController();
+    importAbort.current = ctl;
     for (const f of files) {
+      if (ctl.signal.aborted) break;
       if (isPackage(f)) { setImportError('Open .brightboard files from the home screen.'); continue; }
       setBusy(`Opening ${f.name}…`);
-      try { placePane(await importFile(u.id, f, { onProgress: (m) => setBusy(m) }), slotId); slotId = null; }
+      try { placePane(await importFile(u.id, f, { onProgress: (m) => { if (!ctl.signal.aborted) setBusy(m); }, signal: ctl.signal }), slotId); slotId = null; }
       catch (e) { setImportError(e.message); }
     }
+    importAbort.current = null;
     setBusy('');
   }, [u.id, placePane]);
+  const cancelImport = () => { importAbort.current?.abort(); setBusy('Cancelling…'); };
 
   useEffect(() => {
     if (store.status !== 'ready' || !box.width || !profile) return;
@@ -384,7 +390,8 @@ export default function BoardScreen({ me, boardId, offline }) {
             </div>
             <div className="dock-save">
               <span className="save-status" aria-live="polite">
-                {busy || (store.saveState.error ? <span className="error">{store.saveState.error}</span>
+                {busy ? <span className="busy-line">{busy}{busy !== 'Cancelling…' && importAbort.current && <button className="linkbtn" onClick={cancelImport} data-testid="cancel-import">Cancel</button>}</span> : (store.saveState.error ? <span className="error">{store.saveState.error}</span>
+                  : board?.remoteAccess === 'view' ? <span className="sync-synced" data-testid="sync-status" title="Shared with you to view. Writing is turned off."><Icon name="lock" size={18} /><span className="lbl">View only</span></span>
                   : board?.storage === 'org' && sync ? <span className={`sync-${sync.state}`} data-testid="sync-status" title={sync.error || STATE_LABEL[sync.state]}><Icon name="cloud" size={18} /><span className="lbl">{STATE_LABEL[sync.state]}{sync.state === 'synced' && sync.version ? ` · v${sync.version}` : ''}</span></span>
                   : store.saveState.at ? <>Saved on this device · {timeAgo(store.saveState.at)}</> : 'Saved on this device')}
               </span>

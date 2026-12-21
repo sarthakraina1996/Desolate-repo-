@@ -209,10 +209,11 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
 
   // ---------- administration ----------
   app.get('/api/admin/members', requireAdmin, (req, res) => res.json({ members: accounts.listMembers(req.user, req.query.q || '') }));
-  app.post('/api/admin/members', requireAdmin, wrap(async (req, res) => res.status(201).json(await accounts.createMember(req.user, req.body || {}))));
+  app.post('/api/admin/members', requireAdmin, wrap(async (req, res) => res.status(201).json(await admin.createMember(req.user, req.body || {}))));
   app.post('/api/admin/members/:id/resend', requireAdmin, wrap(async (req, res) => res.json({ member: await accounts.resendInvitation(req.user, req.params.id) })));
   app.get('/api/admin/members/:id/detail', requireAdmin, (req, res) => res.json(admin.memberDetail(req.user, req.params.id)));
   app.patch('/api/admin/members/:id', requireAdmin, (req, res) => res.json(admin.updateMember(req.user, req.params.id, req.body || {})));
+  app.post('/api/admin/members/:id/reassign', requireAdmin, (req, res) => res.json(admin.reassignWork(req.user, req.params.id, req.body || {})));
   app.post('/api/admin/members/:id/sessions/revoke', requireAdmin, (req, res) => res.json(admin.revokeSessions(req.user, req.params.id, req.body || {})));
   app.post('/api/admin/members/:id/reset-access', requireAdmin, (req, res) => res.json(admin.resetAccess(req.user, req.params.id)));
   app.post('/api/admin/members/:id/reset-mfa', requireAdmin, (req, res) => res.json(admin.resetMfa(req.user, req.session, req.params.id)));
@@ -230,6 +231,12 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     if (!['approve', 'decline'].includes(req.params.decision)) throw new AppError(404, 'not_found', 'No such endpoint.');
     res.json(await accounts.decideRequest(req.user, req.params.id, { ...(req.body || {}), approve: req.params.decision === 'approve' }));
   }));
+  app.get('/api/admin/audit/export', requireAdmin, (req, res) => {
+    const { csv, rows } = admin.exportAudit(req.user, { from: req.query.from, to: req.query.to });
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.set({ 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="audit-${stamp}.csv"`, 'cache-control': 'no-store', 'x-bb-rows': String(rows) });
+    res.send('\uFEFF' + csv);
+  });
   app.get('/api/admin/audit', requireAdmin, (req, res) => res.json({ events: accounts.auditLog(req.user, Number(req.query.limit) || 100) }));
 
 
