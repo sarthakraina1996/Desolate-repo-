@@ -14,7 +14,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M0 baseline | Done | Workspace, pinned deps, tokens, secure config, SQL migrations, test harness, compatibility matrix below |
 | M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
 | M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
-| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, attendance intervals. Next: attendance reports and QR, shared ink and audience scene, camera/mic/screen, recording, delivery | 12 live unit tests; E2E 13/13 live |
+| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX). Next: shared ink and audience scene, camera/mic/screen, recording, delivery | 12 live + 9 attendance unit tests; E2E 13/13 live, 13/13 attendance |
 | M4 Astra | Not started | Launcher tab is disabled and labelled |
 | M5 hardening and packaging | Not started | |
 
@@ -62,7 +62,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Reassign work | Done. Moves every server board a member owns to another member (with all versions); the previous owner can keep view or edit access; refused if the receiver lacks storage permission or room. Audited | `services/admin.js`, member dialog |
 | Assigned boards on Create ID | Done. An admin shares boards they own (view or edit) as part of creating the ID; nothing is created if a board is refused | `services/admin.js`, Create member ID form |
 | Audit export | Done. CSV with date range, formula-looking cells neutralised, scoped to the organisation, the export itself audited | `services/admin.js`, Audit log tab |
-| Spreadsheets without vulnerable dependencies | Done. ExcelJS replaced by `shared/xlsx.js` (fflate + a small XML parser that refuses DOCTYPE): values, cached results, formula text with shared formulas translated, number formats, dates (1900 and 1904), bold/italic, alignment, fills, merges, widths, frozen panes, hidden sheets, zip-bomb limits. Reads a file written by ExcelJS identically (`tests/fixtures/written-by-exceljs.xlsx`) | `shared/xlsx.js`, `scripts/lib/xlsx-writer.js` |
+| Spreadsheets without vulnerable dependencies | Done. ExcelJS replaced by `shared/xlsx.js` (fflate + a small XML parser that refuses DOCTYPE): values, cached results, formula text with shared formulas translated, number formats, dates (1900 and 1904), bold/italic, alignment, fills, merges, widths, frozen panes, hidden sheets, zip-bomb limits. Reads a file written by ExcelJS identically (`tests/fixtures/written-by-exceljs.xlsx`) | `shared/xlsx.js`, `shared/xlsx-writer.js` |
 | Google/Microsoft integration tests where configured | Not done: nothing is configured; only the fake OIDC provider is tested | |
 | Google Drive / OneDrive saves | Not done; shown as unavailable | |
 | CAD/BIM adapters | Not done; refused with a reason | |
@@ -78,7 +78,13 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Side chat: public messages, host announcements, moderated Q&A, polls, raise hand, pinned messages, reporting | Done. Questions reach hosts first and appear when approved; hidden messages vanish for participants; reports notify hosts and are audited (metadata only); per-person burst limit | same |
 | Private chat, and turning it off between minors | Done. Off, with hosts only (default), or between participants only if the organisation allows it (off by default) | `services/live.js`, Admin → Organisation |
 | Presenter view separate from the audience | Partly. Live studio previews only the board page; the presenter's panel, dock and launcher are outside it. The audience scene itself (shared ink) is the next slice | `client/src/live/Studio.jsx`, `board/BoardScreen.jsx` |
-| Verified attendance | Partly. Server-timed intervals per admitted connection, reconnects add intervals, open intervals end at the last heartbeat after a crash; guests kept apart. Reports, thresholds, QR and corrections are the next slice | `services/live.js` |
+| Verified attendance: authorised join/leave, reconnects, server time | Done. One interval per admitted connection, timed by the server; reconnects and second devices add intervals that are merged per person, so time is never counted twice; open intervals end at the last heartbeat after a crash | `services/live.js`, `services/attendance.js` |
+| Late and partial thresholds | Done. Organisation defaults (late after 10 min, partial below 75 %) with per-session overrides; partial is judged once the session ends; time outside the session is clipped | `services/attendance.js`, Admin → Organisation, Room rules |
+| Rotating in-person QR | Done. HMAC code per 30-second step (current and previous accepted), only while live, only for people allowed in the session, once per person; a signed-out scan returns to the check-in after sign-in | `services/attendance.js`, `client/src/live/Attendance.jsx` |
+| Manual corrections, audited | Done. Need a reason; keep the calculated status beside the correction; newest wins, all kept; audit records metadata only | same |
+| Join, leave, duration and status; participation separate | Done. Messages, questions and poll votes are counted apart and never change the status. Nothing is inferred from a camera | same |
+| Class, team, person and date-range reports; protected export | Done. Hosts see their own sessions, admins with audit permission see the organisation. CSV (UTF-8 BOM, formula-looking cells neutralised) and XLSX (values only, no formulas); every export is audited | `services/attendance.js`, `server/csv.js`, Admin → Attendance, Live → Attendance |
+| Guests and public viewers | Guests are listed apart as not verified and never counted. Public stream views do not exist yet | same |
 | Breakout groups, translation | Not done | |
 | Shared ink, camera, microphone, screen, recording, broadcast, delivery channels | Not done yet (next slices). YouTube RTMPS and an SFU such as LiveKit are not integrated | |
 
@@ -111,7 +117,7 @@ creates an organisation and its owner invitation in `BB_DATA_DIR`.
 clears the primary owner's two-step verification after an out-of-band identity
 check; it signs them out everywhere and is audited.
 `npm run samples` regenerates the sample workbook, Word, EPUB and Markdown files
-(the workbook with `scripts/lib/xlsx-writer.js`).
+(the workbook with `shared/xlsx-writer.js`).
 
 Live rooms use WebSockets on the same port (`/api/live/ws`; the Vite dev proxy
 forwards them). `BB_LIVE_HEARTBEAT_MS` (default 15000) sets how often sockets
@@ -130,14 +136,14 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-21)
 
-- `npm test`: 103 tests, 103 pass (accounts incl. TOTP replay, OIDC with a fake
+- `npm test`: 112 tests, 112 pass (accounts incl. TOTP replay, OIDC with a fake
   provider, organisation storage, admin incl. reassignment, assigned boards and
-  audit export, live rooms, documents, XLSX reader, layouts, package, shapes).
+  audit export, live rooms, attendance, documents, XLSX reader, layouts, package, shapes).
 - `npm audit`: 0 vulnerabilities (exceljs removed; Vite bumped to 6.4.6 for
   the dev-server advisories).
 - `npm run build`: succeeds. pdf.js, mammoth and the EPUB reader are split and
   loaded on demand; the 940 KB ExcelJS chunk is gone.
-- `npm run e2e` runs five browser checks against in-process servers with
+- `npm run e2e` runs six browser checks against in-process servers with
   capture mail; screenshots and results go to `e2e/output/` (gitignored):
   - `e2e/m1-flow.js`: 25/25 (bootstrap to offline reopen, including the
     sample XLSX opened with the new reader and its total verified).
@@ -146,15 +152,22 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   - `e2e/m2-documents.js`: 12/12 (Word, EPUB, Markdown, protected EPUB
     refused, a 1,500-chapter conversion cancelled, layouts, swap and lock,
     package round trip).
-  - `e2e/m2-admin.js`: 10/10 (member edit, device sign-out, new activation
+  - `e2e/m2-admin.js` (member edit, device sign-out, new activation
     secret, settings, board sharing at Create ID, moving boards, handover with
-    single-use re-verification on both sides, audit CSV download, live policy).
+    single-use re-verification on both sides, audit CSV download, live policy,
+    empty attendance tab): 11/11.
   - `e2e/m3-live.js`: 13/13 (schedule for 7A with a member link and QR, 7B
     cannot see or open it, early waiting, Live studio preview and start,
     admission, chat, announcement, approved question, poll, raised hand,
     member link join, removal blocks return, guest by name, dropped socket
     reconnects with a new attendance interval, end closes everything, dock
     fits beside the panel at 1366 px).
+  - `e2e/m3-attendance.js`: 13/13 (one student joins online, one checks in
+    on a phone with the rotating code and again shows "already checked in", a
+    wrong code is refused, a signed-out student scans, signs in and lands
+    checked in, the live register, late and partial after the session,
+    correction with a reason, CSV and Excel downloads, the date-range report
+    filtered to one person, students refused the register).
 
 These are fake-provider and local tests. No real Google, Microsoft, Drive,
 OneDrive or mail provider was called.
@@ -201,10 +214,11 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 
 ## Next task
 
-M3 slice 2: attendance reports (merged intervals, late/partial thresholds,
-rotating in-person QR, audited manual corrections, CSV export). Then shared ink
-with a separate audience scene, camera/mic/screen over WebRTC, recording and
-delivery. Then M4 Astra and M5 hardening. Resume with:
+M3 slice 3: shared ink with a separate audience render tree (the audience
+room shows the host's board page, never the presenter's controls), a clean
+share window for Discord/Teams/Zoom/Meet, and the laser pointer. Then
+camera/mic/screen over WebRTC, recording and delivery. Then M4 Astra and M5
+hardening. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

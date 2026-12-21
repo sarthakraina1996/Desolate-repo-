@@ -643,7 +643,8 @@ export function createLive({ db, config, accounts, storage }) {
   beat.unref();
 
   // After a crash or restart, open intervals end at the last heartbeat the server saw.
-  db.prepare('UPDATE attendance_intervals SET left_at = last_seen_at WHERE left_at IS NULL').run();
+  // In-person check-ins stay open until the session ends.
+  db.prepare("UPDATE attendance_intervals SET left_at = last_seen_at WHERE left_at IS NULL AND source = 'live'").run();
 
   function closeAll() {
     clearInterval(beat);

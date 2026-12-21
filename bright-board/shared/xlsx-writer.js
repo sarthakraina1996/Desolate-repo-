@@ -1,4 +1,4 @@
-// A minimal XLSX writer for samples and test fixtures (not shipped to the browser). It writes
+// A minimal XLSX writer, used for attendance exports and for samples and test fixtures. It writes
 // shared strings, numbers, booleans, dates, formulas with or without cached results, shared
 // formulas, number formats, bold/italic, solid fills, alignment, column widths, merges, frozen
 // panes and hidden sheets: enough to exercise every path of shared/xlsx.js.

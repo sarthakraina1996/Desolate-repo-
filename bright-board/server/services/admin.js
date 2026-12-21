@@ -10,6 +10,7 @@ import { ROLES, ASSIGNABLE_BY, PERMISSIONS } from '../../shared/roles.js';
 import { templates } from '../mail.js';
 import { AppError } from './accounts.js';
 import { ORG_LIVE_DEFAULTS } from './live.js';
+import { csvCell } from '../csv.js';
 
 const fail = (status, code, message) => { throw new AppError(status, code, message); };
 const FRESH_MS = 10 * 60 * 1000;
@@ -231,11 +232,6 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
   // ---------- audit export ----------
   // CSV of the organisation's audit events (metadata only). Cells that a spreadsheet would treat
   // as a formula are prefixed with an apostrophe. The export itself is audited.
-  const csvCell = (v) => {
-    let s = v == null ? '' : String(v);
-    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   function exportAudit(admin, { from, to } = {}) {
     const day = (v, end) => {
       if (!v) return null;

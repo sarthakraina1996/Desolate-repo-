@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeXlsx } from '../../scripts/lib/xlsx-writer.js';
+import { writeXlsx } from '../../shared/xlsx-writer.js';
 import { parseXml, shiftFormula } from '../../shared/xlsx.js';
 import { zipSync, strToU8 } from 'fflate';
 import { readXlsx, readDelimited, verifyCell, getter, displayCell, formatValue, evaluate, parseRange, colName, colIndex } from '../../shared/workbook.js';

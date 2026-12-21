@@ -9,6 +9,7 @@ import { createOidc } from './services/oidc.js';
 import { createStorage } from './services/storage.js';
 import { createAdmin } from './services/admin.js';
 import { createLive } from './services/live.js';
+import { createAttendance } from './services/attendance.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
 import { openDatabase, later } from './db.js';
@@ -22,6 +23,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const storage = createStorage({ db, config, accounts });
   const admin = createAdmin({ db, config, accounts, mailer, storage });
   const live = createLive({ db, config, accounts, storage });
+  const attendance = createAttendance({ db, config, accounts, live });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -255,6 +257,18 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.post('/api/live/sessions/:id/links', requireUser, (req, res) => res.status(201).json(live.createLink(req.user, req.params.id, req.body || {})));
   app.post('/api/live/sessions/:id/links/:linkId/revoke', requireUser, (req, res) => res.json({ session: live.revokeLink(req.user, req.params.id, req.params.linkId) }));
   app.post('/api/live/sessions/:id/ticket', requireUser, limit(30, 60_000), (req, res) => res.json(live.memberTicket(req.user, req.params.id, deviceOf(req))));
+  const sendExport = (res, x, name) => {
+    res.set({ 'content-type': x.type, 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store' });
+    res.send(x.body);
+  };
+  const fmt = (q) => (q.format === 'xlsx' ? 'xlsx' : 'csv');
+  app.get('/api/live/sessions/:id/attendance', requireUser, (req, res) => res.json(attendance.report(req.user, req.params.id)));
+  app.post('/api/live/sessions/:id/attendance/corrections', requireUser, (req, res) => res.json(attendance.correct(req.user, req.params.id, req.body || {})));
+  app.get('/api/live/sessions/:id/attendance/export', requireUser, (req, res) => sendExport(res, attendance.exportSession(req.user, req.params.id, fmt(req.query)), `attendance-${new Date().toISOString().slice(0, 10)}.${fmt(req.query)}`));
+  app.get('/api/live/sessions/:id/checkin-code', requireUser, (req, res) => res.json(attendance.checkinCode(req.user, req.params.id)));
+  app.post('/api/live/sessions/:id/checkin', requireUser, limit(20, 60_000), (req, res) => res.json(attendance.checkin(req.user, req.params.id, req.body || {}, deviceOf(req))));
+  app.get('/api/live/attendance', requireUser, (req, res) => res.json(attendance.range(req.user, req.query)));
+  app.get('/api/live/attendance/export', requireUser, (req, res) => sendExport(res, attendance.exportRange(req.user, req.query, fmt(req.query)), `attendance-${new Date().toISOString().slice(0, 10)}.${fmt(req.query)}`));
   app.get('/api/live/links/:token', limit(30, 60_000), (req, res) => res.json(live.linkInfo(req.params.token)));
   app.post('/api/live/links/:token/ticket', requireUser, limit(30, 60_000), (req, res) => res.json(live.linkTicket(req.user, req.params.token, deviceOf(req))));
   app.post('/api/live/links/:token/guest', limit(20, 60_000), (req, res) => res.json(live.guestTicket(req.params.token, req.body || {}, deviceOf(req))));
@@ -329,6 +343,6 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     return server.listen(...args);
   };
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, mailer, config };
   return app;
 }

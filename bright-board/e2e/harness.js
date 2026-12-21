@@ -35,7 +35,15 @@ export async function startServer(name) {
         results.push({ name: title, ok: false, error: e.message }); console.log(`  ✗ ${title}\n    ${e.stack?.split('\n').slice(0, 4).join('\n    ')}`); throw e;
       }
     },
-    async codeFor(to) { return /\b(\d{6})\b/.exec((await mailbox()).find((m) => m.to === to).text)[1]; },
+    // The code email can land a moment after the button is pressed; wait for it.
+    async codeFor(to) {
+      for (let i = 0; i < 50; i++) {
+        const m = (await mailbox()).find((x) => x.to === to && /\b\d{6}\b/.test(x.text));
+        if (m) return /\b(\d{6})\b/.exec(m.text)[1];
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      throw new Error(`No code email for ${to}`);
+    },
     async linkFor(to) { return /(https?:\/\/\S+\/invite\/\S+)/.exec((await mailbox()).find((m) => m.to === to).text)[1]; },
     finish(file) {
       fs.writeFileSync(path.join(out, file), JSON.stringify(results, null, 2));

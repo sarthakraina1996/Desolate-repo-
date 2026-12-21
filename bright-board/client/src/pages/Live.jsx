@@ -5,6 +5,7 @@ import { get, post, patch } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
 import { TopBar, Dialog, Field, ErrorText, useAction, useRouter, useToast, fmtTime } from '../ui/common.jsx';
 import { can } from '@shared/roles.js';
+import { AttendanceDialog, AttendanceReport, CheckinDialog } from '../live/Attendance.jsx';
 
 const STATUS = { live: ['Live now', 'red'], scheduled: ['Scheduled', ''], ended: ['Ended', 'grey'] };
 const EXPIRY = [[1, '1 hour'], [8, '8 hours'], [24, '1 day'], [168, '7 days'], [720, '30 days']];
@@ -16,6 +17,8 @@ export default function Live({ me, offline }) {
   const [policy, setPolicy] = useState(null);
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(null);
+  const [register, setRegister] = useState(null);
+  const [reports, setReports] = useState(false);
   const [error, setError] = useState('');
   const host = can(u, 'session.run');
   const load = () => get('/api/live/sessions').then((r) => setSessions(r.sessions), (e) => { setError(e.message); setSessions([]); });
@@ -28,6 +31,7 @@ export default function Live({ me, offline }) {
     <div className="shell">
       <TopBar onHome={() => go('/')}>
         <button className="btn" onClick={() => go('/')}><Icon name="home" />Home</button>
+        {host && <button className="btn" onClick={() => setReports(true)} disabled={offline}><Icon name="rollcall" />Attendance</button>}
         {host && <button className="btn primary" onClick={() => setCreating(true)} disabled={offline}><Icon name="plus" />New session</button>}
       </TopBar>
       <main className="content">
@@ -53,6 +57,7 @@ export default function Live({ me, offline }) {
                     <span className="sub">{[s.host.id === u.id ? 'You host' : `Hosted by ${s.host.name}`, s.scheduledFor && fmtTime(s.scheduledFor), s.groups?.length ? s.groups.join(', ') : s.audience === 'org' ? 'Whole organisation' : s.audience === 'links' ? 'Link only' : ''].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className={`chip ${STATUS[s.status][1]}`}>{STATUS[s.status][0]}</span>
+                  {(s.role === 'host' || s.role === 'cohost') && s.status !== 'scheduled' && <button className="btn" onClick={() => setRegister(s)}><Icon name="rollcall" />Attendance</button>}
                   {(s.role === 'host' || s.role === 'cohost') && s.status !== 'ended' && <button className="btn" onClick={() => setManaging(s)}><Icon name="settings" />Manage</button>}
                   {s.status !== 'ended' && <button className={`btn${s.status === 'live' ? ' primary' : ''}`} onClick={() => go(`/live/${s.id}`)} disabled={offline}>{s.role === 'host' || s.role === 'cohost' ? 'Open room' : 'Join'}</button>}
                 </div>
@@ -62,6 +67,8 @@ export default function Live({ me, offline }) {
       </main>
       {creating && <SessionForm me={me} policy={policy} onClose={() => setCreating(false)} onSaved={(s) => { setCreating(false); load(); setManaging(s); }} />}
       {managing && <Manage initial={managing} policy={policy} onClose={() => { setManaging(null); load(); }} />}
+      {reports && <Dialog title="Attendance reports" wide onClose={() => setReports(false)} footer={<button className="btn primary" onClick={() => setReports(false)}>Done</button>}><AttendanceReport embedded /></Dialog>}
+      {register && <AttendanceDialog sessionId={register.id} onClose={() => setRegister(null)} />}
     </div>
   );
 }
@@ -148,6 +155,7 @@ function Manage({ initial, policy, onClose }) {
   const [hours, setHours] = useState(24);
   const [label, setLabel] = useState('');
   const [editing, setEditing] = useState(false);
+  const [checkin, setCheckin] = useState(false);
   const { busy, error, run } = useAction();
   const toast = useToast();
   useEffect(() => { get(`/api/live/sessions/${initial.id}`).then((r) => setS(r.session), () => {}); }, [initial.id]);
@@ -156,6 +164,7 @@ function Manage({ initial, policy, onClose }) {
     setFresh(r.link); setS(r.session); setLabel('');
   });
   const active = (s.links || []).filter((l) => l.state === 'active');
+  if (checkin) return <CheckinDialog sessionId={s.id} title={s.title} onClose={() => setCheckin(false)} />;
   if (editing) return <SessionForm me={{ user: { tenant: { name: s.org }, profile: {} } }} policy={policy} session={s} onClose={() => setEditing(false)} onSaved={(n) => { setS(n); setEditing(false); toast('Room rules saved'); }} />;
   return (
     <Dialog title={s.title} wide onClose={onClose} footer={<button className="btn primary" onClick={onClose}>Done</button>}>
@@ -197,7 +206,10 @@ function Manage({ initial, policy, onClose }) {
             <li><Icon name="lock" size={16} />Private messages: {{ off: 'off', hosts: 'with hosts', everyone: 'between participants' }[s.settings?.privateChat]}</li>
             <li><Icon name="user" size={16} />Guests {s.settings?.allowGuests ? 'allowed by link' : 'not allowed'}</li>
           </ul>
-          {s.role === 'host' && <button className="btn" onClick={() => setEditing(true)}><Icon name="settings" />Change rules</button>}
+          <div className="row" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+            {s.role === 'host' && <button className="btn" onClick={() => setEditing(true)}><Icon name="settings" />Change rules</button>}
+            {s.status === 'live' && <button className="btn" onClick={() => setCheckin(true)}><Icon name="qr" />In-person check-in</button>}
+          </div>
           {s.cohosts?.length > 0 && <p className="small muted" style={{ marginTop: '1rem' }}>Co-hosts: {s.cohosts.map((c) => c.name).join(', ')}</p>}
         </section>
       </div>

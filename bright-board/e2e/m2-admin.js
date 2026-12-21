@@ -238,6 +238,14 @@ try {
     assert.ok(csv.includes('owner.handover_accepted') && csv.includes('member.work_reassigned'));
   });
 
+  await step('The admin attendance tab reports across sessions, empty before any live session', async () => {
+    const p = deputy.page;
+    await p.getByRole('tab', { name: 'Attendance' }).click();
+    await p.getByRole('heading', { name: 'Attendance' }).waitFor();
+    await p.getByText('No attendance in this range.').waitFor();
+    await p.getByTestId('att-summary').filter({ hasText: '0 sessions · 0 records' }).waitFor();
+  });
+
   await step('No page errors', async () => {
     assert.deepEqual(errors, []);
   });

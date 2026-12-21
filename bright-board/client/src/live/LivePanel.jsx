@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import { Dialog } from '../ui/common.jsx';
+import { AttendanceDialog, CheckinDialog } from './Attendance.jsx';
 
 const ROLE = { host: 'Host', cohost: 'Co-host', participant: '', guest: 'Guest' };
 const clock = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -180,9 +181,18 @@ function Questions({ room, questions }) {
 
 function People({ room, waiting, inRoom }) {
   const [confirm, setConfirm] = useState(null);
+  const [sheet, setSheet] = useState(null);
   const live = room.session?.status === 'live';
   return (
     <div className="people">
+      {room.isHost && room.session?.id && (
+        <div className="people-tools">
+          <button className="btn sm" onClick={() => setSheet('attendance')}><Icon name="rollcall" size={16} />Attendance</button>
+          <button className="btn sm" disabled={!live} onClick={() => setSheet('checkin')}><Icon name="qr" size={16} />Check-in code</button>
+        </div>
+      )}
+      {sheet === 'attendance' && <AttendanceDialog sessionId={room.session.id} onClose={() => setSheet(null)} />}
+      {sheet === 'checkin' && <CheckinDialog sessionId={room.session.id} title={room.session.title} onClose={() => setSheet(null)} />}
       {room.isHost && waiting.length > 0 && (
         <section className="waiting-box" aria-label="Waiting room">
           <div className="spread">

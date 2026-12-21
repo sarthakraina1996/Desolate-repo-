@@ -15,6 +15,7 @@ const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
 const Live = lazy(() => import('./pages/Live.jsx'));
 const LiveRoom = lazy(() => import('./live/MemberRoom.jsx'));
 const Join = lazy(() => import('./live/Join.jsx'));
+const Checkin = lazy(() => import('./live/Attendance.jsx').then((m) => ({ default: m.CheckinPage })));
 
 export default function App() {
   return (
@@ -100,7 +101,11 @@ function Session() {
       </div>
     );
   }
-  if (me.state !== 'active') return <SignIn me={me} refresh={refresh} />;
+  // A scanned check-in code comes back here after sign-in.
+  if (me.state !== 'active') {
+    if (pathname.startsWith('/checkin/')) sessionStorage.setItem('bb-return', pathname + window.location.search);
+    return <SignIn me={me} refresh={refresh} />;
+  }
 
   // Admins must set up and pass MFA in every session before anything else.
   if (me.mfa?.required && !me.offline && (!me.mfa.enabled || !me.mfa.verified)) {
@@ -117,6 +122,7 @@ function Session() {
   if (pathname.startsWith('/board/')) page = <BoardScreen {...shared} boardId={decodeURIComponent(pathname.slice(7))} />;
   else if (pathname === '/admin') page = <Admin {...shared} />;
   else if (pathname === '/live') page = <Live {...shared} />;
+  else if (pathname.startsWith('/checkin/')) page = <Checkin sessionId={decodeURIComponent(pathname.slice(9))} code={new URLSearchParams(window.location.search).get('c') || ''} />;
   else if (pathname.startsWith('/live/')) page = <LiveRoom {...shared} sessionId={decodeURIComponent(pathname.slice(6))} />;
   else if (pathname === '/settings/display') page = <Setup me={me} refresh={refresh} onSignOut={signedOut} displayOnly />;
   else page = <Home {...shared} />;
