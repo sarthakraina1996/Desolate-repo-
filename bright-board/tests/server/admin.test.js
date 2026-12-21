@@ -116,7 +116,7 @@ test('resetting another admin\'s two-step verification needs fresh verification'
 });
 
 test('organisation settings validate and set the default storage limit', async () => {
-  assert.deepEqual((await owner.get('/api/admin/settings')).data, { orgStorage: true, defaultQuotaMb: null, serverDefaultQuotaMb: 1024, liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false });
+  assert.deepEqual((await owner.get('/api/admin/settings')).data, { orgStorage: true, defaultQuotaMb: null, serverDefaultQuotaMb: 1024, liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false, astra: true, astraCloud: false });
   assert.equal((await owner.put('/api/admin/settings', { defaultQuotaMb: -1 })).status, 400);
   const r = await owner.put('/api/admin/settings', { defaultQuotaMb: 5 });
   assert.equal(r.data.defaultQuotaMb, 5);

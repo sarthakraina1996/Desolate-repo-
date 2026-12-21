@@ -6,7 +6,7 @@ import { pendingFiles, isPackage } from '../lib/boards.js';
 import { loadDisplayProfile } from '../lib/display.js';
 import { useSyncStatus, STATE_LABEL } from '../lib/sync.js';
 import { useBoard } from './useBoard.js';
-import { BoardPane, PdfPane, ImagePane, WorkbookPane, DocumentPane, EmptyPane, useSize } from './Panes.jsx';
+import { BoardPane, PdfPane, ImagePane, WorkbookPane, DocumentPane, EmptyPane, useSize, fitView } from './Panes.jsx';
 import Launcher from './Launcher.jsx';
 import Palette from './Palette.jsx';
 import SaveSession from './SaveSession.jsx';
@@ -27,6 +27,8 @@ import { MediaControls, DevicesDialog, ScreenPreviewDialog, RemoteAudios, VideoT
 import { useRecording, RecordControls, ReviewDialog, RecoveryNotice, RecordingSource, createFeed } from '../live/Recording.jsx';
 import { RecordingsDialog } from '../live/Delivery.jsx';
 import { can } from '@shared/roles.js';
+import AstraPanel from '../astra/AstraPanel.jsx';
+import { boundsOf } from '../astra/place.js';
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
 const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penKind: 'pen', highlightWidth: 22, autoShape: 'hold', textSize: 32, font: 'hand' };
@@ -60,6 +62,10 @@ export default function BoardScreen({ me, boardId, offline }) {
   // Presenting live: the session this board is shown in, and the presenter's side panel.
   const [liveId, setLiveId] = useState(null);
   const [panel, setPanel] = useState({ open: true, tab: 'chat', n: 0 });
+  // Astra shares the side column with the live panel; one is shown at a time.
+  const [astra, setAstra] = useState({ open: false, n: 0 });
+  const openAstra = (opts = {}) => setAstra((a) => ({ ...opts, open: true, n: a.n + 1 }));
+  const mayAstra = can(u, 'ai.use');
   const [confirmEnd, setConfirmEnd] = useState(false);
   const canHost = can(u, 'session.run');
   const getTicket = useCallback(async () => (await apiPost(`/api/live/sessions/${liveId}/ticket`)).ticket, [liveId]);
@@ -83,7 +89,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [devicesOpen, setDevicesOpen] = useState(false);
   useEffect(() => { if (media.notice) toast(media.notice.text); }, [media.notice?.at]);
   useEffect(() => { const e = media.errors.cam || media.errors.mic || media.errors.screen; if (e) toast(e); }, [media.errors.cam, media.errors.mic, media.errors.screen]);
-  const openPanel = (tab) => { if (!liveId) { setStudioOpen(true); return; } setPanel((p) => ({ open: true, tab, n: p.n + 1 })); };
+  const openPanel = (tab) => { if (!liveId) { setStudioOpen(true); return; } setAstra((a) => ({ ...a, open: false })); setPanel((p) => ({ open: true, tab, n: p.n + 1 })); };
   const [busy, setBusy] = useState('');
   const [importError, setImportError] = useState('');
   const stage = useRef(null);
@@ -425,7 +431,6 @@ export default function BoardScreen({ me, boardId, offline }) {
 
   const isActiveBoardTool = (t) => tool.tool === t;
   const T = (t, icon, label, extra = {}) => ({ label, icon, run: () => setTool({ tool: t }), pressed: isActiveBoardTool(t), ...extra });
-  const later = (m) => ({ disabled: true, hint: m === 3 ? 'Arrives with Live studio (M3)' : 'Arrives with Astra (M4)' });
   const sessionItems = workspace === 'corporate'
     ? [['timer', 'Timer'], ['vote', 'Vote'], ['decision', 'Decision'], ['tasks', 'Actions'], ['chat', 'Chat'], ['studio', 'Studio']]
     : [['rollcall', 'Roll call'], ['quiz', 'Quiz'], ['chat', 'Chat'], ['timer', 'Timer'], ['homework', 'Homework'], ['studio', 'Studio']];
@@ -456,12 +461,20 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Save', icon: 'save', run: () => setSaveOpen(true) },
       { label: 'Share', icon: 'share', run: () => setSaveOpen(true) },
     ] },
-    { label: 'Astra', items: [['astra', 'Ask Astra'], ['web', 'Research'], ['lesson', 'Lesson plan'], ['notes', 'Summarise']].map(([icon, label]) => ({ label, icon, ...later(4), run: () => {} })), note: 'Astra arrives in milestone M4. It will run without any paid AI provider, and research will only show real, cited sources.' },
+    { label: 'Astra', items: mayAstra ? [
+      { label: 'Ask Astra', icon: 'astra', run: () => openAstra({ command: 'ask' }) },
+      { label: 'Summarise', icon: 'notes', run: () => openAstra({ command: 'summarise' }) },
+      { label: 'Quiz', icon: 'quiz', run: () => openAstra({ command: 'quiz' }) },
+      { label: 'Diagram', icon: 'shapes', run: () => openAstra({ command: 'diagram' }) },
+      { label: 'Research', icon: 'web', disabled: true, hint: 'Web research is not connected in this version', run: () => {} },
+      { label: 'Lesson plan', icon: 'lesson', disabled: true, hint: 'Next-session preparation is not part of this build yet', run: () => {} },
+    ] : [{ label: 'Ask Astra', icon: 'astra', disabled: true, hint: 'Your account cannot use Astra', run: () => {} }],
+    note: 'Astra reads only the scope you choose, cites its sources and shows what it would add before you add it. Its model runs on a server your organisation controls; no paid AI service is used.' },
   ];
   const hand = u.profile?.writingHand || 'right';
 
   return (
-    <div className={`board-screen${focus ? ' focus' : ''}${liveId && panel.open && !focus ? ' with-panel' : ''}`}>
+    <div className={`board-screen${focus ? ' focus' : ''}${((liveId && panel.open) || astra.open) && !focus ? ' with-panel' : ''}`}>
       <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />
       {!focus && (
         <header className={`topbar board-top${liveId ? ' live' : ''}`}>
@@ -480,10 +493,11 @@ export default function BoardScreen({ me, boardId, offline }) {
                 <MediaControls media={media} room={room} compact onDevices={() => setDevicesOpen(true)} />
                 <RecordControls recording={recording} room={room} compact />
                 <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {room.people.filter((p) => p.state === 'in').length}</span>
-                <button className="btn" aria-pressed={panel.open} onClick={() => setPanel((p) => ({ ...p, open: !p.open }))} aria-label="Panel" title="Panel"><Icon name="chat" /><span className="tb-lbl">Panel</span></button>
+                <button className="btn" aria-pressed={panel.open && !astra.open} onClick={() => { if (!panel.open || astra.open) setAstra((a) => ({ ...a, open: false })); setPanel((p) => ({ ...p, open: astra.open ? true : !p.open })); }} aria-label="Panel" title="Panel"><Icon name="chat" /><span className="tb-lbl">Panel</span></button>
                 {room.you?.role === 'host' && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End</button>}
               </>
             ) : <button className="btn" onClick={() => setStudioOpen(true)} disabled={!canHost || offline} title={canHost ? undefined : 'Your account cannot run live sessions'}><Icon name="studio" />Live studio</button>}
+            {mayAstra && <button className="btn" aria-pressed={astra.open} onClick={() => (astra.open ? setAstra((a) => ({ ...a, open: false })) : openAstra())} aria-label="Astra" title="Astra" data-testid="open-astra"><Icon name="astra" /><span className="tb-lbl">Astra</span></button>}
             <button className="btn primary" onClick={() => setSaveOpen(true)}><Icon name="share" />Share</button>
           </div>
         </header>
@@ -557,7 +571,19 @@ export default function BoardScreen({ me, boardId, offline }) {
         {liveId && <VideoTiles media={media} room={room} className="board-tiles" />}
         {liveId && media.screen && <div className="sharing-chip" role="status"><Icon name="screen" size={18} />You are sharing your screen<button className="linkbtn" onClick={media.stopScreen}>Stop</button></div>}
       </div>
-      {liveId && panel.open && !focus && room.session && <LivePanel key={panel.n} room={room} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
+      {astra.open && !focus && (
+        <AstraPanel board={board} store={store} activePane={activePane} visibleIds={shownPanes.filter(Boolean).map((p) => p.id)} toast={toast}
+          fitPage={(paneId, pageId, objects) => {
+            // A new Astra page opens showing all of its content (never zoomed in past 100%).
+            const b = objects.map(boundsOf).filter(Boolean).reduce((m, x) => ({ w: Math.max(m.w, x.x + x.w), h: Math.max(m.h, x.y + x.h) }), { w: 0, h: 0 });
+            const box = surfaceSize(paneId);
+            const v = fitView({ width: b.w + 60, height: b.h + 60 }, box);
+            setViews((vs) => ({ ...vs, [`${paneId}:${pageId}`]: v.zoom > 1 ? { x: 0, y: 0, zoom: 1 } : { ...v, y: Math.min(v.y, 24) } }));
+          }}
+          frameFor={(id) => { const p = byId.get(id); return frameOf(views[`${id}:${p?.pages?.[p.page]?.id}`] || { x: 0, y: 0, zoom: 1 }, surfaceSize(id)); }}
+          initial={astra} onClose={() => setAstra((a) => ({ ...a, open: false }))} />
+      )}
+      {liveId && panel.open && !astra.open && !focus && room.session && <LivePanel key={panel.n} room={room} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
       </div>
       {importError && (
         <div className="toast" role="alert"><Icon name="warning" size={20} /><span>{importError}</span><button className="linkbtn" onClick={() => setImportError('')}>Dismiss</button></div>

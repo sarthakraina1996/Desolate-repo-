@@ -565,6 +565,24 @@ function Organisation({ me, members, refresh, onChanged }) {
         )}
       </section>
 
+      <section className="card" data-testid="astra-policy">
+        <h2 className="h2">Astra</h2>
+        <p className="muted" style={{ marginTop: '0.375rem' }}>The assistant on the board. It reads only the scope a person chooses and cites its sources. Its model is set up on the server (see docs/ASTRA.md); no paid AI service is used.</p>
+        {!settings ? <LoadingState /> : (
+          <div className="stack" style={{ marginTop: '1.25rem', gap: '1.25rem' }}>
+            <AstraModelStatus />
+            <label className="check">
+              <input type="checkbox" checked={settings.astra} disabled={busy} onChange={(e) => saveSettings({ astra: e.target.checked })} data-testid="astra-on" />
+              <span>Allow members to use Astra<div className="small muted">Only people whose role includes Astra can use it. Each use is logged without its words.</div></span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.astraCloud} disabled={busy} onChange={(e) => saveSettings({ astraCloud: e.target.checked })} data-testid="astra-cloud" />
+              <span>Allow a model on a cloud server<div className="small muted">Off: Astra works only with a model on this server or on your own network, so board content stays inside.</div></span>
+            </label>
+          </div>
+        )}
+      </section>
+
       <section className="card" data-testid="ownership">
         <h2 className="h2">Ownership</h2>
         <p className="muted" style={{ marginTop: '0.375rem' }}>The primary owner can’t be removed. Ownership moves only when another admin accepts it, and both confirm with two-step verification.</p>
@@ -731,5 +749,20 @@ function CsvImport({ admin, onClose }) {
       )}
       {!rows && admin && null}
     </Dialog>
+  );
+}
+
+function AstraModelStatus() {
+  const [s, setS] = useState(null);
+  useEffect(() => { get('/api/astra/status').then(setS, (e) => setS({ error: e.message })); }, []);
+  if (!s) return <div className="small muted">Checking Astra’s model…</div>;
+  if (s.error) return <div className="small muted">{s.error}</div>;
+  const m = s.model;
+  return (
+    <div className="well" data-testid="astra-model-status">
+      <div className="small muted">Model</div>
+      <b>{m.state === 'ready' ? `${m.model} · ${m.where}` : m.state === 'off' ? 'Not connected' : m.state === 'blocked' ? 'Blocked' : 'Not answering'}</b>
+      {m.state !== 'ready' && <div className="small muted">{m.message}</div>}
+    </div>
   );
 }

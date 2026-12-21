@@ -1,0 +1,64 @@
+/* ---------- Astra panel ---------- */
+.astra-panel { width: 25rem; }
+.astra-head { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 0.75rem 0.75rem 1rem; border-bottom: 1px solid var(--line); }
+.astra-head h2 { font-size: 1.125rem; font-weight: 800; color: var(--blue); margin: 0; }
+.astra-mark { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.625rem; background: var(--lite); color: var(--blue); }
+.astra-mark svg { color: var(--red); }
+.astra-model { margin-left: auto; display: inline-flex; align-items: center; gap: 0.375rem; max-width: 12rem; padding: 0.25rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #f0f2f7; color: var(--soft); }
+.astra-model .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; flex: none; }
+.astra-model.ok { background: #e6f4f2; color: var(--green); }
+.astra-model.off { background: #fff4f2; color: var(--red); }
+
+.astra-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem; display: flex; flex-direction: column; gap: 0.875rem; }
+.astra-empty { display: flex; flex-direction: column; gap: 0.625rem; font-size: 0.9375rem; line-height: 1.5; }
+.astra-busy { display: flex; align-items: center; gap: 0.625rem; color: var(--soft); font-weight: 600; font-size: 0.9375rem; }
+.astra-busy .spinner { width: 1.25rem; height: 1.25rem; border-width: 2px; }
+
+.astra-item { display: flex; flex-direction: column; gap: 0.625rem; padding: 0.875rem; border: 1px solid var(--line); border-radius: 1rem; background: #fbfcfe; animation: fade 160ms var(--ease); }
+.astra-asked { margin: 0; font-size: 0.8125rem; color: var(--soft); line-height: 1.4; }
+.astra-asked b { color: var(--blue); }
+.astra-answer { white-space: pre-wrap; line-height: 1.55; font-size: 0.9688rem; color: var(--text); overflow-wrap: anywhere; }
+.cite { display: inline-grid; place-items: center; min-width: 1.375rem; height: 1.375rem; margin: 0 0.125rem; padding: 0 0.25rem; border: 0; border-radius: 0.375rem; background: var(--lite); color: var(--blue); font-weight: 800; font-size: 0.75rem; vertical-align: 0.125rem; cursor: pointer; }
+button.cite:hover, button.cite:focus-visible { background: var(--blue); color: #fff; }
+.cite.static { cursor: default; flex: none; margin-top: 0.125rem; }
+.astra-flag, .astra-note { display: flex; gap: 0.375rem; align-items: flex-start; margin: 0; font-size: 0.8125rem; line-height: 1.4; color: #8a2a1c; }
+.astra-flag svg, .astra-note svg { flex: none; color: var(--red); margin-top: 0.0625rem; }
+.astra-note.muted { color: var(--soft); }
+.astra-meta { margin: 0; font-size: 0.75rem; color: var(--soft); }
+
+.astra-sources { display: flex; flex-direction: column; gap: 0.375rem; }
+.astra-sources .menu-label { margin: 0; }
+.astra-sources .linkbtn { align-self: flex-start; font-size: 0.8125rem; }
+.astra-source { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.5rem 0.5rem 0.5rem 0.375rem; border-radius: 0.75rem; background: #fff; border: 1px solid var(--line); font-size: 0.8125rem; }
+.astra-source > div { flex: 1; min-width: 0; }
+.astra-source b { display: block; color: var(--text); overflow-wrap: anywhere; }
+.astra-source p { margin: 0.125rem 0 0; line-height: 1.4; overflow-wrap: anywhere; }
+.btn.small { min-height: 2.25rem; min-width: 0; padding: 0 0.75rem; font-size: 0.8125rem; }
+
+.astra-proposal { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border-radius: 0.875rem; background: #fff; border: 1px dashed #9fb3dc; }
+.astra-proposal .menu-label { margin: 0; }
+.astra-preview { width: 100%; max-height: 14rem; background: #fff; border-radius: 0.5rem; box-shadow: inset 0 0 0 1px var(--line); }
+.astra-key { font-size: 0.8125rem; }
+.astra-key summary { cursor: pointer; font-weight: 700; color: var(--blue); }
+.astra-key ol { margin: 0.375rem 0 0; padding-left: 1.25rem; }
+.ok-text { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--green); font-weight: 700; font-size: 0.875rem; }
+
+.astra-compose { flex: none; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 0.875rem 0.875rem; border-top: 1px solid var(--line); background: #fff; }
+.astra-scope, .astra-commands { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.astra-chip { min-height: 2rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--text); font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer; transition: background var(--t) var(--ease), border-color var(--t) var(--ease), color var(--t) var(--ease); }
+.astra-chip:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.astra-chip[aria-checked='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.astra-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.astra-reads { display: flex; align-items: center; gap: 0.375rem; margin: 0; font-size: 0.8125rem; color: var(--soft); min-width: 0; }
+.astra-reads b { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.astra-reads svg { flex: none; color: var(--blue); }
+.astra-input { display: flex; flex-direction: column; gap: 0.5rem; }
+.astra-input textarea { width: 100%; resize: none; min-height: 3.25rem; padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 0.875rem; font: inherit; font-size: 0.9375rem; color: var(--text); background: #fff; }
+.astra-input textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #223f861f; }
+.astra-send-row { display: flex; gap: 0.5rem; align-items: center; }
+.astra-send-row select { flex: 1; min-width: 0; height: var(--touch); padding: 0 0.625rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--text); }
+.astra-send-row .btn { flex: none; }
+
+@media (max-width: 64rem) {
+  .astra-panel { position: fixed; z-index: 30; right: 0.75rem; top: 5rem; bottom: 0.75rem; margin: 0; width: min(25rem, calc(100% - 1.5rem)); }
+}

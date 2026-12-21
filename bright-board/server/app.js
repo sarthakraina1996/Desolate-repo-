@@ -11,13 +11,14 @@ import { createAdmin } from './services/admin.js';
 import { createLive } from './services/live.js';
 import { createRecordings } from './services/recordings.js';
 import { createAttendance } from './services/attendance.js';
+import { createAstra } from './services/astra.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
 import { openDatabase, later } from './db.js';
 
 const COOKIE = 'bb_session';
 
-export function createApp({ config, db = openDatabase(path.join(config.dataDir, 'bright-board.db')), fetchImpl } = {}) {
+export function createApp({ config, db = openDatabase(path.join(config.dataDir, 'bright-board.db')), fetchImpl, astraProvider } = {}) {
   const mailer = createMailer(config, db);
   const accounts = createAccounts({ db, config, mailer });
   const oidc = createOidc({ config, db, accounts, fetchImpl });
@@ -26,6 +27,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const live = createLive({ db, config, accounts, storage });
   const attendance = createAttendance({ db, config, accounts, live });
   const recordings = createRecordings({ db, config, accounts, live, mailer });
+  const astra = createAstra({ db, config, accounts, storage, fetchImpl, provider: astraProvider });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -48,6 +50,8 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     next();
   });
 
+  // Astra requests carry the text of the scope a person chose (a page, a pane or the board).
+  app.use('/api/astra', express.json({ limit: '600kb' }));
   app.use('/api', express.json({ limit: '64kb' }));
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -291,6 +295,10 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.post('/api/live/shares/:sid/revoke', requireUser, (req, res) => res.json(recordings.revokeShare(req.user, req.params.sid)));
   app.get('/api/live/shares/:sid/preview', requireUser, (req, res) => res.json(recordings.preview(req.user, req.params.sid)));
   app.post('/api/live/shares/:sid/email', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(await recordings.email(req.user, req.params.sid, req.body || {}))));
+  // ---------- Astra ----------
+  app.get('/api/astra/status', requireUser, wrap(async (req, res) => res.json(await astra.status(req.user))));
+  app.post('/api/astra/ask', requireUser, limit(30, 60_000), wrap(async (req, res) => res.json(await astra.ask(req.user, req.body || {}))));
+
   // Opening a shared link: signed-in members of the session, or anyone if the link allows it.
   app.get('/api/replay/:token', limit(60, 60_000), (req, res) => res.json(recordings.open(req.params.token, req.user)));
   app.get('/api/replay/:token/file', limit(600, 60_000), (req, res) => {
@@ -368,6 +376,6 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     return server.listen(...args);
   };
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, mailer, config };
   return app;
 }

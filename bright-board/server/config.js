@@ -116,6 +116,20 @@ export function loadConfig(env = process.env, overrides = {}) {
       maxMb: int(env.BB_MAX_RECORDING_MB, 1024),
       orgQuotaMb: int(env.BB_RECORDING_QUOTA_MB, 10240),
     },
+    astra: {
+      // A self-hosted model server that accepts chat-completion requests: the Astra service in
+      // astra-service/ or llama.cpp's llama-server. Unset means no model: Astra still finds and
+      // cites passages. A server on the public internet is refused unless BB_ASTRA_ALLOW_CLOUD
+      // is set (and the organisation allows it), so board content stays on your network.
+      url: env.BB_ASTRA_URL || null,
+      model: env.BB_ASTRA_MODEL || null,
+      key: env.BB_ASTRA_KEY || null,
+      allowCloud: bool(env.BB_ASTRA_ALLOW_CLOUD, false),
+      timeoutMs: int(env.BB_ASTRA_TIMEOUT_MS, 120_000),
+      // How much source text one request may give the model, and the longest reply.
+      contextChars: int(env.BB_ASTRA_CONTEXT_CHARS, 6000),
+      maxTokens: int(env.BB_ASTRA_MAX_TOKENS, 700),
+    },
     providers,
     ...overrides,
   };

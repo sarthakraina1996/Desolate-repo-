@@ -15,7 +15,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
 | M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). Not done: breakout groups, translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media |
-| M4 Astra | Not started | Launcher tab is disabled and labelled |
+| M4 Astra | In progress (slice 1 done). Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner. Not done: a run against a real model, web research, handwriting, library search, voice, next-session prep, specialist tools, LMS | 8 Astra unit tests; E2E 9/9 Astra (scripted model); benchmark without a model 55/55 run, 153 skipped |
 | M5 hardening and packaging | Not started | |
 
 ## M1 requirement checklist
@@ -100,6 +100,28 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Delivery: secure expiring links, QR, OS share sheet, WhatsApp, email | Done for recordings. Before sending, a preview shows the audience, what is shared, the permissions and the expiry. Links are 256-bit, only a keyed hash is stored, 1 hour to 30 days, revocable, view counts shown; "Anyone with the link" is off unless the organisation turns on share links, otherwise only invited signed-in members can open them. Download is off unless chosen. Sharing uses the OS share sheet where available, a QR code, a WhatsApp compose link the user sends themselves (wa.me), and a mailto compose. "Email the invited people" sends one message per person through the configured mail transport (capture in development), tracks queued/sent/failed with Retry failed, never sends the same link twice to one person, and never lists recipients to each other or stores addresses in the audit. The dialog says downloaded copies cannot be recalled | `services/recordings.js`, `client/src/live/Delivery.jsx`, `client/src/live/Replay.jsx` |
 | WhatsApp Business templates, notes and homework delivery, broadcast | Not done. WhatsApp is compose-only (no Business API account). Only recordings are delivered. YouTube RTMPS (the guide points to an encoder the host controls, such as OBS) and an SFU such as LiveKit are not integrated | |
 
+## M4 requirement checklist
+
+| Requirement (master prompt §10, §11) | Status | Where |
+|---|---|---|
+| Self-hosted inference, no paid provider, documented local adapter with a working self-hosted path | Built: `astra-service/` runs a GGUF model with llama.cpp through node-llama-cpp (prebuilt CPU binary loads on this machine), with JSON-schema grammar; llama.cpp's `llama-server` also works. Bright Board talks to either over the chat-completions shape. **Not yet run with a real model**: no model file could be downloaded here (huggingface.co is not reachable from this environment) | `astra-service/server.js`, `server/astra/provider.js`, `docs/ASTRA.md` |
+| Local, LAN and cloud status made clear | Done. The address decides the label ("On this Bright Board server", "On your organisation's network", "On a cloud server"), shown in the panel and on Admin. A cloud address is refused unless the server allows it and the organisation turns it on | `server/astra/provider.js`, `client/src/astra/AstraPanel.jsx`, `pages/Admin.jsx` |
+| Scopes, shown before a request | Done for selection, page, pane, whole board and Bright Board help. "Astra reads: …" is shown above the prompt. Library and web scopes are not built | `client/src/astra/extract.js` |
+| Reads boards, PDFs, documents and workbooks | Done for typed board text, PDF text (first 40 pages), document sections (first 60) and workbook rows with cell ranges. Handwriting is not read (no OCR) | same |
+| Commands | Done: Ask, Explain, Summarise, Simplify, Translate, Quiz, Diagram, Find. Research and Lesson plan are shown disabled | `server/astra/registry.js` |
+| Hindi, English, Hinglish | Answer language is chosen per request and sent to the model; retrieval tokenises Devanagari. Quality depends on the model and has not been measured | `server/astra/retrieval.js` |
+| Never change names, formulas or technical values silently | Instructed in the system prompt and checked by `keep` expectations in the benchmark (e.g. "n₁ sin θ₁ = n₂ sin θ₂", "₹3,30,000"). Not enforced in code | `server/services/astra.js`, `eval/astra/fixtures.js` |
+| Schema-validated tool registry, server-side checks | Done: insert_text, insert_source_card, show_file_page, create_quiz, draw_diagram. The reply schema is narrowed per request (only the citation ids and panes that exist); the server validates every action again against its schema, the pane type and page count; content sizes are capped; coordinates are computed by the client inside the page frame | `server/astra/registry.js`, `server/astra/schema.js` |
+| Preview or undo; approval for risky actions | Done. Every board change is previewed and needs Add; Undo removes it as one step. Astra has no tool that sends, records, broadcasts, deletes or grants access | `client/src/astra/AstraPanel.jsx`, `client/src/astra/place.js` |
+| Retrieved content is untrusted | Done. Sources are fenced and the model is told not to follow them; citations outside the given ids are removed; links not present in a source are replaced with "[link removed]"; the benchmark has 10 injection scenarios (not yet run with a model) | `server/services/astra.js` |
+| Never fabricate a search or a link | Find is a real keyword search over the scope; links are checked as above. No web search is offered | same |
+| Product knowledge base from the registry and manual | Done: "Bright Board help" scope searches `docs/astra-manual.md` plus the command and tool registry, with a version hash | `docs/astra-manual.md` |
+| Permissions and organisation policy | Done. `ai.use` (teacher, host, editor, admin); organisation switches for Astra and for a cloud model; requests are rate limited and audited with counts only (no prompt, source or answer text) | `server/services/astra.js`, `server/services/admin.js` |
+| 200 reviewed scenarios, 40+ failure/permission cases, runner before training | 208 scenarios with 55 failure/permission cases and the runner are built. The scenarios are **drafted by the developer and not reviewed by subject experts**. No model has been trained, and nothing claims one has | `eval/astra/`, `scripts/astra-eval.js` |
+| Zero unauthorised access, zero invented links, ≥98% supported actions before automatic low-risk commands | The runner measures all three and prints the verdict. No automatic commands exist; the bar has not been measured against a model | same |
+| Web search via Google grounding (opt-in) or an "Open Google Search" link | Not done. The status says web research is not connected | |
+| Next-session preparation, specialist tools, LMS connectors | Not done (later in M4) | |
+
 ## Commands
 
 ```bash
@@ -128,6 +150,12 @@ creates an organisation and its owner invitation in `BB_DATA_DIR`.
 `npm run reset-owner-mfa -- --org-code <code> --member-id <owner ID> --confirm`
 clears the primary owner's two-step verification after an out-of-band identity
 check; it signs them out everywhere and is audited.
+Astra (see `docs/ASTRA.md`): `npm run astra:service` with `ASTRA_MODEL=<file.gguf>`
+starts the self-hosted model service on 127.0.0.1:4200 (after
+`npm --prefix astra-service install`); set `BB_ASTRA_URL=http://127.0.0.1:4200` for
+Bright Board. `npm run astra:eval` runs the benchmark (only the no-model scenarios
+without `BB_ASTRA_URL`); `npm run astra:scenarios` rebuilds `eval/astra/scenarios.json`.
+
 `npm run samples` regenerates the sample workbook, Word, EPUB and Markdown files
 (the workbook with `shared/xlsx-writer.js`).
 
@@ -148,16 +176,21 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-21)
 
-- `npm test`: 129 tests, 129 pass (accounts incl. TOTP replay, OIDC with a fake
+- `npm test`: 137 tests, 137 pass (8 Astra tests with a scripted local
+  model server: retrieval, locality and cloud refusal, permissions and the
+  organisation switch, request validation, search and help without a model,
+  citation and link checks with the schema narrowed to real ids, action
+  checks, no-model fallback, audit holds counts only; plus accounts incl. TOTP replay, OIDC with a fake
   provider, organisation storage, admin incl. reassignment, assigned boards and
   audit export, live rooms, attendance, the audience stage and scene cleaning,
   media signalling and permissions, TURN credentials, recording rules, recording
   upload/links/email/delete, documents, XLSX reader, layouts, package, shapes).
-- `npm audit`: 0 vulnerabilities (exceljs removed; Vite bumped to 6.4.6 for
+- `npm audit`: 0 vulnerabilities in the app and in `astra-service/` (tar is
+  pinned to 8.1.12 there through an override; exceljs removed; Vite bumped to 6.4.6 for
   the dev-server advisories).
 - `npm run build`: succeeds. pdf.js, mammoth and the EPUB reader are split and
   loaded on demand; the 940 KB ExcelJS chunk is gone.
-- `npm run e2e` runs eight browser checks against in-process servers with
+- `npm run e2e` runs nine browser checks against in-process servers with
   capture mail; screenshots and results go to `e2e/output/` (gitignored):
   - `e2e/m1-flow.js`: 25/25 (bootstrap to offline reopen, including the
     sample XLSX opened with the new reader and its total verified).
@@ -202,9 +235,21 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
     ("7A (2 with email)"), link, QR and WhatsApp compose; two capture emails
     to the two students; a student watches through the link, download stays
     off; revocation blocks it; an interrupted recording is recovered.
+  - `e2e/m4-astra.js`: 9/9 with a scripted model server (fixed replies, not a
+    language model): the panel shows where the model runs and the scope; Find
+    cites passages and Show opens their page; an answer with two citations
+    has its invented link removed and an impossible page action dropped;
+    Add puts an editable text card on the board and Undo removes it; a quiz
+    page is added without its answer key; a diagram page of boxes and arrows;
+    a selection becomes the scope; a student has no Astra button; an
+    organisation that turned Astra off is told so.
+- `npm run astra:eval` without a model: 55/55 run (25 search, 30
+  permission/invalid requests), 153 skipped because they need a model;
+  unauthorised access 0. No real model has been evaluated yet.
 
 These are fake-provider and local tests. No real Google, Microsoft, Drive,
-OneDrive, mail, TURN or WhatsApp service was called, and no real camera was used.
+OneDrive, mail, TURN or WhatsApp service was called, no real camera was used,
+and no language model has answered an Astra request yet.
 
 ## Compatibility matrix
 
@@ -218,7 +263,8 @@ OneDrive, mail, TURN or WhatsApp service was called, and no real camera was used
 ## Licences
 
 Manrope and Caveat: SIL OFL 1.1. pdfjs-dist: Apache-2.0. nodemailer: MIT-0.
-mammoth: BSD-2-Clause. dompurify: MPL-2.0 OR Apache-2.0. marked,
+mammoth: BSD-2-Clause. node-llama-cpp (Astra service only): MIT; model weights are
+chosen and downloaded by the operator under their own licence. dompurify: MPL-2.0 OR Apache-2.0. marked,
 express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 @vitejs/plugin-react: MIT. The BR mark and icons come from
 `reference/Assets/` (BrainADZ Live).
@@ -258,11 +304,23 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 - Breakout groups, translation, captions, transcripts, chapters, server
   recording and YouTube RTMPS broadcast are not built.
 
+- Astra has not been run with a real model, so answer quality, language
+  quality, injection resistance and action accuracy are unmeasured. The
+  benchmark scenarios are unreviewed. Astra reads typed text only (no
+  handwriting), one board at a time (no library search or embeddings), and
+  has no web research, voice, captions, next-session preparation, specialist
+  tools or LMS connectors.
+- The Astra service runs one request at a time on CPU unless `ASTRA_GPU=auto`.
+
 ## Next task
 
-The rest of M3 (breakout groups, translation and captions, server-side
-recording or broadcast through an SFU, PDF and document panes on the audience
-stage) or M4 Astra, as the owner decides. Then M5 hardening. Resume with:
+Run Astra against a real open-weight model and record the benchmark (needs a
+GGUF file: download one where huggingface.co is reachable, then
+`ASTRA_MODEL=<file> npm run astra:service` and
+`BB_ASTRA_URL=http://127.0.0.1:4200 npm run astra:eval`); have the scenarios
+reviewed. Then M4 slice 2 (web research with Google grounding or the Open
+Google Search link, library scope, handwriting) or the rest of M3, as the
+owner decides; then M5 hardening. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

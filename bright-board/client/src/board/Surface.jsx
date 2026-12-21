@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { uid, transformObject } from '@shared/board-model.js';
 import { detectShape, detectArrowHead, SNAP_CONFIDENCE } from '@shared/shapes.js';
 import { strokePath, strokeOutline, outlineToPath, shapeSvg, hits, inRect, unionBounds, PAPER } from './ink.js';
+import { reportSelection } from './selection.js';
 
 const HOLD_MS = 450;
 const HOLD_STILL = 4; // screen px
@@ -29,6 +30,10 @@ export default function Surface({
   const [marquee, setMarquee] = useState(null);
   const [drag, setDrag] = useState(null); // live transform of the selection
   const [editing, setEditing] = useState(null); // text being typed
+  // Share the selection with panels that can work on it (Astra); clear it when the page changes.
+  useEffect(() => { setSelection([]); }, [page]);
+  useEffect(() => { reportSelection(paneId, page, selection); }, [paneId, page, selection]);
+  useEffect(() => () => reportSelection(paneId, page, []), [paneId, page]);
   const recentLines = useRef([]);
   const toolRef = useRef(tool);
   toolRef.current = tool;

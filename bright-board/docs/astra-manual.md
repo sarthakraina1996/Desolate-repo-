@@ -1,0 +1,89 @@
+# Bright Board help
+
+This is the help Astra searches when you ask how Bright Board works. It describes what this
+version actually does.
+
+## Pens and colours
+
+Pick Pen, Highlight, Eraser, Shapes, Text or Select in the dock at the bottom of the board. The
+four quick colours sit beside the tools; the rainbow button opens the full palette with recent
+colours. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. Only a pen or the mouse draws; a resting palm is
+ignored on touch screens.
+
+## Shape correction
+
+Draw a rough line, arrow, rectangle, circle, ellipse or triangle and hold the pen still for a
+moment: Bright Board replaces it with a clean shape. Undo brings your original stroke back.
+
+## The BR launcher
+
+The round BR button opens the launcher with Write, Insert, Tools, Session, Share and Astra
+categories. Drag it to any corner. With the keyboard, focus it and use
+the arrow keys to move it; Escape closes it.
+
+## Split the screen
+
+Split shows layouts: 50/50, 60/40, stacked, one large and two small, and 2 × 2. Each pane keeps its
+own page, zoom and undo history. You can swap panes, drag the divider, lock a source pane so it
+cannot be written on, and maximise one pane. If panes would become too small to use, Bright Board
+offers fewer panes instead of squeezing them.
+
+## Import files
+
+Import opens images, PDF, Excel workbooks (XLSX), CSV and TSV, Word (DOCX), EPUB books, Markdown
+and text. Files are converted on this device; nothing is uploaded to do it. Old Office formats,
+PowerPoint, OpenDocument and CAD files are refused with a reason. Workbooks open as a grid with
+sheet tabs, showing formulas and their saved values; they are never recalculated.
+
+## Save and open boards
+
+Boards save on this device as you work and reopen offline. Share → Save session writes a
+.brightboard package you can open again later. If your organisation allows server storage, boards
+also save to the organisation server with versions, and a conflict keeps both copies.
+
+## Live sessions
+
+Live studio starts a private room for a class or team. People wait until a host admits them.
+The side panel has Chat, Q&A, People and Polls. Hosts can pause someone's chat or remove them.
+The audience sees only the presented whiteboard page, drawn from board data: tools, panels, chat
+and notes are never part of what they see.
+
+## Camera, microphone and screen
+
+In a live session, the microphone and camera buttons turn your devices on; the gear button chooses
+devices, shows a microphone level and plays a test sound. Low bandwidth lowers video quality;
+Audio only stops incoming video. Screen sharing shows a preview before anyone sees it.
+
+## Attendance
+
+Attendance is timed by the server from when people are admitted until they leave. Late and
+partial thresholds come from the organisation and can be changed per session. In-person students
+can check in with the rotating QR code. Corrections need a reason and are kept in the audit log.
+
+## Recording
+
+Hosts can record a live session after confirming what will be recorded. Everyone sees a Recording
+indicator. Only the audience view, cameras that are on and voices are recorded; chat, private
+messages, people, attendance and notifications are never recorded. After stopping, the host
+reviews the recording before saving or sharing it.
+
+## Sharing recordings
+
+A saved recording is shared with a secure link that expires and can be turned off. Before
+sending, Bright Board shows who can open it, whether downloading is allowed and when it expires.
+You can copy the link, show a QR code, open a WhatsApp or email draft you send yourself, or email
+the people invited to the session. Copies that were already downloaded cannot be recalled.
+
+## Astra scopes
+
+Astra only reads what you choose: the selection, the current page, the current pane, the whole
+board, or this help. The chosen scope is shown before you ask. Handwriting is not read yet; typed
+text, documents, PDF text and workbook cells are. Astra cites where each part of an answer comes
+from; select a citation to go to that page.
+
+## Astra and privacy
+
+Astra's model runs on a server your organisation controls: on this Bright Board server or on your
+organisation's network. No paid AI service is used. If no model is connected, Astra can still find
+and cite passages. Astra never sends messages, records, broadcasts, deletes, grants access or
+uploads files. Anything Astra adds to the board is shown first and can be undone.
