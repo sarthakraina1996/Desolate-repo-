@@ -13,6 +13,7 @@ const Admin = lazy(() => import('./pages/Admin.jsx'));
 const DevMailbox = lazy(() => import('./pages/DevMailbox.jsx'));
 const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
 const Live = lazy(() => import('./pages/Live.jsx'));
+const Prepare = lazy(() => import('./pages/Prepare.jsx'));
 const LiveRoom = lazy(() => import('./live/MemberRoom.jsx'));
 const ShareWindow = lazy(() => import('./live/ShareWindow.jsx'));
 const Join = lazy(() => import('./live/Join.jsx'));
@@ -126,6 +127,8 @@ function Session() {
   if (pathname.startsWith('/board/')) page = <BoardScreen {...shared} boardId={decodeURIComponent(pathname.slice(7))} />;
   else if (pathname === '/admin') page = <Admin {...shared} />;
   else if (pathname === '/live') page = <Live {...shared} />;
+  else if (pathname.startsWith('/review/')) page = <Prepare {...shared} sessionId={decodeURIComponent(pathname.slice(8))} />;
+  else if (pathname.startsWith('/prepare/')) page = <Prepare {...shared} prepId={decodeURIComponent(pathname.slice(9))} />;
   else if (pathname.startsWith('/checkin/')) page = <Checkin sessionId={decodeURIComponent(pathname.slice(9))} code={new URLSearchParams(window.location.search).get('c') || ''} />;
   else if (/^\/live\/[^/]+\/share$/.test(pathname)) page = <ShareWindow sessionId={decodeURIComponent(pathname.split('/')[2])} />;
   else if (pathname.startsWith('/live/')) page = <LiveRoom {...shared} sessionId={decodeURIComponent(pathname.slice(6))} />;

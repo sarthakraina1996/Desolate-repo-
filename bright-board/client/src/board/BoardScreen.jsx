@@ -223,6 +223,16 @@ export default function BoardScreen({ me, boardId, offline }) {
     if (files) { pendingFiles.delete(boardId); importFiles(files); }
   }, [store.status, box.width, profile]);
 
+  // Opened from a prepared lesson or agenda: offer its approved sections in Astra.
+  useEffect(() => {
+    if (store.status !== 'ready' || store.board?.id !== boardId) return;
+    let req = null;
+    try { req = JSON.parse(sessionStorage.getItem('bb-prep-add') || 'null'); } catch { /* ignore */ }
+    if (!req || req.board !== boardId) return;
+    sessionStorage.removeItem('bb-prep-add');
+    openAstra({ prep: req.prep });
+  }, [store.status, store.board?.id, boardId]);
+
   // Opened from an Astra library citation: go to the cited pane and page.
   useEffect(() => {
     if (store.status !== 'ready' || store.board?.id !== boardId) return;

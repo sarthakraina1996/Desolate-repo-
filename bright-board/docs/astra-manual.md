@@ -81,6 +81,20 @@ board, or this help. The chosen scope is shown before you ask. Handwriting is no
 text, documents, PDF text and workbook cells are. Astra cites where each part of an answer comes
 from; select a citation to go to that page.
 
+## Review a session and prepare the next one
+
+After a class or meeting ends, its host opens Live sessions and chooses Review (Minutes for a meeting).
+The page shows what the session recorded: questions left unanswered, poll results and attendance. The
+host writes what was covered, the homework and the gaps (for a meeting: a summary, decisions and
+actions), ticks the course outline, and approves it. Astra can draft this from the session's board,
+citing where each item came from; an action's owner or due date is filled in only when that person or
+exact date is written in the source. After approval, Next lesson (or Next meeting) drafts objectives, a
+timed plan, revision, worked examples, a diagram, a quiz with a private answer key and homework (for a
+meeting: objectives, a briefing and an agenda that follows up open actions). Each section can be
+written by hand or by Astra, edited, approved, skipped or written again. The draft is private until
+approved; then hosts of the next session can read it. Approved sections can be added to a board as
+pages, with Undo. Students never see drafts or answer keys.
+
 ## Astra and privacy
 
 Astra's model runs on a server your organisation controls: on this Bright Board server or on your

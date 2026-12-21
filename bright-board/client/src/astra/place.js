@@ -101,6 +101,14 @@ export function referenceCard(ref, frame, objects) {
   return out;
 }
 
+// A new page with a heading and text: a prepared section (objectives, plan, revision…).
+export function textPage(action, background = 'plain') {
+  const page = newPage(background);
+  const body = wrap(action.text, 64);
+  page.objects = [textObj(80, 110, action.title, 44, INK), textObj(80, 200, body.join('\n'), 28)];
+  return page;
+}
+
 // A new page with the questions and their options. The answer key is not written on it.
 export function quizPage(action, background = 'plain') {
   const page = newPage(background);

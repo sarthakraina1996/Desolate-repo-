@@ -346,5 +346,5 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
     };
   }
 
-  return { status, ask, policy, library, webPrepare, webSearch, manual: () => manual };
+  return { status, ask, policy, library, webPrepare, webSearch, manual: () => manual, allowed, providerStatus, provider, parseReply, buildSourceText: (passages, ids) => passages.map((p, i) => `[${ids[i]}] (${clean(p.label, 120)})\n${p.text.replace(/<\/?sources>/gi, '')}`).join('\n\n') };
 }

@@ -15,7 +15,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
 | M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). Not done: breakout groups, translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media |
-| M4 Astra | In progress (slices 1 and 2 done). Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use. Not done: a run against a real model, a real Google call, measured handwriting accuracy, embeddings, voice, next-session prep, specialist tools, LMS | 18 Astra unit tests (8 Astra, 5 library, 5 web); E2E 9/9 Astra and 8/8 research (scripted model, fake Google); benchmark without a model 55/55 run, 153 skipped |
+| M4 Astra | In progress (slices 1–3 done). Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule. Not done: a run against a real model, a real Google call, measured handwriting accuracy, embeddings, voice, specialist tools, LMS | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation); E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google); benchmark without a model 55/55 run, 153 skipped |
 | M5 hardening and packaging | Not started | |
 
 ## M1 requirement checklist
@@ -122,7 +122,8 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | 200 reviewed scenarios, 40+ failure/permission cases, runner before training | 208 scenarios with 55 failure/permission cases and the runner are built. The scenarios are **drafted by the developer and not reviewed by subject experts**. No model has been trained, and nothing claims one has | `eval/astra/`, `scripts/astra-eval.js` |
 | Zero unauthorised access, zero invented links, ≥98% supported actions before automatic low-risk commands | The runner measures all three and prints the verdict. No automatic commands exist; the bar has not been measured against a model | same |
 | Web search via Google grounding (opt-in) or an "Open Google Search" link | Built: Gemini API `generateContent` with the `googleSearch` tool, server-side key, organisation opt-in (off by default), daily cap per organisation, timeout and token cap. The query is cleaned on the server (emails, links, money, phone and account numbers, organisation names and member IDs), shown, editable and approved before it is sent, and checked again. Answers show [wN] citations, title, publisher, exact URL (redirects resolved only to public HTTPS), retrieval time, and Google's suggestions in a sandboxed frame; nothing is stored and the audit holds no query. **Tested only against a fake Google endpoint; no real call was made. Google's display, attribution, retention and billing rules could not be read from this environment and must be checked before turning it on** | `server/astra/web.js`, `client/src/astra/WebResearch.jsx`, `docs/ASTRA.md` |
-| Next-session preparation, specialist tools, LMS connectors | Not done (later in M4) | |
+| Prepare the next session | Done. After a session ends its hosts review it: unanswered questions, poll results and attendance come from the server; covered topics, homework, gaps and course outline (classes) or summary, decisions and actions (meetings) are written by the host or drafted by Astra with a citation for every item. Owners and due dates are never invented: kept only when a participant or an exact date is in the cited source, otherwise left for a person. An approved review starts a draft for the next session in the series (linked to the schedule, changeable): objectives, timed plan, revision, examples, diagram, quiz with private answer key and homework, or objectives, briefing and an agenda that follows up open items. Each section is edited, approved, skipped or regenerated on its own; overrunning plans are refused; drafts are private until approved, then readable by the next session's hosts; approved sections become board pages with Undo. One job per section in a restart-safe queue, so a reconnect does not duplicate work | `server/services/prep.js`, `client/src/pages/Prepare.jsx` |
+| Specialist tools, LMS/ERP connectors, voice and captions | Not done (later in M4) | |
 
 ## Commands
 
@@ -178,7 +179,14 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-21)
 
-- `npm test`: 147 tests, 147 pass (5 library tests: indexing PDF, Word and
+- `npm test`: 155 tests, 155 pass (8 preparation tests with a scripted model:
+  facts from the session, only hosts see a review, a drafted item without a
+  source is left out, no student names sent, two asks make one job, outline
+  progress, sections drafted with citations, an overrunning plan refused,
+  privacy until approval then co-host read-only, meeting owners and dates kept
+  only when a participant or exact date is in the cited source, agenda limited
+  to open items, a job resumed after a restart, everything by hand without a
+  model; 5 library tests: indexing PDF, Word and
   workbook panes, owner-only add, grant and revoke, another organisation and a
   student see nothing, new versions re-indexed, removal and deletion, Hindi
   search; 5 web tests against a fake Google endpoint: the query cleaner, nothing
@@ -198,7 +206,7 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   the dev-server advisories).
 - `npm run build`: succeeds. pdf.js, mammoth and the EPUB reader are split and
   loaded on demand; the 940 KB ExcelJS chunk is gone.
-- `npm run e2e` runs ten browser checks against in-process servers with
+- `npm run e2e` runs eleven browser checks against in-process servers with
   capture mail; screenshots and results go to `e2e/output/` (gitignored):
   - `e2e/m1-flow.js`: 25/25 (bootstrap to offline reopen, including the
     sample XLSX opened with the new reader and its total verified).
@@ -260,6 +268,16 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
     and Undo removes it; text in a picture is read on the device (about 1 s),
     approved and then cited by Find as "(recognised text, checked)"; block
     capitals "FILM" drawn with the pen are read as "FILM".
+  - `e2e/m4-prepare.js`: 8/8 with a scripted model: a class taught from a
+    board ends; Live sessions offers its review with the unanswered question
+    and poll; Astra's draft cites "Whiteboard · page 1" and the prompt holds no
+    student name; the outline is added and ticked and the review approved; the
+    next Optics 10A session is suggested and all seven sections are written
+    with citations (the plan as 0–8, 8–28, 28–38 min, the quiz key marked); the
+    homework is rewritten, examples skipped, the rest and the draft approved;
+    approved sections are added to a new board linked to the next session as
+    pages with Undo and no answer key on the page; the next class shows "Lesson
+    ready"; a student cannot open the review or the draft.
 - `npm run astra:eval` without a model: 55/55 run (25 search, 30
   permission/invalid requests), 153 skipped because they need a model;
   unauthorised access 0. No real model has been evaluated yet.
@@ -335,8 +353,12 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 - OCR: handwriting accuracy on real pens, cursive, Hindi and formulas is not
   measured; scanned PDF pages lack a browser test; recognised text lasts for the
   session on one device.
-- Astra has no voice, captions, next-session preparation, specialist tools or
-  LMS connectors.
+- Preparation: Astra drafts only when the host asks (no automatic run before
+  the next class); the review reads the session board as last left on the
+  host's device, so a board edited elsewhere and not synced is not seen; series
+  are matched by host, kind and classes (or title), not by a timetable; the
+  draft's quality with a real model is unmeasured.
+- Astra has no voice, captions, specialist tools or LMS connectors.
 - The Astra service runs one request at a time on CPU unless `ASTRA_GPU=auto`.
 
 ## Next task
@@ -347,8 +369,8 @@ GGUF file: download one where huggingface.co is reachable, then
 `BB_ASTRA_URL=http://127.0.0.1:4200 npm run astra:eval`); have the scenarios
 reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
-Then the rest of M4 (next-session preparation, specialist tools, LMS
-connectors, voice) or the rest of M3, as the owner decides; then M5 hardening. Resume with:
+Then the rest of M4 (specialist tools for maths and corporate templates, LMS
+connectors, voice and captions) or the rest of M3, as the owner decides; then M5 hardening. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

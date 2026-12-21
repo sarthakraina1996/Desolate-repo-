@@ -22,8 +22,12 @@ export default function Live({ me, offline }) {
   const [recordings, setRecordings] = useState(null);
   const [reports, setReports] = useState(false);
   const [error, setError] = useState('');
+  const [prep, setPrep] = useState({ reviews: {}, preps: {} });
   const host = can(u, 'session.run');
-  const load = () => get('/api/live/sessions').then((r) => setSessions(r.sessions), (e) => { setError(e.message); setSessions([]); });
+  const load = () => {
+    if (host) get('/api/prep/summary').then(setPrep, () => {});
+    return get('/api/live/sessions').then((r) => setSessions(r.sessions), (e) => { setError(e.message); setSessions([]); });
+  };
   useEffect(() => { load(); if (host) get('/api/live/policy').then(setPolicy, () => {}); }, []);
   // Live state changes on other devices; refresh while the page is open.
   useEffect(() => { const t = setInterval(load, 15000); return () => clearInterval(t); }, []);
@@ -59,6 +63,16 @@ export default function Live({ me, offline }) {
                     <span className="sub">{[s.host.id === u.id ? 'You host' : `Hosted by ${s.host.name}`, s.scheduledFor && fmtTime(s.scheduledFor), s.groups?.length ? s.groups.join(', ') : s.audience === 'org' ? 'Whole organisation' : s.audience === 'links' ? 'Link only' : ''].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className={`chip ${STATUS[s.status][1]}`}>{STATUS[s.status][0]}</span>
+                  {prep.preps[s.id] && (
+                    <button className="btn" onClick={() => go(prep.preps[s.id].owner === false ? `/prepare/${prep.preps[s.id].id}` : `/review/${prep.preps[s.id].sourceId}`)} data-testid="session-prep">
+                      <Icon name={s.kind === 'meeting' ? 'tasks' : 'lesson'} />{prep.preps[s.id].status === 'approved' ? (s.kind === 'meeting' ? 'Agenda ready' : 'Lesson ready') : `Preparing · ${prep.preps[s.id].approved}/${prep.preps[s.id].total}`}
+                    </button>
+                  )}
+                  {(s.role === 'host' || s.role === 'cohost') && s.status === 'ended' && (
+                    <button className="btn" onClick={() => go(`/review/${s.id}`)} data-testid="session-review">
+                      <Icon name={s.kind === 'meeting' ? 'notes' : 'homework'} />{s.kind === 'meeting' ? 'Minutes' : 'Review'}{prep.reviews[s.id] === 'approved' ? ' ✓' : ''}
+                    </button>
+                  )}
                   {(s.role === 'host' || s.role === 'cohost') && s.status !== 'scheduled' && <button className="btn" onClick={() => setRegister(s)}><Icon name="rollcall" />Attendance</button>}
                   {(s.role === 'host' || s.role === 'cohost') && s.status !== 'scheduled' && <button className="btn" onClick={() => setRecordings(s)} data-testid="session-recordings"><Icon name="play" />Recordings</button>}
                   {(s.role === 'host' || s.role === 'cohost') && s.status !== 'ended' && <button className="btn" onClick={() => setManaging(s)}><Icon name="settings" />Manage</button>}

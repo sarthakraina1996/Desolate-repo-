@@ -12,6 +12,7 @@ import { createLive } from './services/live.js';
 import { createRecordings } from './services/recordings.js';
 import { createAttendance } from './services/attendance.js';
 import { createAstra } from './services/astra.js';
+import { createPrep } from './services/prep.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
 import { openDatabase, later } from './db.js';
@@ -28,6 +29,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const attendance = createAttendance({ db, config, accounts, live });
   const recordings = createRecordings({ db, config, accounts, live, mailer });
   const astra = createAstra({ db, config, accounts, storage, fetchImpl, provider: astraProvider });
+  const prep = createPrep({ db, config, accounts, storage, live, attendance, astra });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -52,6 +54,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
 
   // Astra requests carry the text of the scope a person chose (a page, a pane or the board).
   app.use('/api/astra', express.json({ limit: '600kb' }));
+  app.use('/api/prep/sessions/:id/review/draft', express.json({ limit: '600kb' }));
   app.use('/api', express.json({ limit: '64kb' }));
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -302,6 +305,26 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.post('/api/astra/web/search', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(await astra.webSearch(req.user, req.body || {}))));
   app.get('/api/astra/library', requireUser, (req, res) => res.json(astra.library.list(req.user)));
   app.get('/api/astra/library/:id', requireUser, (req, res) => res.json(astra.library.boardState(req.user, req.params.id)));
+  // Reviewing a session and preparing the next one (hosts only).
+  app.get('/api/prep/summary', requireUser, (req, res) => res.json(prep.summary(req.user)));
+  app.get('/api/prep/sessions/:id/review', requireUser, wrap(async (req, res) => res.json(await prep.getReview(req.user, req.params.id))));
+  app.put('/api/prep/sessions/:id/review', requireUser, limit(60, 60_000), (req, res) => res.json(prep.saveReview(req.user, req.params.id, req.body?.data)));
+  app.post('/api/prep/sessions/:id/review/approve', requireUser, limit(30, 60_000), (req, res) => res.json(prep.approveReview(req.user, req.params.id)));
+  app.post('/api/prep/sessions/:id/review/draft', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(await prep.draftReview(req.user, req.params.id, req.body || {}))));
+  app.put('/api/prep/sessions/:id/outline', requireUser, limit(60, 60_000), (req, res) => res.json(prep.saveOutline(req.user, req.params.id, req.body || {})));
+  app.patch('/api/prep/items/:id', requireUser, limit(60, 60_000), (req, res) => res.json(prep.updateItem(req.user, req.params.id, req.body || {})));
+  app.post('/api/prep/sessions/:id/prepare', requireUser, limit(30, 60_000), wrap(async (req, res) => res.json(await prep.startPrep(req.user, req.params.id, req.body || {}))));
+  app.get('/api/prep/drafts/:id', requireUser, wrap(async (req, res) => res.json(await prep.getPrep(req.user, req.params.id))));
+  app.patch('/api/prep/drafts/:id', requireUser, limit(60, 60_000), wrap(async (req, res) => res.json(await prep.updatePrep(req.user, req.params.id, req.body || {}))));
+  app.post('/api/prep/drafts/:id/approve', requireUser, limit(30, 60_000), wrap(async (req, res) => res.json(await prep.approvePrep(req.user, req.params.id))));
+  app.put('/api/prep/drafts/:id/sections/:key', requireUser, limit(60, 60_000), wrap(async (req, res) => res.json(await prep.editSection(req.user, req.params.id, req.params.key, req.body || {}))));
+  app.post('/api/prep/drafts/:id/sections/:key/generate', requireUser, limit(20, 60_000), wrap(async (req, res) => res.json(await prep.generateSection(req.user, req.params.id, req.params.key, req.body || {}))));
+  const SECTION_STATUS = { approve: 'approved', skip: 'skipped', reopen: 'draft' };
+  app.post('/api/prep/drafts/:id/sections/:key/:status', requireUser, limit(60, 60_000), wrap(async (req, res) => {
+    const status = Object.hasOwn(SECTION_STATUS, req.params.status) ? SECTION_STATUS[req.params.status] : null;
+    if (!status) return res.status(404).json({ error: 'not_found', message: 'Not found.' });
+    res.json(await prep.setSectionStatus(req.user, req.params.id, req.params.key, status));
+  }));
   app.put('/api/astra/library/:id', requireUser, limit(30, 60_000), (req, res) => res.json(astra.library.setIncluded(req.user, req.params.id, req.body?.include === true)));
 
   // Opening a shared link: signed-in members of the session, or anyone if the link allows it.
@@ -402,6 +425,6 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     return server.listen(...args);
   };
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, prep, mailer, config };
   return app;
 }

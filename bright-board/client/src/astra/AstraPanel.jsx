@@ -11,7 +11,7 @@ import { useSelection } from '../board/selection.js';
 import { ObjectEl } from '../board/Surface.jsx';
 import { layerOf } from '@shared/board-model.js';
 import { collect, scopeLabel, SCOPES } from './extract.js';
-import { textCard, sourceCard, quizPage, diagramPage, boundsOf } from './place.js';
+import { textCard, sourceCard, quizPage, diagramPage, textPage, boundsOf } from './place.js';
 import { WebItem } from './WebResearch.jsx';
 import { LibraryBar } from './LibraryBar.jsx';
 import { OcrItem } from './OcrItem.jsx';
@@ -29,7 +29,7 @@ const COMMANDS = [
 ];
 const NEEDS_PROMPT = new Set(['ask', 'search']);
 const LANGS = [['en', 'English'], ['hi', 'हिन्दी'], ['hinglish', 'Hinglish']];
-const TOOL_LABEL = { insert_text: 'Add text to the board', insert_source_card: 'Add a source card', show_file_page: 'Show a file page', create_quiz: 'New quiz page', draw_diagram: 'New diagram page' };
+const TOOL_LABEL = { insert_text: 'Add text to the board', insert_source_card: 'Add a source card', show_file_page: 'Show a file page', create_quiz: 'New quiz page', draw_diagram: 'New diagram page', insert_page: 'Prepared section' };
 
 export function useAstraStatus(open, refresh = 0) {
   const [status, setStatus] = useState(null);
@@ -59,7 +59,11 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
 
   // Prefer the selection when there is one; fall back when it goes away.
   useEffect(() => { if (selection) setScope('selection'); else setScope((s) => (s === 'selection' ? 'page' : s)); }, [!!selection]);
-  useEffect(() => { if (initial?.command) setCommand(initial.command); if (initial?.scope) setScope(initial.scope); }, [initial?.n]);
+  useEffect(() => {
+    if (initial?.command) setCommand(initial.command);
+    if (initial?.scope) setScope(initial.scope);
+    if (initial?.prep) setItems((x) => (x.some((it) => it.kind === 'prep' && it.prepId === initial.prep) ? x : [...x, { id: ++n.current, kind: 'prep', prepId: initial.prep }]));
+  }, [initial?.n]);
   // Show the start of each new answer (and the reading indicator while waiting).
   useEffect(() => {
     const el = list.current;
@@ -149,7 +153,8 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
             <p className="muted">Handwriting, pictures and scans are read only when you choose Read and check the result. Library searches saved boards on your organisation’s server; Web sends only a public query you approve to Google.</p>
           </div>
         )}
-        {items.map((it) => (it.kind === 'ocr' ? <OcrItem key={it.id} item={{ ...it, kind: it.ocrKind }} board={board} store={store} />
+        {items.map((it) => (it.kind === 'prep' ? <PrepItem key={it.id} prepId={it.prepId} board={board} store={store} activePane={activePane} frameFor={frameFor} fitPage={fitPage} toast={toast} />
+          : it.kind === 'ocr' ? <OcrItem key={it.id} item={{ ...it, kind: it.ocrKind }} board={board} store={store} />
           : it.kind === 'web'
           ? <WebItem key={it.id} item={it} board={board} store={store} activePane={activePane} frameFor={frameFor} toast={toast} />
           : <Answer key={it.id} item={it} board={board} store={store} frameFor={frameFor} fitPage={fitPage} goTo={goTo} toast={toast} />))}
@@ -298,6 +303,7 @@ function Proposal({ action, sources, board, store, frameFor, fitPage, toast }) {
     const bg = pane.pages[pane.page]?.background || 'plain';
     if (action.tool === 'create_quiz') return { kind: 'page', newPage: quizPage(action, bg) };
     if (action.tool === 'draw_diagram') return { kind: 'page', newPage: diagramPage(action, bg) };
+    if (action.tool === 'insert_page') return { kind: 'page', newPage: textPage(action, bg) };
     return null;
     // Planned once per answer: the preview is exactly what will be added.
   }, [action]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -366,5 +372,42 @@ function Preview({ objects }) {
     <svg className="astra-preview" viewBox={`${b.x1 - pad} ${b.y1 - pad} ${b.x2 - b.x1 + pad * 2} ${b.y2 - b.y1 + pad * 2}`} role="img" aria-label="Preview of what will be added" data-testid="astra-preview">
       {objects.map((o) => <ObjectEl key={o.id} o={o} />)}
     </svg>
+  );
+}
+
+// Approved sections of a prepared lesson or agenda, each offered as a page to add (with Undo).
+function sectionText(s, openItems) {
+  const c = s.content;
+  if (s.key === 'objectives') return c.items.map((x) => `• ${x}`).join('\n');
+  if (s.key === 'plan' || s.key === 'agenda') {
+    let at = 0;
+    return c.items.map((x) => {
+      const from = at; at += x.minutes;
+      const refs = (x.refs || []).map((r) => openItems.find((o) => o.id === r)).filter(Boolean).map((r) => `${r.text}${r.owner ? ` (${r.owner.name})` : ''}`);
+      return `${from}–${at} min   ${x.activity || x.title}${refs.length ? `\n            follows up: ${refs.join('; ')}` : ''}`;
+    }).join('\n');
+  }
+  if (s.key === 'examples') return c.items.map((x, i) => `${i + 1}. ${x.problem}\n${x.solution}`).join('\n\n');
+  return c.text || '';
+}
+function PrepItem({ prepId, board, store, activePane, frameFor, fitPage, toast }) {
+  const [d, setD] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => { apiGet(`/api/prep/drafts/${prepId}`).then(setD, (e) => setError(e.message)); }, [prepId]);
+  const pane = activePane?.type === 'board' ? activePane : board.panes.find((p) => p.type === 'board');
+  if (error) return <div className="astra-item"><p className="astra-note"><Icon name="warning" size={16} />{error}</p></div>;
+  if (!d) return <div className="astra-busy" role="status"><span className="spinner" aria-hidden="true" />Loading the prepared sections…</div>;
+  const p = d.prep;
+  const approved = p.sections.filter((s) => s.status === 'approved' && s.content);
+  const actions = pane ? approved.map((s) => (s.key === 'quiz' ? { tool: 'create_quiz', pane: pane.id, ...s.content }
+    : s.key === 'diagram' ? { tool: 'draw_diagram', pane: pane.id, ...s.content }
+    : { tool: 'insert_page', pane: pane.id, title: s.label, text: sectionText(s, p.openItems || []) })) : [];
+  return (
+    <div className="astra-item" data-testid="astra-prep">
+      <p className="astra-asked"><b>{p.kind === 'agenda' ? 'Prepared agenda' : 'Prepared lesson'}</b> · {p.target?.title || p.source.title}</p>
+      <p className="small muted">{approved.length} approved section{approved.length === 1 ? '' : 's'}. Each is added as a new page after the current one, as ordinary text you can change. Undo removes it.</p>
+      {!pane && <p className="astra-note"><Icon name="warning" size={16} />Add a whiteboard pane to put these pages on.</p>}
+      {actions.map((a, i) => <Proposal key={i} action={a} sources={new Map()} board={board} store={store} frameFor={frameFor} fitPage={fitPage} toast={toast} />)}
+    </div>
   );
 }

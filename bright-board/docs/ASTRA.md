@@ -215,8 +215,44 @@ block capitals drawn with the pen were read correctly; **joined or cursive handw
 English, formulas and real pen samples have not been measured** and are expected to be much weaker. Scanned
 PDF pages use the same path but have not been covered by a browser test yet.
 
+## Reviewing a session and preparing the next one
+
+`server/services/prep.js`, the page `/review/<session id>` (from Live sessions → Review or Minutes).
+
+1. **Review** (hosts and co-hosts of an ended session only). The server shows what it knows for certain:
+   questions not answered, poll results and attendance counts. The host writes what was covered, the
+   homework, gaps and course-outline progress (a class), or a summary, decisions and actions (a meeting).
+   **Draft with Astra** sends the session board's text from the host's device (the board as last left on
+   that device) and adds the session's questions and polls on the server; for a meeting, the public chat
+   with each writer's name. Private messages are never read, and student names are not sent with class
+   questions. Every drafted item must cite a source or it is left out. An action's **owner** is kept only
+   when it is a participant of that meeting named in the cited source; a **due date** only when that exact
+   date (YYYY-MM-DD, DD/MM/YYYY, "24 Dec 2026", "Dec 24, 2026") is written in the cited source. Otherwise
+   they stay blank for a person to set. Approving the minutes adds the decisions and actions to the team's
+   open items; approving a class review marks the ticked outline modules as done.
+2. **Draft** for the next session in the same series (same host and kind, the same classes or teams, or
+   without classes the same title); the host can link any of their scheduled sessions instead.
+   Lesson: objectives, timed plan, revision, worked examples, diagram, quiz (with answer key) and homework.
+   Meeting: objectives, briefing and agenda; agenda items can only follow up real open actions and
+   decisions, and owners shown are the ones people set on those items. Sources for each section: the
+   approved review, the course outline or open items, the session board when it is saved to the
+   organisation, the host's note, and library boards the host can open. Each section cites what it used;
+   a timed plan or agenda Astra writes that runs longer than the set length is refused.
+3. Each section is written by hand or by Astra, edited, approved, skipped or written again on its own. The
+   draft is **private to its author until approved**; then hosts and co-hosts of the linked session can
+   read it but not change it. Participants never see drafts or answer keys. Approved sections can be added
+   to a board as pages (a new board is made and linked to the session if it has none), each previewed and
+   removable with Undo; quiz answers are not written on the page.
+4. **Jobs.** Astra writes in a server-side queue (`astra_jobs`). Only one job per part can be waiting or
+   running, so asking twice, or a browser reconnecting and asking again, reuses the same job. A job left
+   running when the server stopped runs again on start. Board text sent for a job is deleted when it
+   finishes. The audit log records that a draft was written and how many sources it used, never the text.
+
+Without a model the whole flow works by hand: Astra's buttons say no model is connected.
+
 ## Not built yet
 
 Embeddings for library search, OCR of a whole document at once, handwriting accuracy measured on real
-samples, voice and captions, next-session preparation, specialist tools, LMS connectors. Library, web and
-OCR scenarios are not in the evaluation benchmark yet.
+samples, voice and captions, specialist tools, LMS connectors, regenerating a draft automatically when
+the next session's time comes (drafts are written when the host asks). Library, web, OCR and preparation
+scenarios are not in the evaluation benchmark yet.
