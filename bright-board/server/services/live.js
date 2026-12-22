@@ -400,6 +400,7 @@ export function createLive({ db, config, accounts, storage }) {
     room.admitted.add(c.subject);
     openInterval(room, c);
     send(c, welcome(room, c));
+    if (c.brief) { const v = views(room); c.told = { people: v.people(isHost(c)), peers: v.peers(breakouts.groupOf(room, c)), rest: '' }; }
     sendStage(room, c);
     breakouts.onAdmit(room, c);
   }
@@ -412,8 +413,9 @@ export function createLive({ db, config, accounts, storage }) {
     if (room.stage) send(c, { t: 'scene', scene: room.stage.scene, frame: room.stage.frame });
   }
   function relay(room, from, m) {
-    const out = JSON.stringify(m);
-    for (const x of room.conns) if (x !== from && watching(x) && x.ws.readyState === 1) x.ws.send(out);
+    // Encoded once for the whole room, not once for every screen.
+    const out = Buffer.from(JSON.stringify(m));
+    for (const x of room.conns) if (x !== from && watching(x) && x.ws.readyState === 1) x.ws.send(out, { binary: false });
   }
   const num = (v) => typeof v === 'number' && Number.isFinite(v);
   const isFrame = (f) => f && num(f.x) && num(f.y) && num(f.w) && num(f.h) && f.w > 0 && f.h > 0;
@@ -484,17 +486,22 @@ export function createLive({ db, config, accounts, storage }) {
     })).sort((a, b) => (a.hand && b.hand ? a.hand.localeCompare(b.hand) : a.hand ? -1 : b.hand ? 1 : a.name.localeCompare(b.name)));
   }
 
+  const NOBODY = new Map();
   const groupNow = (room, p) => (p.role === 'host' || p.role === 'cohost' ? [...room.conns].find((c) => c.subject === p.subject && c.visit)?.visit : room.bo.assign.get(p.subject)) || null;
-  function stateFor(room, c) {
+  // What a room update says to one person, without the two lists.
+  function ownState(room, c) {
     const s = room.session;
     const rec = room.rec ? { state: room.rec.state, name: room.rec.name, since: room.rec.since, mine: room.rec.by === c.subject } : null;
     return { t: 'state', session: { id: s.id, title: s.title, kind: s.kind, status: s.status, startedAt: s.started_at, rec, captions: captions.on(room), ...pick(settingsOf(s), ['chat', 'questions', 'privateChat', 'waitingRoom', 'media']) },
       you: { subject: c.subject, name: c.name, role: c.role, state: c.state, muted: room.muted.has(c.subject), hand: room.hands.has(c.subject),
         cid: c.cid, media: c.media, may: mayMedia(room, c), mayRecord: mayRecord(room, c) },
-      groups: c.state === 'in' ? breakouts.stateFor(room, c) : null,
+      groups: c.state === 'in' ? breakouts.stateFor(room, c) : null };
+  }
+  function stateFor(room, c) {
+    return { ...ownState(room, c),
       people: people(room, isHost(c)),
       // The other connections this one exchanges camera, mic and screen with. Waiting people get none.
-      peers: c.state === 'in' ? [...room.conns].filter((x) => x !== c && x.state === 'in' && breakouts.groupOf(room, x) === breakouts.groupOf(room, c)).map((x) => ({ cid: x.cid, subject: x.subject, name: x.name, role: x.role, media: x.media })) : [] };
+      peers: c.state === 'in' ? [...room.conns].filter((x) => x !== c && x.state === 'in' && breakouts.groupOf(room, x) === breakouts.groupOf(room, c)).map(peerOut) : [] };
   }
 
   // ---------- camera, mic and screen ----------
@@ -581,7 +588,56 @@ export function createLive({ db, config, accounts, storage }) {
     }
     return broadcastState(room);
   }
-  const broadcastState = (room) => { for (const c of room.conns) if (c.mode !== 'share') send(c, stateFor(room, c)); else send(c, { t: 'share.state', captions: captions.on(room) }); };
+  // Everyone hears about a change at once in an ordinary class. In a hall, changes that come close
+  // together (hundreds joining at the bell) are told together, at most about twice a second.
+  const CROWD = 40;
+  function broadcastState(room) {
+    if (room.telling) return;
+    const n = room.conns.size, wait = n <= CROWD ? 0 : Math.min(600, n * 3) - (Date.now() - (room.toldAt || 0));
+    if (wait <= 0) return tellState(room);
+    room.telling = setTimeout(() => { room.telling = 0; tellState(room); }, wait);
+    room.telling.unref?.();
+  }
+  function tellState(room) {
+    room.toldAt = Date.now();
+    const seen = views(room);
+    for (const c of room.conns) {
+      if (c.mode === 'share') send(c, { t: 'share.state', captions: captions.on(room) });
+      else if (!c.brief) send(c, stateFor(room, c));
+      else sendChanges(room, c, seen);
+    }
+  }
+
+  // A screen that asks for it gets only what changed among the people and connections, so a hall
+  // of 300 does not send each of its members the other 299 every time someone raises a hand.
+  // A view is one audience's list as { key: JSON }, shared by everyone who sees the same.
+  const viewOf = (list, key) => new Map(list.map((x) => [x[key], JSON.stringify(x)]));
+  function views(room) {
+    const made = new Map(), once = (k, make) => { if (!made.has(k)) made.set(k, make()); return made.get(k); };
+    const diffs = new Map();
+    return {
+      people: (host) => once(`p${host}`, () => viewOf(people(room, host), 'subject')),
+      peers: (g) => once(`g${g}`, () => viewOf([...room.conns].filter((x) => x.state === 'in' && breakouts.groupOf(room, x) === g).map(peerOut), 'cid')),
+      diff(from, to) {
+        if (from === to) return null;
+        const mine = diffs.get(from) || diffs.set(from, new Map()).get(from);
+        if (!mine.has(to)) {
+          const set = [...to].filter(([k, v]) => from.get(k) !== v).map(([, v]) => v), gone = [...from.keys()].filter((k) => !to.has(k));
+          mine.set(to, set.length || gone.length ? `{"set":[${set.join(',')}],"gone":${JSON.stringify(gone)}}` : null);
+        }
+        return mine.get(to);
+      },
+    };
+  }
+  const peerOut = (x) => ({ cid: x.cid, subject: x.subject, name: x.name, role: x.role, media: x.media });
+  function sendChanges(room, c, seen) {
+    const now = { people: seen.people(isHost(c)), peers: c.state === 'in' ? seen.peers(breakouts.groupOf(room, c)) : NOBODY, rest: JSON.stringify(ownState(room, c)) };
+    const was = c.told || { people: NOBODY, peers: NOBODY, rest: '' };
+    const p = seen.diff(was.people, now.people), q = seen.diff(was.peers, now.peers);
+    c.told = now;
+    if (!p && !q && was.rest === now.rest) return;
+    if (c.ws.readyState === 1) c.ws.send(`${now.rest.slice(0, -1)}${p ? `,"peopleChanged":${p}` : ''}${q ? `,"peersChanged":${q}` : ''}}`);
+  }
 
   // ---------- messages ----------
   function canSee(m, c) {
@@ -802,7 +858,7 @@ export function createLive({ db, config, accounts, storage }) {
     }
   }
 
-  function attach(ws, p) {
+  function attach(ws, p, brief) {
     const s = sessionRow(p.s);
     const u = p.u ? userRow(p.u) : null;
     const g = p.g ? db.prepare('SELECT * FROM live_guests WHERE id = ? AND session_id = ?').get(p.g, p.s) : null;
@@ -813,7 +869,7 @@ export function createLive({ db, config, accounts, storage }) {
     if (!role) { ws.close(4003, 'not allowed'); return; }
     const room = roomFor(s);
     room.session = s;
-    const c = { ws, cid: randomId(), subject, userId: u?.id || null, guestId: g?.id || null, linkId: p.l || null, name: u ? u.display_name : `${g.name} (guest)`, role, device: p.d, state: 'waiting', alive: true, intervalId: null, media: { ...NO_MEDIA } };
+    const c = { ws, cid: randomId(), subject, userId: u?.id || null, guestId: g?.id || null, linkId: p.l || null, name: u ? u.display_name : `${g.name} (guest)`, role, device: p.d, state: 'waiting', brief, alive: true, intervalId: null, media: { ...NO_MEDIA } };
     if (p.m === 'share') {
       if (!isHost(c)) { ws.close(4003, 'not allowed'); return; }
       c.mode = 'share';
@@ -883,7 +939,7 @@ export function createLive({ db, config, accounts, storage }) {
     if (!originOk(req)) return refuse(403, 'Forbidden');
     const p = readTicket(url.searchParams.get('ticket'));
     if (!p) return refuse(401, 'Unauthorized');
-    wss.handleUpgrade(req, socket, head, (ws) => attach(ws, p));
+    wss.handleUpgrade(req, socket, head, (ws) => attach(ws, p, url.searchParams.get('brief') === '1'));
   }
 
   // Dead connections end their attendance interval at the last answered heartbeat. Members who
@@ -906,7 +962,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   function closeAll() {
     clearInterval(beat);
-    for (const room of rooms.values()) { clearTimeout(room.recTimer); breakouts.stop(room); for (const c of room.conns) { closeInterval(c); c.ws.terminate(); } }
+    for (const room of rooms.values()) { clearTimeout(room.recTimer); clearTimeout(room.telling); breakouts.stop(room); for (const c of room.conns) { closeInterval(c); c.ws.terminate(); } }
     rooms.clear();
   }
 

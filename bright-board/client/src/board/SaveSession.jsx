@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSyncStatus, STATE_LABEL, setStorage, versions as loadVersions, restoreVersion } from '../lib/sync.js';
 import { fmtTime } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
-import { Field, ErrorText, useAction, useToast } from '../ui/common.jsx';
+import { Field, ErrorText, useAction, useModal, useToast } from '../ui/common.jsx';
 import { buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
 import { ALONE, CLAUDE, DEVICE, STORE } from '../edition.js';
 import { DriveRows } from './Drives.jsx';
@@ -53,8 +53,12 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
     else await download(await svgToPng(svg, width, height), `${name}.png`);
   });
 
+  const box = useRef(null);
+  const close = useRef(onClose); close.current = onClose;
+  const leave = useCallback(() => close.current(), []);
+  useModal(box, leave, { screen: true });
   return (
-    <div className="save-screen" role="dialog" aria-modal="true" aria-labelledby="save-title">
+    <div ref={box} tabIndex={-1} className="save-screen" role="dialog" aria-modal="true" aria-labelledby="save-title">
       <div className="content" style={{ maxWidth: '78rem' }}>
         <p className="kicker">{board.workspace === 'corporate' ? 'Workshop' : 'Lesson'} / {me.user.profile?.subject || me.user.tenant?.name}</p>
         <h1 className="h1" id="save-title">Save session</h1>

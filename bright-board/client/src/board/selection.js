@@ -24,6 +24,10 @@ export function useSelectionRequest() {
 const openListeners = new Set();
 export const onOpenMaths = (f) => { openListeners.add(f); return () => openListeners.delete(f); };
 export const openMaths = (tab) => openListeners.forEach((f) => f(tab));
+// Asks the board screen for another tool (a keyboard step that works on the selection).
+let toolTaker = null;
+export const onChooseTool = (f) => { toolTaker = f; return () => { if (toolTaker === f) toolTaker = null; }; };
+export const chooseTool = (t) => toolTaker?.(t);
 export const getSelection = () => current;
 export function useSelection() {
   return useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, getSelection);

@@ -171,7 +171,7 @@ export function VideoTiles({ media, room, className = '' }) {
   const self = media.cam || media.mic;
   if (!self && !others.length) return null;
   return (
-    <div className={`media-tiles ${className}`} aria-label="Cameras">
+    <div className={`media-tiles ${className}`} role="group" aria-label="Cameras">
       {self && <Tile name={`${room.you?.name || 'You'} (you)`} stream={media.localCam} mirror cam={media.cam} mic={media.mic} testid="tile-self" />}
       {others.map((r) => (
         <Tile key={r.cid} name={r.name} stream={r.cam} cam={!!r.cam} mic={r.media.mic} host={room.isHost && r.role !== 'host'}

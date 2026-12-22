@@ -69,7 +69,7 @@ function HostGroups({ room, g, onCopy }) {
           <div className="row"><button className="btn primary" disabled={!live} title={live ? undefined : 'Start the session first'} data-testid="bo-open"><Icon name="play" />Open groups</button><button type="button" className="btn" onClick={() => room.send({ t: 'bo.clear' })}>Discard</button></div>
         </form>
       )}
-      {g.unassigned?.length > 0 && <section className="bo-card"><h3 className="h3">{g.open ? 'In the main room' : 'Not placed yet'}</h3>{g.unassigned.map((p) => <div key={p.subject} className="bo-person"><span className="grow">{p.name}</span>{move(p.subject, p.name, null)}</div>)}</section>}
+      {g.unassigned?.length > 0 && <section className="bo-card"><h2 className="h3">{g.open ? 'In the main room' : 'Not placed yet'}</h2>{g.unassigned.map((p) => <div key={p.subject} className="bo-person"><span className="grow">{p.name}</span>{move(p.subject, p.name, null)}</div>)}</section>}
       {g.groups.map((x) => (
         <section key={x.id} className={`bo-card${x.help ? ' help' : ''}${g.here === x.id ? ' here' : ''}`} aria-label={x.name}>
           <header><input className="bo-name" aria-label="Group name" defaultValue={x.name} key={x.name} maxLength={40} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== x.name) room.send({ t: 'bo.rename', group: x.id, name: e.target.value }); }} />
@@ -78,7 +78,7 @@ function HostGroups({ room, g, onCopy }) {
           {!x.members.length && <p className="small muted">Nobody yet</p>}
           <div className="row bo-actions">
             {g.open && (g.here === x.id ? <button className="btn sm" onClick={() => room.send({ t: 'bo.visit', group: null })}>Leave group</button> : <button className="btn sm primary" onClick={() => room.send({ t: 'bo.visit', group: x.id })} aria-label={`Visit ${x.name}`}>Visit</button>)}
-            {onCopy && <button className="btn sm" disabled={!x.objects} onClick={() => room.send({ t: 'bo.get', group: x.id })} aria-label={`Bring ${x.name} work to my board`}><Icon name="board" size={16} />Bring to my board</button>}
+            {onCopy && <button className="btn sm" disabled={!x.objects} onClick={() => room.send({ t: 'bo.get', group: x.id })} aria-label={`Bring to my board: ${x.name}`}><Icon name="board" size={16} />Bring to my board</button>}
           </div>
         </section>
       ))}
@@ -94,7 +94,7 @@ function MyGroup({ room, g }) {
       {g.task && <p className="bo-task"><b>Task</b>{g.task}</p>}
       {mine && <section className="bo-card here"><header><b className="grow">{mine.name}</b><Countdown endsAt={g.endsAt} offset={room.serverOffset} /></header>{mine.members.map((p) => <div key={p.subject} className="bo-person"><span className={p.away ? 'muted' : ''}>{p.name}{p.subject === room.you?.subject ? ' (you)' : p.away ? ' (away)' : ''}</span></div>)}</section>}
       {!g.open && <p className="muted small empty-note">{mine ? 'The host opens the groups soon.' : 'The host is making groups.'}</p>}
-      {g.open && g.mode === 'choose' && <><h3 className="h3">{mine ? 'Move to another group' : 'Choose a group'}</h3>{g.groups.filter((x) => x.id !== g.mine).map((x) => <button key={x.id} className="btn bo-pick" onClick={() => room.send({ t: 'bo.join', group: x.id })}><span className="grow">{x.name}</span><span className="small muted">{x.n}</span></button>)}</>}
+      {g.open && g.mode === 'choose' && <><h2 className="h3">{mine ? 'Move to another group' : 'Choose a group'}</h2>{g.groups.filter((x) => x.id !== g.mine).map((x) => <button key={x.id} className="btn bo-pick" onClick={() => room.send({ t: 'bo.join', group: x.id })}><span className="grow">{x.name}</span><span className="small muted">{x.n}</span></button>)}</>}
       {g.open && !mine && g.mode !== 'choose' && <p className="muted small empty-note">You are in the main room.</p>}
     </div>
   );
@@ -141,7 +141,7 @@ export function GroupBoard({ room, toast, onCopy }) {
           : <button className="btn sm" aria-pressed={!!here.help} onClick={() => room.send({ t: 'bo.help', on: !here.help })} data-testid="bo-help"><Icon name="user" size={16} />{here.help ? 'Help is coming' : 'Ask for help'}</button>}
       </header>
       <div className="gb-surface"><Guard key={b.group}>
-        <Surface paneId="g" page={0} objects={objects} view={view} setView={setView} tool={tool} apply={apply} undo={undoOne} paper="squared" active onActivate={() => {}} toast={toast} mediaUrl={async (h) => surface.get(h) || null} readOnly={!!room.you?.muted && !room.isHost} />
+        <Surface paneId="g" page={0} objects={objects} view={view} setView={setView} tool={tool} apply={apply} undo={undoOne} setTool={(t) => setTool((x) => ({ ...x, ...t }))} paper="squared" active onActivate={() => {}} toast={toast} mediaUrl={async (h) => surface.get(h) || null} readOnly={!!room.you?.muted && !room.isHost} />
       </Guard></div>
       <nav className="gb-tools" aria-label="Group board tools">
         {TOOLS.map(([k, icon, label]) => <button key={k} className="btn icon-only" aria-label={label} title={label} aria-pressed={tool.tool === k} onClick={() => setTool({ ...tool, tool: k })}><Icon name={icon} /></button>)}

@@ -109,8 +109,8 @@
 .inst .tick { stroke: #182742; fill: none; pointer-events: none; }
 .inst-num { font: 700 13px Manrope, sans-serif; fill: #182742; text-anchor: middle; pointer-events: none; }
 .inst-num.deg { font-size: 11px; }
-.inst-num.inner { fill: #66748e; font-size: 9.5px; font-weight: 600; }
-.inst-unit { font: 700 11px Manrope, sans-serif; fill: #66748e; pointer-events: none; }
+.inst-num.inner { fill: #5c6983; font-size: 9.5px; font-weight: 600; }
+.inst-unit { font: 700 11px Manrope, sans-serif; fill: #5c6983; pointer-events: none; }
 .inst-grab { cursor: grab; touch-action: none; }
 .inst-grab:active { cursor: grabbing; }
 .inst-handle { cursor: pointer; touch-action: none; }

@@ -40,7 +40,14 @@ const step = async (name, fn) => {
 };
 const mailbox = async () => (await (await fetch(`${base}/api/dev/mailbox`)).json()).messages;
 const lastMailTo = async (to) => (await mailbox()).find((m) => m.to === to);
-const codeFor = async (to) => /\b(\d{6})\b/.exec((await lastMailTo(to)).text)[1];
+const codeFor = async (to) => {
+  for (let i = 0; i < 50; i++) { // it can land a moment after the button is pressed
+    const m = (await mailbox()).find((x) => x.to === to && /\b\d{6}\b/.test(x.text));
+    if (m) return /\b(\d{6})\b/.exec(m.text)[1];
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`No code email for ${to}`);
+};
 const linkFor = async (to) => /(https?:\/\/\S+\/invite\/\S+)/.exec((await lastMailTo(to)).text)[1];
 
 const browser = await chromium.launch();
@@ -237,7 +244,7 @@ try {
     await page.locator('.launcher-menu').waitFor();
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${out}/05-launcher.png` });
-    await page.getByRole('menuitem', { name: 'Highlight' }).click();
+    await page.locator('.launcher-menu').getByRole('button', { name: 'Highlight' }).click();
     assert.equal(await page.getByRole('button', { name: 'Highlight' }).getAttribute('aria-pressed'), 'true');
     await page.getByRole('button', { name: 'Pen', exact: true }).click();
     await page.reload();
@@ -363,7 +370,7 @@ try {
     await touch('touchStart', [[300, 250], [400, 250]]);
     for (let i = 1; i <= 8; i++) await touch('touchMove', [[300 - i * 10, 250], [400 + i * 10, 250]]);
     await touch('touchEnd', []);
-    const zoom = await tp.locator('.zoom-chip button[aria-label="Reset zoom"]').textContent();
+    const zoom = await tp.locator('.zoom-chip button[data-zoom]').textContent();
     assert.notEqual(zoom, '100%', 'pinch changed zoom');
     assert.equal(await strokes(), 1, 'pinch drew nothing');
     // A pen stroke, then a resting palm: the palm must not ink.

@@ -7,8 +7,8 @@
   --red: #c92026;
   --ink: #182742;
   --text: #152445;
-  --muted: #66748e;
-  --soft: #586781;
+  --muted: #5c6983;
+  --soft: #4f5d78;
   --line: #e1e6ef;
   --field: #ced7e7;
   --bg: #f6f8fc;
@@ -47,11 +47,28 @@ h1, h2, h3, p { margin: 0; }
 a { color: var(--blue); font-weight: 700; text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.state .loading-label { font: inherit; letter-spacing: normal; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 [hidden] { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+  .spinner { animation: none !important; border-top-color: var(--blue); }
+}
+/* More contrast, asked for in the system's settings: darker words and visible edges. */
+@media (prefers-contrast: more) {
+  :root { --muted: #37445e; --soft: #2f3b54; --line: #7b8aa8; --field: #5d6c8b; --lite-line: #4a66a8; --focus: #0b4bff; --text: #0b1730; --ink: #0b1730; }
+}
+/* Windows contrast themes paint over backgrounds, so what is on or chosen is outlined instead. */
+@media (forced-colors: active) {
+  [aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], .btn.on, .seg-btn.on { outline: 3px solid Highlight; outline-offset: -3px; }
+  :focus-visible { outline: 3px solid CanvasText !important; outline-offset: 2px; }
+  .swatch, svg.ink, .audience-stage, .br-tile, .gb-colour, .poll-bar .fill { forced-color-adjust: none; }
+  .btn, .tool, .tile, .action-card, .toast { --accent: currentColor !important; }
+  .btn svg, .tool svg, .tile svg, .action-card svg, .toast svg { color: ButtonText !important; }
+  .tool[aria-pressed='true']::after { display: none; }
+  svg.ink { background: #fff; }
+  .toast, .dialog, .launcher-menu, .menu, .pane { border: 1px solid CanvasText; }
 }
 
 /* ---------- typography ---------- */

@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -25,9 +28,28 @@ function precacheManifest() {
   };
 }
 
+// Smaller copies beside the scripts and styles, made once here: a school's first morning downloads
+// the app hundreds of times over one line.
+function compressed() {
+  const br = promisify(zlib.brotliCompress), gz = promisify(zlib.gzip), C = zlib.constants;
+  return {
+    name: 'bright-board-compressed',
+    apply: 'build',
+    async closeBundle() {
+      const dir = path.join(here, 'dist', 'assets');
+      await Promise.all(fs.readdirSync(dir).filter((f) => /\.(js|mjs|css|svg|wasm)$/.test(f)).map(async (f) => {
+        const file = path.join(dir, f), bytes = fs.readFileSync(file);
+        if (bytes.length < 2048) return;
+        fs.writeFileSync(`${file}.gz`, await gz(bytes, { level: 9 }));
+        fs.writeFileSync(`${file}.br`, await br(bytes, { params: { [C.BROTLI_PARAM_QUALITY]: 10, [C.BROTLI_PARAM_SIZE_HINT]: bytes.length } }));
+      }));
+    },
+  };
+}
+
 export default defineConfig({
   root: here,
-  plugins: [react(), precacheManifest()],
+  plugins: [react(), precacheManifest(), compressed()],
   resolve: { alias: { '@shared': path.join(here, '..', 'shared') } },
   server: {
     port: 5180,

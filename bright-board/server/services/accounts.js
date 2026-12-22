@@ -123,7 +123,7 @@ export function createAccounts({ db, config, mailer }) {
   // The first organisation on a computer of its own. The person at that computer proves it with
   // the key its launcher made, and chooses a password; there is no mail to send a link with.
   const needsSetup = () => !!config.setupKey && !db.prepare('SELECT 1 FROM tenants LIMIT 1').get();
-  function setUp({ token, orgName, orgCode, kind = 'education', name, memberId, password, deviceId }) {
+  async function setUp({ token, orgName, orgCode, kind = 'education', name, memberId, password, deviceId }) {
     if (!config.setupKey || !safeEqual(H(`setup:${token}`), H(`setup:${config.setupKey}`))) fail(403, 'bad_setup_key', 'Open Bright Board from its icon on this computer, then try again.');
     const code = String(orgCode || '').trim().toLowerCase(), id = String(memberId || '').trim();
     if (!orgName?.trim()) fail(400, 'bad_org_name', 'Enter the organisation name.');
@@ -133,12 +133,13 @@ export function createAccounts({ db, config, mailer }) {
     if (!MEMBER_ID_RE.test(id)) fail(400, 'bad_member_id', 'Member ID: 2–40 letters, digits, dots, dashes or underscores.');
     const problem = passwordProblem(password);
     if (problem) fail(400, 'weak_password', problem);
+    const hash = await hashPassword(password);
     return tx(db, () => {
       if (!needsSetup()) fail(409, 'already_set_up', 'An organisation is already set up here. Sign in to it instead.');
       const t = { id: randomId() }, userId = randomId();
       db.prepare('INSERT INTO tenants (id, code, name, kind, created_at) VALUES (?, ?, ?, ?, ?)').run(t.id, code, orgName.trim().slice(0, 80), kind, now());
       db.prepare(`INSERT INTO users (id, tenant_id, member_id, display_name, role, is_owner, workspace, status, password_hash, created_at, updated_at)
-                  VALUES (?, ?, ?, ?, 'admin', 1, 'both', 'active', ?, ?, ?)`).run(userId, t.id, id, name.trim().slice(0, 80), hashPassword(password), now(), now());
+                  VALUES (?, ?, ?, ?, 'admin', 1, 'both', 'active', ?, ?, ?)`).run(userId, t.id, id, name.trim().slice(0, 80), hash, now(), now());
       linkIdentity(userId, { provider: 'org', issuer: `org:${t.id}`, subject: userId });
       audit({ tenantId: t.id, actorId: userId, action: 'owner.activated', targetType: 'user', targetId: userId, detail: { via: 'setup' } });
       return createSession({ userId, provider: 'org', issuer: `org:${t.id}`, subject: userId, deviceId });
@@ -184,7 +185,8 @@ export function createAccounts({ db, config, mailer }) {
         return null;
       }
     }
-    db.prepare('UPDATE sessions SET last_seen_at = ? WHERE id = ?').run(now(), s.id);
+    // Kept to the minute: every request writing to disk would slow a busy school.
+    if (Date.parse(s.last_seen_at) < Date.now() - 60_000) db.prepare('UPDATE sessions SET last_seen_at = ? WHERE id = ?').run(now(), s.id);
     return { ...s, user };
   }
 
@@ -200,14 +202,16 @@ export function createAccounts({ db, config, mailer }) {
 
   // ---------- email codes ----------
   // Always answers the same way so the response never reveals whether an address is known.
-  async function startEmail(emailRaw) {
+  // `strangers` says whether this caller may still have codes sent to addresses nobody here has.
+  async function startEmail(emailRaw, { strangers = () => true } = {}) {
     const email = normEmail(emailRaw);
     if (!validEmail(email)) fail(400, 'bad_email', 'Enter a valid email address.');
     if (!mailer.on) fail(409, 'no_mail', 'This server has no mail, so it cannot send codes. Sign in with your organisation ID.');
     const last = db.prepare('SELECT created_at FROM email_codes WHERE email = ? ORDER BY created_at DESC LIMIT 1').get(email);
     const hourCount = db.prepare('SELECT COUNT(*) n FROM email_codes WHERE email = ? AND created_at > ?').get(email, later(-36e5)).n;
     const coolingDown = last && Date.parse(last.created_at) > Date.now() - config.auth.resendSeconds * 1000;
-    if (!coolingDown && hourCount < 6) {
+    const known = () => !!db.prepare("SELECT 1 FROM users WHERE email = ? AND status <> 'cancelled' LIMIT 1").get(email);
+    if (!coolingDown && hourCount < 6 && (known() || strangers())) {
       const code = randomDigits(6);
       // A new code supersedes earlier ones.
       db.prepare('UPDATE email_codes SET used_at = ? WHERE email = ? AND used_at IS NULL').run(now(), email);
@@ -327,7 +331,7 @@ export function createAccounts({ db, config, mailer }) {
   }
 
   // ---------- organisation ID (members without email) ----------
-  function activateOrgId({ orgCode, memberId, secret, password, deviceId }) {
+  async function activateOrgId({ orgCode, memberId, secret, password, deviceId }) {
     const problem = passwordProblem(password);
     if (problem) fail(400, 'weak_password', problem);
     const generic = () => fail(400, 'bad_activation', 'Those details do not match an active invitation.');
@@ -337,9 +341,11 @@ export function createAccounts({ db, config, mailer }) {
     if (!u) generic();
     const inv = db.prepare("SELECT * FROM invitations WHERE user_id = ? AND kind = 'activation' AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > ?").get(u.id, now());
     if (!inv || !safeEqual(inv.token_hash, H(String(secret || '').trim().toUpperCase()))) generic();
+    const hash = await hashPassword(password);
     const s = tx(db, () => {
-      db.prepare('UPDATE invitations SET used_at = ? WHERE id = ?').run(now(), inv.id);
-      db.prepare("UPDATE users SET status = 'active', password_hash = ?, updated_at = ? WHERE id = ?").run(hashPassword(password), now(), u.id);
+      // Two people racing with one secret: only the first has it.
+      if (db.prepare('UPDATE invitations SET used_at = ? WHERE id = ? AND used_at IS NULL AND cancelled_at IS NULL').run(now(), inv.id).changes !== 1) generic();
+      db.prepare("UPDATE users SET status = 'active', password_hash = ?, updated_at = ? WHERE id = ?").run(hash, now(), u.id);
       linkIdentity(u.id, { provider: 'org', issuer: `org:${t.id}`, subject: u.id });
       audit({ tenantId: t.id, actorId: u.id, action: 'member.activated', targetType: 'user', targetId: u.id, detail: { provider: 'org' } });
       return createSession({ userId: u.id, provider: 'org', issuer: `org:${t.id}`, subject: u.id, deviceId });
@@ -347,20 +353,24 @@ export function createAccounts({ db, config, mailer }) {
     return { ...s, user: publicUser(userRow(u.id)) };
   }
 
-  function loginOrgId({ orgCode, memberId, password, deviceId }) {
+  async function loginOrgId({ orgCode, memberId, password, deviceId }) {
     const generic = () => fail(401, 'bad_login', 'Organisation code, member ID or password is incorrect.');
     const t = db.prepare("SELECT * FROM tenants WHERE code = ? AND status = 'active'").get(String(orgCode || '').trim());
     const u = t && db.prepare('SELECT * FROM users WHERE tenant_id = ? AND member_id = ?').get(t.id, String(memberId || '').trim());
-    if (!u || !u.password_hash) { verifyPassword('x'.repeat(12), hashPasswordDummy); generic(); }
+    if (!u || !u.password_hash) { await verifyPassword('x'.repeat(12), await hashPasswordDummy); generic(); }
     if (u.locked_until && u.locked_until > now()) fail(429, 'locked', 'Too many attempts. Try again in 15 minutes or ask your administrator.');
-    if (!verifyPassword(String(password || ''), u.password_hash)) {
-      const n = u.failed_logins + 1;
-      db.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?')
-        .run(n >= config.auth.passwordAttempts ? 0 : n, n >= config.auth.passwordAttempts ? later(15 * 6e4) : null, u.id);
-      if (n >= config.auth.passwordAttempts) audit({ tenantId: t.id, targetType: 'user', targetId: u.id, action: 'member.locked_out' });
-      generic();
-    }
-    if (u.status !== 'active') generic();
+    // The attempt is counted before the password is checked, so guesses sent all at once are
+    // counted one by one and cannot slip past the lock together.
+    const max = config.auth.passwordAttempts, n = u.failed_logins + 1;
+    const lock = () => {
+      db.prepare('UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?').run(later(15 * 6e4), u.id);
+      audit({ tenantId: t.id, targetType: 'user', targetId: u.id, action: 'member.locked_out' });
+    };
+    if (n > max) { lock(); fail(429, 'locked', 'Too many attempts. Try again in 15 minutes or ask your administrator.'); }
+    db.prepare('UPDATE users SET failed_logins = ? WHERE id = ?').run(n, u.id);
+    if (!await verifyPassword(String(password || ''), u.password_hash)) { if (n === max) lock(); generic(); }
+    const after = userRow(u.id);
+    if (after.status !== 'active' || after.password_hash !== u.password_hash || (after.locked_until && after.locked_until > now())) generic();
     db.prepare('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?').run(u.id);
     const s = createSession({ userId: u.id, provider: 'org', issuer: `org:${t.id}`, subject: u.id, deviceId });
     return { ...s, user: publicUser(userRow(u.id)) };

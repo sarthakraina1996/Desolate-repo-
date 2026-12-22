@@ -243,15 +243,55 @@ test('security headers are present', async () => {
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
 });
 
-test('sign-in rate limit applies at the default scale', async () => {
+test('limits count the person, so a school behind one address can sign in together', async () => {
   const strict = await startServer({ env: { BB_RATE_LIMIT_SCALE: '1' } });
   try {
     const c = client(strict.base);
-    const statuses = [];
-    for (let i = 0; i < 12; i++) statuses.push((await c.post('/api/auth/email/start', { email: `r${i}@rate.test` })).status);
-    assert.equal(statuses.slice(0, 10).every((s) => s === 200), true);
-    assert.equal(statuses[11], 429);
-  } finally {
-    await strict.close();
-  }
+    const login = (memberId, password = 'wrong guess here') => c.post('/api/auth/org/login', { orgCode: 'nowhere', memberId, password }).then((r) => r.status);
+    // One name: ten tries a minute.
+    const same = []; for (let i = 0; i < 12; i++) same.push(await login('S-1'));
+    assert.deepEqual([...new Set(same.slice(0, 10))], [401]); assert.equal(same[11], 429);
+    // Other people at the same address are not held up by it.
+    const others = await Promise.all(Array.from({ length: 60 }, (_, i) => login(`S-${i + 10}`)));
+    assert.deepEqual([...new Set(others)], [401]);
+    // Guessing across many names still stops: 120 wrong answers a minute from one address.
+    const many = []; for (let i = 0; i < 60; i++) many.push(await login(`X-${i}`));
+    assert.equal(many.at(-1), 429);
+  } finally { await strict.close(); }
+});
+
+test('codes go to at most twenty unknown addresses a minute, and the answer does not say so', async () => {
+  const strict = await startServer({ env: { BB_RATE_LIMIT_SCALE: '1' } });
+  try {
+    const c = client(strict.base);
+    await strict.accounts.bootstrapOwner({ orgCode: 'mailers', orgName: 'Mailers', kind: 'education', ownerName: 'Olu', ownerEmail: 'olu@mailers.test' });
+    const sent = [];
+    for (let i = 0; i < 25; i++) sent.push(await c.post('/api/auth/email/start', { email: `r${i}@rate.test` }));
+    assert.ok(sent.every((r) => r.status === 200 && JSON.stringify(r.data) === JSON.stringify(sent[0].data)));
+    assert.equal(strict.db.prepare("SELECT COUNT(*) n FROM mail_outbox WHERE to_address LIKE '%@rate.test'").get().n, 20);
+    await c.post('/api/auth/email/start', { email: 'olu@mailers.test' });
+    assert.equal(strict.db.prepare("SELECT COUNT(*) n FROM mail_outbox WHERE to_address = 'olu@mailers.test'").get().n, 2, 'a member still gets a code, after the invitation');
+  } finally { await strict.close(); }
+});
+
+test('password guesses sent all at once are counted one by one', async () => {
+  const s = await startServer({ env: { BB_MAIL_TRANSPORT: 'none' } });
+  try {
+    await s.accounts.bootstrapOwner({ orgCode: 'racers', orgName: 'Racers', kind: 'education', ownerName: 'Olu', ownerEmail: 'olu@racers.test' }).catch(() => {});
+    const owner = s.db.prepare('SELECT * FROM users WHERE is_owner = 1').get();
+    const made = await s.accounts.createMember(owner, { displayName: 'Ravi', memberId: 'T-1', role: 'teacher', workspace: 'education' });
+    const c = client(s.base), PASS = 'the real password 9';
+    assert.equal((await c.post('/api/auth/org/activate', { orgCode: 'racers', memberId: 'T-1', secret: made.activationSecret, password: PASS })).status, 200);
+    const guess = (password) => client(s.base).post('/api/auth/org/login', { orgCode: 'racers', memberId: 'T-1', password });
+    const all = await Promise.all(Array.from({ length: 20 }, (_, i) => guess(`guess number ${i}`)));
+    assert.equal(all.filter((r) => r.data.error === 'bad_login').length, 5, 'only five were looked at');
+    assert.equal((await guess(PASS)).data.error, 'locked', 'and the account is locked, even for the right password');
+    s.db.prepare("UPDATE users SET locked_until = '2000-01-01T00:00:00.000Z', failed_logins = 0").run();
+    assert.equal((await guess(PASS)).status, 200);
+    assert.equal(s.db.prepare("SELECT failed_logins n FROM users WHERE member_id = 'T-1'").get().n, 0);
+    // One activation secret, two people at once: one of them gets it.
+    const two = await s.accounts.createMember(owner, { displayName: 'Sam', memberId: 'T-2', role: 'teacher', workspace: 'education' });
+    const act = await Promise.all([1, 2].map(() => client(s.base).post('/api/auth/org/activate', { orgCode: 'racers', memberId: 'T-2', secret: two.activationSecret, password: PASS })));
+    assert.deepEqual(act.map((r) => r.status).sort(), [200, 400]);
+  } finally { await s.close(); }
 });

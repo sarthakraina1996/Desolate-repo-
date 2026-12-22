@@ -28,6 +28,7 @@ const I = {
   check: ['M4 12l5 5L20 6', ''],
   // --- same style, for controls the kit does not cover ---
   undo: ['M9 5L4 10l5 5M4 10h10q6 0 6 6v3', ''],
+  keyboard: ['M4 6h16q2 0 2 2v8q0 2-2 2H4q-2 0-2-2V8q0-2 2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01', 'M7 14h10'],
   redo: ['M15 5l5 5-5 5M20 10H10q-6 0-6 6v3', ''],
   prev: ['M15 5l-7 7 7 7', ''],
   chevronRight: ['M9 5l7 7-7 7', ''],

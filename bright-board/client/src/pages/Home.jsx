@@ -123,10 +123,10 @@ export default function Home({ me, refresh, offline, onSignOut }) {
               <div className="board-grid">
                 {shown.map((b) => (
                   <article key={b.id} className="board-card">
-                    <button className="board-open" onClick={() => go(`/board/${b.id}`)} aria-label={`Open ${b.title}`}>
+                    <button className="board-open" onClick={() => go(`/board/${b.id}`)}>
                       <span className="board-thumb">{b.thumbnail ? <img src={b.thumbnail} alt="" /> : <Icon name="board" size={36} />}</span>
                       <span className="board-meta">
-                        <b>{b.title}</b>
+                        <b><span className="sr-only">Open </span>{b.title}</b>
                         <span>{timeAgo(b.updatedAt)} · {(b.paneSummary || []).map((p) => p.title).slice(0, 2).join(', ')}</span>
                       </span>
                     </button>
@@ -138,7 +138,7 @@ export default function Home({ me, refresh, offline, onSignOut }) {
                         </span>
                       )}
                       {b.backup && DRIVES[b.backup] && <DriveChip board={b} state={backups(b.id)} onRetry={() => backupIfDue(u, b.id).catch(() => {})} />}
-                      <button className="btn ghost icon-only" style={{ marginLeft: 'auto', minHeight: '2.5rem', width: '2.5rem' }} aria-label={`Delete ${b.title}`} onClick={() => setConfirmDelete(b)}><Icon name="trash" size={20} /></button>
+                      <button className="btn ghost icon-only" style={{ marginLeft: 'auto' }} aria-label={`Delete ${b.title}`} onClick={() => setConfirmDelete(b)}><Icon name="trash" size={20} /></button>
                     </div>
                   </article>
                 ))}

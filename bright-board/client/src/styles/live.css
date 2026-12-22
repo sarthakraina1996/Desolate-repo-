@@ -72,8 +72,8 @@ fieldset.rules legend { font-weight: 800; padding: 0 0.5rem; margin-left: -0.5re
 .msg.mine { background: var(--lite); }
 .msg.announce { background: #fff4f2; border: 1px solid #f6d6d3; }
 .msg.private { background: #fff; border: 1px dashed var(--lite-line); }
-.msg.hidden { opacity: 0.55; }
-.msg.answered { opacity: 0.7; }
+.msg.hidden { border-left: 3px solid var(--field); padding-left: 0.625rem; color: var(--muted); }
+.msg.answered { color: var(--muted); }
 .msg header { display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; font-size: 0.8125rem; }
 .msg header b { font-weight: 800; }
 .msg header time { margin-left: auto; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }

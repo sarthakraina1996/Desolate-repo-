@@ -15,6 +15,7 @@ import './styles/maths.css';
 import './styles/blocks.css';
 import './styles/files.css';
 import './styles/groups.css';
+import './styles/touch.css';
 import { ALONE } from './edition.js';
 import App from './App.jsx';
 

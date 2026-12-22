@@ -14,7 +14,7 @@ try {
   console.log(`Bright Board files on ${srv.base}`);
   let t; const errors = [];
   const open = async (f) => { await t.locator('input[type=file][multiple]').setInputFiles(f); };
-  const menu = async (pane, item) => { await t.getByRole('button', { name: `${pane} options` }).click(); await t.getByRole('menu').getByRole('button', { name: item, exact: true }).click(); };
+  const menu = async (pane, item) => { await t.getByRole('button', { name: `${pane} options` }).click(); await t.locator('.pane-menu .menu').getByRole('button', { name: item, exact: true }).click(); };
   const max = (title) => menu(title, 'Maximise this pane');
   const close = (title) => menu(title, 'Close pane');
 
@@ -171,7 +171,7 @@ try {
   await step('The library: the eye with labels, its lens found in the quiz, and the view put on the board', async () => {
     await t.locator('.launcher').click();
     await t.getByRole('tab', { name: 'Insert', exact: true }).click();
-    await t.locator('.launcher-menu').getByRole('menuitem', { name: '3D model' }).click();
+    await t.locator('.launcher-menu').getByRole('button', { name: '3D model' }).click();
     await t.waitForFunction(() => document.querySelectorAll('.mpic img').length === 8);
     await shot(t, 'm4-files-library.png');
     await t.getByTestId('model-eye').click();

@@ -1,6 +1,9 @@
 // Cryptographic helpers: random tokens, keyed hashing, password hashing, secret encryption
 // and RFC 6238 time-based one-time passwords for admin MFA.
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
+
+const scrypt = promisify(crypto.scrypt);
 
 export const randomToken = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
 export const randomId = () => crypto.randomUUID();
@@ -22,18 +25,19 @@ export function safeEqual(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-// scrypt password hashing (N=2^15) with a per-password salt.
-export function hashPassword(password) {
+// scrypt password hashing (N=2^15) with a per-password salt. It runs beside the main thread: a
+// class signing in must not hold up the ink of a class already writing.
+export async function hashPassword(password) {
   const salt = crypto.randomBytes(16);
-  const hash = crypto.scryptSync(password, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const hash = await scrypt(password, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
   return `scrypt$${salt.toString('base64url')}$${hash.toString('base64url')}`;
 }
 
-export function verifyPassword(password, stored) {
+export async function verifyPassword(password, stored) {
   if (!stored || !stored.startsWith('scrypt$')) return false;
   const [, saltB64, hashB64] = stored.split('$');
   const expected = Buffer.from(hashB64, 'base64url');
-  const actual = crypto.scryptSync(password, Buffer.from(saltB64, 'base64url'), expected.length, {
+  const actual = await scrypt(password, Buffer.from(saltB64, 'base64url'), expected.length, {
     N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
   });
   return crypto.timingSafeEqual(actual, expected);

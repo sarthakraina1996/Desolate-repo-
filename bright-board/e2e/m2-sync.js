@@ -36,7 +36,15 @@ const step = async (name, fn) => {
 };
 const mailbox = async () => (await (await fetch(`${base}/api/dev/mailbox`)).json()).messages;
 const lastMailTo = async (to) => (await mailbox()).find((m) => m.to === to);
-const codeFor = async (to) => /\b(\d{6})\b/.exec((await lastMailTo(to)).text)[1];
+// The code can land a moment after the button is pressed; wait for it.
+const codeFor = async (to) => {
+  for (let i = 0; i < 50; i++) {
+    const m = (await mailbox()).find((x) => x.to === to && /\b\d{6}\b/.test(x.text));
+    if (m) return /\b(\d{6})\b/.exec(m.text)[1];
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`No code email for ${to}`);
+};
 const linkFor = async (to) => /(https?:\/\/\S+\/invite\/\S+)/.exec((await lastMailTo(to)).text)[1];
 
 // Draws a short stroke on the first whiteboard pane of a page.

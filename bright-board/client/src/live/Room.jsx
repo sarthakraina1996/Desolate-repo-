@@ -26,7 +26,7 @@ export function RecIndicator({ rec }) {
 
 export function CaptionSwitch({ room, compact }) {
   const on = !!room.session?.captions;
-  return <button className={`btn${on ? ' on' : ''}${compact ? ' icon-only' : ''}`} aria-pressed={on} onClick={() => room.send({ t: 'caps.set', on: !on })} aria-label="Live captions" title={on ? 'Live captions are on. Press to turn them off.' : 'Turn on live captions'} data-testid="caps-switch"><b aria-hidden="true">CC</b></button>;
+  return <button className={`btn${on ? ' on' : ''}${compact ? ' icon-only' : ''}`} aria-pressed={on} onClick={() => room.send({ t: 'caps.set', on: !on })} aria-label="CC, live captions" title={on ? 'Live captions are on. Press to turn them off.' : 'Turn on live captions'} data-testid="caps-switch"><b aria-hidden="true">CC</b></button>;
 }
 
 export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me }) {
@@ -58,16 +58,16 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
   const end = (title, text) => (
     <div className="shell">
       <header className="topbar"><Wordmark onClick={onHome} /></header>
-      <div className="state">
+      <main className="state">
         <div className="icon-ring"><Icon name="studio" /></div>
         <h1 className="h2">{title}</h1>
         <p className="muted" style={{ maxWidth: '30rem' }}>{text}</p>
         {onHome && <button className="btn primary" onClick={onHome}>{homeLabel}</button>}
-      </div>
+      </main>
     </div>
   );
 
-  if (room.status === 'connecting') return <LoadingState label="Joining the session" />;
+  if (room.status === 'connecting') return <LoadingState page label="Joining the session" />;
   if (room.status === 'failed') return end('You cannot join this session', room.error?.message || 'Ask the host for a new link.');
   if (room.status === 'denied') return end('The host did not let you in', 'You can ask the host for another invitation.');
   if (room.status === 'removed') return end('You left the session', room.removedReason === 'link_revoked' ? 'The host turned off the link you joined with.' : room.removedReason === 'access' ? 'Your access to this organisation has changed.' : 'The host removed you from this session.');
@@ -77,11 +77,11 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
     return (
       <div className="shell">
         <header className="topbar"><Wordmark onClick={onHome} /><button className="btn" onClick={() => { room.leave(); onHome?.(); }}>Leave</button></header>
-        <div className="state">
+        <main className="state">
           <Spinner label="Waiting" />
           <h1 className="h2">{w.reason === 'not_started' ? 'The session has not started yet' : 'Waiting for the host to let you in'}</h1>
           <p className="muted" style={{ maxWidth: '30rem' }}><b>{w.session?.title}</b> with {w.session?.host}. {w.reason === 'not_started' ? 'Keep this page open. You join as soon as the host starts and lets you in.' : 'Keep this page open. The host has been told you are here.'}</p>
-        </div>
+        </main>
       </div>
     );
   }
@@ -115,6 +115,7 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
       </header>
       <div className="room-body">
         <main className="room-stage" aria-label="Session stage" ref={stageRef}>
+          <h1 className="sr-only">{s?.title || 'Live session'}</h1>
           <VideoTiles media={media} room={room} className="stage-tiles" />
           {room.groupBoard && room.stage.scene && <div className="seg stage-switch" role="radiogroup" aria-label="What to show"><button role="radio" className="btn sm" aria-checked={!mainStage} onClick={() => setMainStage(false)}>Group board</button><button role="radio" className="btn sm" aria-checked={mainStage} onClick={() => setMainStage(true)}>Main board</button></div>}
           {inGroup ? <GroupBoard room={room} toast={toast} /> : screen ? (

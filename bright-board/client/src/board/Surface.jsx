@@ -4,9 +4,10 @@
 // been seen (palm rejection); two fingers always pan and zoom.
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { uid, transformObject } from '@shared/board-model.js';
+import { describeObject } from '@shared/describe.js';
 import { detectShape, detectArrowHead, SNAP_CONFIDENCE } from '@shared/shapes.js';
 import { strokePath, strokeOutline, outlineToPath, shapeSvg, hits, inRect, unionBounds, PAPER } from './ink.js';
-import { reportSelection, useSelectionRequest, openMaths } from './selection.js';
+import { reportSelection, useSelectionRequest, openMaths, chooseTool } from './selection.js';
 import { useMaths, mathsSvg } from '../maths/render.js';
 import { useKit, setKit, kitOut } from '../maths/kit.js';
 import Instruments, { Guide } from '../maths/Instruments.jsx';
@@ -24,7 +25,7 @@ export const ZOOM = { min: 0.2, max: 6 };
 
 export default function Surface({
   paneId, page, objects, view, setView, tool, apply, undo, paper, underlay, contentSize,
-  active, onActivate, toast, mediaUrl, readOnly, onLiveInk, onLaser,
+  active, onActivate, toast, mediaUrl, readOnly, onLiveInk, onLaser, setTool = chooseTool,
 }) {
   const host = useRef(null);
   const live = useRef(null);
@@ -39,6 +40,7 @@ export default function Surface({
   const [drag, setDrag] = useState(null); // live transform of the selection
   const [editing, setEditing] = useState(null); // text being typed
   const [linking, setLinking] = useState(null); // the card a new line starts from
+  const [said, setSaid] = useState(''); // read out after a keyboard step
   // Share the selection with panels that can work on it (Astra); clear it when the page changes.
   useEffect(() => { setSelection([]); }, [page]);
   useEffect(() => { reportSelection(paneId, page, selection); }, [paneId, page, selection]);
@@ -426,6 +428,73 @@ export default function Surface({
     setDrag({ scale: true, dx: 0, dy: 0, sx: 1, sy: 1, ox: b.x, oy: b.y });
   };
 
+  // ---------- keyboard ----------
+  // With the board itself focused: N steps through what is on it, the arrow keys move what is
+  // selected (or the page), + and - resize it (or zoom), Enter writes, edits or places a shape.
+  const bringIntoView = (o) => {
+    const b = unionBounds([o]), at = viewRef.current, w = host.current.clientWidth, h = host.current.clientHeight;
+    const x = at.x + b.x * at.zoom, y = at.y + b.y * at.zoom;
+    if (x >= 0 && y >= 0 && x + b.w * at.zoom <= w && y + b.h * at.zoom <= h) return;
+    setView({ ...at, x: w / 2 - (b.x + b.w / 2) * at.zoom, y: h / 2 - (b.y + b.h / 2) * at.zoom });
+  };
+  const change = (list, merge) => { const c = settle(objects, list); if (c.after.length) apply({ kind: 'update', pane: paneId, page, ...c }, { merge }); };
+  const editOne = (o) => {
+    if (o.type === 'text') setEditing({ id: o.id, x: o.x, y: o.y, text: o.text, size: o.size, color: o.color, font: o.font, existing: o });
+    else if (o.type === 'card' || o.type === 'zone') editBlock(o);
+    else if (o.type === 'math') openMaths('equation');
+    else if (o.type === 'graph') openMaths('graph');
+  };
+  // The first line of the view that nothing stands on.
+  const freeSpot = (h) => {
+    const at = viewRef.current, x = (48 - at.x) / at.zoom;
+    let y = (72 - at.y) / at.zoom;
+    const taken = objects.map((o) => unionBounds([o])).filter((b) => b.x < x + 400 && b.x + b.w > x).sort((a, b) => a.y - b.y);
+    for (const b of taken) if (b.y < y + h && b.y + b.h > y) y = b.y + b.h + 12;
+    return { x, y };
+  };
+  const onBoardKey = (e) => {
+    if (e.target !== host.current || e.altKey) return;
+    const t = tool.tool, step = e.shiftKey ? 1 : 10;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'a' && !readOnly) {
+      e.preventDefault();
+      setTool?.({ tool: 'select' }); setSelection(objects.map((o) => o.id)); setSaid(`${objects.length} selected`);
+      return;
+    }
+    if (mod) return;
+    const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (e.key.toLowerCase() === 'n') {
+      e.preventDefault();
+      if (!objects.length) { setSaid('Nothing on this page yet'); return; }
+      const i = objects.findIndex((o) => o.id === selection[0]), n = objects.length;
+      const to = e.shiftKey ? (i <= 0 ? n - 1 : i - 1) : (i + 1) % n;
+      if (!readOnly) setTool?.({ tool: 'select' });
+      setSelection([objects[to].id]);
+      bringIntoView(objects[to]);
+      setSaid(`${describeObject(objects[to])}. ${to + 1} of ${n}`);
+    } else if (arrow) {
+      e.preventDefault();
+      if (selected.length && t === 'select' && !readOnly) change(carried(objects, selection).map((o) => transformObject(o, { dx: arrow[0] * step, dy: arrow[1] * step })), `move ${selection.join()}`);
+      else setView({ ...viewRef.current, x: viewRef.current.x - arrow[0] * 60, y: viewRef.current.y - arrow[1] * 60 });
+    } else if (['+', '=', '-', '_'].includes(e.key)) {
+      e.preventDefault();
+      const k = e.key === '+' || e.key === '=' ? 1.1 : 1 / 1.1;
+      if (selected.length && t === 'select' && !readOnly) { const b = unionBounds(selected); change(selected.filter((o) => o.type !== 'link').map((o) => transformObject(o, { sx: k, sy: k, ox: b.x, oy: b.y })), `size ${selection.join()}`); }
+      else zoomAt(host.current.clientWidth / 2, host.current.clientHeight / 2, k * k);
+    } else if (e.key === 'Enter' && !readOnly) {
+      e.preventDefault();
+      if (t === 'select' && selected.length === 1) editOne(selected[0]);
+      else if (t === 'text') { const p = freeSpot(tool.textSize * 1.4); setEditing({ id: uid('t'), x: p.x, y: p.y + tool.textSize * 0.8, text: '', size: tool.textSize, color: tool.color, font: tool.font }); }
+      else if (t === 'shapes') {
+        const p = freeSpot(140), kind = e.shiftKey ? 'ellipse' : 'rect';
+        const shape = { id: uid('sh'), type: 'shape', shape: kind === 'rect' ? { kind, cx: p.x + 110, cy: p.y + 70, w: 220, h: 140, angle: 0 } : { kind, cx: p.x + 110, cy: p.y + 70, rx: 110, ry: 70, angle: 0 }, color: tool.color, width: Math.max(2, tool.width * 0.8) };
+        apply({ kind: 'add', pane: paneId, page, objects: [shape] });
+        setTool?.({ tool: 'select' }); setSelection([shape.id]);
+        setSaid(`${describeObject(shape)} added. The arrow keys move it, plus and minus resize it.`);
+      }
+    }
+  };
+
   const v = view;
   // What moves: the selection, and whatever stands in a selected column.
   const moving = !drag ? [] : drag.scale ? selected.filter((o) => o.type !== 'link') : carried(objects, selection);
@@ -437,10 +506,12 @@ export default function Surface({
   const cursor = { pen: 'crosshair', highlighter: 'crosshair', shapes: 'crosshair', eraser: 'cell', select: 'default', text: 'text', hand: 'grab', laser: 'none' }[tool.tool] || 'default';
 
   return (
-    <div ref={host} className="surface" style={{ cursor: tool.spaceHeld ? 'grab' : cursor }}
+    <div ref={host} className="surface" tabIndex={0} role="application" aria-roledescription="board" aria-label={`Board surface, ${objects.length} item${objects.length === 1 ? '' : 's'}`} aria-describedby={`keys-${paneId}`} onKeyDown={onBoardKey} style={{ cursor: tool.spaceHeld ? 'grab' : cursor }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
       onPointerLeave={(e) => { if (toolRef.current.tool === 'laser' && !ptrs.current.has(e.pointerId)) laserHide(300); }}
       onContextMenu={(e) => e.preventDefault()} data-pane={paneId}>
+      <span id={`keys-${paneId}`} className="sr-only">N goes to the next item, Enter edits it or writes, the arrow keys move it. Press the question mark for every key.</span>
+      <span className="sr-only" role="status">{said}</span>
       {underlay && (
         <div className="underlay" style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`, width: contentSize?.width, height: contentSize?.height }}>
           {underlay}
@@ -475,7 +546,9 @@ export default function Surface({
             <g className="selection">
               <rect x={selBounds.x - 6 / v.zoom} y={selBounds.y - 6 / v.zoom} width={selBounds.w + 12 / v.zoom} height={selBounds.h + 12 / v.zoom} strokeWidth={1.5 / v.zoom} strokeDasharray={`${6 / v.zoom} ${4 / v.zoom}`} />
               <rect className="handle" x={selBounds.x + selBounds.w + 6 / v.zoom - 9 / v.zoom} y={selBounds.y + selBounds.h + 6 / v.zoom - 9 / v.zoom} width={18 / v.zoom} height={18 / v.zoom} rx={4 / v.zoom}
-                strokeWidth={2 / v.zoom} onPointerDown={startScale} aria-label="Resize selection" />
+                strokeWidth={2 / v.zoom} onPointerDown={startScale} />
+              {/* A fingertip needs more room than the square it aims at: 48 px, mostly outside the selection. */}
+              <rect x={selBounds.x + selBounds.w} y={selBounds.y + selBounds.h} width={48 / v.zoom} height={48 / v.zoom} fill="transparent" stroke="none" className="handle-reach" onPointerDown={startScale} />
             </g>
           )}
         </g>
@@ -495,7 +568,7 @@ export default function Surface({
           onChange={(e) => setEditing({ ...editing, text: e.target.value })}
           onPointerDown={(e) => e.stopPropagation()}
           onBlur={commitText}
-          onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey || editing.line))) { e.preventDefault(); commitText(); } e.stopPropagation(); }} />
+          onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey || editing.line))) { e.preventDefault(); commitText(); host.current.focus({ preventScroll: true }); } e.stopPropagation(); }} />
       )}
     </div>
   );

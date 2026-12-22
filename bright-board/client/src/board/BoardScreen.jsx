@@ -40,7 +40,8 @@ import { fitCard } from '@shared/cards.js';
 import { unionBounds } from './ink.js';
 import Timer from './Timer.jsx';
 import { SlidesPane, DrawingPane } from './FilePanes.jsx';
-import { onOpenMaths, requestSelection } from './selection.js';
+import { onOpenMaths, onChooseTool, requestSelection } from './selection.js';
+import KeysDialog from './Keys.jsx';
 import { getKit, setKit } from '../maths/kit.js';
 import { defaultInstrument } from '../maths/Instruments.jsx';
 
@@ -136,6 +137,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       return n;
     });
   }, [u.id, recent]);
+  useEffect(() => onChooseTool(setTool), [setTool]);
   const applyColour = (c) => {
     const r = [c, ...recent.filter((x) => x !== c)].slice(0, 8);
     setRecent(r);
@@ -295,17 +297,22 @@ export default function BoardScreen({ me, boardId, offline }) {
   };
 
   // ---------- dividers ----------
+  const splitAt = (ratio) => {
+    const clamped = Math.min(0.7, Math.max(0.3, ratio));
+    const test = paneRects(L.kind, box, { ...layoutOpts(L), ratio: clamped });
+    if (test.every((p) => p.width >= 320 && p.height >= 260)) store.change((b) => { b.layout.ratio = clamped; });
+  };
+  const dividerKey = (e, less, more) => {
+    if (e.key !== less && e.key !== more) return;
+    e.preventDefault();
+    splitAt((L.ratio ?? 0.5) + (e.key === more ? 0.02 : -0.02));
+  };
   const onDivider = (e, axis) => {
     e.preventDefault();
     const el = panesBox.current;
     e.currentTarget.setPointerCapture(e.pointerId);
     const r = el.getBoundingClientRect();
-    const move = (ev) => {
-      const ratio = axis === 'x' ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
-      const clamped = Math.min(0.7, Math.max(0.3, ratio));
-      const test = paneRects(L.kind, box, { ...layoutOpts(L), ratio: clamped });
-      if (test.every((p) => p.width >= 320 && p.height >= 260)) store.change((b) => { b.layout.ratio = clamped; });
-    };
+    const move = (ev) => splitAt(axis === 'x' ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height);
     const up = () => { e.target.removeEventListener('pointermove', move); e.target.removeEventListener('pointerup', up); };
     e.target.addEventListener('pointermove', move);
     e.target.addEventListener('pointerup', up);
@@ -522,6 +529,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       const map = { p: 'pen', h: 'highlighter', e: 'eraser', s: 'shapes', t: 'text', v: 'select', l: 'laser' };
       if (map[e.key.toLowerCase()]) setTool({ tool: map[e.key.toLowerCase()] });
       else if (e.key === 'f') setFocus((f) => !f);
+      else if (e.key === '?') setDialog('keys');
       else if (/^[1-4]$/.test(e.key)) applyColour(QUICK_COLOURS[Number(e.key) - 1].hex);
     };
     const up = (e) => { if (e.key === ' ') setToolState((t) => ({ ...t, spaceHeld: false })); };
@@ -530,14 +538,14 @@ export default function BoardScreen({ me, boardId, offline }) {
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
   }, [activePane, store, focus, setTool, toast]);
 
-  if (store.status === 'loading') return <LoadingState label="Opening board" />;
+  if (store.status === 'loading') return <LoadingState page label="Opening board" />;
   if (store.status !== 'ready') {
     return (
-      <div className="state">
-        <p className="h2">{store.status === 'missing' ? 'Board not found on this device' : 'This board could not be opened'}</p>
+      <main className="state">
+        <h1 className="h2">{store.status === 'missing' ? 'Board not found on this device' : 'This board could not be opened'}</h1>
         <p className="muted">{store.status === 'missing' ? 'It may have been deleted, or it belongs to another account on this display.' : store.message}</p>
         <button className="btn primary" onClick={() => go('/')}>Back to home</button>
-      </div>
+      </main>
     );
   }
 
@@ -582,8 +590,8 @@ export default function BoardScreen({ me, boardId, offline }) {
     const r0 = rects[0];
     const vertical = rects[1].x > r0.x;
     dividers.push(vertical
-      ? <div key="dv" className="divider v" style={{ left: r0.x + r0.width, top: 0, height: box.height, width: DIVIDER }} onPointerDown={(e) => onDivider(e, 'x')} role="separator" aria-orientation="vertical" aria-label="Resize panes" />
-      : <div key="dh" className="divider h" style={{ top: r0.y + r0.height, left: 0, width: box.width, height: DIVIDER }} onPointerDown={(e) => onDivider(e, 'y')} role="separator" aria-orientation="horizontal" aria-label="Resize panes" />);
+      ? <div key="dv" className="divider v" style={{ left: r0.x + r0.width, top: 0, height: box.height, width: DIVIDER }} onPointerDown={(e) => onDivider(e, 'x')} onKeyDown={(e) => dividerKey(e, 'ArrowLeft', 'ArrowRight')} tabIndex={0} aria-valuenow={Math.round((L.ratio ?? 0.5) * 100)} aria-valuemin={30} aria-valuemax={70} role="separator" aria-orientation="vertical" aria-label="Resize panes" />
+      : <div key="dh" className="divider h" style={{ top: r0.y + r0.height, left: 0, width: box.width, height: DIVIDER }} onPointerDown={(e) => onDivider(e, 'y')} onKeyDown={(e) => dividerKey(e, 'ArrowUp', 'ArrowDown')} tabIndex={0} aria-valuenow={Math.round((L.ratio ?? 0.5) * 100)} aria-valuemin={30} aria-valuemax={70} role="separator" aria-orientation="horizontal" aria-label="Resize panes" />);
   }
 
   const isActiveBoardTool = (t) => tool.tool === t;
@@ -623,6 +631,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Split', icon: 'split', run: () => setSplitOpen(true) },
       T('laser', 'laser', 'Laser'),
       { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
+      { label: 'Keyboard', icon: 'keyboard', run: () => setDialog('keys') },
     ] },
     { label: 'Session', items: sessionItems.filter(([icon]) => !ALONE || ['timer', 'tasks', 'decision', 'homework'].includes(icon)).map(([icon, label]) => {
       const own = { timer: () => setTimer(true), tasks: () => setDialog('actions'), decision: () => addNote('Decision:', { kind: 'task', tint: 'navy' }), homework: () => addNote('Homework:', { tint: 'blue' }) }[icon];
@@ -679,7 +688,8 @@ export default function BoardScreen({ me, boardId, offline }) {
         </header>
       )}
       <div className="board-body">
-      <div className="stage" ref={stage}>
+      <main className="stage" ref={stage}>
+        <h1 className="sr-only">{board.title || 'Board'}</h1>
         <div className="panes" ref={panesBox}>
           {shownPanes.map((pane, i) => {
             const r = shownRects[i];
@@ -749,7 +759,8 @@ export default function BoardScreen({ me, boardId, offline }) {
         {liveId && room.groupBoard && <div className="group-visit"><GroupBoard room={room} toast={toast} onCopy={onGroupCopy} /></div>}
         {liveId && <CaptionBar room={room} media={media} addText={addCaptions} />}
         {liveId && media.screen && <div className="sharing-chip" role="status"><Icon name="screen" size={18} />You are sharing your screen<button className="linkbtn" onClick={media.stopScreen}>Stop</button></div>}
-      </div>
+        {timer && <Timer onClose={() => setTimer(false)} onDone={() => toast('Time is up')} />}
+      </main>
       {astra.open && !focus && (
         <AstraPanel owner={u.id} board={board} store={store} activePane={activePane} visibleIds={shownPanes.filter(Boolean).map((p) => p.id)} toast={toast}
           fitPage={(paneId, pageId, objects) => {
@@ -770,10 +781,11 @@ export default function BoardScreen({ me, boardId, offline }) {
       {liveId && panel.open && !astra.open && !maths.open && !focus && room.session && <LivePanel key={panel.n} room={room} onCopy={onGroupCopy} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
       </div>
       {importError && (
-        <div className="toast" role="alert"><Icon name="warning" size={20} /><span>{importError}</span><button className="linkbtn" onClick={() => setImportError('')}>Dismiss</button></div>
+        <div className="toast import-error" role="alert"><Icon name="warning" size={20} /><span>{importError}</span><button className="linkbtn" onClick={() => setImportError('')}>Dismiss</button></div>
       )}
       <input ref={fileInput} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; importFiles(f, importTarget.current); }} />
       <input ref={imageInput} type="file" hidden accept="image/*" onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) insertImage(f); }} />
+      {dialog === 'keys' && <KeysDialog onClose={() => setDialog(null)} />}
       {dialog === 'dictate' && <DictateDialog onClose={() => setDialog(null)} onAdd={(t) => { setDialog(null); dictated(t); }} />}
       {splitOpen && (
         <Dialog title="Split the board" onClose={() => setSplitOpen(false)}>
@@ -843,7 +855,6 @@ export default function BoardScreen({ me, boardId, offline }) {
         {(dialog === 'models' || dialog === 'sims') && <ModelLibrary key={dialog} sims={dialog === 'sims'} onSim={(s) => { setDialog(null); placePane({ id: uid('pane'), type: 'sim', title: s.name, sim: s.id }); }} onClose={() => setDialog(null)} onFile={() => { setDialog(null); importTarget.current = null; fileInput.current.click(); }} onPick={(m) => { setDialog(null); placePane({ id: uid('pane'), type: 'model', title: m.name, builtin: m.id }); }} />}
         {dialog === 'actions' && <ActionsDialog board={board} onGo={goToCard} onClose={() => setDialog(null)} />}
       </Suspense>
-      {timer && <Timer onClose={() => setTimer(false)} onDone={() => toast('Time is up')} />}
       {saveOpen && <SaveSession board={board} me={me} store={store} offline={offline} onClose={() => setSaveOpen(false)} />}
     </div>
   );

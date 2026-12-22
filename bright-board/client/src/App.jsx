@@ -91,7 +91,7 @@ function Session() {
   }, [refresh, go]);
 
   const pathname = path.split('?')[0]; // without a server only home, boards and display have names
-  const fallback = <LoadingState />;
+  const fallback = <LoadingState page />;
 
   if (pathname.startsWith('/invite/')) {
     return <Invite token={decodeURIComponent(pathname.slice(8))} me={me} refresh={refresh} />;
@@ -105,16 +105,16 @@ function Session() {
   if (!me) return fallback;
 
   if (me.state === 'error') {
-    return <div className="state"><p className="h3">Bright Board could not start</p><p className="muted">{me.message}</p><button className="btn primary" onClick={refresh}>Try again</button></div>;
+    return <main className="state"><h1 className="h3">Bright Board could not start</h1><p className="muted">{me.message}</p><button className="btn primary" onClick={refresh}>Try again</button></main>;
   }
   if (me.state === 'offline-signed-out') {
     return (
-      <div className="state">
+      <main className="state">
         <div className="icon-ring"><span className="sr-only">Offline</span></div>
-        <p className="h2">You are offline</p>
+        <h1 className="h2">You are offline</h1>
         <p className="muted" style={{ maxWidth: '28rem' }}>Sign in once while connected to use Bright Board offline on this device. Shared devices always need a connection to sign in.</p>
         <button className="btn primary" onClick={refresh}>Try again</button>
-      </div>
+      </main>
     );
   }
   // A scanned check-in code comes back here after sign-in.

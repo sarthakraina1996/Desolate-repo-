@@ -207,7 +207,7 @@ function People({ room, waiting, inRoom }) {
       {room.isHost && waiting.length > 0 && (
         <section className="waiting-box" aria-label="Waiting room">
           <div className="spread">
-            <h3 className="h3">Waiting <span className="muted">({waiting.length})</span></h3>
+            <h2 className="h3">Waiting <span className="muted">({waiting.length})</span></h2>
             {waiting.length > 1 && <button className="btn sm" disabled={!live} onClick={() => room.send({ t: 'admit', all: true })}>Admit all</button>}
           </div>
           {!live && <p className="small muted">Start the session to let people in.</p>}
@@ -221,7 +221,7 @@ function People({ room, waiting, inRoom }) {
           ))}
         </section>
       )}
-      <h3 className="h3 people-title">In the session <span className="muted">({inRoom.length})</span></h3>
+      <h2 className="h3 people-title">In the session <span className="muted">({inRoom.length})</span></h2>
       {inRoom.map((p) => {
         const self = p.subject === room.you?.subject;
         return (

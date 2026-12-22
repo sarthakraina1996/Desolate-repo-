@@ -122,21 +122,21 @@ export function totpAgain(srv, secret) {
 }
 
 // A live-room socket for tests: keeps every message and waits for the next one that matches.
-export async function liveSocket(srv, ticket, { origin = srv.base } = {}) {
+export async function liveSocket(srv, ticket, { origin = srv.base, brief = false } = {}) {
   const { WebSocket } = await import('ws');
-  const url = `${srv.base.replace('http', 'ws')}/api/live/ws?ticket=${encodeURIComponent(ticket)}`;
+  const url = `${srv.base.replace('http', 'ws')}/api/live/ws?${brief ? 'brief=1&' : ''}ticket=${encodeURIComponent(ticket)}`;
   const ws = new WebSocket(url, origin ? { origin } : {});
-  const seen = [];
+  const seen = [], all = [];
   const waiters = [];
   ws.on('message', (d) => {
     const m = JSON.parse(String(d));
-    seen.push(m);
+    seen.push(m); all.push(m);
     for (const w of [...waiters]) if (w.pred(m)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(m); }
   });
   const closed = new Promise((resolve) => ws.on('close', (code) => resolve(code)));
   await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
   return {
-    ws, seen, closed,
+    ws, seen, all, closed,
     send: (m) => ws.send(JSON.stringify(m)),
     // Resolves with the first message (already received or arriving within ms) matching pred.
     next(pred, ms = 3000) {

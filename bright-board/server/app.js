@@ -75,17 +75,31 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     next();
   });
 
-  // ---------- rate limiting for sign-in endpoints (per client address) ----------
+  // ---------- request limits ----------
+  // A whole school often shares one internet address, so a limit counts the person: the signed-in
+  // account, or for sign-in the address together with the name being signed in to. An address as a
+  // whole has two wider limits: requests, and refused requests (guessing across many names).
+  const CROWD = 60, WRONG = 120;
   const buckets = new Map();
-  const limit = (max, windowMs) => (req, res, next) => {
-    const key = `${req.path}:${req.ip}`;
+  let swept = Date.now();
+  const count = (key, windowMs, add = 1) => {
     const t = Date.now();
-    const b = buckets.get(key) || { n: 0, reset: t + windowMs };
-    if (t > b.reset) { b.n = 0; b.reset = t + windowMs; }
-    b.n += 1;
-    buckets.set(key, b);
-    if (b.n > max * config.auth.rateLimitScale) return res.status(429).json({ error: 'rate_limited', message: 'Too many attempts. Wait a minute and try again.' });
-    next();
+    if (t - swept > 60_000) { swept = t; for (const [k, b] of buckets) if (t > b.reset) buckets.delete(k); }
+    let b = buckets.get(key);
+    if (!b || t > b.reset) buckets.set(key, b = { n: 0, reset: t + windowMs });
+    b.n += add;
+    return b.n;
+  };
+  const limit = (max, windowMs) => (req, res, next) => {
+    const scale = config.auth.rateLimitScale, at = `${req.method} ${req.route.path}`;
+    const over = (key, n) => count(key, windowMs) > n * scale;
+    const no = () => res.status(429).json({ error: 'rate_limited', message: 'Too many attempts. Wait a minute and try again.' });
+    if (req.user) return over(`${at} u:${req.user.id}`, max) ? no() : next();
+    const b = req.body || {}, name = [b.email, b.orgCode, b.memberId].filter((x) => typeof x === 'string').join('|').trim().toLowerCase().slice(0, 200);
+    const wrong = `${at} wrong ${req.ip}`;
+    if (count(wrong, windowMs, 0) >= WRONG * scale || over(`${at} ip:${req.ip}`, max * CROWD) || (name && over(`${at} ${req.ip} ${name}`, max))) return no();
+    res.on('finish', () => { if (res.statusCode >= 400 && res.statusCode < 500) count(wrong, windowMs); });
+    return next();
   };
 
   // ---------- session cookie ----------
@@ -161,13 +175,13 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
 
   app.post('/api/setup', limit(10, 60_000), wrap(async (req, res) => {
     if (!atThisComputer(req)) throw new AppError(404, 'not_found', 'No such endpoint.');
-    const s = accounts.setUp({ ...req.body, deviceId: deviceOf(req) });
+    const s = await accounts.setUp({ ...req.body, deviceId: deviceOf(req) });
     setCookie(res, s.token);
     res.status(201).json({ ok: true });
   }));
 
   app.post('/api/auth/email/start', limit(10, 60_000), wrap(async (req, res) => {
-    res.json(await accounts.startEmail(req.body?.email));
+    res.json(await accounts.startEmail(req.body?.email, { strangers: () => count(`strangers ${req.ip}`, 60_000) <= 20 * config.auth.rateLimitScale }));
   }));
 
   app.post('/api/auth/email/verify', limit(20, 60_000), wrap(async (req, res) => {
@@ -189,13 +203,13 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   }));
 
   app.post('/api/auth/org/activate', limit(10, 60_000), wrap(async (req, res) => {
-    const r = accounts.activateOrgId({ ...req.body, deviceId: deviceOf(req) });
+    const r = await accounts.activateOrgId({ ...req.body, deviceId: deviceOf(req) });
     setCookie(res, r.token);
     res.json({ ok: true });
   }));
 
   app.post('/api/auth/org/login', limit(10, 60_000), wrap(async (req, res) => {
-    const r = accounts.loginOrgId({ ...req.body, deviceId: deviceOf(req) });
+    const r = await accounts.loginOrgId({ ...req.body, deviceId: deviceOf(req) });
     setCookie(res, r.token);
     res.json({ ok: true });
   }));
@@ -461,6 +475,18 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   if (hasDevice) app.use('/device', express.static(deviceDist, { setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
   const dist = path.join(config.root, 'client', 'dist');
   if (fs.existsSync(dist)) {
+    // Scripts and styles go out compressed where the build left a smaller copy.
+    const small = new Map();
+    for (const f of fs.existsSync(path.join(dist, 'assets')) ? fs.readdirSync(path.join(dist, 'assets')) : []) {
+      const m = /^(.+)\.(br|gz)$/.exec(f);
+      if (m) small.set(m[1], { ...small.get(m[1]), [m[2]]: path.join(dist, 'assets', f) });
+    }
+    app.get('/assets/:file', (req, res, next) => {
+      const s = small.get(req.params.file), how = s && (req.acceptsEncodings('br') && s.br ? 'br' : req.acceptsEncodings('gzip') && s.gz ? 'gz' : null);
+      if (!how) return next();
+      res.set({ 'Content-Encoding': how === 'br' ? 'br' : 'gzip', Vary: 'Accept-Encoding', 'Cache-Control': 'public, max-age=31536000, immutable' });
+      return res.type(path.extname(req.params.file)).sendFile(s[how]);
+    });
     app.use(express.static(dist, {
       index: false,
       setHeaders: (res, file) => {

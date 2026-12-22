@@ -16,6 +16,7 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
   const drag = useRef(null);
   const btn = useRef(null);
   const menu = useRef(null);
+  const byKey = useRef(false); // opened from the keyboard: the tools take the focus
   const key = `launcher:${userId}:${deviceId().slice(0, 16)}`;
   const bounds = () => { const r = stage.current.getBoundingClientRect(); return { width: r.width, height: r.height }; };
 
@@ -75,8 +76,10 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
     } else setOpen(!open);
   };
   const onKey = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!open); return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); byKey.current = !open; setOpen(!open); return; }
     if (e.key === 'Escape') { setOpen(false); return; }
+    // Back to its own corner, forgetting where it was put.
+    if (e.key === 'Home') { e.preventDefault(); stage.current.__launcherProp = null; setPos(defaultPosition(hand, bounds(), SIZE)); kvSet(key, null).catch(() => {}); return; }
     const step = e.shiftKey ? 48 : 12;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (d && pos) {
@@ -101,25 +104,33 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', esc); };
   }, [open, setOpen]);
 
+  useEffect(() => { if (open && menuPos && byKey.current) { byKey.current = false; menu.current?.querySelector('[role=tab][aria-selected=true]')?.focus(); } }, [open, menuPos]);
+
   if (!pos) return null;
   const g = groups[tab] || groups[0];
   return (
     <>
-      <BRTile size={SIZE} className="launcher" role="button" tabIndex={0} aria-label="Bright Board tools. Drag to move." aria-haspopup="menu" aria-expanded={open}
+      <BRTile size={SIZE} className="launcher" role="button" tabIndex={0} aria-label="Bright Board tools. Drag, or press the arrow keys, to move. Home puts it back." aria-haspopup="dialog" aria-expanded={open}
         ref={btn} style={{ left: pos.x, top: pos.y }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey} />
       {open && (
-        <div ref={menu} className="launcher-menu" role="menu" aria-label="Tools"
+        <div ref={menu} className="launcher-menu" role="dialog" aria-label="Tools"
           style={menuPos ? { left: menuPos.x, top: menuPos.y, maxHeight: menuPos.maxHeight } : { visibility: 'hidden', left: 0, top: 0 }}>
           <div className="spread" style={{ marginBottom: '0.75rem' }}>
             <h2 className="h3">Writing &amp; session tools</h2>
             <span className="chip">{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>
           </div>
-          <div className="launcher-tabs" role="tablist">
-            {groups.map((x, i) => <button key={x.label} role="tab" aria-selected={i === tab} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>{x.label}</button>)}
+          <div className="launcher-tabs" role="tablist" aria-label="Tool groups" onKeyDown={(e) => {
+            const d = { ArrowLeft: groups.length - 1, ArrowRight: 1 }[e.key];
+            if (!d) return;
+            e.preventDefault();
+            const n = (tab + d) % groups.length;
+            setTab(n); e.currentTarget.children[n].focus();
+          }}>
+            {groups.map((x, i) => <button key={x.label} role="tab" aria-selected={i === tab} tabIndex={i === tab ? 0 : -1} aria-controls="launcher-tools" className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>{x.label}</button>)}
           </div>
-          <div className="tile-grid">
+          <div className="tile-grid" id="launcher-tools" role="tabpanel" aria-label={g.label}>
             {g.items.map((it) => (
-              <button key={it.label} className="tile" role="menuitem" aria-pressed={it.pressed ?? undefined} disabled={it.disabled} title={it.hint}
+              <button key={it.label} className="tile" aria-pressed={it.pressed ?? undefined} disabled={it.disabled} title={it.hint}
                 onClick={() => { it.run(); if (!it.keepOpen) setOpen(false); }}>
                 <Icon name={it.icon} />{it.label}
               </button>

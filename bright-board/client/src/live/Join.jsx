@@ -33,11 +33,11 @@ export default function Join({ token, me }) {
   if (error) {
     return (
       <div className="shell"><header className="topbar"><Wordmark /></header>
-        <div className="state"><div className="icon-ring"><Icon name="lock" /></div><h1 className="h2">This link does not work</h1><p className="muted">{error}</p></div>
+        <main className="state"><div className="icon-ring"><Icon name="lock" /></div><h1 className="h2">This link does not work</h1><p className="muted">{error}</p></main>
       </div>
     );
   }
-  if (!info || !me) return <LoadingState label="Checking the link" />;
+  if (!info || !me) return <LoadingState page label="Checking the link" />;
 
   const signIn = () => { sessionStorage.setItem('bb-return', `/join/${token}`); go('/'); };
   return (

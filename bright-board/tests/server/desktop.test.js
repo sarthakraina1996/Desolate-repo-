@@ -57,7 +57,7 @@ test('without mail: sign-in by email says so, and a member with an address gets 
     const c = client(s.base);
     const r = await c.post('/api/auth/email/start', { email: 'someone@example.test' });
     assert.equal(r.status, 409); assert.match(JSON.stringify(r.data), /no mail/);
-    s.accounts.setUp({ ...org, deviceId: null });
+    await s.accounts.setUp({ ...org, deviceId: null });
     const admin = s.db.prepare('SELECT * FROM users WHERE is_owner = 1').get();
     const made = await s.accounts.createMember(admin, { displayName: 'Ravi', memberId: 'T-1', email: 'ravi@example.test', role: 'teacher', workspace: 'education' });
     assert.match(made.activationSecret, /^\w{4}-\w{4}-\w{4}$/);

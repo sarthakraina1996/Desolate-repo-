@@ -2,6 +2,7 @@
 // people, hands, polls and the audience stage (the presented board page). Unexpected drops reconnect with a fresh ticket and back-off; the
 // server keeps the attendance record, so a reconnect is a new interval, not a new person.
 import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { changed } from './room.js';
 import { cleanScene, cleanFrame, cleanObject } from '../live/scene.js';
 
 const FINAL = { 4000: 'ended', 4001: 'denied', 4002: 'removed', 4003: 'removed' };
@@ -57,7 +58,7 @@ function reducer(s, a) {
       const m = a.msg;
       switch (m.t) {
         case 'welcome': return { ...s, status: 'in', stage: { ...s.stage, ink: {}, pointer: null }, attempt: 0, session: m.session, you: m.you, people: m.people, peers: m.peers || [], ice: Array.isArray(m.ice) ? m.ice : [], messages: m.messages, polls: m.polls, groups: m.groups || null, groupBoard: board(s, m.groups), captions: (m.captions || []).map((l) => line(l, 0)), capLive: {}, waiting: null, error: null, serverOffset: Date.parse(m.serverTime) - Date.now() };
-        case 'state': return { ...s, session: m.session, you: m.you, people: m.people, peers: m.peers || [], groups: m.groups || null, groupBoard: board(s, m.groups), status: m.you.state === 'in' && s.status !== 'waiting' ? 'in' : s.status };
+        case 'state': return { ...s, session: m.session, you: m.you, ...changed(s, m), groups: m.groups || null, groupBoard: board(s, m.groups), status: m.you.state === 'in' && s.status !== 'waiting' ? 'in' : s.status };
         case 'bo.board': return m.copy ? s : { ...s, groupBoard: { group: m.group, name: m.name, objects: safeObjects(m.objects) } };
         case 'bo.ops': return s.groupBoard?.group === m.group ? { ...s, groupBoard: groupOps(s.groupBoard, safeObjects(m.add), m.remove || []) } : s;
         case 'cap': {
@@ -67,7 +68,7 @@ function reducer(s, a) {
         }
         case 'caps': return { ...s, captions: (m.lines || []).map((l) => line(l, 0)), capLive: {} };
         case 'share.state': return { ...s, session: { ...s.session, captions: m.captions } };
-        case 'waiting': return { ...s, status: 'waiting', waiting: m, attempt: 0 };
+        case 'waiting': return { ...s, status: 'waiting', waiting: m, attempt: 0, people: [], peers: [] };
         case 'message': return { ...s, messages: upsert(s.messages, m.message) };
         case 'message.removed': return { ...s, messages: s.messages.filter((x) => x.id !== m.id) };
         case 'poll': return { ...s, polls: upsert(s.polls, m.poll) };
@@ -112,7 +113,7 @@ export function useLiveRoom(getTicket, { enabled = true, key = null } = {}) {
       return dispatch({ type: 'failed', code: e.code, message: e.message });
     }
     if (stopped.current) return;
-    const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live/ws?ticket=${encodeURIComponent(ticket)}`;
+    const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live/ws?brief=1&ticket=${encodeURIComponent(ticket)}`;
     const sock = new WebSocket(url);
     ws.current = sock;
     sock.onmessage = (ev) => {

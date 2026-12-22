@@ -171,7 +171,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
         <ModelChip status={status} />
         <button className="btn ghost icon-only" onClick={onClose} aria-label="Close Astra" title="Close"><Icon name="close" /></button>
       </div>
-      <div className="astra-body" ref={list} aria-live="polite">
+      <div className="astra-body" ref={list} role="log" aria-live="polite" aria-label="Astra answers" tabIndex={0}>
         {denied ? (
           <div className="notice warn"><Icon name="warning" size={20} /><span>{denied.message}</span></div>
         ) : !items.length && (

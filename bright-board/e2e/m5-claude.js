@@ -17,7 +17,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript'
 const asked404 = [];
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent(req.url.split('?')[0]);
-  if (p === '/view') { res.setHeader('content-type', 'text/html'); return res.end('<style>body{margin:0}iframe{border:0;width:100vw;height:100vh;display:block}</style><iframe id="f" src="/art/" sandbox="allow-scripts allow-same-origin allow-forms" allow="fullscreen"></iframe>'); }
+  if (p === '/view') { res.setHeader('content-type', 'text/html'); return res.end('<!doctype html><html lang="en"><title>Viewer</title><style>body{margin:0}iframe{border:0;width:100vw;height:100vh;display:block}</style><main aria-label="Viewer"><h1 style="position:absolute;opacity:0">Viewer</h1><iframe id="f" title="Bright Board" src="/art/" sandbox="allow-scripts allow-same-origin allow-forms" allow="fullscreen"></iframe></main>'); }
   const file = path.join(dist, p.replace(/^\/art\//, '') || 'index.html');
   if (!p.startsWith('/art/') || !file.startsWith(dist) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { asked404.push(p); res.statusCode = 404; return res.end(); }
   res.setHeader('content-type', TYPES[file.split('.').pop()] || 'application/octet-stream');

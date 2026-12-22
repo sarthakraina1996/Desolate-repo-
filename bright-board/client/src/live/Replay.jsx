@@ -19,14 +19,14 @@ export default function Replay({ token }) {
   return (
     <div className="shell replay">
       <header className="topbar"><Wordmark onClick={() => go('/')} /></header>
-      {!info && !error && <LoadingState label="Opening the recording" />}
+      {!info && !error && <LoadingState page label="Opening the recording" />}
       {error && (
-        <div className="state">
+        <main className="state">
           <div className="icon-ring"><Icon name={error.code === 'signed_out' ? 'lock' : 'warning'} /></div>
           <h1 className="h2">{error.code === 'signed_out' ? 'Sign in to watch' : 'This recording is not available'}</h1>
           <p className="muted" style={{ maxWidth: '30rem' }}>{error.message}</p>
           {error.code === 'signed_out' && <button className="btn primary" onClick={signIn}>Sign in</button>}
-        </div>
+        </main>
       )}
       {info && (
         <main className="replay-main">

@@ -120,7 +120,7 @@ try {
     await teacher.getByTestId('bo-close').click();
     await asha.getByTestId('group-board').waitFor({ state: 'detached' });
     await asha.getByText(/You are back in the main room/).first().waitFor();
-    assert.ok(await teacher.locator('.live-panel').getByRole('button', { name: 'Bring Convex work to my board' }).isEnabled());
+    assert.ok(await teacher.locator('.live-panel').getByRole('button', { name: 'Bring to my board: Convex' }).isEnabled());
   });
 
   await step('Captions: the teacher speaks, students read; the personal word list fixes a name', async () => {
@@ -166,7 +166,7 @@ try {
   await step('Dictation: Hinglish is reviewed, then placed on the board as text', async () => {
     await teacher.locator('.launcher').click();
     await teacher.getByRole('tab', { name: 'Insert' }).click();
-    await teacher.locator('.launcher-menu').getByRole('menuitem', { name: 'Dictate' }).click();
+    await teacher.locator('.launcher-menu').getByRole('button', { name: 'Dictate' }).click();
     const dlg = teacher.getByRole('dialog', { name: 'Dictate to the board' });
     await dlg.getByTestId('dictate-mic').click();
     await dlg.locator('.dictate.on').waitFor();

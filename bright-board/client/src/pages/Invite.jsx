@@ -39,16 +39,16 @@ export default function Invite({ token, me, refresh }) {
     body = (
       <div className="stack" style={{ gap: '1.25rem' }}>
         <p className="kicker">Invitation</p>
-        <h2 className="h1">This invitation can’t be used</h2>
+        <h1 className="h1">This invitation can’t be used</h1>
         <div className="notice warn"><Icon name="warning" /><span>{loadError}</span></div>
         <button className="btn lg" onClick={() => go('/')}>Go to sign-in</button>
       </div>
     );
-  } else if (!info) body = <LoadingState label="Checking invitation" />;
+  } else if (!info) body = <LoadingState heading label="Checking invitation" />;
   else if (info.kind === 'activation') {
     body = (
       <div className="stack" style={{ gap: '1.25rem' }}>
-        <h2 className="h1">Use your organisation ID</h2>
+        <h1 className="h1">Use your organisation ID</h1>
         <p className="lead">This ID is activated with your organisation code and the activation secret from your administrator.</p>
         <button className="btn primary lg" onClick={() => go('/')}>Continue</button>
       </div>
@@ -60,7 +60,7 @@ export default function Invite({ token, me, refresh }) {
     body = (
       <div className="stack" style={{ gap: '1.25rem' }}>
         <p className="kicker">{info.org}</p>
-        <h2 className="h1">{info.owner ? 'Set up your organisation' : `You’re invited, ${info.displayName.split(' ')[0]}`}</h2>
+        <h1 className="h1">{info.owner ? 'Set up your organisation' : `You’re invited, ${info.displayName.split(' ')[0]}`}</h1>
         <p className="lead">
           {info.owner ? 'You are the owner and first administrator of ' : 'Join '}<b>{info.org}</b>
           {!info.owner && <> as <b>{ROLE_LABELS[info.role] || info.role}</b></>}. The invitation was sent to <b>{info.maskedEmail}</b> and is valid until {fmtDate(info.expiresAt)}.

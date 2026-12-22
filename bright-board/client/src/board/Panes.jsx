@@ -8,7 +8,7 @@ import { sectionText } from '@shared/documents.js';
 import { Dialog } from '../ui/common.jsx';
 import { MeasureLayer, measureObjects } from './FilePanes.jsx';
 import { BACKGROUNDS, layerOf, newPage } from '@shared/board-model.js';
-import { getter, displayCell, verifyCell, colName, refOf, parseRange } from '@shared/workbook.js';
+import { getter, displayCell, verifyCell, colName, refOf, parseRange, parseRef } from '@shared/workbook.js';
 
 const PDF_SCALE = 1.5; // world units per PDF point
 const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'screen', drawing: 'ruler', model: 'model', sim: 'play', empty: 'plus' };
@@ -18,10 +18,19 @@ const BG_LABEL = { dots: 'Dots', plain: 'Plain', squared: 'Squared', ruled: 'Rul
 export function PaneFrame({ pane, active, maximised, onActivate, menu, controls, children, slotLabel }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const opener = useRef(null), list = useRef(null);
   useEffect(() => {
     if (!open) return;
+    list.current?.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
     const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const esc = (e) => {
+      if (e.key === 'Escape') { setOpen(false); opener.current?.focus(); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const items = [...(list.current?.querySelectorAll('button:not(:disabled)') || [])], at = items.indexOf(document.activeElement);
+      if (at < 0) return;
+      e.preventDefault();
+      items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    };
     window.addEventListener('pointerdown', close);
     window.addEventListener('keydown', esc);
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', esc); };
@@ -34,8 +43,8 @@ export function PaneFrame({ pane, active, maximised, onActivate, menu, controls,
         {pane.locked && <span className="pane-lock" title="Locked: you can scroll and zoom, but not write here."><Icon name="lock" size={16} />Locked</span>}
         {controls}
         <div className="pane-menu" ref={ref}>
-          <button className="btn ghost icon-only" aria-label={`${pane.title} options`} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="down" size={20} /></button>
-          {open && <div className="menu" role="menu" onClick={() => setOpen(false)}>{menu}</div>}
+          <button ref={opener} className="btn ghost icon-only" aria-label={`${pane.title} options`} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="down" size={20} /></button>
+          {open && <div ref={list} className="menu" role="group" aria-label={`${pane.title} options`} onClick={() => { setOpen(false); opener.current?.focus(); }}>{menu}</div>}
         </div>
       </header>
       <div className="pane-body">{children}</div>
@@ -107,7 +116,7 @@ export function BoardPane(props) {
     <>
       <p className="menu-label">Paper</p>
       {BACKGROUNDS.map((b) => (
-        <button key={b} role="menuitemradio" aria-checked={page.background === b} className="menu-item"
+        <button key={b} aria-pressed={page.background === b} className="menu-item"
           onClick={() => store.apply({ kind: 'page.background', pane: pane.id, index: pane.page, before: page.background, after: b })}>
           {page.background === b ? '✓ ' : ''}{BG_LABEL[b]}
         </button>
@@ -133,7 +142,7 @@ export function ZoomChip({ view, setView, onFit }) {
   return (
     <div className="zoom-chip" onPointerDown={(e) => e.stopPropagation()}>
       <button aria-label="Zoom out" onClick={() => setView({ ...view, zoom: Math.max(ZOOM.min, view.zoom / 1.25) })}>−</button>
-      <button aria-label="Reset zoom" onClick={onFit || (() => setView({ ...view, zoom: 1 }))}>{Math.round(view.zoom * 100)}%</button>
+      <button data-zoom aria-label={`${Math.round(view.zoom * 100)}%, reset zoom`} title="Reset zoom" onClick={onFit || (() => setView({ ...view, zoom: 1 }))}>{Math.round(view.zoom * 100)}%</button>
       <button aria-label="Zoom in" onClick={() => setView({ ...view, zoom: Math.min(ZOOM.max, view.zoom * 1.25) })}>+</button>
     </div>
   );
@@ -436,6 +445,7 @@ export function WorkbookPane(props) {
     </>
   );
 
+  const cellId = (ref) => `cell-${pane.id}-${ref}`;
   let grid = null;
   if (sheet) {
     const rows = Math.max(sheet.rows + 20, 60), cols = Math.max(sheet.cols + 4, 12);
@@ -457,7 +467,7 @@ export function WorkbookPane(props) {
       const text = cl ? displayCell(cl) : '';
       const numeric = cl && typeof cl.v === 'number';
       return (
-        <div key={ref} role="gridcell" aria-selected={sel === ref} className={`wb-cell${sel === ref ? ' sel' : ''}${cl?.f ? ' formula' : ''}`}
+        <div key={ref} id={cellId(ref)} role="gridcell" aria-colindex={c + 2} aria-colspan={span?.cols > 1 ? span.cols : undefined} aria-selected={sel === ref} className={`wb-cell${sel === ref ? ' sel' : ''}${cl?.f ? ' formula' : ''}`}
           style={{ left: lefts[c], top: r < fr ? scroll.top + ROW_H + r * ROW_H : ROW_H + r * ROW_H, width: w, height: span ? span.rows * ROW_H : ROW_H,
             fontWeight: cl?.b ? 800 : undefined, fontStyle: cl?.i ? 'italic' : undefined, background: cl?.bg || undefined,
             textAlign: cl?.a || (numeric ? 'right' : 'left'), zIndex: r < fr ? 2 : undefined }}
@@ -465,14 +475,30 @@ export function WorkbookPane(props) {
       );
     };
     grid = (
-      <div className="wb-scroll" onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft })} role="grid" aria-label={`${sheet.name} cells`}>
+      <div className="wb-scroll" onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft })} 
+        role="grid" aria-label={`${sheet.name} cells`} aria-rowcount={rows + 1} aria-colcount={cols + 1} aria-readonly="true" tabIndex={0} aria-activedescendant={cellId(sel)} onKeyDown={(e) => {
+          const at = parseRef(sel) || { r: 0, c: 0 };
+          const page = Math.max(1, Math.floor(box.height / ROW_H) - 2);
+          const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], PageUp: [-page, 0], PageDown: [page, 0], Home: [0, -at.c] }[e.key];
+          if (!d || e.altKey || e.ctrlKey || e.metaKey) return;
+          e.preventDefault();
+          // Step over cells a merged one covers.
+          let r = at.r, c = at.c;
+          do { r += d[0]; c += d[1]; } while (merged.hidden.has(refOf(r, c)) && r > 0 && c > 0);
+          r = Math.min(rows - 1, Math.max(0, r)); c = Math.min(cols - 1, Math.max(0, c));
+          if (merged.hidden.has(refOf(r, c))) return;
+          setSel(refOf(r, c));
+          const el = e.currentTarget, top = (r + 1) * ROW_H, low = (1 + fr) * ROW_H;
+          if (r >= fr) { if (top < el.scrollTop + low) el.scrollTop = top - low; else if (top + ROW_H > el.scrollTop + el.clientHeight) el.scrollTop = top + ROW_H - el.clientHeight; }
+          if (lefts[c] < el.scrollLeft + HEAD_W) el.scrollLeft = lefts[c] - HEAD_W; else if (lefts[c] + widths[c] > el.scrollLeft + el.clientWidth) el.scrollLeft = lefts[c] + widths[c] - el.clientWidth;
+        }}>
         <div style={{ width: totalW, height: ROW_H * (rows + 1), position: 'relative' }}>
-          <div className="wb-colhead" style={{ top: scroll.top, width: totalW }}>
-            {Array.from({ length: c1 - c0 }, (_, i) => c0 + i).map((c) => <div key={c} style={{ left: lefts[c], width: widths[c] }}>{colName(c)}</div>)}
+          <div className="wb-colhead" role="row" aria-rowindex={1} style={{ top: scroll.top, width: totalW }}>
+            {Array.from({ length: c1 - c0 }, (_, i) => c0 + i).map((c) => <div key={c} role="columnheader" aria-colindex={c + 2} style={{ left: lefts[c], width: widths[c] }}>{colName(c)}</div>)}
           </div>
           {visRows.map((r) => (
-            <div key={r}>
-              <div className="wb-rowhead" style={{ top: r < fr ? scroll.top + ROW_H + r * ROW_H : ROW_H + r * ROW_H, left: scroll.left, zIndex: r < fr ? 4 : 3 }}>{r + 1}</div>
+            <div key={r} role="row" aria-rowindex={r + 2}>
+              <div className="wb-rowhead" role="rowheader" aria-colindex={1} style={{ top: r < fr ? scroll.top + ROW_H + r * ROW_H : ROW_H + r * ROW_H, left: scroll.left, zIndex: r < fr ? 4 : 3 }}>{r + 1}</div>
               {Array.from({ length: c1 - c0 }, (_, i) => cellEl(r, c0 + i))}
             </div>
           ))}

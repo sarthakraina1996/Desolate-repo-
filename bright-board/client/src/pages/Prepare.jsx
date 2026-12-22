@@ -55,8 +55,8 @@ function Review({ me, offline, sessionId }) {
     return () => clearInterval(t);
   }, [data?.job?.status]);
 
-  if (error) return <Frame go={go}><ErrorText>{error}</ErrorText></Frame>;
-  if (!data || !form) return <LoadingState label="Loading the session" />;
+  if (error) return <Frame go={go}><h1 className="h1">Session review</h1><ErrorText>{error}</ErrorText></Frame>;
+  if (!data || !form) return <LoadingState page label="Loading the session" />;
   const s = data.session;
   const meeting = s.kind === 'meeting';
   const approved = data.review.status === 'approved';

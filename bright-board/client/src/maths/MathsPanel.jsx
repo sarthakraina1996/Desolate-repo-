@@ -71,7 +71,7 @@ export default function MathsPanel({ board, store, activePane, frameFor, toast, 
 const KEYS = [
   ['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['(', '('], [')', ')'],
   ['x²', '^2'], ['xʸ', '^'], ['√', '√('], ['log', 'log('], ['ln', 'ln('],
-  ['7', '7', 'n'], ['8', '8', 'n'], ['9', '9', 'n'], ['⌫', 'back', 'f', 'Delete'], ['AC', 'clear', 'f', 'Clear'],
+  ['7', '7', 'n'], ['8', '8', 'n'], ['9', '9', 'n'], ['⌫', 'back', 'f', 'Delete'], ['AC', 'clear', 'f', 'AC, clear'],
   ['4', '4', 'n'], ['5', '5', 'n'], ['6', '6', 'n'], ['×', '×', 'o', 'Multiply'], ['÷', '÷', 'o', 'Divide'],
   ['1', '1', 'n'], ['2', '2', 'n'], ['3', '3', 'n'], ['+', '+', 'o', 'Add'], ['−', '-', 'o', 'Subtract'],
   ['0', '0', 'n'], ['.', '.', 'n'], ['π', 'π', 'n'], ['Ans', 'Ans', 'n'], ['=', 'equals', 'e', 'Equals'],

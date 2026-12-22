@@ -10,8 +10,8 @@ const shot = (page, name) => page.screenshot({ path: path.join(out, name) });
 try {
   console.log(`Bright Board simulations on ${srv.base}`);
   let t; const errors = [];
-  const menu = async (pane, item) => { await t.getByRole('button', { name: `${pane} options` }).click(); await t.getByRole('menu').getByRole('button', { name: item, exact: true }).click(); };
-  const open = async (id) => { await t.locator('.launcher').click(); await t.getByRole('tab', { name: 'Insert', exact: true }).click(); await t.locator('.launcher-menu').getByRole('menuitem', { name: 'Simulation' }).click(); await t.getByTestId(`sim-${id}`).click(); await t.getByTestId('sim').waitFor(); };
+  const menu = async (pane, item) => { await t.getByRole('button', { name: `${pane} options` }).click(); await t.locator('.pane-menu .menu').getByRole('button', { name: item, exact: true }).click(); };
+  const open = async (id) => { await t.locator('.launcher').click(); await t.getByRole('tab', { name: 'Insert', exact: true }).click(); await t.locator('.launcher-menu').getByRole('button', { name: 'Simulation' }).click(); await t.getByTestId(`sim-${id}`).click(); await t.getByTestId('sim').waitFor(); };
   const read = async (k) => t.locator('.sim-read > div').filter({ has: t.locator('dt', { hasText: new RegExp(`^${k}`) }) }).locator('dd').textContent();
 
   await step('The lens: values, dragging the object, and predict then see', async () => {
@@ -22,7 +22,7 @@ try {
     await t.waitForURL(/\/board\//);
     await t.locator('.launcher').click();
     await t.getByRole('tab', { name: 'Insert', exact: true }).click();
-    await t.locator('.launcher-menu').getByRole('menuitem', { name: 'Simulation' }).click();
+    await t.locator('.launcher-menu').getByRole('button', { name: 'Simulation' }).click();
     await t.getByTestId('sim-waves').waitFor();
     await shot(t, 'm4-sims-library.png');
     await t.getByTestId('sim-optics').click();

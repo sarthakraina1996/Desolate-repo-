@@ -316,3 +316,16 @@ html:has(.board-screen) { overflow: hidden; } /* a fraction of a pixel must not 
   .topbar > .row > .btn.icon-only { padding: 0; }
   .topbar > .row > span.btn.lite { display: none; }
 }
+
+/* ---------- keyboard ---------- */
+.surface:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.wb-scroll:focus-visible, .astra-body:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.save-screen:focus, .studio-scrim:focus { outline: none; }
+.divider:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; border-radius: 0.5rem; }
+.keys-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.75rem 2.5rem; }
+.keys-list dl { margin: 0.625rem 0 0; display: grid; }
+.keys-list dl > div { display: grid; grid-template-columns: 7.75rem 1fr; gap: 0.75rem; align-items: baseline; padding: 0.5rem 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
+.keys-list dl > div:last-child { border-bottom: 0; }
+.keys-list dt { white-space: nowrap; }
+.keys-list dd { margin: 0; color: var(--soft); }
+.keys-list kbd { display: inline-block; min-width: 1.75rem; padding: 0.0625rem 0.4375rem; margin-right: 0.25rem; border: 1px solid var(--field); border-bottom-width: 2px; border-radius: 0.4375rem; background: #fff; font: 700 0.8125rem/1.5 var(--font); text-align: center; color: var(--text); }

@@ -47,6 +47,42 @@ test('only hosts create sessions; the class sees it, other classes and organisat
   assert.equal((await asha.post(`/api/live/sessions/${s.id}/start`)).status, 403);
 });
 
+test('a screen that asks for changes only ends up with the same room as one that gets everything', async () => {
+  const { merge } = await import('../../client/src/lib/room.js');
+  const s = await newSession();
+  await teacher.post(`/api/live/sessions/${s.id}/start`);
+  const { s: host } = await joinLive(srv, teacher, s.id, { brief: true });
+  const { s: whole } = await joinLive(srv, teacher, s.id);
+  const { s: a, first: door } = await joinLive(srv, asha, s.id, { brief: true });
+  assert.equal(door.t, 'waiting');
+  await host.next((m) => m.peopleChanged?.set.some((p) => p.name === 'Asha' && p.state === 'waiting'));
+  host.send({ t: 'admit', subject: `u:${ashaId}` });
+  await a.next('welcome');
+  const { s: b } = await joinLive(srv, ben, s.id, { brief: true });
+  host.send({ t: 'admit', subject: `u:${benId}` });
+  await b.next('welcome');
+  a.send({ t: 'hand', up: true });
+  await host.next((m) => m.peopleChanged?.set.some((p) => p.name === 'Asha' && p.hand));
+  b.close();
+  await a.next((m) => m.peersChanged?.gone.length && m.peopleChanged?.gone.includes(`u:${benId}`));
+  await new Promise((r) => { setTimeout(r, 100); });
+  // Replays everything a brief screen was sent, from its welcome on.
+  const replay = (sock) => {
+    let people = [], peers = [];
+    for (const m of sock.all) {
+      if (m.t === 'welcome') ({ people, peers } = m);
+      else if (m.t === 'state') { assert.equal(m.people, undefined); people = merge(people, 'subject', m.peopleChanged); peers = merge(peers, 'cid', m.peersChanged); }
+    }
+    return { people: people.map((p) => JSON.stringify(p)).sort(), peers: peers.map((p) => p.cid).sort() };
+  };
+  const full = whole.all.filter((m) => m.people).at(-1);
+  assert.deepEqual(replay(host).people, full.people.map((p) => JSON.stringify(p)).sort());
+  assert.deepEqual(replay(host).peers, [...full.peers.map((p) => p.cid), full.you.cid].filter((x) => x !== host.all.find((m) => m.t === 'welcome').you.cid).sort());
+  const told = a.all.flatMap((m) => [...(m.people || []), ...(m.peopleChanged?.set || [])]);
+  assert.ok(told.length && told.every((p) => p.state !== 'waiting'), 'participants never hear who is waiting');
+  for (const x of [host, whole, a]) x.close();
+});
+
 test('sockets need a same-origin, fresh, single-use ticket', async () => {
   const s = await newSession();
   const t = (await asha.post(`/api/live/sessions/${s.id}/ticket`)).data.ticket;

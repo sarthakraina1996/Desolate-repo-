@@ -51,19 +51,20 @@ export function Spinner({ label = 'Loading' }) {
   return <div className="spinner" role="status" aria-label={label} />;
 }
 
-export function LoadingState({ label = 'Loading' }) {
-  return <div className="state"><Spinner label={label} /><p className="muted">{label}…</p></div>;
+// With page, this is all there is to see: it is then the page's main part, and its words the heading.
+export function LoadingState({ label = 'Loading', page, heading = page }) {
+  const Box = page ? 'main' : 'div', Text = heading ? 'h1' : 'p';
+  return <Box className="state"><Spinner label={label} /><Text className="muted loading-label">{label}…</Text></Box>;
 }
 
-// Each dialog gets its own title ID, so a dialog opened over another is named by its own title.
-export function Dialog({ title, children, onClose, wide, labelledBy: given, footer }) {
-  const auto = `dlg-${useId().replace(/:/g, '')}`;
-  const labelledBy = given || auto;
-  const ref = useRef(null);
+// Keeps the keyboard inside what is open on top: it takes the focus, Tab goes round in it, Escape
+// closes it and the focus goes back to whatever opened it.
+// A full screen takes the focus itself, so a tablet does not open its keyboard over it.
+export function useModal(ref, onClose, { screen = false } = {}) {
   useEffect(() => {
     const prev = document.activeElement;
     const el = ref.current;
-    const first = el?.querySelector('input, select, textarea, button:not([data-close])');
+    const first = !screen && el?.querySelector('input, select, textarea, button:not([data-close])');
     (first || el)?.focus();
     const onKey = (e) => {
       // Only the topmost dialog (the one holding focus) answers Escape.
@@ -71,13 +72,22 @@ export function Dialog({ title, children, onClose, wide, labelledBy: given, foot
       if (e.key === 'Tab' && el) {
         const f = [...el.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
         if (!f.length) return;
-        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === f.length - 1 || (i < 0 && document.activeElement === el))) { e.preventDefault(); f[0].focus(); }
       }
     };
     window.addEventListener('keydown', onKey, true);
     return () => { window.removeEventListener('keydown', onKey, true); prev?.focus?.(); };
-  }, [onClose]);
+  }, [ref, onClose, screen]);
+}
+
+// Each dialog gets its own title ID, so a dialog opened over another is named by its own title.
+export function Dialog({ title, children, onClose, wide, labelledBy: given, footer }) {
+  const auto = `dlg-${useId().replace(/:/g, '')}`;
+  const labelledBy = given || auto;
+  const ref = useRef(null);
+  useModal(ref, onClose);
   // Drawn at the top of the page, so whatever opened it cannot clip, move or scale it. A form in
   // it belongs to it alone, never to a form around the button that opened it.
   return createPortal(
@@ -109,10 +119,10 @@ export function ToastHost({ children }) {
       {children}
       <div aria-live="polite" className="sr-only">{toast?.message}</div>
       {toast && (
-        <div className="toast" key={toast.key}>
+        <section className="toast" key={toast.key} aria-label="Message">
           <span>{toast.message}</span>
           {toast.action && <button className="linkbtn" onClick={() => { toast.action.run(); setToast(null); }}>{toast.action.label}</button>}
-        </div>
+        </section>
       )}
     </ToastCtx.Provider>
   );

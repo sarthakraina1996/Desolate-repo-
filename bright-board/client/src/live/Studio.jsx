@@ -1,10 +1,10 @@
 // Live studio, presenter view: review the audience view, choose who can join and the room
 // rules, then start. The preview is what the audience scene contains: the board page only, never
 // the dock, launcher, chat, notes, people or notifications.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { get, post, patch } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
-import { useAction, ErrorText, fmtTime } from '../ui/common.jsx';
+import { useAction, useModal, ErrorText, fmtTime } from '../ui/common.jsx';
 import AudienceStage from './AudienceStage.jsx';
 import { buildScene } from './scene.js';
 import { SessionForm } from '../pages/Live.jsx';
@@ -28,8 +28,12 @@ export default function Studio({ me, board, pane, frame, mediaUrl, onStarted, on
     onStarted(s.id);
   });
 
+  const box = useRef(null);
+  const close = useRef(onClose); close.current = onClose;
+  const leave = useCallback(() => close.current(), []);
+  useModal(box, leave, { screen: true });
   return (
-    <div className="studio-scrim" role="dialog" aria-modal="true" aria-labelledby="studio-title">
+    <div ref={box} tabIndex={-1} className="studio-scrim" role="dialog" aria-modal="true" aria-labelledby="studio-title">
       <div className="studio">
         <div className="spread studio-head">
           <div>
