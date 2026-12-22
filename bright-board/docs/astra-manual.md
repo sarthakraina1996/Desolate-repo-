@@ -26,8 +26,18 @@ backup leaves out the server's secret, which has to be kept separately.
 Pick Pen, Highlight, Eraser, Shapes, Text or Select in the dock at the bottom of the board. The
 four quick colours sit beside the tools; the rainbow button opens the full palette with recent
 colours. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. A finger draws until a pen is
-used; from then on one finger moves the page and a resting palm is ignored. A panel that reports its
-pen as touch cannot tell the two apart. Two fingers zoom and move the page.
+used; from then on one finger moves the page and a resting palm is ignored. The rubber end of a pen
+erases, whichever tool is chosen. Two fingers of one hand zoom and move the page.
+
+## Two people writing at once
+
+On a big touch panel several people can write on one whiteboard at the same time: with their
+fingers, or with pens on a panel that tells its pens apart. The board knows two people from one hand
+by the distance between them, so set the real diagonal in Display settings, stand at least a
+forearm apart, and zoom with one hand. They share the chosen tool and colour, and Undo takes back
+the last thing written by either. After a pen has been used, fingers move the page, so then
+everyone needs a pen. On a tablet or a laptop only pens can write together. To give each
+person a page of their own, choose Split and write on one side each.
 
 ## Shape correction
 

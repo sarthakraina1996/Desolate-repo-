@@ -90,6 +90,26 @@ try {
     assert.equal(await paths(asha).count(), 2, 'the finished stroke replaces the live one, not added twice');
   });
 
+  await step('Two people writing at the board are both seen while they write', async () => {
+    // The browser's test interface has one pen, so two are made in the page.
+    const pens = (list) => teacher.evaluate((evs) => {
+      const s = document.querySelector('.pane .surface'), b = s.getBoundingClientRect();
+      s.setPointerCapture = () => {};
+      for (const [type, id, x, y] of evs) s.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'pen', clientX: b.left + x, clientY: b.top + y, pressure: 0.6, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1 }));
+    }, list);
+    await pens([['pointerdown', 60, 160, 420], ['pointerdown', 61, 700, 420]]);
+    for (let i = 1; i <= 12; i++) { await pens([['pointermove', 60, 160 + i * 14, 420 + i * 3], ['pointermove', 61, 700 + i * 14, 420 - i * 3]]); await teacher.waitForTimeout(16); }
+    await asha.waitForFunction(() => document.querySelectorAll('[data-testid="audience-stage"] path').length === 4);
+    await pens([['pointerup', 60, 328, 456]]);
+    await pens([['pointermove', 61, 900, 380]]);
+    await asha.waitForTimeout(300);
+    assert.equal(await paths(asha).count(), 4, 'the second stroke stays when the first is finished');
+    await pens([['pointerup', 61, 900, 380]]); await asha.waitForTimeout(300);
+    assert.equal(await paths(asha).count(), 4);
+    for (let i = 0; i < 2; i++) await teacher.getByRole('button', { name: 'Undo', exact: true }).click();
+    await asha.waitForFunction(() => document.querySelectorAll('[data-testid="audience-stage"] path').length === 2);
+  });
+
   await step('Text written on the board reaches the audience; private chat does not', async () => {
     await teacher.keyboard.press('t');
     const surface = teacher.locator('.pane .surface').first();

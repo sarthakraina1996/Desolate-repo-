@@ -260,7 +260,7 @@ function Calibrate({ hand, initial, onClose, onSave }) {
     if (!p) return;
     pen.current = null;
     const secs = Math.max(0.05, (e.timeStamp - p.t0) / 1000);
-    setInput({ kind: e.pointerType === 'pen' ? 'Pen' : e.pointerType === 'touch' ? 'Touch' : 'Mouse', pressure: p.pressure, rate: Math.round(p.n / secs) });
+    setInput({ kind: e.pointerType === 'pen' ? 'Pen' : e.pointerType === 'touch' ? 'Touch' : 'Mouse', pressure: p.pressure, rate: Math.round(p.n / secs), touches: navigator.maxTouchPoints || 0 });
   };
 
   return (
@@ -282,7 +282,7 @@ function Calibrate({ hand, initial, onClose, onSave }) {
         )}
       </div>
       <p className="small muted" style={{ marginTop: '0.75rem' }} aria-live="polite">
-        {input ? `${input.kind} detected · ${input.pressure ? 'pressure supported' : 'no pressure data'} · about ${input.rate} samples per second.` : 'Waiting for a stroke…'}
+        {input ? `${input.kind} detected · ${input.pressure ? 'pressure supported' : 'no pressure data'} · about ${input.rate} samples per second${input.touches > 1 ? ` · up to ${input.touches} touches at once` : ''}.` : 'Waiting for a stroke…'}
       </p>
     </Dialog>
   );

@@ -430,7 +430,7 @@ export default function BoardScreen({ me, boardId, offline }) {
     setTimeout(() => { showAll(pane, pane.pages[r.page], pane.pages[r.page].objects); requestSelection(r.pane, r.page, [r.id]); }, 60);
   };
   const presenting = !!liveId && room.status === 'in' && room.isHost;
-  const pub = useRef({ scene: '', frame: '', media: new Set(), timer: 0, ink: 0, inkNext: null, laser: 0, laserNext: undefined });
+  const pub = useRef({ scene: '', frame: '', media: new Set(), timer: 0, ink: 0, inkNext: new Map(), laser: 0, laserNext: undefined });
   const publish = useCallback(() => {
     const st = pub.current;
     if (!presenting || !presented) return;
@@ -468,15 +468,24 @@ export default function BoardScreen({ me, boardId, offline }) {
     const st = pub.current;
     if (!presenting) return;
     if (stroke) {
-      recFeed.current.set({ ink: { [stroke.id]: stroke } });
-      st.inkNext = stroke;
+      recFeed.current.set({ ink: { ...recFeed.current.get().ink, [stroke.id]: stroke } });
+      st.inkNext.set(stroke.id, stroke); // several people may be writing: the newest state of each stroke
       if (st.ink) return;
-      st.ink = setTimeout(() => { st.ink = 0; if (st.inkNext) room.send({ t: 'ink', stroke: cleanObject(st.inkNext) }); st.inkNext = null; }, 50);
+      st.ink = setTimeout(() => {
+        st.ink = 0;
+        for (const k of st.inkNext.values()) room.send({ t: 'ink', stroke: cleanObject(k) });
+        st.inkNext.clear();
+      }, 50 * Math.max(1, Object.keys(recFeed.current.get().ink).length / 4)); // the room takes 90 messages a second
       return;
     }
-    clearTimeout(st.ink); st.ink = 0; st.inkNext = null;
+    st.inkNext.delete(doneId);
+    if (!st.inkNext.size) { clearTimeout(st.ink); st.ink = 0; }
     // After pen-up the page (with the finished stroke or the shape it became) goes first.
-    setTimeout(() => { publishRef.current(); room.send({ t: 'ink', cancel: doneId }); recFeed.current.set({ ink: {} }); }, 0);
+    setTimeout(() => {
+      publishRef.current(); room.send({ t: 'ink', cancel: doneId });
+      const { [doneId]: _, ...rest } = recFeed.current.get().ink;
+      recFeed.current.set({ ink: rest });
+    }, 0);
   }, [presenting, room.send]);
   const onLaser = useCallback((w) => {
     const st = pub.current;

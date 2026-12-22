@@ -131,7 +131,7 @@ export function BoardPane(props) {
   return (
     <PaneFrame {...props} menu={menu} controls={<PageControls page={pane.page} count={pane.pages.length} onPage={goPage} onAdd={addPage} />}>
       <Surface paneId={pane.id} page={pane.page} objects={page.objects} view={view} setView={setView} tool={tool}
-        apply={store.apply} undo={store.undo} paper={page.background} active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
+        apply={store.apply} paper={page.background} active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
         onLiveInk={props.presenting?.onLiveInk} onLaser={props.presenting?.onLaser} />
       <ZoomChip view={view} setView={setView} />
     </PaneFrame>
@@ -198,7 +198,7 @@ export function DocumentPane(props) {
         {error ? <PaneError message={error} /> : !section || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
           <>
             <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
-              apply={store.apply} undo={store.undo} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
+              apply={store.apply} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={size} underlay={<DocPage html={section.html} lang={doc.language} onHeight={setHeight} />} />
             <ZoomChip view={view} setView={setView} onFit={fitWidth} />
           </>
@@ -305,7 +305,7 @@ export function PdfPane(props) {
         {error ? <PaneError message={error} /> : !size || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
           <>
             <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
-              apply={store.apply} undo={store.undo} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
+              apply={store.apply} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={size} underlay={<PdfCanvas page={size.page} size={size} zoom={view.zoom} />} />
             {measuring && <Measuring pane={pane} store={store} view={view} box={box} close={() => setMeasuring(false)} />}
             <ZoomChip view={view} setView={setView} onFit={() => setView(fitView(size, box))} />
@@ -380,7 +380,7 @@ export function ImagePane(props) {
       <div ref={body} className="fill">
         {error ? <PaneError message={error} /> : !img || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
           <>
-            <Surface paneId={pane.id} page={0} objects={objects} view={view} setView={setView} tool={tool} apply={store.apply} undo={store.undo}
+            <Surface paneId={pane.id} page={0} objects={objects} view={view} setView={setView} tool={tool} apply={store.apply}
               paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={img} underlay={<img src={img.url} alt={pane.title} draggable={false} style={{ width: img.width, height: img.height, display: 'block' }} />} />
             {measuring && <Measuring pane={pane} store={store} view={view} box={box} close={() => setMeasuring(false)} />}

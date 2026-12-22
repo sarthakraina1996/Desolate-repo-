@@ -3,6 +3,7 @@
 import { get, put } from './api.js';
 import { kvGet, kvSet } from './idb.js';
 import { displayKey, displaySnapshot } from './device.js';
+import { handReach } from '@shared/touch.js';
 
 export const DEVICE_TYPES = [
   { value: 'laptop', label: 'Laptop' },
@@ -27,6 +28,10 @@ export function defaultProfile() {
   };
 }
 
+// How far one hand reaches on this screen, for telling two writers from one. See shared/touch.js.
+let current = null;
+export const reach = () => handReach(current || defaultProfile(), window.screen);
+
 export function applyScale(scale) {
   document.documentElement.style.fontSize = `${(16 * (Number(scale) || 100)) / 100}px`;
 }
@@ -42,6 +47,7 @@ export async function loadDisplayProfile(userId, { online = true } = {}) {
   }
   const profile = { ...defaultProfile(), ...(p || {}) };
   applyScale(profile.scale);
+  current = profile;
   return profile;
 }
 
@@ -49,5 +55,6 @@ export async function saveDisplayProfile(userId, profile) {
   const key = `display:${userId}:${displayKey()}`;
   await kvSet(key, profile).catch(() => {});
   applyScale(profile.scale);
+  current = profile;
   try { await put(`/api/me/displays/${encodeURIComponent(displayKey())}`, profile); } catch { /* kept locally; synced on next save */ }
 }

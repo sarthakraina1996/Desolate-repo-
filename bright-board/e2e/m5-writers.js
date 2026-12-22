@@ -1,0 +1,234 @@
+// Several hands on one whiteboard: two people writing at once, a pinch told apart from them, a palm
+// that lands while the pen writes, and the rubber end of a pen. Runs on the edition with no account,
+// as the packages carry it. Fingers are real touch events; pens other than the first, and the
+// rubber end, are made in the page because the browser's test interface has no such device.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { chromium, root, out } from './harness.js';
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.json': 'application/json' };
+const files = http.createServer((q, r) => {
+  const f = path.join(root, 'client', 'dist-device', new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+await new Promise((r) => { files.listen(0, '127.0.0.1', r); });
+const base = `http://127.0.0.1:${files.address().port}/`;
+const browser = await chromium.launch();
+const errors = [], results = [];
+const only = process.argv[2];
+
+// A fresh 1920 × 1080 touch panel with an empty board. 75 inches unless told otherwise.
+async function panel({ inches = '75', width = 1920, height = 1080 } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, screen: { width, height }, hasTouch: true });
+  await ctx.addInitScript(() => {
+    const set = Element.prototype.setPointerCapture;
+    Element.prototype.setPointerCapture = function capture(id) { try { set.call(this, id); } catch { /* a pointer made by the test */ } };
+  });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(8000);
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(base);
+  if (inches) {
+    await p.getByRole('button', { name: 'Display settings' }).click();
+    await p.getByLabel('Diagonal').selectOption(inches);
+    await p.getByRole('button', { name: 'Save display' }).click();
+  }
+  await p.getByRole('button', { name: /New board/ }).click();
+  await p.locator('.surface').first().waitFor();
+  await p.waitForTimeout(400);
+  const b = await p.locator('.surface').first().boundingBox();
+  const cdp = await ctx.newCDPSession(p);
+  const down = new Map();
+  // One finger lifting while others stay is a change of the active points, not the end of the touch.
+  const send = (type) => cdp.send('Input.dispatchTouchEvent', { type: type === 'touchEnd' && down.size ? 'touchMove' : type, touchPoints: [...down].map(([id, [x, y]]) => ({ x: b.x + x, y: b.y + y, id })) });
+  const finger = {
+    down: (id, x, y) => { down.set(id, [x, y]); return send('touchStart'); },
+    move: (pts) => { for (const [id, x, y] of pts) down.set(id, [x, y]); return send('touchMove'); },
+    up: (id) => { down.delete(id); return send('touchEnd'); },
+  };
+  // A pen (or its rubber end) with its own id, sent to the board directly.
+  const pen = (type, id, x, y, { rubber = false } = {}) => p.evaluate(({ type, id, x, y, rubber }) => {
+    const on = type !== 'pointerup';
+    document.querySelector('.surface').dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'pen', clientX: x, clientY: y, pressure: on ? 0.6 : 0, button: type === 'pointermove' ? -1 : rubber ? 5 : 0, buttons: on ? (rubber ? 32 : 1) : 0 }));
+  }, { type, id, x: b.x + x, y: b.y + y, rubber });
+  const ink = () => p.evaluate(() => [...document.querySelectorAll('.surface svg.ink > g > path[fill]:not(.live)')].filter((e) => e.getAttribute('d')).map((e) => { const r = e.getBBox(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }));
+  const drawing = () => p.evaluate(() => [...document.querySelectorAll('.surface .live')].filter((e) => e.getAttribute('d')).length);
+  const place = () => p.evaluate(() => document.querySelector('.surface svg.ink > g').getAttribute('transform'));
+  return { ctx, p, finger, pen, ink, drawing, place, settle: () => p.waitForTimeout(200) };
+}
+const queue = [];
+const step = (name, fn, opts) => { queue.push(() => run(name, fn, opts)); };
+async function run(name, fn, opts) {
+  if (only && !name.toLowerCase().includes(only.toLowerCase())) return;
+  let s;
+  try { s = await panel(opts); await fn(s); results.push(true); console.log(`  ✓ ${name}`); } catch (e) {
+    results.push(false); console.log(`  ✗ ${name}\n    ${e.stack?.split('\n').slice(0, 5).join('\n    ')}`);
+    await s?.p.screenshot({ path: path.join(out, `m5-writers-failed-${results.length}.png`) }).catch(() => {});
+  } finally { await s?.ctx.close(); }
+}
+const near = (a, b, d = 14) => Math.abs(a - b) <= d;
+
+step('Two people write at the same time, and both strokes are whole', async ({ p, finger, ink, drawing, place, settle }) => {
+  const at = await place();
+  await finger.down(1, 200, 200);
+  for (let i = 1; i <= 6; i++) { await finger.move([[1, 200 + i * 20, 200 + i * 8]]); await p.waitForTimeout(16); }
+  await finger.down(2, 1200, 300);
+  for (let i = 1; i <= 12; i++) { await finger.move([[1, 320 + i * 20, 248 + i * 8], [2, 1200 + i * 25, 300 + i * 10]]); await p.waitForTimeout(16); }
+  assert.equal(await drawing(), 2, 'both strokes show while they are written');
+  await p.screenshot({ path: path.join(out, 'm5-writers-two.png') });
+  await finger.up(1);
+  for (let i = 1; i <= 4; i++) { await finger.move([[2, 1500 + i * 20, 420]]); await p.waitForTimeout(16); }
+  await finger.up(2); await settle();
+  const all = await ink();
+  assert.equal(all.length, 2); assert.equal(await place(), at, 'the page did not move');
+  assert.ok(near(all[0].w, 360) && near(all[0].h, 144), JSON.stringify(all)); assert.ok(near(all[1].w, 380) && near(all[1].h, 120), JSON.stringify(all));
+});
+
+step('Two people who start in the same moment both write', async ({ p, finger, ink, settle }) => {
+  await finger.down(1, 200, 300); await finger.down(2, 1300, 300);
+  for (let i = 1; i <= 10; i++) { await finger.move([[1, 200 + i * 20, 300 + i * 5], [2, 1300 + i * 20, 300 + i * 9]]); await p.waitForTimeout(16); }
+  await finger.up(1); await finger.up(2); await settle();
+  assert.equal((await ink()).length, 2);
+});
+
+step('Four people write at once', async ({ p, finger, ink, settle }) => {
+  const x = [100, 560, 1020, 1480];
+  for (const i of [0, 1, 2, 3]) await finger.down(i + 1, x[i], 250);
+  for (let k = 1; k <= 10; k++) { await finger.move(x.map((v, i) => [i + 1, v + k * 15, 250 + k * (6 + i * 4)])); await p.waitForTimeout(16); }
+  for (const i of [0, 1, 2, 3]) await finger.up(i + 1);
+  await settle(); assert.equal((await ink()).length, 4);
+});
+
+step('Two fingers of one hand still zoom, and draw nothing', async ({ p, finger, ink, settle }) => {
+  await finger.down(1, 700, 400); await finger.move([[1, 702, 400]]); await finger.down(2, 850, 400);
+  for (let i = 1; i <= 10; i++) { await finger.move([[1, 702 - i * 8, 400], [2, 850 + i * 8, 400]]); await p.waitForTimeout(16); }
+  await finger.up(1); await finger.up(2); await settle();
+  assert.notEqual(await p.locator('.zoom-chip button[data-zoom]').textContent(), '100%'); assert.equal((await ink()).length, 0);
+});
+
+step('A palm that lands by a finger or a plain stylus that is writing costs nothing', async ({ p, finger, ink, place, settle }) => {
+  const at = await place();
+  await finger.down(1, 400, 400);
+  for (let i = 1; i <= 15; i++) { await finger.move([[1, 400 + i * 8, 400 + (i % 5) * 6]]); await p.waitForTimeout(18); }
+  await finger.down(2, 600, 500);
+  for (let i = 1; i <= 10; i++) { await finger.move([[1, 520 + i * 8, 400 + (i % 5) * 6], [2, 600 + i * 8, 500]]); await p.waitForTimeout(16); }
+  await finger.up(1); await finger.up(2); await settle();
+  const all = await ink();
+  assert.equal(all.length, 1); assert.ok(near(all[0].w, 200), JSON.stringify(all)); assert.equal(await place(), at);
+});
+
+step('While one person writes, another’s pinch does not move the page', async ({ p, finger, ink, place, settle }) => {
+  const at = await place();
+  await finger.down(1, 200, 250);
+  for (let i = 1; i <= 15; i++) { await finger.move([[1, 200 + i * 8, 250]]); await p.waitForTimeout(18); }
+  await finger.down(2, 1300, 500); await finger.down(3, 1400, 500);
+  for (let i = 1; i <= 8; i++) { await finger.move([[1, 320 + i * 8, 250], [2, 1300 - i * 8, 500], [3, 1400 + i * 8, 500]]); await p.waitForTimeout(16); }
+  for (const i of [1, 2, 3]) await finger.up(i);
+  await settle(); assert.equal(await place(), at); assert.ok((await ink()).some((o) => near(o.w, 184)));
+});
+
+step('A palm that lands while the pen writes does not touch the stroke or the page', async ({ p, pen, finger, ink, place, settle }) => {
+  const at = await place();
+  await pen('pointerdown', 50, 300, 300);
+  for (let i = 1; i <= 6; i++) await pen('pointermove', 50, 300 + i * 15, 300);
+  await finger.down(1, 480, 420); await finger.move([[1, 500, 440]]); await finger.move([[1, 530, 470]]);
+  for (let i = 1; i <= 10; i++) await pen('pointermove', 50, 390 + i * 15, 300);
+  await finger.move([[1, 560, 520]]);
+  await pen('pointerup', 50, 540, 300); await finger.up(1); await settle();
+  const all = await ink();
+  assert.equal(await place(), at, 'the page did not move'); assert.equal(all.length, 1);
+  assert.ok(near(all[0].w, 240) && all[0].h < 14, JSON.stringify(all));
+  await p.waitForTimeout(400);
+  await finger.down(2, 900, 500); for (let i = 1; i <= 6; i++) await finger.move([[2, 900 + i * 10, 500]]); await finger.up(2); await settle();
+  assert.notEqual(await place(), at, 'a finger on its own still moves the page'); assert.equal((await ink()).length, 1);
+});
+
+step('A palm that lands just before the first pen stroke leaves no mark', async ({ pen, finger, ink, place, settle }) => {
+  const at = await place();
+  await finger.down(1, 400, 390); await finger.move([[1, 404, 394]]);
+  await pen('pointerdown', 50, 300, 300);
+  for (let i = 1; i <= 10; i++) { await pen('pointermove', 50, 300 + i * 15, 300); if (i % 3 === 0) await finger.move([[1, 404 + i * 4, 394]]); }
+  await pen('pointerup', 50, 450, 300); await finger.up(1); await settle();
+  const all = await ink();
+  assert.equal(all.length, 1, JSON.stringify(all)); assert.ok(near(all[0].w, 150) && all[0].h < 14); assert.equal(await place(), at);
+});
+
+step('Two pens write at once', async ({ pen, ink, drawing, settle }) => {
+  await pen('pointerdown', 50, 300, 300); await pen('pointerdown', 51, 420, 500);
+  for (let i = 1; i <= 10; i++) { await pen('pointermove', 50, 300 + i * 15, 300); await pen('pointermove', 51, 420 + i * 20, 500 + i * 6); }
+  assert.equal(await drawing(), 2);
+  await pen('pointerup', 51, 620, 560); await pen('pointerup', 50, 450, 300); await settle();
+  const all = await ink();
+  assert.equal(all.length, 2); assert.ok(all.some((o) => near(o.w, 150) && o.h < 14) && all.some((o) => near(o.w, 200) && near(o.h, 60)), JSON.stringify(all));
+});
+
+step('The rubber end of a pen erases with any tool, in one undo step, and the tip writes again', async ({ p, pen, ink, settle }) => {
+  const line = async (y) => { await pen('pointerdown', 50, 300, y); for (let i = 1; i <= 8; i++) await pen('pointermove', 50, 300 + i * 30, y); await pen('pointerup', 50, 540, y); };
+  const rub = async (x) => { await pen('pointerdown', 50, x, 260, { rubber: true }); for (let i = 1; i <= 8; i++) await pen('pointermove', 50, x, 260 + i * 20, { rubber: true }); await pen('pointerup', 50, x, 420, { rubber: true }); await settle(); };
+  await line(300); await line(400); await line(600); await settle();
+  assert.equal((await ink()).length, 3);
+  await rub(420); assert.equal((await ink()).length, 1, 'two lines rubbed out');
+  assert.equal(await p.getByRole('button', { name: 'Pen', exact: true }).getAttribute('aria-pressed'), 'true', 'the pen is still chosen');
+  await p.keyboard.press('Control+z'); await settle(); assert.equal((await ink()).length, 3, 'one Undo brings both back');
+  await p.keyboard.press('v'); await rub(420); assert.equal((await ink()).length, 1, 'also with Select chosen');
+  await p.keyboard.press('p'); await line(500); await settle(); assert.equal((await ink()).length, 2);
+});
+
+step('One person erases while another writes', async ({ p, pen, ink, settle }) => {
+  await pen('pointerdown', 50, 300, 300); for (let i = 1; i <= 8; i++) await pen('pointermove', 50, 300 + i * 30, 300); await pen('pointerup', 50, 540, 300);
+  await pen('pointerdown', 51, 900, 400);
+  await pen('pointerdown', 50, 420, 260, { rubber: true });
+  for (let i = 1; i <= 8; i++) { await pen('pointermove', 50, 420, 260 + i * 10, { rubber: true }); await pen('pointermove', 51, 900 + i * 20, 400); }
+  await pen('pointerup', 50, 420, 340, { rubber: true }); await pen('pointerup', 51, 1060, 400); await settle();
+  const all = await ink(); assert.equal(all.length, 1); assert.ok(all[0].x > 880, JSON.stringify(all));
+  await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await settle(); assert.equal((await ink()).length, 1);
+});
+
+step('Keep original restores the right stroke when someone else has written since', async ({ p, pen, ink, settle }) => {
+  const ring = Array.from({ length: 33 }, (_, i) => [600 + 90 * Math.cos((i * Math.PI) / 16), 350 + 88 * Math.sin((i * Math.PI) / 16)]);
+  await pen('pointerdown', 50, ...ring[0]);
+  for (const q of ring.slice(1)) await pen('pointermove', 50, ...q);
+  await p.locator('.ghost-label').waitFor();
+  await pen('pointerdown', 51, 1200, 300); await pen('pointermove', 51, 1230, 320);
+  await pen('pointerup', 50, ...ring[32]);
+  for (let i = 1; i <= 8; i++) await pen('pointermove', 51, 1230 + i * 20, 320 + (i % 2) * 40);
+  await pen('pointerup', 51, 1390, 320); await settle();
+  assert.equal(await p.locator('.surface svg.ink > g > ellipse').count(), 1); assert.equal((await ink()).length, 1);
+  await p.getByRole('button', { name: 'Keep original' }).click(); await settle();
+  assert.equal(await p.locator('.surface svg.ink > g > ellipse').count(), 0); assert.equal((await ink()).length, 2);
+});
+
+step('Turning the page does not carry a stroke that is being written with it', async ({ p, pen, ink, settle }) => {
+  await pen('pointerdown', 50, 300, 300); for (let i = 1; i <= 6; i++) await pen('pointermove', 50, 300 + i * 30, 300);
+  await p.getByRole('button', { name: 'Add page' }).first().click(); await settle();
+  await pen('pointermove', 50, 600, 300); await pen('pointerup', 50, 600, 300); await settle();
+  assert.equal((await ink()).length, 0, 'the new page is empty');
+  await p.getByRole('button', { name: 'Previous page' }).first().click(); await settle();
+  assert.equal((await ink()).length, 1);
+});
+
+step('On a tablet two far fingers are still a pinch', async ({ p, finger, ink, settle }) => {
+  await finger.down(1, 300, 300); await finger.down(2, 900, 300);
+  for (let i = 1; i <= 8; i++) { await finger.move([[1, 300 + i * 15, 300], [2, 900 - i * 15, 300]]); await p.waitForTimeout(16); }
+  await finger.up(1); await finger.up(2); await settle();
+  assert.notEqual(await p.locator('.zoom-chip button[data-zoom]').textContent(), '100%'); assert.equal((await ink()).length, 0);
+}, { inches: 'tablet', width: 1280, height: 800 });
+
+step('Before the screen size is set, two people far apart can still write', async ({ p, finger, ink, settle }) => {
+  await finger.down(1, 200, 250);
+  for (let i = 1; i <= 15; i++) { await finger.move([[1, 200 + i * 8, 250]]); await p.waitForTimeout(18); }
+  await finger.down(2, 1300, 300);
+  for (let i = 1; i <= 8; i++) { await finger.move([[1, 320 + i * 8, 250], [2, 1300 + i * 15, 300]]); await p.waitForTimeout(16); }
+  await finger.up(1); await finger.up(2); await settle(); assert.equal((await ink()).length, 2);
+}, { inches: null });
+
+// Each step has a page of its own, so three run at a time.
+await Promise.all([0, 1, 2].map(async () => { while (queue.length) await queue.shift()(); }));
+await browser.close(); files.close();
+if (errors.length) console.log(`  page errors: ${[...new Set(errors)].join(' | ')}`);
+const ok = results.filter(Boolean).length;
+console.log(`\n${ok}/${results.length} steps passed.`);
+process.exit(ok === results.length && !errors.length ? 0 : 1);

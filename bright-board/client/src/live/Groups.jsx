@@ -141,7 +141,7 @@ export function GroupBoard({ room, toast, onCopy }) {
           : <button className="btn sm" aria-pressed={!!here.help} onClick={() => room.send({ t: 'bo.help', on: !here.help })} data-testid="bo-help"><Icon name="user" size={16} />{here.help ? 'Help is coming' : 'Ask for help'}</button>}
       </header>
       <div className="gb-surface"><Guard key={b.group}>
-        <Surface paneId="g" page={0} objects={objects} view={view} setView={setView} tool={tool} apply={apply} undo={undoOne} setTool={(t) => setTool((x) => ({ ...x, ...t }))} paper="squared" active onActivate={() => {}} toast={toast} mediaUrl={async (h) => surface.get(h) || null} readOnly={!!room.you?.muted && !room.isHost} />
+        <Surface paneId="g" page={0} objects={objects} view={view} setView={setView} tool={tool} apply={apply} setTool={(t) => setTool((x) => ({ ...x, ...t }))} paper="squared" active onActivate={() => {}} toast={toast} mediaUrl={async (h) => surface.get(h) || null} readOnly={!!room.you?.muted && !room.isHost} />
       </Guard></div>
       <nav className="gb-tools" aria-label="Group board tools">
         {TOOLS.map(([k, icon, label]) => <button key={k} className="btn icon-only" aria-label={label} title={label} aria-pressed={tool.tool === k} onClick={() => setTool({ ...tool, tool: k })}><Icon name={icon} /></button>)}
