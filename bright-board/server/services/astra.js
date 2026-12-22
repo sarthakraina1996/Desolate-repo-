@@ -96,6 +96,7 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
 
   function webStatus(u) {
     const p = policy(u.tenant_id);
+    if (!can(publicUser(u), 'web.research')) return { live: false, reason: 'person_off', message: 'Your account cannot look things up on the web.' };
     if (!p.astraWeb) return { live: false, reason: 'org_off', message: 'Live web lookup is off for your organisation. You can still open a Google search yourself.' };
     if (!web.configured) return { live: false, reason: 'not_configured', message: 'Live web lookup is not set up on this server. You can still open a Google search yourself.' };
     const left = Math.max(0, config.astra.web.dailyPerOrg - usedToday(u.tenant_id));
@@ -107,8 +108,9 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
   const orgNames = (tenantId) => db.prepare('SELECT display_name, member_id FROM users WHERE tenant_id = ?').all(tenantId).flatMap((r) => [r.display_name, r.member_id]);
 
   // Step 1: the public query, for the person to see, edit and approve. Nothing is sent anywhere.
+  const webAllowed = (u) => { allowed(u); if (!can(publicUser(u), 'web.research')) fail(403, 'web_not_allowed', 'Your account cannot look things up on the web.'); };
   function webPrepare(u, body) {
-    allowed(u);
+    webAllowed(u);
     const prompt = clean(body?.prompt, 2000).trim();
     if (!prompt) fail(400, 'no_prompt', 'Type what you want to look up.');
     const { query, removed } = sanitiseQuery(prompt, { names: orgNames(u.tenant_id) });
@@ -118,7 +120,7 @@ export function createAstra({ db, config, accounts, storage, fetchImpl, provider
 
   // Step 2: the approved query goes to Google. It must already be clean.
   async function webSearch(u, body) {
-    allowed(u);
+    webAllowed(u);
     const query = clean(body?.query, 400).trim();
     const lang = LANGUAGES[body?.language] ? body.language : 'en';
     const { query: safe, removed } = sanitiseQuery(query, { names: orgNames(u.tenant_id) });

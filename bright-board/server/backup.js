@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { openDatabase } from './db.js';
+import { eraseAgain } from './services/privacy.js';
 
 const FORMAT = 'bright-board-backup', VERSION = 1, DB = 'bright-board.db', DIRS = ['blobs', 'recordings'];
 export const fingerprint = (secret) => crypto.createHmac('sha256', secret).update('bright-board backup').digest('hex').slice(0, 16);
@@ -54,6 +56,8 @@ export async function createBackup({ config, to, at = new Date() }) {
   }
   fs.writeFileSync(path.join(part, 'backup.json'), JSON.stringify({ format: FORMAT, version: VERSION, createdAt: at.toISOString(), migrations, secret: fingerprint(config.secret), files }, null, 2));
   fs.renameSync(part, dir);
+  // The server check shows when the last backup was made.
+  fs.writeFileSync(path.join(config.dataDir, 'last-backup.json'), JSON.stringify({ at: at.toISOString() }));
   return { dir, files: Object.keys(files).length, bytes: Object.values(files).reduce((n, f) => n + f.bytes, 0) };
 }
 
@@ -90,5 +94,11 @@ export async function restoreBackup({ config, from, known, at = new Date() }) {
   let aside = null;
   if (fs.existsSync(config.dataDir)) { aside = `${config.dataDir}.before-restore-${at.toISOString().slice(0, 19).replaceAll(':', '-')}`; fs.renameSync(config.dataDir, aside); }
   try { fs.renameSync(part, config.dataDir); } catch (e) { if (aside) fs.renameSync(aside, config.dataDir); throw e; }
-  return { aside, createdAt: m.createdAt, files: Object.keys(m.files).length, sameSecret: m.secret === fingerprint(config.secret) };
+  // People erased after this backup was made must not come back with it.
+  let erasedAgain = 0;
+  if (aside && fs.existsSync(path.join(aside, DB))) {
+    const before = new DatabaseSync(path.join(aside, DB), { readOnly: true }), after = openDatabase(path.join(config.dataDir, DB));
+    try { erasedAgain = eraseAgain(before, after, config.dataDir); } finally { before.close(); after.close(); }
+  }
+  return { erasedAgain, aside, createdAt: m.createdAt, files: Object.keys(m.files).length, sameSecret: m.secret === fingerprint(config.secret) };
 }

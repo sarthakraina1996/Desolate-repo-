@@ -89,7 +89,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const openAstra = (opts = {}) => { setMaths((m) => ({ ...m, open: false })); setAstra((a) => ({ ...opts, open: true, n: a.n + 1 })); };
   const mayAstra = can(u, 'ai.use');
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const canHost = can(u, 'session.run');
+  const canHost = can(u, 'session.run') && can(u, 'board.present');
   const getTicket = useCallback(async () => (await apiPost(`/api/live/sessions/${liveId}/ticket`)).ticket, [liveId]);
   const room = useLiveRoom(getTicket, { enabled: !!liveId, key: liveId });
   // Rejoin a session this board is already live in (after a reload or on another device).

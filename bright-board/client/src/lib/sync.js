@@ -139,6 +139,8 @@ async function uploadOnce(owner, id) {
     return 'done';
   }
   if (r.status === 401) { emit(id, { state: 'offline', version: meta.version, error: 'Signed out. Changes stay on this device.' }); return 'retry'; }
+  // A paused organisation: the change waits here and goes when it is resumed.
+  if (r.data?.error === 'org_paused') { emit(id, { state: 'offline', version: meta.version, error: r.data.message }); return 'retry'; }
   // Quota, permission, policy, invalid package: retrying will not help until something changes.
   meta.failedGen = gen;
   await setMeta(owner, id, meta);

@@ -4,6 +4,7 @@ import { fmtTime } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { Field, ErrorText, useAction, useModal, useToast } from '../ui/common.jsx';
 import { buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
+import { can } from '@shared/roles.js';
 import { ALONE, CLAUDE, DEVICE, STORE } from '../edition.js';
 import { DriveRows } from './Drives.jsx';
 import { EXTENSION } from '@shared/package.js';
@@ -15,6 +16,7 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
   const sync = useSyncStatus(board.id);
   const orgAllowed = me.user.permissions?.includes('storage.org');
   const onServer = board.storage === 'org';
+  const mayExport = can(me.user, 'board.export'), mayDownload = board.remoteAccess !== 'view' || can(me.user, 'board.download');
   const [history, setHistory] = useState(null);
   const refreshHistory = () => loadVersions(board.id).then(setHistory, (e) => setHistory({ error: e.message, versions: [] }));
   useEffect(() => { if (onServer && !offline) refreshHistory(); }, [onServer, offline, sync?.version]);
@@ -131,16 +133,16 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
             </div>}
             <p className="muted small" style={{ marginTop: '1rem' }}>Attendance, private messages and answer keys stay out of the {board.workspace === 'corporate' ? 'participant' : 'student'} copy. {notesCount} note{notesCount === 1 ? '' : 's'} on this board.</p>
             <div className="row" style={{ flexWrap: 'wrap', marginTop: '1.25rem' }}>
-              <button className="btn" disabled={busy} onClick={studentCopy}><Icon name="share" />Save {board.workspace === 'corporate' ? 'participant' : 'student'} copy</button>
-              <button className="btn" disabled={busy || !boardPane} onClick={() => exportPage('png')}><Icon name="download" />Page as PNG</button>
-              <button className="btn" disabled={busy || !boardPane} onClick={() => exportPage('svg')}>SVG</button>
+              <button className="btn" disabled={busy || !mayDownload} onClick={studentCopy}><Icon name="share" />Save {board.workspace === 'corporate' ? 'participant' : 'student'} copy</button>
+              {mayExport && <><button className="btn" disabled={busy || !boardPane} onClick={() => exportPage('png')}><Icon name="download" />Page as PNG</button>
+              <button className="btn" disabled={busy || !boardPane} onClick={() => exportPage('svg')}>SVG</button></>}
             </div>
           </section>
         </div>
         <ErrorText>{error}</ErrorText>
         <div className="spread" style={{ marginTop: '2rem' }}>
           <button className="btn" onClick={() => { rename(); onClose(); }}>Back to board</button>
-          <button className="btn primary lg" disabled={busy} onClick={saveToDevice}><Icon name="save" />{busy ? 'Saving…' : 'Save to device'}</button>
+          <button className="btn primary lg" disabled={busy || !mayDownload} title={mayDownload ? undefined : 'This board was shared with you to view'} onClick={saveToDevice}><Icon name="save" />{busy ? 'Saving…' : 'Save to device'}</button>
         </div>
       </div>
     </div>

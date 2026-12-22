@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openDatabase, migrationNames } from '../../server/db.js';
+import { eraseUser } from '../../server/services/privacy.js';
 import { createBackup, checkBackup, restoreBackup, fingerprint } from '../../server/backup.js';
 
 function place() {
@@ -32,6 +33,21 @@ test('a backup made while the server writes is whole, and restoring brings it al
     assert.deepEqual(codes(r.aside), ['first', 'later'], 'what was there is kept');
     const again = openDatabase(path.join(p.dataDir, 'bright-board.db')); again.close();
     assert.equal((await restoreBackup({ config: { ...p.config, secret: 'z'.repeat(40) }, from: b.dir, known: migrationNames(), at: new Date(Date.now() + 5000) })).sameSecret, false);
+  } finally { p.end(); }
+});
+
+test('people erased after a backup was made are erased from it again when it is restored', async () => {
+  const p = place(), file = path.join(p.dataDir, 'bright-board.db');
+  try {
+    const add = p.db.prepare("INSERT INTO users (id, tenant_id, member_id, display_name, email, role, status, created_at, updated_at) VALUES (?, 'first', ?, ?, ?, 'student', 'active', '2026-01-01', '2026-01-01')");
+    add.run('u-zubin', 'S-77', 'Zubin Wadia', 'zubin@first.test'); add.run('u-asha', 'S-78', 'Asha Iyer', 'asha@first.test');
+    p.db.prepare("INSERT INTO email_codes (id, email, code_hash, expires_at, created_at) VALUES ('c', 'zubin@first.test', 'x', '2026-01-01', '2026-01-01')").run();
+    const { dir } = await createBackup({ config: p.config, to: p.to });
+    eraseUser(p.db, p.dataDir, 'u-zubin'); p.db.close();
+    assert.ok(!fs.readFileSync(file).includes('Zubin Wadia') && !fs.readFileSync(file).includes('zubin@'), 'what is deleted is overwritten in the file itself');
+    const r = await restoreBackup({ config: p.config, from: dir, known: migrationNames() });
+    assert.equal(r.erasedAgain, 1);
+    assert.ok(!fs.readFileSync(file).includes('Zubin Wadia') && !fs.readFileSync(file).includes('zubin@')); assert.ok(fs.readFileSync(file).includes('Asha Iyer'));
   } finally { p.end(); }
 });
 

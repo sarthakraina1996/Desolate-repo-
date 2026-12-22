@@ -17,6 +17,10 @@ import { createPrep } from './services/prep.js';
 import { createSpeech, MAX_AUDIO } from './services/speech.js';
 import { createConnectors } from './services/connectors.js';
 import { createDrives, PIECE } from './services/drives.js';
+import { createPrivacy } from './services/privacy.js';
+import { createLicences } from './services/licence.js';
+import { createDiagnostics } from './services/diagnostics.js';
+import { createOperator } from './services/operator.js';
 import { Readable } from 'node:stream';
 import { can } from '../shared/roles.js';
 import { MIME } from '../shared/package.js';
@@ -34,12 +38,18 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const admin = createAdmin({ db, config, accounts, mailer, storage });
   const live = createLive({ db, config, accounts, storage });
   const attendance = createAttendance({ db, config, accounts, live });
-  const recordings = createRecordings({ db, config, accounts, live, mailer });
+  const recordings = createRecordings({ db, config, accounts, live, mailer, storage });
   const astra = createAstra({ db, config, accounts, storage, fetchImpl, provider: astraProvider });
   const drives = createDrives({ config, db, storage, can, audit: accounts.audit, fetchImpl });
   const speech = createSpeech(config.speech, { storage, fetchImpl });
   const prep = createPrep({ db, config, accounts, storage, live, attendance, astra });
   const connectors = createConnectors({ db, config, accounts, admin, live, attendance, fetchImpl });
+  const privacy = createPrivacy({ db, config, accounts, storage, admin });
+  privacy.onRecordingGone(recordings.gone);
+  const licences = createLicences({ db, config, accounts, mailer });
+  accounts.gates.add = licences.mayAdd; live.gates.plan = licences.mayPlan; storage.gates.store = licences.mayStore;
+  const diagnostics = createDiagnostics({ db, config, live, mailer, storage });
+  const operator = createOperator({ db, config, accounts, licences, diagnostics, mailer });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -116,6 +126,11 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.use('/api', (req, res, next) => {
     req.session = accounts.getSession(readCookie(req));
     req.user = req.session?.user || null;
+    // In a paused organisation people can sign in, open, download and delete their work. Nothing new.
+    if (req.user && !/^(GET|HEAD|OPTIONS)$/.test(req.method) && !/^\/(auth|mfa|me|operator)\//.test(req.path)
+      && !(req.method === 'DELETE' && /^\/(boards|live\/recordings)\//.test(req.path)) && accounts.tenantOf(req.user.tenant_id).status !== 'active') {
+      return res.status(403).json({ error: 'org_paused', message: 'Your organisation’s Bright Board is paused. You can open and download your work; changes are kept on this device.' });
+    }
     next();
   });
 
@@ -124,12 +139,16 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     req.session ? next() : next(new AppError(401, 'signed_out', 'Sign in to continue.'));
   const requireUser = (req, res, next) =>
     req.user ? next() : next(new AppError(req.session ? 403 : 401, req.session ? 'no_membership' : 'signed_out', 'You do not have access yet.'));
+  const adminNeeds = (p) => (/^\/api\/admin\/audit/.test(p) ? 'audit.view' : /^\/api\/admin\/(members|requests)/.test(p) ? 'members.manage' : /^\/api\/admin\/handover/.test(p) ? null : 'policy.manage');
   // Admin routes need the admin role, two-step verification set up, and verified this session.
   const requireAdmin = (req, res, next) => {
     if (!req.user) return next(new AppError(401, 'signed_out', 'Sign in to continue.'));
     if (req.user.role !== 'admin') return next(new AppError(403, 'not_admin', 'Only administrators can do this.'));
     if (!req.user.mfa_enabled_at) return next(new AppError(403, 'mfa_setup_required', 'Set up two-step verification first.'));
     if (!req.session.mfa_at) return next(new AppError(403, 'mfa_required', 'Confirm your two-step verification code.'));
+    // An administrator can have some of the role switched off, like anyone else.
+    const need = adminNeeds(req.route.path);
+    if (need && !can(accounts.publicUser(req.user), need)) return next(new AppError(403, 'not_allowed', 'This part of administration is switched off for your account.'));
     next();
   };
 
@@ -156,6 +175,8 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
       state: 'active',
       mail: mailer.on,
       user,
+      logo: storage.settings(s.user.tenant_id).logo || null,
+      ...(user.role === 'admin' && licences.on ? { licence: licences.state(s.user.tenant_id) } : {}),
       mfa: { required: user.role === 'admin', enabled: user.mfaEnabled, verified: !!s.mfa_at },
       // Previously verified personal devices may keep working offline until this time.
       offlineLeaseUntil: shared ? null : later(config.auth.offlineLeaseDays * 864e5),
@@ -273,6 +294,13 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.post('/api/admin/members/:id/sessions/revoke', requireAdmin, (req, res) => res.json(admin.revokeSessions(req.user, req.params.id, req.body || {})));
   app.post('/api/admin/members/:id/reset-access', requireAdmin, (req, res) => res.json(admin.resetAccess(req.user, req.params.id)));
   app.post('/api/admin/members/:id/reset-mfa', requireAdmin, (req, res) => res.json(admin.resetMfa(req.user, req.session, req.params.id)));
+  // ---------- privacy ----------
+  app.get('/api/me/privacy', requireUser, (req, res) => res.json(privacy.mine(req.user)));
+  app.get('/api/me/export', requireUser, limit(6, 3_600_000), wrap((req, res) => privacy.exportMine(req.user, res)));
+  app.get('/api/admin/privacy', requireAdmin, (req, res) => res.json(privacy.overview(req.user)));
+  app.get('/api/admin/members/:id/export', requireAdmin, limit(30, 3_600_000), wrap((req, res) => privacy.exportFor(req.user, req.session, req.params.id, res)));
+  app.post('/api/admin/members/:id/erase', requireAdmin, (req, res) => res.json(privacy.erase(req.user, req.session, req.params.id, req.body || {})));
+
   app.post('/api/admin/members/:id/:action', requireAdmin, wrap(async (req, res) => {
     res.json({ member: accounts.setMemberStatus(req.user, req.params.id, req.params.action) });
   }));
@@ -282,6 +310,19 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.post('/api/admin/handover', requireAdmin, wrap(async (req, res) => res.json({ handover: await admin.startHandover(req.user, req.session, req.body || {}) })));
   app.post('/api/admin/handover/accept', requireAdmin, (req, res) => res.json(admin.acceptHandover(req.user, req.session)));
   app.post('/api/admin/handover/cancel', requireAdmin, (req, res) => res.json(admin.cancelHandover(req.user)));
+  // ---------- licence and server check ----------
+  app.get('/api/admin/licence', requireAdmin, (req, res) => res.json(licences.state(req.user.tenant_id)));
+  app.put('/api/admin/licence', requireAdmin, limit(20, 60_000), (req, res) => res.json(licences.install(req.user.tenant_id, req.body?.licence, req.user.id)));
+  app.get('/api/admin/diagnostics', requireAdmin, (req, res) => res.json(diagnostics.forAdmin(req.user)));
+
+  // ---------- platform operator: a key, not a member (services/operator.js) ----------
+  const requireOperator = (req, res, next) => { try { operator.check(req.get('authorization')); next(); } catch (e) { next(e); } };
+  app.get('/api/operator/overview', limit(60, 60_000), requireOperator, (req, res) => res.json(operator.overview()));
+  app.post('/api/operator/organisations', limit(20, 60_000), requireOperator, wrap(async (req, res) => res.status(201).json(await operator.add(req.body || {}))));
+  app.put('/api/operator/organisations/:id/licence', limit(20, 60_000), requireOperator, (req, res) => res.json(operator.licence(req.params.id, req.body?.licence)));
+  app.post('/api/operator/organisations/:id/pause', limit(20, 60_000), requireOperator, (req, res) => res.json(operator.status(req.params.id, 'suspended', req.body?.reason)));
+  app.post('/api/operator/organisations/:id/resume', limit(20, 60_000), requireOperator, (req, res) => res.json(operator.status(req.params.id, 'active')));
+
   app.get('/api/admin/requests', requireAdmin, (req, res) => res.json({ requests: accounts.listRequests(req.user) }));
   app.post('/api/admin/requests/:id/:decision', requireAdmin, wrap(async (req, res) => {
     if (!['approve', 'decline'].includes(req.params.decision)) throw new AppError(404, 'not_found', 'No such endpoint.');
@@ -506,6 +547,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     if (err instanceof AppError) return res.status(err.status).json({ ...err.extra, error: err.code, message: err.message });
     if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'too_large', message: 'Request too large.' });
     if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'bad_json', message: 'Malformed request.' });
+    diagnostics.failed(req, err);
     // Log the error kind only: no request bodies, tokens or content.
     console.error(`[bright-board] ${req.method} ${req.path}: ${err?.name || 'Error'}: ${err?.message}`);
     res.status(500).json({ error: 'server_error', message: 'Something went wrong. Try again.' });
@@ -518,10 +560,10 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     const server = tls ? https.createServer({ pfx: read(tls.pfx), cert: read(tls.cert), key: read(tls.key), passphrase: tls.passphrase, minVersion: 'TLSv1.2' }, this) : http.createServer(this);
     server.on('upgrade', (req, socket, head) => live.handleUpgrade(req, socket, head));
     const close = server.close.bind(server);
-    server.close = (cb) => { live.closeAll(); return close(cb); };
+    server.close = (cb) => { live.closeAll(); privacy.close(); licences.close(); diagnostics.close(); return close(cb); };
     return server.listen(...args);
   };
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, prep, drives, connectors, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, prep, drives, connectors, privacy, licences, diagnostics, operator, mailer, config };
   return app;
 }

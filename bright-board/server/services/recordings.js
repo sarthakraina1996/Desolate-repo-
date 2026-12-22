@@ -22,7 +22,7 @@ const MB = 1024 * 1024;
 const json = (s, d) => { try { return JSON.parse(s ?? ''); } catch { return d; } };
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 
-export function createRecordings({ db, config, accounts, live, mailer }) {
+export function createRecordings({ db, config, accounts, live, mailer, storage }) {
   const H = (v) => keyedHash(config.secret, v);
   const { audit, userRow, publicUser, tenantOf } = accounts;
   const root = path.join(config.dataDir, 'recordings');
@@ -110,6 +110,7 @@ export function createRecordings({ db, config, accounts, live, mailer }) {
     });
     const ok = mime === 'video/webm' ? head.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])) : head.subarray(4, 8).toString('latin1') === 'ftyp';
     if (!size || !ok) { fs.rmSync(tmp, { force: true }); fail(415, 'bad_file', 'That file is not a playable recording.'); }
+    try { storage?.gates.store(s.tenant_id, size); } catch (e) { fs.rmSync(tmp, { force: true }); throw e; }
     if (orgUsed(s.tenant_id) + size > orgQuotaBytes(s.tenant_id)) { fs.rmSync(tmp, { force: true }); fail(507, 'quota', 'Your organisation’s recording storage is full. Delete old recordings or ask an admin for more space.'); }
     const row = { id, tenant_id: s.tenant_id, mime };
     fs.renameSync(tmp, fileOf(row));
@@ -135,11 +136,14 @@ export function createRecordings({ db, config, accounts, live, mailer }) {
     const r = recording(u, id);
     return { path: fileOf(r), mime: r.mime, name: `${r.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'recording'}.${MIME[r.mime]}` };
   }
-  function remove(u, id) {
-    const r = recording(u, id);
+  function gone(r) {
     db.prepare('UPDATE live_recordings SET deleted_at = ? WHERE id = ?').run(now(), r.id);
     db.prepare('UPDATE live_shares SET revoked_at = COALESCE(revoked_at, ?) WHERE recording_id = ?').run(now(), r.id);
     fs.rmSync(fileOf(r), { force: true });
+  }
+  function remove(u, id) {
+    const r = recording(u, id);
+    gone(r);
     audit({ tenantId: r.tenant_id, actorId: u.id, action: 'live.recording_deleted', targetType: 'live_session', targetId: r.session_id, detail: { recording: r.id } });
     return { ok: true };
   }
@@ -261,5 +265,5 @@ export function createRecordings({ db, config, accounts, live, mailer }) {
     return { path: fileOf(r), mime: r.mime, name: `${r.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'recording'}.${MIME[r.mime]}` };
   }
 
-  return { save, list, file, remove, createShare, revokeShare, preview, email, open, openFile };
+  return { gone, save, list, file, remove, createShare, revokeShare, preview, email, open, openFile };
 }

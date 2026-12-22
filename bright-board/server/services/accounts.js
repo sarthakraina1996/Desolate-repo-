@@ -27,6 +27,8 @@ const MEMBER_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{1,39}$/;
 const ORG_CODE_RE = /^[a-z0-9][a-z0-9-]{2,39}$/i;
 
 export function createAccounts({ db, config, mailer }) {
+  // What the organisation's licence allows, set once licences are ready (services/licence.js).
+  const gates = { add: () => {} };
   const H = (v) => keyedHash(config.secret, v);
   const json = (s, d = {}) => { try { return JSON.parse(s || ''); } catch { return d; } };
 
@@ -60,7 +62,7 @@ export function createAccounts({ db, config, mailer }) {
       permissions: permissionsFor(u.role, features),
       profile: json(u.profile),
       mfaEnabled: !!u.mfa_enabled_at,
-      tenant: t && { id: t.id, code: t.code, name: t.name, kind: t.kind },
+      tenant: t && { id: t.id, code: t.code, name: t.name, kind: t.kind, paused: t.status !== 'active' },
     };
   }
 
@@ -87,7 +89,7 @@ export function createAccounts({ db, config, mailer }) {
   // ---------- tenant and owner bootstrap ----------
   // Called only from the protected server-side CLI. Creates the organisation if needed and an
   // expiring one-time owner invitation. Refuses if the tenant already has a primary owner.
-  async function bootstrapOwner({ orgName, orgCode, kind = 'both', ownerName, ownerEmail, memberId = 'ADMIN-0001' }) {
+  async function bootstrapOwner({ orgName, orgCode, kind = 'both', ownerName, ownerEmail, memberId = 'ADMIN-0001', via = 'cli' }) {
     if (!ORG_CODE_RE.test(orgCode || '')) fail(400, 'bad_org_code', 'Organisation code: 3–40 letters, digits or hyphens.');
     if (!['education', 'corporate', 'both'].includes(kind)) fail(400, 'bad_kind', 'Kind must be education, corporate or both.');
     if (!validEmail(ownerEmail)) fail(400, 'bad_email', 'Enter a valid owner email address.');
@@ -109,7 +111,7 @@ export function createAccounts({ db, config, mailer }) {
         .run(userId, t.id, memberId, ownerName.trim(), email, now(), now());
       db.prepare('INSERT INTO invitations (id, tenant_id, user_id, token_hash, kind, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(randomId(), t.id, userId, H(token), 'owner', later(config.auth.inviteDays * 864e5), now());
-      audit({ tenantId: t.id, action: 'owner.bootstrap_invited', targetType: 'user', targetId: userId, detail: { via: 'cli' } });
+      audit({ tenantId: t.id, action: 'owner.bootstrap_invited', targetType: 'user', targetId: userId, detail: { via } });
       return { tenant: t, userId };
     });
     const link = `${config.publicUrl}/invite/${token}`;
@@ -173,8 +175,9 @@ export function createAccounts({ db, config, mailer }) {
     if (s.user_id) {
       user = userRow(s.user_id);
       const t = user && tenantOf(user.tenant_id);
-      // Suspended, cancelled or expired grants end the session immediately.
-      if (!user || user.status !== 'active' || t?.status !== 'active' || (user.expires_at && user.expires_at < now())) {
+      // Suspended, cancelled or expired grants end the session immediately. A paused organisation
+      // does not: its people can still read and take their work (see app.js).
+      if (!user || !t || user.status !== 'active' || (user.expires_at && user.expires_at < now())) {
         revokeSession(s.id);
         return null;
       }
@@ -245,12 +248,12 @@ export function createAccounts({ db, config, mailer }) {
   // Active memberships for a proven mailbox address.
   function membershipsForEmail(email) {
     return db.prepare(`SELECT u.* FROM users u JOIN tenants t ON t.id = u.tenant_id
-                       WHERE u.email = ? AND u.status = 'active' AND t.status = 'active'
+                       WHERE u.email = ? AND u.status = 'active'
                        AND (u.expires_at IS NULL OR u.expires_at > ?)`).all(email, now());
   }
   function membershipsForIdentity(issuer, subject) {
     return db.prepare(`SELECT u.* FROM identities i JOIN users u ON u.id = i.user_id JOIN tenants t ON t.id = u.tenant_id
-                       WHERE i.issuer = ? AND i.subject = ? AND u.status = 'active' AND t.status = 'active'
+                       WHERE i.issuer = ? AND i.subject = ? AND u.status = 'active'
                        AND (u.expires_at IS NULL OR u.expires_at > ?)`).all(issuer, subject, now());
   }
 
@@ -355,7 +358,7 @@ export function createAccounts({ db, config, mailer }) {
 
   async function loginOrgId({ orgCode, memberId, password, deviceId }) {
     const generic = () => fail(401, 'bad_login', 'Organisation code, member ID or password is incorrect.');
-    const t = db.prepare("SELECT * FROM tenants WHERE code = ? AND status = 'active'").get(String(orgCode || '').trim());
+    const t = db.prepare("SELECT * FROM tenants WHERE code = ?").get(String(orgCode || '').trim());
     const u = t && db.prepare('SELECT * FROM users WHERE tenant_id = ? AND member_id = ?').get(t.id, String(memberId || '').trim());
     if (!u || !u.password_hash) { await verifyPassword('x'.repeat(12), await hashPasswordDummy); generic(); }
     if (u.locked_until && u.locked_until > now()) fail(429, 'locked', 'Too many attempts. Try again in 15 minutes or ask your administrator.');
@@ -474,6 +477,7 @@ export function createAccounts({ db, config, mailer }) {
   // transport; without one the admin receives an activation secret to hand over in person.
   async function createMember(admin, input) {
     const v = validateMemberInput(admin, input);
+    gates.add(admin.tenant_id);
     const userId = randomId();
     const t = tenantOf(admin.tenant_id);
     // 60 bits of base32 in three groups, e.g. K7QD-2MXA-PL4E; shown to the admin exactly once.
@@ -523,11 +527,12 @@ export function createAccounts({ db, config, mailer }) {
     const transitions = {
       suspend: { from: ['active'], to: 'suspended' },
       reactivate: { from: ['suspended'], to: 'active' },
-      cancel: { from: ['invited'], to: 'cancelled' },
+      cancel: { from: ['invited', 'active', 'suspended'], to: 'cancelled' },
     };
     const tr = transitions[action];
     if (!tr) fail(400, 'bad_action', 'Unknown action.');
     if (!tr.from.includes(u.status)) fail(409, 'bad_state', `Cannot ${action} a member who is ${u.status}.`);
+    if (action === 'reactivate') gates.add(u.tenant_id);
     tx(db, () => {
       db.prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?').run(tr.to, now(), u.id);
       if (action === 'cancel') db.prepare('UPDATE invitations SET cancelled_at = ? WHERE user_id = ? AND used_at IS NULL').run(now(), u.id);
@@ -572,6 +577,7 @@ export function createAccounts({ db, config, mailer }) {
     const t = tenantOf(admin.tenant_id);
     let member = null;
     if (approve) {
+      gates.add(admin.tenant_id);
       const v = validateMemberInput(admin, { displayName: r.name, memberId: memberId || `REQ-${randomDigits(5)}`, email: r.email, role, workspace });
       const userId = randomId();
       tx(db, () => {
@@ -639,7 +645,7 @@ export function createAccounts({ db, config, mailer }) {
   }
 
   return {
-    audit, publicUser, userRow, tenantOf, bootstrapOwner, needsSetup, setUp,
+    gates, audit, publicUser, userRow, tenantOf, bootstrapOwner, needsSetup, setUp,
     createSession, getSession, revokeSession, revokeUserSessions, bindSession,
     startEmail, verifyEmailCode, signInWithEmail, membershipsForEmail, selectMembership, membershipsForIdentity, linkIdentity,
     invitationInfo, acceptInvitation, activateOrgId, loginOrgId,

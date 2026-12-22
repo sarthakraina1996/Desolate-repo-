@@ -1,11 +1,12 @@
 // Downloads a protected file through fetch, so the request carries the CSRF header and this
 // device's ID, then saves it with the name the server gave.
+import { ApiError } from './api.js';
 import { deviceId } from './device.js';
 import { app, saveNative } from './native.js';
 
 export async function download(path, fallbackName = 'download') {
   const res = await fetch(path, { credentials: 'same-origin', headers: { 'x-bright-board': '1', 'x-bb-device': deviceId() } });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'The export failed.');
+  if (!res.ok) { const d = await res.json().catch(() => null); throw new ApiError(res.status, d?.error || 'error', d?.message || 'The export failed.', d); }
   const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || fallbackName;
   return saveBlob(name, await res.blob());
 }

@@ -89,6 +89,45 @@ have to be set up again.
 Boards written without an account are not part of this backup. Save the ones you need with Save,
 which makes a .brightboard file.
 
+## Licence
+
+A server needs no licence until it is given the key that checks them. BrainADZ Live does this:
+
+    npm run licence -- keygen --out ../keys
+    npm run licence -- issue --key ../keys/licence-private.pem --org my-school --plan School --people 400 --storage-gb 200 --until 2027-12-31
+
+The first command makes two keys, once. The private one stays offline with BrainADZ Live: anyone who
+has it can make licences. The public one goes into each server's settings as BB_LICENCE_PUBLIC_KEY.
+The second prints a licence for one organisation. An administrator installs it under Admin,
+Organisation. Add --remind to have the owner emailed 30, 7 and 1 days before it ends.
+
+The server checks a licence by itself and never calls anywhere. When one ends there are 30 more days
+in which everything works. After that no people can be added and no sessions planned. Everyone can
+still open, write, save within the space there is, and download their work.
+
+## The operator's page
+
+BrainADZ Live looks after organisations at /operator on the server, with the key in BB_OPERATOR_KEY
+(at least 32 random characters; without it the page has nothing behind it). It shows each
+organisation as counts, sizes and dates, never names or boards. It adds an organisation, installs
+its licence, and pauses or resumes it. Each of these is in that organisation's own audit log.
+
+In a paused organisation people can sign in, open their boards and download everything. Saving,
+live sessions and changes to people wait until it is resumed; what is written meanwhile stays on the
+device and is saved then.
+
+## Is the server well
+
+Admin, Organisation, Server check shows the space left, the last backup, mail, and faults since the
+server started. Download for support makes a file with no names, addresses, boards or messages.
+
+## Privacy
+
+Before people start, open Admin, Privacy: write the notice your people read, say who to contact, and
+choose how long chat, recordings, attendance and the audit log are kept. Until you choose, they are
+kept until someone deletes them. docs/privacy.md says what is kept and what erasing a person does
+not reach.
+
 ## Remove Bright Board
 
 Windows Settings, Apps, Bright Board, Uninstall. It asks whether to keep the boards, and keeps them

@@ -22,7 +22,8 @@ function keepCopy(db, file) {
 export function openDatabase(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;');
+  // secure_delete: what is deleted is overwritten, not left readable in the file.
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   if (file !== ':memory:') keepCopy(db, file);
   migrate(db);

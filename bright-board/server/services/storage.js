@@ -20,6 +20,7 @@ const MB = 1024 * 1024;
 export function createStorage({ db, config, accounts }) {
   const root = path.join(config.dataDir, 'blobs');
   const limits = config.storage;
+  const gates = { store: () => {} }; // the licence, see services/licence.js
   // Other services (the Astra library) hear about new versions and deletions.
   const listeners = new Set();
   const emit = (e) => { for (const fn of listeners) { try { fn(e); } catch { /* a listener never breaks a save */ } } };
@@ -130,6 +131,7 @@ export function createStorage({ db, config, accounts }) {
     const existing = boardRow(user.tenant_id, id);
     const access = existing ? accessOf(user, existing) : 'owner';
     if (existing && !access) throw new AppError(404, 'not_found', 'Board not found.');
+    if (!existing && !can(accounts.publicUser(user), 'board.create')) throw new AppError(403, 'no_create', 'Your account cannot create boards.');
     if (access === 'view') throw new AppError(403, 'read_only', 'You can view this board but not save changes to it.');
 
     const dup = db.prepare('SELECT version FROM board_versions WHERE tenant_id = ? AND board_id = ? AND op_id = ?').get(user.tenant_id, id, opId);
@@ -151,11 +153,15 @@ export function createStorage({ db, config, accounts }) {
       throw new AppError(507, 'quota_exceeded', `Storage limit reached (${Math.round(u.limitBytes / MB)} MB). Delete old boards or ask your administrator for more space.`);
     }
 
+    gates.store(user.tenant_id, bytes.length);
+
     const sha = crypto.createHash('sha256').update(bytes).digest('hex');
     writeBlob(user.tenant_id, sha, bytes);
     const title = String(parsed.board.title || 'Board').slice(0, 120);
 
     const result = tx(db, () => {
+      // Reading the file took a moment: someone removed or erased meanwhile leaves nothing behind.
+      if (accounts.userRow(user.id)?.status !== 'active') throw new AppError(401, 'signed_out', 'Sign in to continue.');
       const b = boardRow(user.tenant_id, id);
       const head = b ? b.head_version : 0;
       if (head !== base) {
@@ -261,5 +267,5 @@ export function createStorage({ db, config, accounts }) {
     return { board: b, version: b.head_version, parsed: await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)) };
   }
 
-  return { list, get, readVersion, putVersion, restore, remove, grant, grants, usage, settings, accessOf, boardRow, readHead, subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
+  return { gates, list, get, readVersion, putVersion, restore, remove, grant, grants, usage, settings, accessOf, boardRow, readHead, subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
 }

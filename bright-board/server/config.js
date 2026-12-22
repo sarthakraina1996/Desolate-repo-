@@ -26,6 +26,8 @@ export function loadConfig(env = process.env, overrides = {}) {
   }
   if (secret.length < 32) throw new Error('BB_SECRET must be at least 32 characters.');
 
+  if (env.BB_OPERATOR_KEY && !/^\S{32,200}$/.test(env.BB_OPERATOR_KEY)) throw new Error('BB_OPERATOR_KEY must be at least 32 characters with no spaces.');
+
   const mailTransport = env.BB_MAIL_TRANSPORT || (production ? 'smtp' : 'capture');
   if (production && mailTransport === 'capture') {
     throw new Error('The capture mail transport is for development and tests only.');
@@ -96,6 +98,11 @@ export function loadConfig(env = process.env, overrides = {}) {
         pass: env.BB_SMTP_PASS,
       },
     },
+    // The key that checks licences (public: it cannot make one). Without it no licence is needed.
+    licence: { publicKey: env.BB_LICENCE_PUBLIC_KEY || null },
+    // Lets the BrainADZ platform operator in at /operator. Without it that door does not exist.
+    operatorKey: env.BB_OPERATOR_KEY || null,
+    privacy: { sweepMs: int(env.BB_CLEANUP_MINUTES, 60) * 60_000 },
     auth: {
       sessionHours: int(env.BB_SESSION_HOURS, 12),
       sharedDeviceIdleMinutes: int(env.BB_SHARED_IDLE_MINUTES, 30),

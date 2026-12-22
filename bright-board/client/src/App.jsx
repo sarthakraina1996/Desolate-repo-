@@ -7,6 +7,7 @@ import { app } from './lib/native.js';
 import { usePhone, phoneMayOpen } from './lib/phone.js';
 import { START_KEY, takeSetupKey } from './pages/Welcome.jsx';
 import BigScreen from './pages/BigScreen.jsx';
+import { Icon } from './ui/icons.jsx';
 import { Router, useRouter, ToastHost, LoadingState, OfflineBanner } from './ui/common.jsx';
 import SignIn from './pages/SignIn.jsx';
 import Invite from './pages/Invite.jsx';
@@ -15,6 +16,8 @@ import Mfa from './pages/Mfa.jsx';
 import Home from './pages/Home.jsx';
 
 const Admin = !ALONE && lazy(() => import('./pages/Admin.jsx'));
+const Operator = !ALONE && lazy(() => import('./pages/Operator.jsx'));
+const YourData = !ALONE && lazy(() => import('./pages/YourData.jsx'));
 const DevMailbox = !ALONE && lazy(() => import('./pages/DevMailbox.jsx'));
 const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
 const Live = !ALONE && lazy(() => import('./pages/Live.jsx'));
@@ -101,6 +104,8 @@ function Session() {
   // Shared recordings: the page explains when sign-in is needed.
   if (pathname.startsWith('/r/')) return <Suspense fallback={fallback}><Replay token={decodeURIComponent(pathname.slice(3))} /></Suspense>;
   if (pathname === '/dev/mailbox') return <Suspense fallback={fallback}><DevMailbox /></Suspense>;
+  // The platform operator has a key, not an account here.
+  if (Operator && pathname === '/operator') return <Suspense fallback={fallback}><Operator /></Suspense>;
   if (phone && ALONE) return <BigScreen />;
   if (!me) return fallback;
 
@@ -149,10 +154,12 @@ function Session() {
   else if (/^\/live\/[^/]+\/share$/.test(pathname)) page = <ShareWindow sessionId={decodeURIComponent(pathname.split('/')[2])} />;
   else if (pathname.startsWith('/live/')) page = <LiveRoom {...shared} sessionId={decodeURIComponent(pathname.slice(6))} />;
   else if (pathname === '/settings/display') page = <Setup me={me} refresh={refresh} onSignOut={signedOut} displayOnly />;
+  else if (YourData && pathname === '/settings/data') page = <YourData {...shared} />;
   else page = <Home {...shared} />;
   return (
     <>
       {!pathname.startsWith('/board/') && !pathname.startsWith('/live/') && <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />}
+      {me.user.tenant?.paused && !pathname.startsWith('/board/') && <div className="banner" role="status"><Icon name="lock" />{me.user.tenant.name} is paused. You can open and download your work; changes stay on this device.</div>}
       <Suspense fallback={fallback}>{page}</Suspense>
     </>
   );

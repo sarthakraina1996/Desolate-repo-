@@ -31,7 +31,7 @@ looking at each screen, dialog and state the suites open, and measures every con
 screen. It fails if any rule is broken. `e2e/m5-keyboard.js` goes from an invitation to a saved and
 reopened board with the keyboard alone.
 
-Last run, 2026-12-22: 323 states, 0 rules broken.
+Last run, 2026-12-22: 341 states, 0 rules broken.
 
 ## Not checked
 

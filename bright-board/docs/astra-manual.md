@@ -179,6 +179,22 @@ written by hand or by Astra, edited, approved, skipped or written again. The dra
 approved; then hosts of the next session can read it. Approved sections can be added to a board as
 pages, with Undo. Students never see drafts or answer keys.
 
+## Your data and privacy
+
+Your data and privacy on the home page shows what the organisation's server keeps about you, for how
+long, and your organisation's own notice. Take a copy downloads your records and every board you
+own. To be erased, ask an administrator. Boards kept only on your device are not on the server.
+
+## Administrators: privacy, licence and server check
+
+Admin, Privacy sets how long chat, recordings, attendance and the audit log are kept, holds the
+privacy notice, and erases someone who has left. Their boards can be given to someone else first.
+Erasing cannot be undone, and does not reach recordings, other people's boards or old backups.
+Admin, Organisation shows the licence, your logo and the server check with the last backup. When a
+licence has ended everyone keeps their work and can download it; adding people and planning sessions
+wait for a new licence. One person's switches, such as creating boards, exporting or web research,
+are on their page in Members.
+
 ## Astra and privacy
 
 Astra's model runs on a server your organisation controls: on this Bright Board server or on your

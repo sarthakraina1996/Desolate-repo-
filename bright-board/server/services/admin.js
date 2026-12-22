@@ -12,6 +12,7 @@ import { AppError } from './accounts.js';
 import { ORG_LIVE_DEFAULTS } from './live.js';
 import { ORG_ASTRA_DEFAULTS } from './astra.js';
 import { ORG_VOICE_DEFAULTS } from './speech.js';
+import { PRIVACY_DEFAULTS, PRIVACY_SETTINGS } from './privacy.js';
 import { ORG_DRIVE_DEFAULTS } from './drives.js';
 import { csvCell } from '../csv.js';
 
@@ -277,6 +278,9 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     astraWeb: (v) => typeof v === 'boolean',
     lateMinutes: (v) => Number.isInteger(v) && v >= 0 && v <= 240,
     partialPercent: (v) => Number.isInteger(v) && v >= 1 && v <= 100,
+    ...PRIVACY_SETTINGS,
+    // A small picture shown beside the name on this organisation's own pages.
+    logo: (v) => v === null || (typeof v === 'string' && v.length <= 48_000 && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]*$/.test(v)),
   };
   function getSettings(admin) {
     const s = storage.settings(admin.tenant_id);
@@ -285,6 +289,7 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
       ...ORG_LIVE_DEFAULTS, ...Object.fromEntries(Object.keys(ORG_LIVE_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])),
       ...ORG_DRIVE_DEFAULTS, ...(s.cloudDrives !== undefined ? { cloudDrives: s.cloudDrives } : {}),
       ...ORG_VOICE_DEFAULTS, ...Object.fromEntries(Object.keys(ORG_VOICE_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])),
+      ...PRIVACY_DEFAULTS, ...Object.fromEntries(Object.keys(PRIVACY_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])), logo: s.logo || null,
       ...ORG_ASTRA_DEFAULTS, ...Object.fromEntries(Object.keys(ORG_ASTRA_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])),
     };
   }
@@ -356,5 +361,5 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     return { ok: true };
   }
 
-  return { exportAudit, createMember, reassignWork, memberDetail, updateMember, revokeSessions, resetAccess, resetMfa, resetOwnerMfa, getSettings, updateSettings, getHandover, startHandover, acceptHandover, cancelHandover };
+  return { requireFresh, exportAudit, createMember, reassignWork, memberDetail, updateMember, revokeSessions, resetAccess, resetMfa, resetOwnerMfa, getSettings, updateSettings, getHandover, startHandover, acceptHandover, cancelHandover };
 }

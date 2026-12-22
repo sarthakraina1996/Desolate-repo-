@@ -10,7 +10,7 @@ import { Icon, BRTile } from '../ui/icons.jsx';
 import { ALONE, CLAUDE, DEVICE, STORE } from '../edition.js';
 import { app } from '../lib/native.js';
 import { START_KEY } from './Welcome.jsx';
-import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo } from '../ui/common.jsx';
+import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo, fmtDate } from '../ui/common.jsx';
 import { can, ROLE_LABELS } from '@shared/roles.js';
 
 const ACCEPT = '.brightboard,.zip,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
@@ -53,7 +53,7 @@ export default function Home({ me, refresh, offline, onSignOut }) {
   });
   const openFiles = (list) => {
     const files = [...list];
-    if (!files.length) return;
+    if (!files.length || !can(u, 'board.create')) return;
     const pkg = files.find(isPackage);
     if (pkg) {
       return run(async () => { const b = await openPackage(u.id, pkg); toast(`Opened ${b.title}`); go(`/board/${b.id}`); });
@@ -74,25 +74,27 @@ export default function Home({ me, refresh, offline, onSignOut }) {
         {ALONE ? <button className="btn" onClick={switchSpace} title="Switch between lessons and meetings"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</button>
           : <span className="btn lite" aria-label="Workspace"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>}
         {!ALONE && <button className="btn" onClick={() => go('/live')} disabled={offline}><Icon name="studio" />Live</button>}
-        {can(u, 'members.manage') && <button className="btn" onClick={() => go('/admin')} disabled={offline}><Icon name="user" />Admin</button>}
+        {['members.manage', 'policy.manage', 'audit.view'].some((p) => can(u, p)) && <button className="btn" onClick={() => go('/admin')} disabled={offline}><Icon name="user" />Admin</button>}
         <OtherPlace />
         <button className="btn icon-only" onClick={() => go('/settings/display')} aria-label="Display settings" title="Display settings"><Icon name="settings" /></button>
         {!ALONE && <button className="btn icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" /></button>}
       </TopBar>
       <main className="content">
-        <p className="kicker">{ALONE ? 'Your boards' : <>{u.tenant?.name} · {ROLE_LABELS[u.role] || u.role}</>}</p>
+        <p className="kicker">{!ALONE && me.logo && <img className="org-logo" src={me.logo} alt="" />}{ALONE ? 'Your boards' : <>{u.tenant?.name} · {ROLE_LABELS[u.role] || u.role}</>}</p>
         <h1 className="h1">{greeting}{name ? `, ${name}` : ''}</h1>
         <p className="lead">{workspace === 'corporate' ? 'Plan a workshop, review a model or pick up where your team left off.' : 'Plan a lesson, annotate a chapter or pick up where your class left off.'}</p>
 
+        {me.licence && ['ending', 'grace', 'lapsed'].includes(me.licence.state) && <LicenceNote licence={me.licence} onOpen={() => go('/admin?tab=org')} />}
+
         <div className="home-actions">
-          <button className="action-card primary" onClick={() => newBoard()} disabled={busy}>
+          {can(u, 'board.create') && <><button className="action-card primary" onClick={() => newBoard()} disabled={busy}>
             <span className="ic"><Icon name="plus" size={28} /></span>
             <span><b>New board</b><span>Start with this display’s layout</span></span>
           </button>
           <button className="action-card" onClick={() => fileInput.current.click()} disabled={busy}>
             <span className="ic"><Icon name="files" size={28} /></span>
             <span><b>Open a file</b><span>PDF, slides, Word, workbook, drawing, 3D model or .brightboard</span></span>
-          </button>
+          </button></>}
           {ALONE ? <button className="action-card" onClick={() => newBoard([], 'templates')} disabled={busy}>
             <span className="ic"><Icon name="template" size={28} /></span>
             <span><b>Start from a template</b><span>{workspace === 'corporate' ? 'Kanban, SWOT, timeline and more' : 'Lesson plan, mind map and more'}</span></span>
@@ -149,6 +151,7 @@ export default function Home({ me, refresh, offline, onSignOut }) {
               <Icon name="lock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Boards are {CLAUDE && orgAllowed ? 'kept on this device and privately on Claude, where only you can open them' : `stored privately on this device${u.displayName ? ` for ${u.displayName}` : ''}`}. Using {fmtBytes(storage.usage)} of {fmtBytes(storage.quota)} available.
             </p>
           )}
+          {!ALONE && <button className="linkbtn small" style={{ marginTop: '0.5rem' }} disabled={offline} onClick={() => go('/settings/data')}>Your data and privacy</button>}
           {DEVICE && <p className="small muted" style={{ marginTop: '0.5rem' }}>These boards are only on this device. Save a copy of the ones you need. Live classes, attendance and shared boards come with an organisation’s Bright Board server.</p>}
           {CLAUDE && <p className="small muted" style={{ marginTop: '0.5rem' }}>Live classes, attendance, people, drives and class lists need the full Bright Board server and are not part of this edition.</p>}
         </section>
@@ -175,6 +178,20 @@ export default function Home({ me, refresh, offline, onSignOut }) {
           <ErrorText>{error}</ErrorText>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+function LicenceNote({ licence: l, onOpen }) {
+  const until = l.until && fmtDate(l.until), stops = fmtDate(l.stopsAt);
+  return (
+    <div className={`notice${l.state === 'ending' ? '' : ' warn'}`} style={{ marginTop: '1.25rem' }} data-testid="licence-note">
+      <Icon name={l.state === 'ending' ? 'clock' : 'warning'} />
+      <div className="grow">
+        <b>{l.state === 'ending' ? `Your licence ends on ${until}` : l.state === 'grace' ? (l.installed ? `Your licence ended on ${until}` : 'No licence is installed yet') : 'Your licence has ended'}</b>
+        <div className="small">{l.state === 'lapsed' ? 'Everyone keeps their work. Adding people and planning sessions start again when it is renewed.' : l.state === 'grace' ? `Everything works until ${stops}. After that no one can be added and no new sessions planned.` : 'Contact BrainADZ to renew it.'}</div>
+      </div>
+      <button className="btn" onClick={onOpen}>Licence</button>
     </div>
   );
 }

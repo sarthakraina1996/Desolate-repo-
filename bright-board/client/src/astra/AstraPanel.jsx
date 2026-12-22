@@ -192,7 +192,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
       {!denied && (
         <div className="astra-compose">
           {!folded && <div className="astra-scope" role="radiogroup" aria-label="What Astra reads">
-            {Object.entries(SCOPES).filter(([k]) => !ALONE || k !== 'library').map(([k, l]) => (
+            {Object.entries(SCOPES).filter(([k]) => (!ALONE || k !== 'library') && (k !== 'web' || status?.web?.reason !== 'person_off')).map(([k, l]) => (
               <button key={k} role="radio" aria-checked={scope === k} className="astra-chip" data-testid={`astra-scope-${k}`}
                 disabled={(k === 'selection' && !selection) || ((k === 'page' || k === 'pane') && !activePane) || (k === 'library' && status && !status.library?.available)}
                 title={k === 'selection' && !selection ? 'Select something on the board first (Select tool)' : k === 'library' && status && !status.library?.available ? status.library?.message : undefined}

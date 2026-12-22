@@ -17,7 +17,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). breakout groups with their own boards, chat, help and collecting work; live captions with corrections. Not done: translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media, 10/10 groups and captions |
 | M4 Astra | Built, except what needs a real model. Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model; lesson and meeting templates with cards, actions and a timer; built-in 3D models and seven simulations; voice typing; class lists, webhooks, report keys and calendar feeds. Not done: a run against a real self-hosted model, a real Google call, measured handwriting and speech accuracy, embeddings, subject-expert review of models and simulations | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths, 9/9 templates, 9/9 simulations, 7/7 connections; benchmark without a model 55/55 run, 153 skipped |
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 15/15 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
-| M5 hardening and packaging | Packaging done, not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones. Not done: accessibility audit, load tests, privacy review, physical devices, fleet and licence controls, OpenAPI contract, code signing | 14/14 under Wine, 22 Android checks in Robolectric, 7/7 phone rule; 11 unit tests |
+| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 21 browser suites with 0 accessibility rules broken; see Evidence |
 
 ## M1 requirement checklist
 
@@ -175,6 +175,19 @@ page; those ran only against stand-ins.
 | Backup and restore | Done. While the server runs; SHA-256 for every file; the secret is left out; a restore checks everything first and moves the old data aside. The database is copied before an update changes it (last five) | `server/backup.js`, `server/cli/backup.js`, `server/db.js` |
 | Licence notices | Done. Made from the installed packages; the build stops if one declares no licence | `scripts/notices.js` |
 
+## M5 administration, privacy, load and contract
+
+| Part | Status | Where |
+|---|---|---|
+| Accessibility | Done by rule and by keyboard; no person who relies on assistive technology has tried it | `docs/accessibility.md` |
+| Load | Done on one machine, people and server together. 300 people in one class, 340 signing in at once | `scripts/load.js`, `npm run test:load` |
+| Privacy | Done: what is kept, a person's own copy, limits, a notice, erasing with what it does not reach, clean-up within the hour. No legal review | `docs/privacy.md`, `docs/data-map.md`, `services/privacy.js` |
+| Licence | Done: signed, checked without calling anywhere, 30 days' grace, nobody is ever kept from their own work; people and storage limits; optional reminders. No payment provider | `services/licence.js`, `scripts/licence.js` |
+| Fleet | Done for one server with many organisations: counts, licences, pause and resume, with no way to read content. Many separate servers are not gathered in one place | `services/operator.js`, `/operator` |
+| Server check | Done: space, backup, mail, faults; a file for support with no names in it | `services/diagnostics.js` |
+| Branding | The organisation's name and logo | Admin, Organisation |
+| API contract and roles | Done, made from one list that a test compares with the server's real routes; every route is called as people who should be refused | `server/api-map.js`, `docs/openapi.json`, `docs/roles.md` |
+
 Things to know:
 
 - Android does not stop a phone from installing the file by hand; only a store does. On a phone the
@@ -220,6 +233,9 @@ npm run package:android
 Both write to `packages/` (not committed). Windows needs `makensis`; Android needs a JDK and an
 Android SDK, or the tools named in `android/build.js`. `npm run test:windows` (needs Wine) and
 `npm run test:android` (needs Robolectric, see `android/test.js`) check what was built.
+`npm run e2e:access` is every browser suite with the accessibility rules; `npm run test:load` is the
+load test; `npm run api-docs` writes the contract, role tables and data map; `npm run licence` makes
+keys and licences (BrainADZ Live only, see `docs/setup.md`).
 Signing keys come from outside: `BB_SIGN` for Windows, `BB_KEYSTORE` for Android.
 
 `npm run dev` runs the API with `--watch` and Vite on http://localhost:5180.
@@ -254,11 +270,12 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-22)
 
-- `npm test`: 242 tests, 242 pass. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9,
+- `npm test`: 274 tests, 274 pass. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9,
   `android/test.js` 22 (11 checks on Android 11 and on 15). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
   m3-stage 13, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 8, m4-research 8,
-  m4-sims 9, m4-templates 9, m5-claude 15. Earlier detail (13 maths engine tests, 4 geometry tests,
+  m4-sims 9, m4-templates 9, m5-claude 15, m5-keyboard 8, m5-privacy 9 (licence, logo, limits, erasing,
+  a member's copy, the operator page, a paused organisation, switches for one person). Earlier detail (13 maths engine tests, 4 geometry tests,
   maths in the audience scene; 8 preparation tests with a scripted model:
   facts from the session, only hosts see a review, a drafted item without a
   source is left out, no student names sent, two asks make one job, outline
@@ -281,6 +298,13 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   audit export, live rooms, attendance, the audience stage and scene cleaning,
   media signalling and permissions, TURN credentials, recording rules, recording
   upload/links/email/delete, documents, XLSX reader, layouts, package, shapes).
+- Accessibility rules over every browser suite: 341 states, 0 rules broken, no touch target under 48.
+- `npm run test:load`, 300 students and 40 teachers against one server on the same 4-core machine:
+  nobody refused; sign-in 227 ms in the middle and 502 ms at the 95th percentile with 340 at once;
+  ink reaches 300 screens in 5 ms at the 95th percentile, 54 ms while 40 boards of 2 MB are saved;
+  chat 7 ms; all 300 in the attendance report; the server stays under 200 MB.
+- The API contract: 145 addresses, equal to the server's own routes; each called signed out, as a
+  member, as an administrator without a two-step code, and by roles without the permission.
 - `npm audit`: 0 vulnerabilities in the app (with tesseract.js added) and in `astra-service/` (tar is
   pinned to 8.1.12 there through an override; exceljs removed; Vite bumped to 6.4.6 for
   the dev-server advisories).
@@ -442,8 +466,13 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
   inline script anyway.
 - The demo's MFA step needs an authenticator app (or `oathtool --totp -b`).
 - The Windows and Android packages are unsigned test builds and have not run on real hardware.
-- No automatic updates, fleet or licence controls, load test, accessibility audit, privacy review or
-  OpenAPI contract yet (rest of M5).
+- No automatic updates: a newer setup file or package is installed by hand. They need a signing key
+  and a place to serve updates from.
+- No outside review of accessibility, privacy, law or security. The load test ran on one machine
+  against itself, not over a school's Wi-Fi.
+- Licence reminders go by email only. There is no payment provider and no invoice.
+- "Export pages as pictures" and "Download boards shared to view" are kept to by the app's pages, not
+  by the server.
 - Live media is a mesh: every person connects to every sender, which suits a
   class with a few cameras on, not a large one. No SFU (such as LiveKit) and no
   TURN server are set up; without TURN, devices behind strict NAT do not
@@ -489,7 +518,8 @@ reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
 Try Drive, OneDrive, Moodle or OneRoster and a speech server with the
 owner's own test accounts. Install the two packages on a real Windows 11 computer, a tablet
-and a panel. Then the rest of M5: accessibility, load, privacy, OpenAPI. Resume with:
+and a panel, get signing certificates for both, and have people who use a screen reader or a keyboard
+try it. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

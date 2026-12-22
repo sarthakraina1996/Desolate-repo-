@@ -50,6 +50,9 @@ export const ASSIGNABLE_BY = {
 };
 
 export function permissionsFor(role, features = {}) {
+  // A row straight from the database holds the switches as text. Reading that as “none are off”
+  // would quietly give back what was taken away.
+  if (typeof features === 'string') { try { features = JSON.parse(features || '{}'); } catch { return []; } }
   const base = new Set(ROLE_PERMISSIONS[role] || []);
   // Per-person feature switches can only remove permissions, never add admin powers.
   for (const [perm, on] of Object.entries(features || {})) {

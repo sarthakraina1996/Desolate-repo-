@@ -288,3 +288,24 @@ a:hover { text-decoration: underline; }
 .class-pick { list-style: none; margin: 1rem 0 0; padding: 0; max-height: 22rem; overflow: auto; }
 .class-pick li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; border-bottom: 1px solid var(--line); }
 .class-pick .input { width: 9rem; min-height: 2.5rem; }
+
+/* Privacy, licence and server check */
+.datamap { margin-top: 1rem; min-width: 44rem; }
+.datamap td { vertical-align: top; }
+.datamap td:first-child { width: 42%; }
+.notice-text { white-space: pre-wrap; margin-top: 0.75rem; max-width: 46rem; }
+.plain-list { margin: 0.5rem 0 0; padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+.licence-use { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; margin-top: 1rem; }
+.licence-use > div { display: grid; }
+.check-list { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1rem; }
+.check-list li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.check-list .chip { justify-self: start; white-space: nowrap; font-size: 0.8125rem; }
+.logo-box { width: 9rem; height: 4rem; border: 1px solid var(--line); border-radius: 0.875rem; display: grid; place-items: center; padding: 0.5rem; color: var(--muted); background: #fff; }
+.logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.org-logo { height: 2rem; max-width: 9rem; object-fit: contain; vertical-align: middle; margin-right: 0.75rem; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.875rem; }
+.narrow-form { max-width: 40rem; }
+.operator-row { flex-wrap: wrap; align-items: flex-start; }
+.operator-row .licence-use { margin-top: 0.625rem; }
+@media (max-width: 40rem) { .check-list li { grid-template-columns: 1fr; gap: 0.375rem; } }
+textarea.input { padding-block: 0.75rem; }

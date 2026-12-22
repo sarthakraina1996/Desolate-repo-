@@ -81,7 +81,7 @@ try {
     await dlg.getByTestId('member-role').selectOption('editor');
     await dlg.getByLabel('Class or team').fill('Physics 9B');
     await dlg.getByTestId('member-quota').fill('64');
-    await dlg.getByLabel('Export PDF and images').uncheck();
+    await dlg.getByLabel('Export pages as pictures').uncheck();
     await p.screenshot({ path: `${out}/m2-20-member.png` });
     await dlg.getByTestId('member-save').click();
     await toast(p, 'Changes saved');

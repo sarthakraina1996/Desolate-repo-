@@ -2,7 +2,7 @@
    Compact controls suit a mouse. Wherever a finger or pen can be used, every one of them grows to
    48 logical pixels, or keeps its look and answers to presses that far around it. */
 @media (any-pointer: coarse) {
-  .btn.sm, .btn.small, .select.sm, .input.sm, .linkbtn, .seg-btn, .menu-item, .title-input, .astra-chip, .bo-name, .input, .select, .seg .btn, .poll-choice, .poll-form .input, .link-hint .btn, .graph-scrub > .btn, .maths-panel .btn, .wb-tabs button, .zoom-chip button, .launcher-tabs button, .angle-seg button, .seg button, .model-side .nm, .assign-row, .drop-row, input[type='range'], .measure-bar input, .measure-bar select, .fn input, .vfield input, summary { min-height: var(--touch) !important; }
+  .btn.sm, .btn.small, .select.sm, .input.sm, .linkbtn, .seg-btn, .menu-item, .title-input, .astra-chip, .bo-name, .input, .select, .seg .btn, .poll-choice, .poll-form .input, .link-hint .btn, .graph-scrub > .btn, .maths-panel .btn, .wb-tabs button, .zoom-chip button, .launcher-tabs button, .angle-seg button, .seg button, .model-side .nm, .assign-row, .drop-row, input[type='range'], .measure-bar input, .measure-bar select, .fn input, .vfield input, .maths-panel input:not([type='checkbox']):not([type='radio']), summary { min-height: var(--touch) !important; }
   .btn.sm, .btn.small, .btn.ghost.sm, .btn.icon-only, .linkbtn, .seg-btn, .astra-chip, .zoom-chip button, .angle-seg button { min-width: var(--touch) !important; }
   .btn.icon-only.sm { width: var(--touch); }
   .linkbtn { display: inline-flex; align-items: center; justify-content: center; }

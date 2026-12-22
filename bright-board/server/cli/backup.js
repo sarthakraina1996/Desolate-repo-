@@ -18,6 +18,7 @@ try {
       if (await fetch(`http://localhost:${config.port}/api/health`, { signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false)) throw new Error('Bright Board is still running. Stop it first.');
       const r = await restoreBackup({ config, from: v.from, known: migrationNames() });
       console.log(`Restored ${r.files} files from ${r.createdAt}.${r.aside ? `\nThe data that was there is now in ${r.aside}` : ''}`);
+      if (r.erasedAgain) console.log(`${r.erasedAgain} ${r.erasedAgain === 1 ? 'person' : 'people'} erased since that backup ${r.erasedAgain === 1 ? 'was' : 'were'} erased from it again.`);
       if (!r.sameSecret) console.log('This server has a different BB_SECRET from the one that made the backup: two-step verification and drive connections must be set up again (see npm run reset-owner-mfa).');
     } else if (v.to) {
       const r = await createBackup({ config, to: v.to });

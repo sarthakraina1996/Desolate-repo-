@@ -66,6 +66,7 @@ const json = (s, d) => { try { return JSON.parse(s ?? ''); } catch { return d; }
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max);
 
 export function createLive({ db, config, accounts, storage }) {
+  const gates = { plan: () => {} }; // the licence, see services/licence.js
   const H = (v) => keyedHash(config.secret, v);
   const { audit, userRow, tenantOf, publicUser } = accounts;
   const heartbeatMs = config.live?.heartbeatMs || 15_000;
@@ -172,6 +173,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   function create(u, input) {
     if (!can(publicUser(u), 'session.run')) fail(403, 'not_allowed', 'Your account cannot run live sessions.');
+    gates.plan(u.tenant_id);
     const v = validateSession(u, { audience: 'groups', groups: u.group_name ? [u.group_name] : [], settings: {}, ...input });
     const id = randomId();
     tx(db, () => {
@@ -306,6 +308,7 @@ export function createLive({ db, config, accounts, storage }) {
     if (l.expires_at < now()) fail(410, 'link_expired', 'This join link has expired. Ask the host for a new one.');
     const s = sessionRow(l.session_id);
     if (s.status === 'ended') fail(410, 'ended', 'This session has ended.');
+    if (tenantOf(s.tenant_id).status !== 'active') fail(403, 'org_paused', 'This organisation’s Bright Board is paused.');
     return { l, s };
   }
 
@@ -427,6 +430,9 @@ export function createLive({ db, config, accounts, storage }) {
   }
   function stageMessage(room, c, msg, size) {
     if (!isHost(c)) return err(c, 'not_host', 'Only hosts present to the room.');
+    // Ink arrives many times a second, so the switch is read again at most every few seconds.
+    if (!(c.presentAt > Date.now() - 3000)) { const u = actorUser(c); c.presentAt = Date.now(); c.mayPresent = !!u && !switchedOff(u, 'board.present'); }
+    if (!c.mayPresent) return err(c, 'not_allowed', 'Your account cannot present boards.');
     switch (msg.t) {
       case 'scene': {
         const sc = msg.scene;
@@ -968,7 +974,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   return {
     list, create, get, update, start, end, setCohost, createLink, revokeLink, linkInfo,
-    memberTicket, linkTicket, guestTicket, handleUpgrade, closeAll, orgPolicy, roleIn, sessionRow, rooms,
+    memberTicket, linkTicket, guestTicket, handleUpgrade, closeAll, orgPolicy, roleIn, sessionRow, rooms, gates,
     watch: (f) => watchers.push(f),
   };
 }

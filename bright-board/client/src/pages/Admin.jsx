@@ -1,21 +1,27 @@
 import { useEffect, useState, useCallback } from 'react';
-import { get, post, put, patch, ApiError } from '../lib/api.js';
+import { get, post, put, patch } from '../lib/api.js';
 import { download } from '../lib/download.js';
 import { AttendanceReport } from '../live/Attendance.jsx';
 import { Connections } from './Connections.jsx';
+import { PrivacyTab } from './AdminPrivacy.jsx';
+import { LicenceCard, ServerCheck, LogoCard } from './AdminServer.jsx';
+import { useFresh } from '../ui/fresh.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { TopBar, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
-import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS } from '@shared/roles.js';
+import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS, can } from '@shared/roles.js';
 
 const STATUS_CHIP = { active: '', invited: '', suspended: 'grey', cancelled: 'red', expired: 'red' };
 const STATUS_LABEL = { active: 'Active', invited: 'Invited', suspended: 'Paused', cancelled: 'Cancelled', expired: 'Expired' };
 const WS = { education: 'Education', corporate: 'Corporate', both: 'Both' };
 
+// Administration is divided by the switches an administrator can lose.
+export const mayTab = (u, k) => can(u, k === 'audit' || k === 'attendance' ? 'audit.view' : k === 'members' || k === 'requests' ? 'members.manage' : 'policy.manage');
+
 export default function Admin({ me, refresh }) {
   const { go } = useRouter();
   const toast = useToast();
   const u = me.user;
-  const [tab, setTab] = useState('members');
+  const [tab, setTab] = useState(() => { const t = new URLSearchParams(window.location.search).get('tab'); return ['org', 'privacy'].includes(t) && mayTab(u, t) ? t : ['members', 'org', 'audit'].find((k) => mayTab(u, k)); });
   const [members, setMembers] = useState(null);
   const [requests, setRequests] = useState([]);
   const [q, setQ] = useState('');
@@ -23,12 +29,14 @@ export default function Admin({ me, refresh }) {
   const [csv, setCsv] = useState(false);
   const [loadError, setLoadError] = useState('');
 
+  const people = can(u, 'members.manage');
   const load = useCallback(async () => {
+    if (!people) return;
     try {
       const [m, r] = await Promise.all([get(`/api/admin/members?q=${encodeURIComponent(q)}`), get('/api/admin/requests')]);
       setMembers(m.members); setRequests(r.requests); setLoadError('');
     } catch (e) { setLoadError(e.message); }
-  }, [q]);
+  }, [q, people]);
   // Reload when the search changes and whenever a tab is opened, so lists are never stale.
   useEffect(() => { const t = setTimeout(load, 180); return () => clearTimeout(t); }, [load, tab]);
 
@@ -43,7 +51,7 @@ export default function Admin({ me, refresh }) {
         <h1 className="h1">People &amp; permissions</h1>
         <p className="lead">{u.tenant?.name} · {u.isOwner ? 'Primary admin' : 'Admin'} · {u.displayName}</p>
         <div className="row" role="tablist" style={{ marginTop: '1.5rem', flexWrap: 'wrap' }}>
-          {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['attendance', 'Attendance'], ['connections', 'Connections'], ['audit', 'Audit log']].map(([k, l]) => (
+          {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['attendance', 'Attendance'], ['connections', 'Connections'], ['privacy', 'Privacy'], ['audit', 'Audit log']].filter(([k]) => mayTab(u, k)).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={`btn${tab === k ? ' lite' : ''}`} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -82,6 +90,7 @@ export default function Admin({ me, refresh }) {
         {tab === 'org' && <Organisation me={u} members={members || []} refresh={refresh} onChanged={load} />}
         {tab === 'attendance' && <AttendanceReport />}
         {tab === 'connections' && <Connections />}
+        {tab === 'privacy' && <PrivacyTab />}
         {tab === 'audit' && <Audit />}
       </main>
       {selected && <ManageMember member={selected} me={u} mail={me.mail !== false} members={members || []} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
@@ -186,7 +195,7 @@ function CreateMember({ admin, mail, onCreated }) {
 
 // Friendly names for the switches an admin can turn off for one person.
 const PERM_GROUPS = [
-  ['Boards', [['board.create', 'Create boards'], ['board.edit', 'Write and edit'], ['board.present', 'Present'], ['board.export', 'Export PDF and images'], ['board.download', 'Download packages']]],
+  ['Boards', [['board.create', 'Create boards'], ['board.edit', 'Write and edit'], ['board.present', 'Present'], ['board.export', 'Export pages as pictures'], ['board.download', 'Download boards shared to view']]],
   ['Sessions', [['session.run', 'Run live sessions'], ['session.invite', 'Invite people'], ['media.camera', 'Camera'], ['media.mic', 'Microphone'], ['media.record', 'Record'], ['chat.use', 'Chat']]],
   ['Tools and storage', [['ai.use', 'Astra AI'], ['web.research', 'Web research'], ['storage.cloud', 'Drive and OneDrive'], ['storage.org', 'Organisation server storage']]],
   ['Administration', [['members.manage', 'Manage members'], ['policy.manage', 'Organisation policy'], ['audit.view', 'Audit log']]],
@@ -194,56 +203,6 @@ const PERM_GROUPS = [
 const MB = 1024 * 1024;
 const fmtMb = (bytes) => (bytes >= 1024 * MB ? `${(bytes / (1024 * MB)).toFixed(1)} GB` : `${Math.max(0, bytes / MB).toFixed(bytes < 10 * MB ? 1 : 0)} MB`);
 const dateInput = (iso) => (iso ? iso.slice(0, 10) : '');
-
-// Sensitive admin actions need two-step verification from the last few minutes. When the server
-// asks for it, this prompts for a code, verifies it and retries the action once.
-function useFresh() {
-  const [pending, setPending] = useState(null);
-  const fresh = useCallback(async (fn) => {
-    try { return await fn(); } catch (e) {
-      if (e.code !== 'reauth_required') throw e;
-      await new Promise((resolve, reject) => setPending({ resolve, reject }));
-      return fn();
-    }
-  }, []);
-  const prompt = pending && (
-    <ReauthDialog
-      onDone={() => { pending.resolve(); setPending(null); }}
-      onCancel={() => { pending.reject(new ApiError(0, 'cancelled', 'Cancelled. Nothing was changed.')); setPending(null); }}
-    />
-  );
-  return [prompt, fresh];
-}
-
-function ReauthDialog({ onDone, onCancel }) {
-  const [code, setCode] = useState('');
-  const [recovery, setRecovery] = useState(false);
-  const { busy, error, run } = useAction();
-  const submit = (e) => {
-    e.preventDefault();
-    run(async () => { await post('/api/mfa/verify', recovery ? { recoveryCode: code } : { code }); onDone(); });
-  };
-  return (
-    <Dialog title="Confirm it’s you" labelledBy="reauth-title" onClose={onCancel}>
-      <form className="stack" onSubmit={submit}>
-        <p className="muted">This is a sensitive admin action, so it needs a fresh code from your authenticator app.</p>
-        <Field label={recovery ? 'Recovery code' : 'Six-digit code'}>
-          {recovery
-            ? <input className="input" required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-            : <input className="input code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} data-testid="reauth-code" />}
-        </Field>
-        <ErrorText>{error}</ErrorText>
-        <div className="spread">
-          <button type="button" className="linkbtn" onClick={() => { setRecovery(!recovery); setCode(''); }}>{recovery ? 'Use the authenticator app' : 'Use a recovery code'}</button>
-          <div className="row">
-            <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-            <button className="btn primary" disabled={busy}>Confirm</button>
-          </div>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
 
 function ManageMember({ member: initial, me, mail, members = [], onClose, onChanged }) {
   const [d, setD] = useState(null);
@@ -429,8 +388,10 @@ function ManageMember({ member: initial, me, mail, members = [], onClose, onChan
                 {!protectedMember && m.role === 'admin' && m.mfaEnabled && <button className="btn" disabled={busy} onClick={() => setConfirm('reset-mfa')}><Icon name="shield" />Reset two-step</button>}
                 {!protectedMember && m.status === 'active' && <button className="btn" disabled={busy} onClick={() => setConfirm('suspend')}>Pause access</button>}
                 {!protectedMember && m.status === 'suspended' && <button className="btn" disabled={busy} onClick={() => status('reactivate', `${m.displayName} reactivated`)}>Reactivate</button>}
+                {m.status !== 'invited' && <button className="btn" disabled={busy} onClick={() => run(() => fresh(() => download(`/api/admin/members/${m.id}/export`, 'records.zip')))}><Icon name="data" />Their records</button>}
                 {!protectedMember && m.status !== 'cancelled' && <button className="btn danger" disabled={busy} onClick={() => setConfirm('cancel')}><Icon name="trash" />Remove</button>}
               </div>
+              {!protectedMember && <p className="small muted" style={{ marginTop: '0.625rem' }}>To remove everything kept about someone who has left, use Privacy after removing them.</p>}
             </section>
           </div>
         )}
@@ -519,6 +480,11 @@ function Organisation({ me, members, refresh, onChanged }) {
 
   return (
     <div className="admin-grid org-grid">
+      <div className="stack" style={{ gap: '1.75rem' }}>
+      <LicenceCard refresh={refresh} />
+      <LogoCard value={settings?.logo} busy={busy || !settings} onSave={async (logo) => { await saveSettings({ logo }); refresh?.(); }} />
+      </div>
+      <ServerCheck />
       <section className="card">
         <h2 className="h2">Server storage</h2>
         <p className="muted" style={{ marginTop: '0.375rem' }}>Where members can keep boards besides their own device. Nothing here is sent to Drive or OneDrive.</p>
