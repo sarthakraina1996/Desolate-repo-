@@ -11,3 +11,11 @@ export async function download(path, fallbackName = 'download') {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function saveBlob(name, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-') });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export const saveText = (name, text, type = 'text/plain') => saveBlob(name, new Blob([text], { type: `${type};charset=utf-8` }));

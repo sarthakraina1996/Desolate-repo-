@@ -13,12 +13,16 @@ import SaveSession from './SaveSession.jsx';
 import { importFile, imageObject } from './importers.js';
 import { thumbnailOf } from './exports.js';
 import { LAYOUTS, paneRects, plan, DIVIDER, layoutOpts, ARRANGEMENTS, SPLITS } from '@shared/layout.js';
-import { newBoardPane, uid, BACKGROUNDS, clone, transformObject } from '@shared/board-model.js';
+import { newBoardPane, uid, BACKGROUNDS, clone, transformObject, cleanObject as cleanBoardObject } from '@shared/board-model.js';
 import { QUICK_COLOURS } from '@shared/color.js';
 import { LayoutThumb } from '../pages/Setup.jsx';
 import { get as apiGet, post as apiPost } from '../lib/api.js';
 import { useLiveRoom } from '../lib/live.js';
 import LivePanel from '../live/LivePanel.jsx';
+import CaptionBar from '../live/Captions.jsx';
+import { GroupBoard } from '../live/Groups.jsx';
+import { CaptionSwitch } from '../live/Room.jsx';
+import { DictateDialog } from '../voice/Voice.jsx';
 import Studio from '../live/Studio.jsx';
 import ShareOut from '../live/ShareOut.jsx';
 import { buildScene, frameOf, cleanObject, mediaHashes } from '../live/scene.js';
@@ -28,7 +32,7 @@ import { useRecording, RecordControls, ReviewDialog, RecoveryNotice, RecordingSo
 import { RecordingsDialog } from '../live/Delivery.jsx';
 import { can } from '@shared/roles.js';
 import AstraPanel from '../astra/AstraPanel.jsx';
-import { boundsOf, freeSpot } from '../astra/place.js';
+import { boundsOf, freeSpot, textCard, textPage, wrap } from '../astra/place.js';
 import { fitCard } from '@shared/cards.js';
 import { unionBounds } from './ink.js';
 import Timer from './Timer.jsx';
@@ -371,6 +375,35 @@ export default function BoardScreen({ me, boardId, offline }) {
       toast('Added to the whiteboard.', { label: 'Undo', run: () => store.undo(pane.id) });
     } catch (e) { setImportError(e.message); }
   };
+  // Words from dictation go beside what is there; long text (captions) becomes pages of its own.
+  const wordsPane = async () => { let pane = boardPaneInUse() || board.panes.find((p) => p.type === 'board'); if (!pane) { pane = newBoardPane(); placePane(pane); await new Promise((r) => setTimeout(r, 50)); } return pane; };
+  const dictated = async (text) => {
+    const pane = await wordsPane(), page = pane.pages[pane.page];
+    const objects = textCard(text, frameFor(pane.id), page.objects);
+    store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects });
+    toast('Added to the whiteboard.', { label: 'Undo', run: () => store.undo(pane.id) });
+  };
+  const addPages = async (pages) => {
+    const pane = await wordsPane(), at = pane.page;
+    store.apply({ kind: 'batch', pane: pane.id, ops: pages.map((page, i) => ({ kind: 'page.add', pane: pane.id, index: at + 1 + i, page })) });
+    toast(pages.length > 1 ? `${pages.length} pages added.` : 'Page added.', { label: 'Undo', run: () => store.undo(pane.id) });
+  };
+  const addCaptions = (text) => {
+    const [title, , , ...rest] = text.split('\n');
+    const lines = wrap(rest.join('\n').trim(), 64), pages = [];
+    for (let i = 0; i < lines.length; i += 24) pages.push(textPage({ title: i ? `${title}, continued` : `${title}: captions`, text: lines.slice(i, i + 24).join('\n') }));
+    addPages(pages);
+  };
+  const bringGroup = useRef(null);
+  bringGroup.current = (name, objects) => {
+    const clean = objects.map((o) => cleanBoardObject({ ...clone(o), id: uid('g') })).filter(Boolean);
+    if (!clean.length) return;
+    const ys = clean.map(boundsOf).filter(Boolean), x = Math.min(...ys.map((r) => r.x)), y = Math.min(...ys.map((r) => r.y));
+    const page = textPage({ title: name, text: '' });
+    page.objects = [page.objects[0], ...clean.map((o) => transformObject(o, { dx: 80 - x, dy: 160 - y }))];
+    addPages([page]);
+  };
+  const onGroupCopy = useCallback((name, objects) => bringGroup.current(name, objects), []);
   const goToCard = (r) => {
     setDialog(null);
     const pane = byId.get(r.pane);
@@ -556,6 +589,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'File', icon: 'files', run: () => { importTarget.current = null; fileInput.current.click(); } },
       { label: '3D model', icon: 'model', run: () => setDialog('models') },
       { label: 'Simulation', icon: 'play', run: () => setDialog('sims') },
+      { label: 'Dictate', icon: 'mic', run: () => setDialog('dictate') },
       { label: 'Image', icon: 'image', run: () => imageInput.current.click(), disabled: !board.panes.some((p) => p.type === 'board') },
       { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
       { label: 'Equation', icon: 'equation', run: () => openMathsPanel('equation') },
@@ -596,8 +630,8 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Summarise', icon: 'notes', run: () => openAstra({ command: 'summarise' }) },
       { label: 'Quiz', icon: 'quiz', run: () => openAstra({ command: 'quiz' }) },
       { label: 'Diagram', icon: 'shapes', run: () => openAstra({ command: 'diagram' }) },
-      { label: 'Research', icon: 'web', disabled: true, hint: 'Web research is not connected in this version', run: () => {} },
-      { label: 'Lesson plan', icon: 'lesson', disabled: true, hint: 'Next-session preparation is not part of this build yet', run: () => {} },
+      { label: 'Research', icon: 'web', run: () => openAstra({ scope: 'web' }) },
+      { label: 'Lesson plan', icon: 'lesson', disabled: true, hint: 'Preparation starts from a finished session: Home, Live sessions, Review', run: () => {} },
     ] : [{ label: 'Ask Astra', icon: 'astra', disabled: true, hint: 'Your account cannot use Astra', run: () => {} }],
     note: 'Astra reads only the scope you choose, cites its sources and shows what it would add before you add it. Its model runs on a server your organisation controls; no paid AI service is used.' },
   ];
@@ -622,6 +656,7 @@ export default function BoardScreen({ me, boardId, offline }) {
               <>
                 <MediaControls media={media} room={room} compact onDevices={() => setDevicesOpen(true)} />
                 <RecordControls recording={recording} room={room} compact />
+                <CaptionSwitch room={room} compact />
                 <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {room.people.filter((p) => p.state === 'in').length}</span>
                 <button className="btn" aria-pressed={panel.open && !astra.open && !maths.open} onClick={() => { const covered = astra.open || maths.open; setAstra((a) => ({ ...a, open: false })); setMaths((m) => ({ ...m, open: false })); setPanel((p) => ({ ...p, open: covered ? true : !p.open })); }} aria-label="Panel" title="Panel"><Icon name="chat" /><span className="tb-lbl">Panel</span></button>
                 {room.you?.role === 'host' && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End</button>}
@@ -700,6 +735,8 @@ export default function BoardScreen({ me, boardId, offline }) {
         <Launcher stage={stage} userId={u.id} hand={hand} initial={profile?.launcher} groups={groups} workspace={workspace} open={launcherOpen} setOpen={setLauncherOpen} />
         {focus && <button className="btn focus-exit" onClick={() => setFocus(false)}><Icon name="restore" />Exit focus</button>}
         {liveId && <VideoTiles media={media} room={room} className="board-tiles" />}
+        {liveId && room.groupBoard && <div className="group-visit"><GroupBoard room={room} toast={toast} onCopy={onGroupCopy} /></div>}
+        {liveId && <CaptionBar room={room} media={media} addText={addCaptions} />}
         {liveId && media.screen && <div className="sharing-chip" role="status"><Icon name="screen" size={18} />You are sharing your screen<button className="linkbtn" onClick={media.stopScreen}>Stop</button></div>}
       </div>
       {astra.open && !focus && (
@@ -719,13 +756,14 @@ export default function BoardScreen({ me, boardId, offline }) {
           <MathsPanel board={board} store={store} activePane={activePane} frameFor={frameFor} toast={toast} setTool={setTool} initial={maths} onClose={() => setMaths((m) => ({ ...m, open: false }))} />
         </Suspense>
       )}
-      {liveId && panel.open && !astra.open && !maths.open && !focus && room.session && <LivePanel key={panel.n} room={room} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
+      {liveId && panel.open && !astra.open && !maths.open && !focus && room.session && <LivePanel key={panel.n} room={room} onCopy={onGroupCopy} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
       </div>
       {importError && (
         <div className="toast" role="alert"><Icon name="warning" size={20} /><span>{importError}</span><button className="linkbtn" onClick={() => setImportError('')}>Dismiss</button></div>
       )}
       <input ref={fileInput} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; importFiles(f, importTarget.current); }} />
       <input ref={imageInput} type="file" hidden accept="image/*" onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) insertImage(f); }} />
+      {dialog === 'dictate' && <DictateDialog onClose={() => setDialog(null)} onAdd={(t) => { setDialog(null); dictated(t); }} />}
       {splitOpen && (
         <Dialog title="Split the board" onClose={() => setSplitOpen(false)}>
           <p className="muted" style={{ marginBottom: '1.25rem' }}>Layouts that cannot keep each pane readable on this window are unavailable. Content is never removed when you switch.</p>

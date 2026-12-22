@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, useCallback, createContext, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './icons.jsx';
 
 export function Wordmark({ onClick }) {
@@ -75,8 +76,10 @@ export function Dialog({ title, children, onClose, wide, labelledBy: given, foot
     window.addEventListener('keydown', onKey, true);
     return () => { window.removeEventListener('keydown', onKey, true); prev?.focus?.(); };
   }, [onClose]);
-  return (
-    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
+  // Drawn at the top of the page, so whatever opened it cannot clip, move or scale it. A form in
+  // it belongs to it alone, never to a form around the button that opened it.
+  return createPortal(
+    <div className="scrim" onSubmit={(e) => e.stopPropagation()} onPointerDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
       <div ref={ref} className={`dialog${wide ? ' wide' : ''}${typeof wide === 'string' ? ` ${wide}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1}>
         <div className="spread" style={{ marginBottom: '1.25rem' }}>
           <h2 className="h2" id={labelledBy}>{title}</h2>
@@ -85,8 +88,7 @@ export function Dialog({ title, children, onClose, wide, labelledBy: given, foot
         {children}
         {footer && <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1.75rem' }}>{footer}</div>}
       </div>
-    </div>
-  );
+    </div>, document.body);
 }
 
 // ---------- toasts ----------

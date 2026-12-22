@@ -11,6 +11,7 @@ import { templates } from '../mail.js';
 import { AppError } from './accounts.js';
 import { ORG_LIVE_DEFAULTS } from './live.js';
 import { ORG_ASTRA_DEFAULTS } from './astra.js';
+import { ORG_VOICE_DEFAULTS } from './speech.js';
 import { csvCell } from '../csv.js';
 
 const fail = (status, code, message) => { throw new AppError(status, code, message); };
@@ -265,6 +266,9 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     peerPrivateChat: (v) => typeof v === 'boolean',
     recording: (v) => typeof v === 'boolean',
     shareLinks: (v) => typeof v === 'boolean',
+    groupTalk: (v) => typeof v === 'boolean',
+    voice: (v) => typeof v === 'boolean',
+    browserCloudSpeech: (v) => typeof v === 'boolean',
     astra: (v) => typeof v === 'boolean',
     astraCloud: (v) => typeof v === 'boolean',
     astraLibrary: (v) => typeof v === 'boolean',
@@ -277,6 +281,7 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     return {
       orgStorage: s.orgStorage !== false, defaultQuotaMb: s.defaultQuotaMb ?? null, serverDefaultQuotaMb: config.storage.defaultQuotaMb,
       ...ORG_LIVE_DEFAULTS, ...Object.fromEntries(Object.keys(ORG_LIVE_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])),
+      ...ORG_VOICE_DEFAULTS, ...Object.fromEntries(Object.keys(ORG_VOICE_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])),
       ...ORG_ASTRA_DEFAULTS, ...Object.fromEntries(Object.keys(ORG_ASTRA_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])),
     };
   }

@@ -6,6 +6,8 @@ import { Wordmark, LoadingState, Spinner, Dialog, useToast } from '../ui/common.
 import { post } from '../lib/api.js';
 import { useLiveRoom } from '../lib/live.js';
 import LivePanel from './LivePanel.jsx';
+import CaptionBar from './Captions.jsx';
+import { GroupBoard } from './Groups.jsx';
 import AudienceStage from './AudienceStage.jsx';
 import { useMedia } from './media.js';
 import { useRecording, RecordControls, ReviewDialog, RecoveryNotice } from './Recording.jsx';
@@ -22,6 +24,11 @@ export function RecIndicator({ rec }) {
   );
 }
 
+export function CaptionSwitch({ room, compact }) {
+  const on = !!room.session?.captions;
+  return <button className={`btn${on ? ' on' : ''}${compact ? ' icon-only' : ''}`} aria-pressed={on} onClick={() => room.send({ t: 'caps.set', on: !on })} aria-label="Live captions" title={on ? 'Live captions are on. Press to turn them off.' : 'Turn on live captions'} data-testid="caps-switch"><b aria-hidden="true">CC</b></button>;
+}
+
 export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me }) {
   const room = useLiveRoom(getTicket);
   const toast = useToast();
@@ -31,6 +38,8 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
   const media = useMedia(room);
   const stageRef = useRef(null);
   const [share, setShare] = useState(null);
+  const [mainStage, setMainStage] = useState(false); // in a group, look at the host's board instead
+  useEffect(() => setMainStage(false), [room.groupBoard?.group]);
   // A host recording from this console records the audience stage as shown here.
   const recording = useRecording({
     room, owner: me?.user?.id || 'local', sessionId: room.session?.id, title: room.session?.title || 'Session',
@@ -82,6 +91,7 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
   const isLive = s?.status === 'live';
   const handUp = room.you?.hand;
   const screen = sharedScreen(media);
+  const inGroup = !!room.groupBoard && !mainStage;
   return (
     <div className="room-screen">
       <header className="topbar room-top">
@@ -95,6 +105,7 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
         <div className="row">
           <MediaControls media={media} room={room} compact onDevices={() => setDevices(true)} />
           <RecordControls recording={recording} room={room} compact />
+          {host && <CaptionSwitch room={room} />}
           {!host && <button className="btn" aria-pressed={!!handUp} onClick={() => room.send({ t: 'hand', up: !handUp })}><Icon name="user" />{handUp ? 'Lower hand' : 'Raise hand'}</button>}
           {host && !isLive && <button className="btn primary" onClick={() => post(`/api/live/sessions/${s.id}/start`).catch((e) => toast(e.message))}><Icon name="studio" />Start session</button>}
           {room.you?.role === 'host' && isLive && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End session</button>}
@@ -105,7 +116,8 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
       <div className="room-body">
         <main className="room-stage" aria-label="Session stage" ref={stageRef}>
           <VideoTiles media={media} room={room} className="stage-tiles" />
-          {screen ? (
+          {room.groupBoard && room.stage.scene && <div className="seg stage-switch" role="radiogroup" aria-label="What to show"><button role="radio" className="btn sm" aria-checked={!mainStage} onClick={() => setMainStage(false)}>Group board</button><button role="radio" className="btn sm" aria-checked={mainStage} onClick={() => setMainStage(true)}>Main board</button></div>}
+          {inGroup ? <GroupBoard room={room} toast={toast} /> : screen ? (
             <div className="stage-frame">
               <Video stream={screen.screen} label={`${screen.name}’s shared screen`} className="stage-screen" testid="shared-screen" />
               <span className="stage-caption">{screen.name}’s screen</span>
@@ -127,6 +139,7 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
               <p className="muted">{host ? 'Present a board from the board screen with Live studio. This console runs the room without one.' : 'The host has not shared a board yet. Chat, questions and polls work in the panel.'}</p>
             </div>
           )}
+          <CaptionBar room={room} media={media} />
         </main>
         {panel && <LivePanel room={room} media={media} onClose={() => setPanel(false)} />}
       </div>

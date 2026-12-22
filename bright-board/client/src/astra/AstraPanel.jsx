@@ -18,6 +18,7 @@ import { OcrItem } from './OcrItem.jsx';
 import { ocrTarget } from './ocr.js';
 import { MathsItem } from './MathsItem.jsx';
 import { mathsAsk } from './mathsAsk.js';
+import { DictateButton, ReadAloud } from '../voice/Voice.jsx';
 
 const COMMANDS = [
   ['ask', 'Ask', 'Ask about this scope…'],
@@ -210,6 +211,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
               <select value={language} onChange={(e) => setLanguage(e.target.value)} aria-label={command === 'translate' ? 'Translate into' : 'Answer in'} data-testid="astra-language">
                 {LANGS.map(([k, l]) => <option key={k} value={k}>{command === 'translate' ? `Into ${l}` : l}</option>)}
               </select>
+              <DictateButton value={prompt} onChange={(t) => setPrompt(t.slice(0, 2000))} testid="astra-mic" />
               <button className="btn primary" onClick={send} disabled={!canSend} data-testid="astra-send"><Icon name={web ? 'web' : 'astra'} size={18} />{web ? 'Prepare query' : cmd[1]}</button>
             </div>
           </div>
@@ -257,6 +259,7 @@ function Answer({ item, board, store, frameFor, fitPage, goTo, toast }) {
           return s ? <button key={i} className="cite" data-testid={`cite-${m[1]}`} onClick={() => goTo(s)} title={s.label}>{m[1].slice(1)}</button> : null;
         })}
       </div>
+      <ReadAloud text={String(r.answer).replace(/\[c\d{1,3}\]/g, '')} lang={item.language === 'hi' ? 'hi-IN' : 'en-IN'} />
       {r.unsupported && <p className="astra-flag" data-testid="astra-unsupported"><Icon name="warning" size={16} />Not supported by a cited source. Check it before using it.</p>}
       {r.notes?.map((t) => <p key={t} className="astra-note"><Icon name="warning" size={16} />{t}</p>)}
       {item.skipped && (item.skipped.ink > 0 || item.skipped.images > 0) && r.mode !== 'model' && (

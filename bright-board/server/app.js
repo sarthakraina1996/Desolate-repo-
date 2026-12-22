@@ -13,6 +13,7 @@ import { createRecordings } from './services/recordings.js';
 import { createAttendance } from './services/attendance.js';
 import { createAstra } from './services/astra.js';
 import { createPrep } from './services/prep.js';
+import { createSpeech, MAX_AUDIO } from './services/speech.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
 import { openDatabase, later } from './db.js';
@@ -29,6 +30,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const attendance = createAttendance({ db, config, accounts, live });
   const recordings = createRecordings({ db, config, accounts, live, mailer });
   const astra = createAstra({ db, config, accounts, storage, fetchImpl, provider: astraProvider });
+  const speech = createSpeech(config.speech, { storage, fetchImpl });
   const prep = createPrep({ db, config, accounts, storage, live, attendance, astra });
   const app = express();
   app.disable('x-powered-by');
@@ -299,6 +301,8 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.get('/api/live/shares/:sid/preview', requireUser, (req, res) => res.json(recordings.preview(req.user, req.params.sid)));
   app.post('/api/live/shares/:sid/email', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(await recordings.email(req.user, req.params.sid, req.body || {}))));
   // ---------- Astra ----------
+  app.get('/api/voice/status', requireUser, wrap(async (req, res) => res.json(await speech.status(req.user))));
+  app.post('/api/voice/transcribe', requireUser, limit(60, 60_000), express.raw({ type: 'audio/wav', limit: MAX_AUDIO }), wrap(async (req, res) => res.json(await speech.transcribe(req.user, req.body, { lang: String(req.query.lang || ''), words: decodeURIComponent(String(req.get('x-words') || '')) }))));
   app.get('/api/astra/status', requireUser, wrap(async (req, res) => res.json(await astra.status(req.user))));
   app.post('/api/astra/ask', requireUser, limit(30, 60_000), wrap(async (req, res) => res.json(await astra.ask(req.user, req.body || {}))));
   app.post('/api/astra/web/prepare', requireUser, limit(60, 60_000), (req, res) => res.json(astra.webPrepare(req.user, req.body || {})));

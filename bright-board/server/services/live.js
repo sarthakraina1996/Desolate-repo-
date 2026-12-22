@@ -11,6 +11,8 @@ import { tx, now, later } from '../db.js';
 import { randomId, randomToken, keyedHash, safeEqual } from '../security.js';
 import { can } from '../../shared/roles.js';
 import { AppError } from './accounts.js';
+import { createBreakouts, isGroupChat } from './breakouts.js';
+import { createCaptions } from './captions.js';
 
 const fail = (status, code, message, extra) => { throw new AppError(status, code, message, extra); };
 const TICKET_MS = 60_000;
@@ -57,7 +59,8 @@ const SETTING_RULES = {
 // Organisation-wide live policy, kept in tenant_settings beside storage settings.
 // recording: hosts may record sessions on their own device. shareLinks: recordings may be shared
 // with anyone who has the link (off: only people invited to the session can open them).
-export const ORG_LIVE_DEFAULTS = { liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false };
+// groupTalk: hosts may let people use a camera and mic inside breakout groups.
+export const ORG_LIVE_DEFAULTS = { liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false, groupTalk: true };
 
 const json = (s, d) => { try { return JSON.parse(s ?? ''); } catch { return d; } };
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -230,6 +233,7 @@ export function createLive({ db, config, accounts, storage }) {
       if (room) {
         for (const c of [...room.conns]) { c.intervalId = null; send(c, { t: 'ended' }); c.ws.close(4000, 'ended'); }
         clearTimeout(room.recTimer);
+        breakouts.stop(room);
         if (room.rec) audit({ tenantId: s.tenant_id, actorId: u.id, action: 'live.recording_stopped', targetType: 'live_session', targetId: s.id, detail: { reason: 'ended' } });
         rooms.delete(s.id);
       }
@@ -390,6 +394,7 @@ export function createLive({ db, config, accounts, storage }) {
     openInterval(room, c);
     send(c, welcome(room, c));
     sendStage(room, c);
+    breakouts.onAdmit(room, c);
   }
 
   // ---------- audience stage ----------
@@ -465,21 +470,24 @@ export function createLive({ db, config, accounts, storage }) {
     }
     return [...by.values()].map((p) => ({
       ...p,
+      group: room.bo?.open ? groupNow(room, p) : null,
       hand: room.hands.has(p.subject) ? room.hands.get(p.subject) : null,
       muted: room.muted.has(p.subject),
       ...(forHost ? {} : { devices: undefined, state: undefined }),
     })).sort((a, b) => (a.hand && b.hand ? a.hand.localeCompare(b.hand) : a.hand ? -1 : b.hand ? 1 : a.name.localeCompare(b.name)));
   }
 
+  const groupNow = (room, p) => (p.role === 'host' || p.role === 'cohost' ? [...room.conns].find((c) => c.subject === p.subject && c.visit)?.visit : room.bo.assign.get(p.subject)) || null;
   function stateFor(room, c) {
     const s = room.session;
     const rec = room.rec ? { state: room.rec.state, name: room.rec.name, since: room.rec.since, mine: room.rec.by === c.subject } : null;
-    return { t: 'state', session: { id: s.id, title: s.title, kind: s.kind, status: s.status, startedAt: s.started_at, rec, ...pick(settingsOf(s), ['chat', 'questions', 'privateChat', 'waitingRoom', 'media']) },
+    return { t: 'state', session: { id: s.id, title: s.title, kind: s.kind, status: s.status, startedAt: s.started_at, rec, captions: captions.on(room), ...pick(settingsOf(s), ['chat', 'questions', 'privateChat', 'waitingRoom', 'media']) },
       you: { subject: c.subject, name: c.name, role: c.role, state: c.state, muted: room.muted.has(c.subject), hand: room.hands.has(c.subject),
         cid: c.cid, media: c.media, may: mayMedia(room, c), mayRecord: mayRecord(room, c) },
+      groups: c.state === 'in' ? breakouts.stateFor(room, c) : null,
       people: people(room, isHost(c)),
       // The other connections this one exchanges camera, mic and screen with. Waiting people get none.
-      peers: c.state === 'in' ? [...room.conns].filter((x) => x !== c && x.state === 'in').map((x) => ({ cid: x.cid, subject: x.subject, name: x.name, role: x.role, media: x.media })) : [] };
+      peers: c.state === 'in' ? [...room.conns].filter((x) => x !== c && x.state === 'in' && breakouts.groupOf(room, x) === breakouts.groupOf(room, c)).map((x) => ({ cid: x.cid, subject: x.subject, name: x.name, role: x.role, media: x.media })) : [] };
   }
 
   // ---------- camera, mic and screen ----------
@@ -490,7 +498,7 @@ export function createLive({ db, config, accounts, storage }) {
   function mayMedia(room, c) {
     const u = actorUser(c);
     if (!u || c.guestId || u.role === 'viewer' || u.role === 'guest' || c.mode === 'share') return { ...NO_MEDIA };
-    const allowed = isHost(c) || settingsOf(room.session).media === 'everyone';
+    const allowed = isHost(c) || settingsOf(room.session).media === 'everyone' || breakouts.mayTalk(room, c);
     return { mic: allowed && !switchedOff(u, 'media.mic'), cam: allowed && !switchedOff(u, 'media.camera'), screen: isHost(c) && !switchedOff(u, 'media.camera') };
   }
   function mayRecord(room, c) {
@@ -529,7 +537,7 @@ export function createLive({ db, config, accounts, storage }) {
   function relayRtc(room, c, msg) {
     if (rtcBurst(c)) return undefined;
     const to = [...room.conns].find((x) => x.cid === String(msg.to || '') && x.state === 'in');
-    if (!to || to === c) return undefined;
+    if (!to || to === c || breakouts.groupOf(room, to) !== breakouts.groupOf(room, c)) return undefined;
     const out = { t: 'rtc', from: c.cid };
     const d = msg.desc;
     if (d && typeof d === 'object' && ['offer', 'answer', 'rollback'].includes(d.type)) out.desc = { type: d.type, sdp: typeof d.sdp === 'string' ? d.sdp : '' };
@@ -566,10 +574,11 @@ export function createLive({ db, config, accounts, storage }) {
     }
     return broadcastState(room);
   }
-  const broadcastState = (room) => { for (const c of room.conns) if (c.mode !== 'share') send(c, stateFor(room, c)); };
+  const broadcastState = (room) => { for (const c of room.conns) if (c.mode !== 'share') send(c, stateFor(room, c)); else send(c, { t: 'share.state', captions: captions.on(room) }); };
 
   // ---------- messages ----------
   function canSee(m, c) {
+    if (isGroupChat(m)) return isHost(c) || (!m.hidden_at && (m.author === c.subject || rooms.get(m.session_id)?.bo?.assign.get(c.subject) === m.recipient.slice(3)));
     if (isHost(c)) return m.kind !== 'private' || m.author === c.subject || m.recipient === c.subject || m.recipient === 'hosts';
     if (m.hidden_at) return false;
     if (m.kind === 'private') return m.author === c.subject || m.recipient === c.subject;
@@ -579,7 +588,7 @@ export function createLive({ db, config, accounts, storage }) {
   function msgOut(m, c) {
     const host = isHost(c);
     return {
-      id: m.id, kind: m.kind, text: m.text, author: m.author, authorName: m.author_name, authorRole: m.author_role,
+      id: m.id, kind: isGroupChat(m) ? 'group' : m.kind, text: m.text, author: m.author, authorName: m.author_name, authorRole: m.author_role,
       recipient: m.recipient, createdAt: m.created_at, pinned: !!m.pinned, approved: !!m.approved_at, answered: !!m.answered_at,
       ...(host ? { hidden: !!m.hidden_at, reports: db.prepare('SELECT COUNT(*) n FROM live_reports WHERE message_id = ?').get(m.id).n } : {}),
     };
@@ -608,8 +617,13 @@ export function createLive({ db, config, accounts, storage }) {
     const msgs = db.prepare('SELECT * FROM (SELECT * FROM live_messages WHERE session_id = ? ORDER BY created_at DESC LIMIT ?) ORDER BY created_at ASC').all(room.id, HISTORY * 2)
       .filter((m) => canSee(m, c)).slice(-HISTORY).map((m) => msgOut(m, c));
     const polls = db.prepare('SELECT * FROM live_polls WHERE session_id = ? ORDER BY created_at ASC').all(room.id).map((p) => pollOut(p, c));
-    return { ...stateFor(room, c), t: 'welcome', serverTime: now(), messages: msgs, polls, ice: iceServers(c) };
+    return { ...stateFor(room, c), captions: captions.linesFor(room, c), t: 'welcome', serverTime: now(), messages: msgs, polls, ice: iceServers(c) };
   }
+
+  // ---------- breakout groups and captions ----------
+  const breakouts = createBreakouts({ send, err: (...a) => err(...a), clean, isHost, broadcastState, enforceMedia, audit, talkAllowed: (room) => orgPolicy(room.tenantId).groupTalk !== false });
+  const captions = createCaptions({ send, err: (...a) => err(...a), clean, isHost, broadcastState, audit, watching, groupOf: breakouts.groupOf,
+    mayCaption: (room, c) => !c.guestId && (isHost(c) || mayMedia(room, c).mic) });
 
   // ---------- actions ----------
   const err = (c, code, message) => send(c, { t: 'error', code, message });
@@ -633,6 +647,12 @@ export function createLive({ db, config, accounts, storage }) {
     } else if (kind === 'question') {
       if (!st.questions) return err(c, 'questions_off', 'Questions are off for this session.');
       if (!canChat && !c.guestId) return err(c, 'not_allowed', 'Your account cannot post.');
+    } else if (kind === 'group') {
+      const g = breakouts.groupOf(room, c);
+      if (!g) return err(c, 'no_group', 'You are not in a group now.');
+      if (!isHost(c) && (st.chat === 'off' || !canChat)) return err(c, 'chat_off', st.chat === 'off' ? 'Chat is off for this session.' : 'Your account cannot post.');
+      kind = 'private'; // kept with private messages, so it never reaches the room, recordings or reviews
+      recipient = `bo:${g}`;
     } else if (kind === 'private') {
       if (st.privateChat === 'off') return err(c, 'private_off', 'Private messages are off for this session.');
       const target = String(to || '');
@@ -686,6 +706,8 @@ export function createLive({ db, config, accounts, storage }) {
     if (msg.t === 'ping') return send(c, { t: 'pong', serverTime: now() });
     if (c.mode === 'share') return undefined; // a share window only watches
     if (c.state !== 'in') return err(c, 'waiting', 'Wait for the host to let you in.');
+    if (msg.t.startsWith('bo.')) return breakouts.handle(room, c, msg);
+    if (msg.t === 'cap' || msg.t === 'cap.fix' || msg.t.startsWith('caps.')) return captions.handle(room, c, msg);
     switch (msg.t) {
       case 'scene': case 'frame': case 'ink': case 'pointer': case 'media': return stageMessage(room, c, msg, size);
       case 'rtc': return relayRtc(room, c, msg);
@@ -792,7 +814,7 @@ export function createLive({ db, config, accounts, storage }) {
     }
     room.conns.add(c);
     if (c.mode === 'share') {
-      send(c, { t: 'share.welcome', session: { id: s.id, title: s.title, status: s.status } });
+      send(c, { t: 'share.welcome', session: { id: s.id, title: s.title, status: s.status, captions: captions.on(room) }, captions: captions.linesFor(room, c).slice(-3) });
       sendStage(room, c);
     }
     const st = settingsOf(s);
@@ -877,7 +899,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   function closeAll() {
     clearInterval(beat);
-    for (const room of rooms.values()) { clearTimeout(room.recTimer); for (const c of room.conns) { closeInterval(c); c.ws.terminate(); } }
+    for (const room of rooms.values()) { clearTimeout(room.recTimer); breakouts.stop(room); for (const c of room.conns) { closeInterval(c); c.ws.terminate(); } }
     rooms.clear();
   }
 

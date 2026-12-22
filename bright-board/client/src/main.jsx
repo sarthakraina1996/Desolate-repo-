@@ -14,6 +14,7 @@ import './styles/prep.css';
 import './styles/maths.css';
 import './styles/blocks.css';
 import './styles/files.css';
+import './styles/groups.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);

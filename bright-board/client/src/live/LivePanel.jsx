@@ -4,12 +4,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import { Dialog } from '../ui/common.jsx';
+import { GroupsTab } from './Groups.jsx';
+import { DictateButton } from '../voice/Voice.jsx';
 import { AttendanceDialog, CheckinDialog } from './Attendance.jsx';
 
 const ROLE = { host: 'Host', cohost: 'Co-host', participant: '', guest: 'Guest' };
 const clock = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
-export default function LivePanel({ room, onClose, initialTab = 'chat' }) {
+export default function LivePanel({ room, onClose, onCopy, initialTab = 'chat' }) {
   const [tab, setTab] = useState(initialTab);
   const waiting = room.isHost ? room.people.filter((p) => p.state === 'waiting') : [];
   const inRoom = room.people.filter((p) => !room.isHost || p.state === 'in');
@@ -21,6 +23,7 @@ export default function LivePanel({ room, onClose, initialTab = 'chat' }) {
     ['questions', 'Q&A', 'quiz', pendingQ],
     ['people', 'People', 'user', waiting.length],
     ['polls', 'Polls', 'vote', openPolls],
+    ...(room.isHost || room.groups ? [['groups', 'Groups', 'grid', room.isHost ? (room.groups?.groups || []).filter((g) => g.help).length : room.groups?.open && !room.groups.mine && room.groups.mode === 'choose' ? 1 : 0]] : []),
   ];
   // Surface the waiting room to hosts as soon as someone knocks.
   const knocked = useRef(0);
@@ -44,6 +47,7 @@ export default function LivePanel({ room, onClose, initialTab = 'chat' }) {
         {tab === 'questions' && <Questions room={room} questions={questions} />}
         {tab === 'people' && <People room={room} waiting={waiting} inRoom={inRoom} />}
         {tab === 'polls' && <Polls room={room} />}
+        {tab === 'groups' && <GroupsTab room={room} onCopy={onCopy} />}
       </div>
       {room.error && (
         <div className="live-error" role="alert"><Icon name="warning" size={18} /><span>{room.error.message}</span><button className="linkbtn" onClick={room.clearError}>Dismiss</button></div>
@@ -69,7 +73,9 @@ function Chat({ room }) {
   const youMuted = room.you?.muted && !room.isHost;
   const canPublic = room.isHost || (s?.chat === 'everyone' && room.you?.role !== 'guest');
   const privateTargets = room.isHost ? room.people.filter((p) => p.state !== 'waiting' && p.subject !== room.you?.subject && p.role !== 'host' && p.role !== 'cohost') : [];
+  const here = room.groups?.groups.find((g) => g.id === room.groups.here);
   const options = [
+    ...(here && room.you?.role !== 'guest' && (room.isHost || s?.chat !== 'off') ? [['group', `${here.name} (group)`]] : []),
     ...(canPublic ? [['public', 'Everyone']] : []),
     ...(room.isHost ? [['announcement', 'Announcement']] : []),
     ...(!room.isHost && room.you?.role !== 'guest' && s?.privateChat !== 'off' ? [['private:hosts', 'Hosts only (private)']] : []),
@@ -77,6 +83,8 @@ function Chat({ room }) {
   ];
   const [to, setTo] = useState(options[0]?.[0] || '');
   useEffect(() => { if (!options.some(([v]) => v === to)) setTo(options[0]?.[0] || ''); }, [options.map((o) => o[0]).join()]);
+  // Entering a group turns the chat to the group.
+  useEffect(() => { if (options[0]?.[0] === 'group') setTo('group'); }, [here?.id]);
   const [text, setText] = useState('');
   const submit = (e) => {
     e.preventDefault();
@@ -104,6 +112,7 @@ function Chat({ room }) {
           )}
           <div className="composer-row">
             <input className="input" aria-label="Message" placeholder={youMuted ? 'The host paused your chat' : 'Write a message'} value={text} maxLength={1000} disabled={youMuted} onChange={(e) => setText(e.target.value)} />
+            {!youMuted && <DictateButton value={text} onChange={(t) => setText(t.slice(0, 1000))} />}
             <button className="btn primary icon-only" aria-label="Send" disabled={!text.trim() || youMuted}><Icon name="next" /></button>
           </div>
         </form>
@@ -114,6 +123,7 @@ function Chat({ room }) {
 
 function Message({ m, room }) {
   const mine = m.author === room.you?.subject;
+  const groupName = m.kind === 'group' ? room.groups?.groups.find((g) => `bo:${g.id}` === m.recipient)?.name || 'Group' : '';
   const recipientName = m.recipient === 'hosts' ? 'hosts' : room.people.find((p) => p.subject === m.recipient)?.name || 'one person';
   const act = (action) => room.send({ t: 'message', id: m.id, action });
   return (
@@ -122,13 +132,14 @@ function Message({ m, room }) {
         <b>{mine ? 'You' : m.authorName}</b>
         {ROLE[m.authorRole] && <span className="chip sm">{ROLE[m.authorRole]}</span>}
         {m.kind === 'announcement' && <span className="chip red sm">Announcement</span>}
+        {groupName && <span className="chip sm"><Icon name="grid" size={12} />{groupName}</span>}
         {m.kind === 'private' && <span className="chip grey sm"><Icon name="lock" size={12} />{mine ? `To ${recipientName}` : 'Private'}</span>}
         <time dateTime={m.createdAt}>{clock(m.createdAt)}</time>
       </header>
       <p>{m.text}</p>
       {(room.isHost || !mine) && (
         <div className="msg-actions">
-          {room.isHost && m.kind !== 'private' && <button className="linkbtn" onClick={() => act(m.pinned ? 'unpin' : 'pin')}>{m.pinned ? 'Unpin' : 'Pin'}</button>}
+          {room.isHost && m.kind !== 'private' && m.kind !== 'group' && <button className="linkbtn" onClick={() => act(m.pinned ? 'unpin' : 'pin')}>{m.pinned ? 'Unpin' : 'Pin'}</button>}
           {room.isHost && <button className="linkbtn" onClick={() => act(m.hidden ? 'unhide' : 'hide')}>{m.hidden ? 'Show again' : 'Hide'}</button>}
           {!mine && !room.isHost && <button className="linkbtn" onClick={() => act('report')}>Report</button>}
           {room.isHost && m.reports > 0 && <span className="chip red sm">Reported {m.reports}×</span>}

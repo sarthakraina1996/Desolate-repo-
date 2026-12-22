@@ -140,6 +140,16 @@ export function loadConfig(env = process.env, overrides = {}) {
         maxTokens: 700,
       },
     },
+    speech: {
+      // A Whisper-compatible speech server you run (whisper.cpp server, faster-whisper…), for
+      // voice typing and captions on browsers that cannot do it on the device. Same rule as Astra:
+      // a public cloud address is refused unless BB_SPEECH_ALLOW_CLOUD is set.
+      url: env.BB_SPEECH_URL || null,
+      model: env.BB_SPEECH_MODEL || null,
+      key: env.BB_SPEECH_KEY || null,
+      allowCloud: bool(env.BB_SPEECH_ALLOW_CLOUD, false),
+      timeoutMs: int(env.BB_SPEECH_TIMEOUT_MS, 30_000),
+    },
     providers,
     ...overrides,
   };

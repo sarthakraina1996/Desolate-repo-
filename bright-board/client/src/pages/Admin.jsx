@@ -559,6 +559,18 @@ function Organisation({ me, members, refresh, onChanged }) {
               <input type="checkbox" checked={settings.shareLinks} disabled={busy} onChange={(e) => saveSettings({ shareLinks: e.target.checked })} data-testid="share-links" />
               <span>Allow recordings to be shared with anyone who has the link<div className="small muted">Off: recordings open only for signed-in people invited to the session. Leave off where participants are minors.</div></span>
             </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.groupTalk} disabled={busy} onChange={(e) => saveSettings({ groupTalk: e.target.checked })} data-testid="group-talk" />
+              <span>Allow talking inside breakout groups<div className="small muted">Hosts choose each time. Off: groups work by chat and a shared board, which hosts can always read.</div></span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.voice} disabled={busy} onChange={(e) => saveSettings({ voice: e.target.checked })} data-testid="voice-on" />
+              <span>Allow voice typing and spoken captions<div className="small muted">Speech is read on the person’s device, or on your own speech server if one is set up. Audio is never stored.</div></span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={settings.browserCloudSpeech} disabled={busy || !settings.voice} onChange={(e) => saveSettings({ browserCloudSpeech: e.target.checked })} data-testid="voice-cloud" />
+              <span>Allow the browser maker’s online speech service<div className="small muted">Voices are then sent to that company (Google for Chrome) once a person agrees. Leave off where participants are minors.</div></span>
+            </label>
             <ThresholdField label="Late after (minutes)" hint="Joining this long after the start counts as late." value={settings.lateMinutes} min={0} max={240} busy={busy} onSave={(v) => saveSettings({ lateMinutes: v })} testid="late-minutes" />
             <ThresholdField label="Partial below (% of session)" hint="Attending less than this share of the session counts as partial." value={settings.partialPercent} min={1} max={100} busy={busy} onSave={(v) => saveSettings({ partialPercent: v })} testid="partial-percent" />
           </div>

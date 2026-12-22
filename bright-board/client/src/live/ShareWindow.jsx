@@ -5,6 +5,7 @@ import { useCallback, useEffect } from 'react';
 import { post } from '../lib/api.js';
 import { useLiveRoom } from '../lib/live.js';
 import AudienceStage from './AudienceStage.jsx';
+import { CaptionLines } from './Captions.jsx';
 
 export default function ShareWindow({ sessionId }) {
   const getTicket = useCallback(async () => (await post(`/api/live/sessions/${encodeURIComponent(sessionId)}/ticket`, { mode: 'share' })).ticket, [sessionId]);
@@ -15,5 +16,5 @@ export default function ShareWindow({ sessionId }) {
   if (room.status === 'failed') return quiet(room.error?.message || 'This share window cannot open.');
   if (room.status === 'ended' || room.status === 'removed') return quiet('The session has ended. You can close this window.');
   if (!room.stage.scene) return quiet(room.status === 'share' ? 'The board appears here when you present it.' : 'Connecting…');
-  return <div className="share-window"><AudienceStage {...room.stage} /></div>;
+  return <div className="share-window"><AudienceStage {...room.stage} /><CaptionLines room={room} size={1.4} /></div>;
 }
