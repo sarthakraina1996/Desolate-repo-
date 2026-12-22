@@ -292,3 +292,64 @@ input[role='switch']:checked::before { transform: translateX(1.25rem); }
   .paper-swatch, .page-thumb, .pen-row svg, .stroke-view { forced-color-adjust: none; }
   .dock .swatch.on, .paper-choice[aria-checked='true'], .page-grid button[aria-current], .pen-row button[aria-checked='true'] { outline: 3px solid Highlight; outline-offset: 2px; }
 }
+
+/* ---------- cutting out a part ---------- */
+.clip { position: absolute; inset: 0; z-index: 8; }
+.clip-touch { position: absolute; inset: 0; cursor: crosshair; touch-action: none; outline: none; }
+.clip-touch:focus-visible { box-shadow: inset 0 0 0 3px var(--focus); }
+.clip-touch svg { display: block; pointer-events: none; }
+.clip-dim { fill: #061427; fill-opacity: 0.46; }
+.clip-line { fill: #ffca51; fill-opacity: 0.32; stroke: none; }
+.clip-area { fill: none; stroke: var(--red); stroke-width: 2.5; stroke-dasharray: 9 6; }
+.clip-bar { position: absolute; z-index: 1; left: 50%; bottom: 0.875rem; transform: translateX(-50%); width: max-content; max-width: min(56rem, calc(100% - 1rem)); padding: 0.5rem; border: 1px solid var(--line); border-radius: 1.25rem; background: #fff; box-shadow: var(--shadow-float); }
+.clip-bar .row { gap: 0.375rem; flex-wrap: wrap; }
+.clip-bar .btn { min-height: 3rem; }
+.clip-hint { display: flex; align-items: center; gap: 0.625rem; margin: 0; padding: 0.5rem 0.75rem; font-weight: 700; max-width: none; }
+.clip-hint svg { color: var(--blue); flex: none; }
+.clip-text { margin: 0; padding: 0.375rem 0.75rem 0.625rem; max-width: 52rem; max-height: 4.75em; overflow: auto; white-space: pre-line; line-height: 1.45; font-weight: 600; color: var(--text); }
+.clip-text:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: 0.75rem; }
+.clip-check { display: grid; gap: 0.375rem; padding: 0.25rem 0.375rem 0.5rem; font-weight: 700; font-size: 0.9375rem; }
+.clip-check textarea { width: min(40rem, 100%); padding: 0.625rem 0.75rem; border: 1px solid var(--field); border-radius: 0.75rem; font: 600 1rem/1.45 var(--font); }
+.pane:has(.clip) .zoom-chip, .cut-stage .zoom-chip { z-index: 9; top: 0.75rem; bottom: auto; }
+/* With panes side by side a message goes over the bar, not over a pane's own controls. */
+body:has(.board-screen .pane > .pane-head):not(:has(.dialog, .save-screen, .studio-scrim, .spotlight)) .toast { top: 0.625rem; }
+.dialog.cutting { width: min(88rem, 100%); height: 100%; }
+.dialog.cutting .dialog-body { flex: 1; display: flex; padding: 0; }
+.cut-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #e8eef8; }
+.cut-stage > img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; background: #fff; }
+
+/* Shown large: only the part, as big as the screen lets it be. */
+.spotlight { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #061427; color: #fff; outline: none; animation: fade 160ms var(--ease); }
+.spotlight figure { flex: 1; min-height: 0; margin: 0; padding: 2.5rem 6vw 1rem; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1.25rem; overflow: auto; }
+.spotlight figure:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; }
+.spotlight blockquote { margin: 0; max-width: 84vw; padding-left: 0.6em; border-left: 0.12em solid #ff8589; font-weight: 700; line-height: 1.32; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+.spotlight img { min-height: 0; max-width: 100%; flex: 0 1 auto; width: 100%; height: 100%; object-fit: contain; }
+.spotlight figcaption { font-size: clamp(1rem, 1.6vw, 1.5rem); font-weight: 600; color: #c9d6ee; }
+.spotlight .words figcaption { align-self: flex-start; padding-left: 0.6em; }
+.spotlight footer { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.5rem 1.25rem; }
+.spotlight footer p { flex: 1; margin: 0; color: #c9d6ee; max-width: none; }
+
+/* ---------- looking up and bringing back ---------- */
+.look-form, .look-back { display: grid; gap: 0.75rem; }
+.look-form .small, .look-back .small { margin: 0; }
+.look-form .seg .btn { flex: 1; padding: 0 0.5rem; }
+.look-back { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.look-form > label { font-weight: 700; }
+.look-back h3 { margin: 0; }
+.look-back textarea.input { height: auto; padding: 0.75rem 1rem; line-height: 1.45; resize: vertical; }
+.look-back .row { flex-wrap: wrap; }
+.look-back .row .btn { flex: 1 0 auto; }
+.look-sentences { display: grid; gap: 0.375rem; }
+.look-sentences button { min-height: 3rem; padding: 0.625rem 0.875rem; text-align: left; border: 1px solid var(--line); border-radius: 0.875rem; background: #fff; font: 600 0.9375rem/1.4 var(--font); color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
+.look-sentences button[aria-pressed='true'] { background: #ffedaa; border-color: #d8b13e; }
+.look-from { display: grid; gap: 0.75rem; }
+.look-from label { display: grid; gap: 0.375rem; font-weight: 700; font-size: 0.875rem; color: var(--soft); }
+.card-fields.from { grid-template-columns: 1fr 1fr; min-width: min(30rem, 80vw); }
+
+/* In a narrow pane the name of the file goes before the word "Converted"; its sign stays. */
+.pane-head > .pane-title { flex: 1 1 auto; }
+.pane-lock.conv { flex: 0 1000 auto; min-width: 2.25rem; overflow: hidden; }
+.pane-lock.conv svg { flex: none; }
+.pane-lock.conv span { min-width: 0; overflow: hidden; white-space: nowrap; }
+/* An open menu lies over the zoom buttons: they come back when it closes. */
+.pane:has(.pane-menu .menu) .zoom-chip { visibility: hidden; }

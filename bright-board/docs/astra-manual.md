@@ -96,6 +96,26 @@ STEP, SketchUp and FBX are refused with the way round, such as saving as DXF or 
 from the deck without its animations. Workbooks open as a grid with
 sheet tabs, showing formulas and their saved values; they are never recalculated.
 
+## Cut out a sentence or a part of a page
+
+Open a PDF, a book, a document, slides, a drawing or a picture, and choose the scissors at the top of its
+pane (or press C). Tap a sentence to take that sentence, or drag over the part you want; Next
+sentence takes one more. Put on the board adds it to the whiteboard as a quotation or a picture, with
+the name and page it came from. Show large fills the screen with only that part, in large letters, and
+adds nothing to the board. A part of a scanned page or a photo can be read into words on this device; check them before you
+use them. To cut a picture that is on the whiteboard, select it and choose Cut out a part. Undo takes
+the part away again; the page it came from is never changed.
+
+## Look something up on Google
+
+Open the three dots at the top right, then Look up on Google, or press G. Type the words and search
+the web, pictures or books. Google opens in a window of its own, because it cannot be shown inside
+another program, and it gets the words you typed. Copy what you need there and come back: paste it in the
+Look up panel, choose the sentences to show, and put them on the board or show them large. Paste the address
+too, and the quotation keeps its source. A copied picture can be pasted straight onto the board with
+Ctrl+V, and in a computer's browser Picture of a window takes one still picture of a window you pick, so that you can cut out a part of
+it. Check that you may show what you copy to your class.
+
 ## Drawings, models and simulations
 
 A DXF opens to scale with its layers; Measure gives lengths in the drawing's units. A picture can be

@@ -28,6 +28,10 @@ export const openMaths = (tab) => openListeners.forEach((f) => f(tab));
 let toolTaker = null;
 export const onChooseTool = (f) => { toolTaker = f; return () => { if (toolTaker === f) toolTaker = null; }; };
 export const chooseTool = (t) => toolTaker?.(t);
+// Asks the board screen to show something large, or to cut a part out of a picture on the page.
+let partTaker = null;
+export const onPart = (f) => { partTaker = f; return () => { if (partTaker === f) partTaker = null; }; };
+export const askPart = (what, object) => partTaker?.(what, object);
 export const getSelection = () => current;
 export function useSelection() {
   return useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, getSelection);

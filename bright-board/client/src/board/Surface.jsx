@@ -14,7 +14,8 @@ import { reach } from '../lib/display.js';
 import { hasWritten, secondTouch, placeAt, restingTouch } from '@shared/touch.js';
 import { useTogether, startTogether, stopTogether, setRoom, roomFor, placesShown } from './together.js';
 import { Places } from './Together.jsx';
-import { reportSelection, useSelectionRequest, openMaths, chooseTool } from './selection.js';
+import { Icon } from '../ui/icons.jsx';
+import { reportSelection, useSelectionRequest, openMaths, chooseTool, askPart } from './selection.js';
 import { useMaths, mathsSvg } from '../maths/render.js';
 import { useKit, setKit, kitOut } from '../maths/kit.js';
 import Instruments, { Guide } from '../maths/Instruments.jsx';
@@ -749,6 +750,15 @@ export default function Surface({
       {linking && <div className="link-hint" role="status">Choose the card to connect to<button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setLinking(null)}>Cancel</button></div>}
       {selected.length > 0 && selected.every(isBlock) && !drag && !marquee && !editing && !linking && !readOnly && tool.tool === 'select' && (
         <BlockBar selected={selected} objects={objects} view={v} width={host.current?.clientWidth || 0} height={host.current?.clientHeight || 0} pane={paneId} page={page} apply={apply} select={setSelection} edit={editBlock} startLink={setLinking} />
+      )}
+      {selected.length === 1 && selected[0].type === 'image' && !drag && !marquee && !readOnly && tool.tool === 'select' && (
+        <div className="block-bar" role="toolbar" aria-label="Picture tools" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+          style={{ left: Math.max(8, Math.min((host.current?.clientWidth || 0) - 330, v.x + (selected[0].x + selected[0].w / 2) * v.zoom - 160)), top: Math.max(8, Math.min(v.y + (selected[0].y + selected[0].h) * v.zoom + 40, (host.current?.clientHeight || 0) - 64)) }}>
+          <div className="row">
+            <button className="btn ghost" onClick={() => askPart('cut', selected[0])}><Icon name="cut" size={20} />Cut out a part</button>
+            <button className="btn ghost" onClick={() => askPart('show', selected[0])}><Icon name="maximize" size={20} />Show large</button>
+          </div>
+        </div>
       )}
       {editing && (
         <textarea className={`text-editor${editing.block ? ' in-card' : ''}`} autoFocus onFocus={(e) => { if (editing.block) e.target.select(); }} value={editing.text} aria-label="Text on board"

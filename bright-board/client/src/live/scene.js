@@ -53,7 +53,8 @@ export function cleanObject(o) {
     return { id, type: 'image', media: o.media.slice(0, 128), x: r1(n(o.x)), y: r1(n(o.y)), w: r1(Math.max(1, n(o.w, 1))), h: r1(Math.max(1, n(o.h, 1))) };
   }
   if (o.type === 'math' || o.type === 'graph') return cleanMaths(o, id, color(o.color));
-  if (isBlock(o)) return cleanBlock(o, id);
+  // Where a quotation is from is shown to everyone; its address stays with the board.
+  if (isBlock(o)) { const b = cleanBlock(o, id); if (b) delete b.url; return b; }
   return null;
 }
 

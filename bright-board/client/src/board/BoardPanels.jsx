@@ -6,7 +6,7 @@ import { Icon } from '../ui/icons.jsx';
 import { paperArt } from './ink.js';
 import { pageThumb } from './exports.js';
 
-function SideCard({ title, onClose, children, foot }) {
+export function SideCard({ title, onClose, children, foot }) {
   const ref = useRef(null);
   useEffect(() => {
     const was = document.activeElement;

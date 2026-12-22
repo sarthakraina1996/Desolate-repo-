@@ -1,5 +1,6 @@
 // Cards, zones and links: the living parts of templates (Kanban, SWOT, mind maps, org charts…).
 //   card { id, type:'card', kind:'note'|'task'|'node', x, y, w, h, text, tint, size, owner?, due?, status?, votes? }
+//        kind:'quote' is words taken from somewhere: from? (where), url? (its address)
 //   zone { id, type:'zone', x, y, w, h, title, tint, flow }   flow: its cards stack themselves
 //   link { id, type:'link', from, to, x1, y1, x2, y2, side, color, width, arrow, tree? }
 // One SVG renderer serves the board, the audience view, exports and thumbnails, and it wraps text
@@ -53,7 +54,12 @@ export function wrapText(text, size, width) {
 }
 
 const metaRow = (o) => !!(o.owner || o.due || o.votes || (o.kind === 'task' && o.status && o.status !== 'todo'));
-export const cardMinHeight = (o) => Math.ceil(PAD * 2 + Math.max(1, wrapText(o.text, o.size, o.w - 2 * PAD).length) * o.size * 1.32 + (metaRow(o) ? 32 : 0));
+// A quotation has a bar at its left and says below where the words are from.
+const inset = (o) => (o.kind === 'quote' ? 16 : 0);
+const fromSize = (o) => Math.max(11, o.size * 0.62);
+const fromLines = (o) => (o.kind === 'quote' && o.from ? wrapText(o.from, fromSize(o), o.w - 2 * PAD - inset(o)).slice(0, 2) : []);
+const fromHeight = (o) => { const n = fromLines(o).length; return n ? n * fromSize(o) * 1.35 + 10 : 0; };
+export const cardMinHeight = (o) => Math.ceil(PAD * 2 + Math.max(1, wrapText(o.text, o.size, o.w - 2 * PAD - inset(o)).length) * o.size * 1.32 + fromHeight(o) + (metaRow(o) ? 32 : 0));
 // Grows a card to hold its words; never shrinks below what the template or the person chose.
 export const fitCard = (o, floor = 0) => ({ ...o, h: Math.max(cardMinHeight(o), floor) });
 
@@ -74,8 +80,12 @@ export function cleanBlock(o, id) {
   if ([x, y, w, h].some((v) => v === null)) return null;
   const tint = TINTS[o.tint] ? o.tint : 'white';
   if (o.type === 'zone') return { id, type: 'zone', x, y, w, h, title: str(o.title, 120), tint, flow: !!o.flow };
-  const out = { id, type: 'card', kind: ['note', 'task', 'node'].includes(o.kind) ? o.kind : 'note', x, y, w, h, text: str(o.text, 2000), tint, size: num(o.size, 8, 120) ?? 18 };
+  const out = { id, type: 'card', kind: ['note', 'task', 'node', 'quote'].includes(o.kind) ? o.kind : 'note', x, y, w, h, text: str(o.text, 2000), tint, size: num(o.size, 8, 120) ?? 18 };
   if (str(o.owner, 60).trim()) out.owner = str(o.owner, 60).trim();
+  if (out.kind === 'quote') {
+    if (str(o.from, 200).trim()) out.from = str(o.from, 200).trim();
+    if (/^https?:\/\/[^\s"<>]+$/i.test(str(o.url, 1000)) && o.url.length <= 1000) out.url = o.url;
+  }
   if (isDate(o.due)) out.due = o.due;
   if (STATUSES[o.status]) out.status = o.status;
   if (Number.isInteger(o.votes) && o.votes > 0) out.votes = Math.min(999, o.votes);
@@ -111,7 +121,8 @@ export function blockSvg(o) {
       + `<text x="${o.x + 18}" y="${o.y + 29}" font-family="${FONT}" font-size="18" font-weight="800" fill="${t.ink}">${esc(wrapText(o.title, 18, o.w - 36)[0] || '')}</text>`;
   }
   const node = o.kind === 'node';
-  const lines = wrapText(o.text, o.size, o.w - 2 * PAD);
+  const quote = o.kind === 'quote', left = o.x + PAD + inset(o);
+  const lines = wrapText(o.text, o.size, o.w - 2 * PAD - inset(o));
   const lh = o.size * 1.32;
   const meta = metaRow(o);
   const free = o.h - 2 * PAD - (meta ? 32 : 0);
@@ -119,7 +130,12 @@ export function blockSvg(o) {
   const cx = o.x + o.w / 2;
   let s = `<rect x="${o.x}" y="${o.y + 2}" width="${o.w}" height="${o.h}" rx="${node ? Math.min(22, o.h / 2) : 12}" fill="#182742" fill-opacity="0.07"/>`
     + `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="${node ? Math.min(22, o.h / 2) : 12}" fill="${t.fill}" stroke="${t.line}" stroke-width="1.5"/>`
-    + `<text font-family="${FONT}" font-size="${o.size}" font-weight="${node ? 700 : 600}" fill="${t.ink}"${node ? ' text-anchor="middle"' : ''}>${lines.map((l, i) => `<tspan x="${node ? cx : o.x + PAD}" y="${r1(top + i * lh)}">${esc(l) || ' '}</tspan>`).join('')}</text>`;
+    + `<text font-family="${FONT}" font-size="${o.size}" font-weight="${node ? 700 : 600}" fill="${t.ink}"${node ? ' text-anchor="middle"' : ''}>${lines.map((l, i) => `<tspan x="${node ? cx : left}" y="${r1(top + i * lh)}">${esc(l) || ' '}</tspan>`).join('')}</text>`;
+  if (quote) {
+    s += `<rect x="${o.x + PAD - 2}" y="${o.y + PAD}" width="5" height="${r1(Math.max(8, o.h - 2 * PAD))}" rx="2.5" fill="${o.tint === 'navy' ? '#FFFFFF' : '#C92026'}"/>`;
+    const small = fromSize(o), from = fromLines(o), y = top + lines.length * lh - o.size * 0.98 + 10 + small * 0.95;
+    if (from.length) s += `<text font-family="${FONT}" font-size="${r1(small)}" font-weight="700" fill="${t.ink}" fill-opacity="0.78">${from.map((l, i) => `<tspan x="${left}" y="${r1(y + i * small * 1.35)}">${esc(l)}</tspan>`).join('')}</text>`;
+  }
   if (meta) {
     const y = o.y + o.h - PAD - 11;
     let x = o.x + PAD;
@@ -233,7 +249,7 @@ export function blockHit(o, x, y, r) {
   return y < o.y + ZONE_HEAD || Math.min(Math.abs(x - o.x), Math.abs(x - o.x - o.w), Math.abs(y - o.y - o.h)) < r + 4;
 }
 
-export const blockText = (o) => (o.type === 'zone' ? `[${o.title}]` : o.type === 'card' ? [o.text, o.owner && `owner: ${o.owner}`, o.due && `due: ${o.due}`, o.kind === 'task' && o.status && STATUSES[o.status].toLowerCase()].filter(Boolean).join(' · ').replace(/\n/g, ' ') : '');
+export const blockText = (o) => (o.type === 'zone' ? `[${o.title}]` : o.type === 'card' ? [o.text, o.from && `from: ${o.from}`, o.owner && `owner: ${o.owner}`, o.due && `due: ${o.due}`, o.kind === 'task' && o.status && STATUSES[o.status].toLowerCase()].filter(Boolean).join(' · ').replace(/\n/g, ' ') : '');
 
 // Every task card on the board, with the column it is in, for the Actions list.
 export function actionsOf(board) {

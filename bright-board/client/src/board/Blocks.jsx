@@ -5,6 +5,8 @@ import { Icon } from '../ui/icons.jsx';
 import { uid } from '@shared/board-model.js';
 import { TINTS, STATUSES, fitCard, route, withLinks, zoneOf, settle, ZONE_HEAD } from '@shared/cards.js';
 import { unionBounds } from './ink.js';
+import { askPart } from './selection.js';
+import { asLink } from '@shared/clip.js';
 
 const PICK = ['white', 'yellow', 'blue', 'green', 'red', 'violet', 'grey', 'navy'];
 
@@ -63,6 +65,7 @@ export function BlockBar({ selected, objects, view, height, width, pane, page, a
     apply({ kind: 'add', pane, page, objects: [z], at: 0 });
     select([z.id]);
   };
+  const quote = one?.kind === 'quote' ? one : null;
   const cards = selected.filter((o) => o.type === 'card');
   const top = view.y + (b.y + b.h) * view.zoom + 16;
   const left = Math.max(8, Math.min(width - w - 8, view.x + (b.x + b.w / 2) * view.zoom - w / 2));
@@ -75,10 +78,13 @@ export function BlockBar({ selected, objects, view, height, width, pane, page, a
         {one?.type === 'link' && <button className="btn ghost" aria-pressed={one.arrow} onClick={() => patch({ arrow: !one.arrow })}><Icon name="next" size={20} />Arrow</button>}
         {one && one.type !== 'link' && tool('text', one.type === 'zone' ? 'Rename' : 'Edit text', () => edit(one))}
         {(cards.length > 0 || one?.type === 'zone') && <button className="btn ghost icon-only" aria-label="Colour" title="Colour" {...toggle('tint')}><span className="tint-dot" style={{ background: TINTS[(one || cards[0]).tint].fill, borderColor: TINTS[(one || cards[0]).tint].line }} /></button>}
-        {one?.type === 'card' && <button className="btn ghost" {...toggle('details')}><Icon name="user" size={20} />Owner and date</button>}
-        {one?.type === 'card' && tool('vote', 'Add a vote', () => patch({ votes: (one.votes || 0) + 1 }), { 'data-testid': 'card-vote' })}
+        {quote && <button className="btn ghost" onClick={() => askPart('show', quote)}><Icon name="maximize" size={20} />Show large</button>}
+        {quote && <button className="btn ghost" {...toggle('from')}><Icon name="book" size={20} />Source</button>}
+        {quote?.url && <a className="btn ghost" href={quote.url} target="_blank" rel="noopener noreferrer"><Icon name="external" size={20} />Open link</a>}
+        {one?.type === 'card' && !quote && <button className="btn ghost" {...toggle('details')}><Icon name="user" size={20} />Owner and date</button>}
+        {one?.type === 'card' && !quote && tool('vote', 'Add a vote', () => patch({ votes: (one.votes || 0) + 1 }), { 'data-testid': 'card-vote' })}
         {one?.type === 'card' && tool('link', 'Connect to another card', () => startLink(one.id))}
-        {one?.type === 'card' && tool('plus', one.kind === 'node' ? 'Add a connected box' : 'Add a card', () => { const z = zoneOf(objects, one); if (z && one.kind !== 'node') add([{ ...newCard(z, one), y: z.flow ? one.y + one.h : one.y + one.h + 12 }]); else addChild(); })}
+        {one?.type === 'card' && !quote && tool('plus', one.kind === 'node' ? 'Add a connected box' : 'Add a card', () => { const z = zoneOf(objects, one); if (z && one.kind !== 'node') add([{ ...newCard(z, one), y: z.flow ? one.y + one.h : one.y + one.h + 12 }]); else addChild(); })}
         {one?.type === 'zone' && <button className="btn ghost" onClick={() => add([newCard(one)])}><Icon name="plus" size={20} />Add card</button>}
         {one?.type === 'zone' && <button className="btn ghost" aria-pressed={one.flow} onClick={() => patch({ flow: !one.flow })} title="Cards in this column stack themselves"><Icon name="layers" size={20} />Stack</button>}
         {!one && cards.length > 1 && <button className="btn ghost" onClick={byColour}><Icon name="grid" size={20} />Sort by colour</button>}
@@ -88,6 +94,12 @@ export function BlockBar({ selected, objects, view, height, width, pane, page, a
       {open === 'tint' && (
         <div className="row tints" role="group" aria-label="Card colour">
           {PICK.map((t) => <button key={t} className="tint" aria-label={t} aria-pressed={(one || cards[0]).tint === t} style={{ background: TINTS[t].fill, borderColor: TINTS[t].line }} onClick={() => (one ? patch({ tint: t }) : change(cards.map((c) => ({ ...c, tint: t }))))} />)}
+        </div>
+      )}
+      {open === 'from' && quote && (
+        <div className="card-fields from">
+          <label>From<input value={quote.from || ''} maxLength={200} placeholder="Book, author or website" onChange={(e) => patch({ from: e.target.value.trimStart() || undefined }, `from:${quote.id}`)} /></label>
+          <label>Link<input key={quote.id} type="url" defaultValue={quote.url || ''} maxLength={1000} placeholder="https://" onBlur={(e) => { const url = asLink(e.target.value) || undefined; if (url !== quote.url) patch({ url }); }} /></label>
         </div>
       )}
       {open === 'details' && one?.type === 'card' && (

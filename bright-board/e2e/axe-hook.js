@@ -45,8 +45,10 @@ chromium.launch = async (...a) => {
   const browser = await launch(...a), make = browser.newContext.bind(browser);
   browser.newContext = async (o) => {
     const ctx = await make({ ...o, hasTouch: true }); // sizes are measured as a touch panel shows them
-    await ctx.exposeBinding('__axeReport', (_, r) => {
+    await ctx.exposeBinding('__axeReport', ({ page }, r) => {
       scans += 1;
+      // What it looked like, to see what is wrong.
+      if (r.violations.length) page.screenshot({ path: path.join(root, 'e2e', 'output', `axe-${suite}.png`), fullPage: false }).catch(() => {});
       for (const v of r.violations) for (const n of v.nodes) {
         const k = `${v.rule} ${n.html.replace(/\b[\w-]*\d[\w-]*\b/g, '#').slice(0, 90)}`;
         const e = seen.get(k) || { rule: v.rule, impact: v.impact, help: v.help, ...n, where: new Set() };

@@ -7,6 +7,10 @@ import { openPdf, readWorkbook } from './importers.js';
 import { convertDocument } from './documents.js';
 import { sectionText } from '@shared/documents.js';
 import { Dialog } from '../ui/common.jsx';
+import ClipLayer, { domWords } from './ClipLayer.jsx';
+import { pdfPart, imagePart, domPart, loadImage } from './clip-draw.js';
+import { unionBounds } from './ink.js';
+import { pdfWords } from '@shared/clip.js';
 import { MeasureLayer, measureObjects } from './FilePanes.jsx';
 import { layerOf, newPage } from '@shared/board-model.js';
 import { getter, displayCell, verifyCell, colName, refOf, parseRange, parseRef } from '@shared/workbook.js';
@@ -14,10 +18,14 @@ import { getter, displayCell, verifyCell, colName, refOf, parseRange, parseRef }
 const PDF_SCALE = 1.5; // world units per PDF point
 const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'notes', drawing: 'ruler', model: 'model', sim: 'sim', empty: 'plus' };
 
+const CUTS = ['pdf', 'image', 'document', 'slides', 'drawing'];
+// Notes over a page with the room each takes, so that those inside a cut-out part can go along.
+export const inkOf = (objects) => objects.map((object) => ({ object, box: unionBounds([object]) }));
+
 // Pane frame: header with title, page controls and a menu; content below. A whiteboard that fills the
 // screen has no frame: its pages and its menu are in the card beside the tools (`inDock` is that card,
 // or null while it is away).
-export function PaneFrame({ pane, active, maximised, onActivate, menu, controls, children, slotLabel, inDock }) {
+export function PaneFrame({ pane, clip, active, maximised, onActivate, menu, controls, children, slotLabel, inDock }) {
   const bare = inDock !== undefined;
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -60,6 +68,7 @@ export function PaneFrame({ pane, active, maximised, onActivate, menu, controls,
         <h2 className="pane-title" title={pane.title}>{pane.title}</h2>
         {lock}
         {typeof controls === 'function' ? controls() : controls}
+        {clip && CUTS.includes(pane.type) && <button className="btn ghost icon-only" aria-label="Cut out" aria-pressed={clip.on} title="Cut out a sentence or a part (C)" onClick={() => (clip.on ? clip.stop() : clip.start())}><Icon name="cut" size={20} /></button>}
         {options(<Icon name="dots" size={20} />)}
       </header>
       <div className="pane-body">{children}</div>
@@ -192,6 +201,7 @@ export function DocumentPane(props) {
   useEffect(() => { if (section && box.width && !view) fitWidth(); }, [section, box.width, view, fitWidth]);
 
   const goPage = (n) => store.change(() => { pane.page = n; });
+  const docEl = () => body.current.querySelector('.doc-page');
   const objects = layerOf(pane, pane.page);
   const menu = (
     <>
@@ -203,7 +213,7 @@ export function DocumentPane(props) {
   );
   return (
     <PaneFrame {...props} menu={menu} controls={<>
-      {doc?.warnings?.length > 0 && <span className="pane-lock conv" title={doc.warnings.join(' ')}><Icon name="warning" size={16} />Converted</span>}
+      {doc?.warnings?.length > 0 && <span className="pane-lock conv" title={doc.warnings.join(' ')}><Icon name="warning" size={16} /><span>Converted</span></span>}
       <PageControls page={pane.page} count={doc?.sections.length || pane.pageCount || 1} onPage={goPage} />
     </>}>
       <div ref={body} className="fill">
@@ -212,6 +222,8 @@ export function DocumentPane(props) {
             <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
               apply={store.apply} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={size} underlay={<DocPage html={section.html} lang={doc.language} onHeight={setHeight} />} />
+            {props.clip?.on && <ClipLayer clip={props.clip} view={view} setView={setView} box={box} size={size} notes={inkOf(objects)} toast={toast} wordsKey={`${pane.page}:${height}`}
+              source={{ id: pane.id, title: pane.title, where: section.title && section.title !== pane.title ? section.title.slice(0, 80) : doc.sections.length > 1 ? `section ${pane.page + 1}` : '' }} getWords={() => domWords(docEl())} picture={(r) => domPart(docEl(), r, pane.title)} />}
             <ZoomChip view={view} setView={setView} onFit={fitWidth} />
           </>
         )}
@@ -319,6 +331,8 @@ export function PdfPane(props) {
             <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
               apply={store.apply} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={size} underlay={<PdfCanvas page={size.page} size={size} zoom={view.zoom} />} />
+            {props.clip?.on && <ClipLayer clip={props.clip} view={view} setView={setView} box={box} size={size} notes={inkOf(objects)} toast={toast} wordsKey={size.page}
+              source={{ id: pane.id, title: pane.title, where: `page ${pane.page + 1}` }} getWords={() => pageWords(size.page)} picture={(r) => pdfPart(size.page, PDF_SCALE, r, `${pane.title} page ${pane.page + 1}`)} />}
             {measuring && <Measuring pane={pane} store={store} view={view} box={box} close={() => setMeasuring(false)} />}
             <ZoomChip view={view} setView={setView} onFit={() => setView(fitView(size, box))} />
           </>
@@ -326,6 +340,18 @@ export function PdfPane(props) {
       </div>
     </PaneFrame>
   );
+}
+
+// The words of a PDF page where they are printed. Turned text is left out: it can be cut as a picture.
+async function pageWords(page) {
+  const { items, styles } = await page.getTextContent();
+  const pen = document.createElement('canvas').getContext('2d');
+  const measure = (t, i) => { pen.font = `100px ${i.family}`; return pen.measureText(t).width / 100; };
+  const vp = page.getViewport({ scale: PDF_SCALE });
+  return pdfWords(items.filter((i) => typeof i.str === 'string').map((i) => {
+    const [a, b, , , e, f] = i.transform, [x, y] = vp.convertToViewportPoint(e, f), [x2, y2] = vp.convertToViewportPoint(e + a, f + b);
+    return { str: i.str + (i.hasEOL && !/\s$/.test(i.str) ? ' ' : ''), x, y, w: i.width * PDF_SCALE, family: styles[i.fontName]?.fontFamily || 'sans-serif', size: Math.hypot(x2 - x, y2 - y) || i.height * PDF_SCALE, turned: Math.abs(y2 - y) > Math.abs(x2 - x) * 0.1 || x2 < x };
+  }), measure);
 }
 
 function PdfCanvas({ page, size, zoom }) {
@@ -395,6 +421,8 @@ export function ImagePane(props) {
             <Surface paneId={pane.id} page={0} objects={objects} view={view} setView={setView} tool={tool} apply={store.apply}
               paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={img} underlay={<img src={img.url} alt={pane.title} draggable={false} style={{ width: img.width, height: img.height, display: 'block' }} />} />
+            {props.clip?.on && <ClipLayer clip={props.clip} view={view} setView={setView} box={box} size={img} notes={inkOf(objects)} toast={toast} wordsKey={'picture'}
+              source={{ id: pane.id, title: pane.title }} getWords={() => []} picture={async (r) => imagePart(await loadImage(img.url), r, pane.title)} />}
             {measuring && <Measuring pane={pane} store={store} view={view} box={box} close={() => setMeasuring(false)} />}
             <ZoomChip view={view} setView={setView} onFit={() => setView(fitView(img, box))} />
           </>

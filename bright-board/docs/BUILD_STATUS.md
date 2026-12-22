@@ -17,14 +17,31 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). breakout groups with their own boards, chat, help and collecting work; live captions with corrections. Not done: translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media, 10/10 groups and captions |
 | M4 Astra | Built, except what needs a real model. Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model; lesson and meeting templates with cards, actions and a timer; built-in 3D models and seven simulations; voice typing; class lists, webhooks, report keys and calendar feeds. Not done: a run against a real self-hosted model, a real Google call, measured handwriting and speech accuracy, embeddings, subject-expert review of models and simulations | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths, 9/9 templates, 9/9 simulations, 7/7 connections; benchmark without a model 55/55 run, 153 skipped |
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 15/15 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
-| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 25 browser suites with 0 accessibility rules broken; see Evidence |
+| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 26 browser suites with 0 accessibility rules broken; see Evidence |
+
+## Look up, and cut out what to show (0.13.0)
+
+- **Cut out** (`shared/clip.js`, `board/ClipLayer.jsx`, `board/clip-draw.js`): the scissors on a PDF, book,
+  document, slides, drawing or picture. A tap takes a sentence, across lines, with raised and lowered
+  figures kept; a drag takes an area as a sharp picture with the ink on it. It works by keyboard. Text in a picture is
+  read on the device and checked first.
+- **On the board**: a quotation card (`kind: 'quote'`) or a picture, each with its source, in free room or on a
+  new page, with Undo. A text of more than 2000 characters becomes pages; nothing is cut off. The audience gets
+  the words and the source, not the link.
+- **Show large** (`board/Clips.jsx`): only the part, over the whole screen. It is on this screen only, not in the
+  live view, and says so during a session.
+- **Look up**: words from a sentence or typed go to Google (web, pictures, books) in a new tab. Google does not
+  allow itself inside another page, so what is found comes back by paste (words, link or picture), by dropping, or as one
+  still picture of a window, which is not offered on Android or in the Claude edition.
+- **Not checked:** the search pages themselves (Google cannot be reached from the build machine), pasting on a real Android
+  tablet, reading real photographed pages, and Show large on a real panel.
 
 ## The look (0.12.0)
 
 Follows the user's UI concept of 45 screens (a PDF, not kept in the repository): Board blue, Signal red,
 Ink, Teal, Mist, Sky and Midnight, Manrope for the interface and Caveat for handwriting on boards.
 
-- **Icons** (`ui/icon-paths.js`): 137 redrawn on one 24-unit grid with a 1.75 line, most of them from the
+- **Icons** (`ui/icon-paths.js`): 141 redrawn on one 24-unit grid with a 1.75 line, most of them from the
   concept, the rest from Lucide (ISC, `licences/lucide.txt`, included in the package notices). Red marks the
   part of an icon that acts.
 - **On a board** (`board/BoardScreen.jsx`, `styles/bench.css`): with one pane the board fills the window. The
@@ -304,7 +321,7 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-22)
 
-- `npm test`: 284 tests, 284 pass. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
+- `npm test`: 291 tests, 291 pass. `e2e/m5-clip.js` 11/11. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
   `android/test.js` 22 (11 checks on Android 11 and on 15). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
   m3-stage 14, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 8, m4-research 8,

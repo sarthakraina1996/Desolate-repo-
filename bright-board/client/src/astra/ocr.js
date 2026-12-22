@@ -110,6 +110,16 @@ export async function recognise(store, pane, { onProgress } = {}) {
   } finally { progressFn = null; }
 }
 
+// The words in any picture, such as a part cut out of a scan.
+export async function recogniseImage(image, { onProgress } = {}) {
+  progressFn = (m) => onProgress?.(m.status === 'recognizing text' ? `Reading… ${Math.round((m.progress || 0) * 100)}%` : 'Preparing the text reader on this device…');
+  try {
+    const w = await worker();
+    const { data } = await w.recognize(image);
+    return { text: String(data.text || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(), confidence: Math.round(data.confidence || 0) };
+  } finally { progressFn = null; }
+}
+
 // Tidies what the reader makes of handwritten maths. A digit straight after a letter is taken as
 // a power (nobody writes x2 for 2x); the person sees and corrects the draft before it is used.
 export function tidyMaths(text) {

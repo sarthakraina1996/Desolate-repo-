@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import Surface from './Surface.jsx';
-import { PaneFrame, PageControls, PaneError, ZoomChip, useSize, useFit, fitView } from './Panes.jsx';
+import ClipLayer, { domWords } from './ClipLayer.jsx';
+import { imagePart, loadImage } from './clip-draw.js';
+import { PaneFrame, PageControls, PaneError, ZoomChip, useSize, useFit, fitView, inkOf } from './Panes.jsx';
 import { layerOf, uid } from '@shared/board-model.js';
 import { LENGTH_UNITS } from '@shared/pane-extra.js';
 
@@ -78,7 +80,7 @@ export const measureObjects = ([a, b], text, zoom = 1) => {
 };
 
 // ---------- a page with ink over it ----------
-export function PaperPage({ props, size, underlay, page = 0, fitKey, extra, measure, busy, error }) {
+export function PaperPage({ props, size, underlay, page = 0, fitKey, extra, measure, cut, busy, error }) {
   const { pane, store, tool, active, onActivate, views, setViews, toast } = props;
   const body = useRef(null);
   const box = useSize(body);
@@ -93,6 +95,8 @@ export function PaperPage({ props, size, underlay, page = 0, fitKey, extra, meas
           <Surface paneId={pane.id} page={page} objects={layerOf(pane, page)} view={view} setView={setView} tool={tool} apply={store.apply}
             paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'} contentSize={size} underlay={typeof underlay === 'function' ? underlay(view) : underlay} />
           {measure && <MeasureLayer view={view} box={box} {...measure} onKeep={(pts, text) => store.apply({ kind: 'add', pane: pane.id, page, objects: measureObjects(pts, text, view.zoom) })} />}
+          {props.clip?.on && cut && <ClipLayer clip={props.clip} view={view} setView={setView} box={box} size={size} notes={inkOf(layerOf(pane, page))} toast={toast} wordsKey={page}
+            source={{ id: pane.id, title: pane.title, where: cut.where }} getWords={() => (cut.words ? domWords(body.current.querySelector(cut.words)) : [])} picture={cut.picture} />}
           {extra}
           <ZoomChip view={view} setView={setView} onFit={() => setView(fitView(size, box))} />
         </>
@@ -122,11 +126,12 @@ export function SlidesPane(props) {
   );
   return (
     <PaneFrame {...props} menu={menu} controls={<>
-      {deck && <span className="pane-lock conv" title={deck.warnings.join(' ')}><Icon name="warning" size={16} />Converted</span>}
+      {deck && <span className="pane-lock conv" title={deck.warnings.join(' ')}><Icon name="warning" size={16} /><span>Converted</span></span>}
       <PageControls page={pane.page} count={deck?.slides.length || pane.pageCount || 1} onPage={goPage} />
     </>}>
       <PaperPage props={props} size={size} page={pane.page} error={error} busy={!slide}
         underlay={slide && <div className="slide-page" data-testid="slide" dangerouslySetInnerHTML={{ __html: slide.html }} />}
+        cut={{ words: '.slide-page', where: `slide ${pane.page + 1}`, picture: async (r) => { const u = URL.createObjectURL(await slidePicture(deck, slide)); try { return await imagePart(await loadImage(u), r, slide.title, 2); } finally { URL.revokeObjectURL(u); } } }}
         extra={<>
           {notes && slide?.notes && <aside className="speaker-notes" onPointerDown={(e) => e.stopPropagation()}><b>Speaker notes (only here)</b><p>{slide.notes}</p></aside>}
           {all && <div className="slide-sorter" onPointerDown={(e) => e.stopPropagation()}>{deck.slides.map((s, i) => (
@@ -201,6 +206,7 @@ export function DrawingPane(props) {
     </>}>
       <PaperPage props={props} size={size} error={error} busy={!d}
         underlay={d && ((view) => <DrawingView key="d" size={size} box={box} inner={inner} zoom={view.zoom} />)}
+        cut={{ picture: (r) => { const z = Math.min(4, 1800 / Math.max(r.w, r.h)); return svgPicture(`<svg xmlns="http://www.w3.org/2000/svg" width="${r.w * z}" height="${r.h * z}" viewBox="${d.box.x + r.x * k} ${d.box.y + r.y * k} ${r.w * k} ${r.h * k}">${inner(z)}</svg>`, r.w * z, r.h * z, pane.title); } }}
         measure={measuring && d ? { scale: own || pane.scale, snaps, onScale: own ? undefined : (s) => store.change((b) => { b.panes.find((p) => p.id === pane.id).scale = s; }), onClose: () => setMeasuring(false) } : null}
         extra={side && (
           <aside className="model-side" aria-label="Layers" onPointerDown={(e) => e.stopPropagation()}>

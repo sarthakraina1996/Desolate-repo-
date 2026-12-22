@@ -87,6 +87,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
   useEffect(() => {
     if (initial?.command) setCommand(initial.command);
     if (initial?.scope) setScope(initial.scope);
+    if (initial?.prompt) setPrompt(initial.prompt);
     if (initial?.prep) setItems((x) => (x.some((it) => it.kind === 'prep' && it.prepId === initial.prep) ? x : [...x, { id: ++n.current, kind: 'prep', prepId: initial.prep }]));
   }, [initial?.n]);
   // Show the start of each new answer (and the reading indicator while waiting).
