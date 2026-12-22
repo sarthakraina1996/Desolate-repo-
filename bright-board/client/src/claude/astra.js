@@ -12,9 +12,14 @@ export const fail = (status, code, message, extra) => { throw Object.assign(new 
 const HERE = `# This edition
 Bright Board is running inside Claude, without a Bright Board server. Boards are kept on this device and, when Claude's storage is available, in this page's private storage, which other people who open the page cannot read.
 Writing, shapes, text, templates, equations, graphs, the calculator, ruler, protractor and compass, 3D models, simulations, opening files and reading text from pictures all work here on the device.
-Astra's answers come from Claude and use the person's own Claude plan. Only the scope they choose is sent.
+Choose Save to keep a copy as a file, or a page as PNG or SVG; Claude asks before a file is saved. A copy ends in .brightboard.zip and opens again with Open a file. Versions of a board are listed under Save.
+Astra's answers come from Claude and use the person's own Claude plan. Only the scope they choose is sent. Web lookup sends only the words they approve. Anything Astra adds to the board is shown first and can be undone.
+The microphone button by the question appears where Claude offers dictation; Claude turns the speech into words and this page never receives the sound.
 Live classes, recordings, captions for a class, attendance, breakout groups, people and permissions, Google Drive and OneDrive, class lists and webhooks need the full Bright Board server and are not in this edition.
 `;
+// Sections about things this edition does not have would only mislead here.
+const ELSEWHERE = ['Live sessions', 'Breakout groups', 'Connections to other systems', 'Camera, microphone and screen', 'Attendance', 'Recording', 'Sharing recordings', 'Voice typing and captions', 'Save and open boards', 'Review a session and prepare the next one', 'Astra and privacy'];
+const help = manualText.split(/^(?=## )/m).filter((s) => !ELSEWHERE.some((t) => s.startsWith(`## ${t}\n`))).join('');
 const MODEL = { state: 'ready', locality: 'claude', where: 'Claude' };
 const gone = new Map(); // why Claude cannot be asked for the rest of this visit
 const GONE = { not_granted: 'You have not allowed this page to ask Claude. Reload the page to be asked again.', sampling_disabled: 'Claude is not available to pages on this account.', not_declared: 'This page may not ask Claude.', capability_disabled: 'Claude cannot be asked from here.', capability_removed: 'Claude cannot be asked from here.' };
@@ -33,7 +38,7 @@ async function sampleOnce(input, opts) {
 }
 
 const ask = createAsk({
-  manual: manualPassages(`${HERE}\n${manualText}`), fail, contextChars: 40_000, maxTokens: 2000, maxPassages: 60, readAll: true,
+  manual: manualPassages(`${HERE}\n${help}`), fail, contextChars: 40_000, maxTokens: 2000, maxPassages: 60, readAll: true,
   // The model has no grammar to hold it to the schema here, so the schema goes in the request; the reply
   // is checked against it either way.
   async chat({ messages, schema }) {

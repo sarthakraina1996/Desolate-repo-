@@ -30,16 +30,38 @@ offers fewer panes instead of squeezing them.
 
 ## Import files
 
-Import opens images, PDF, Excel workbooks (XLSX), CSV and TSV, Word (DOCX), EPUB books, Markdown
-and text. Files are converted on this device; nothing is uploaded to do it. Old Office formats,
-PowerPoint, OpenDocument and CAD files are refused with a reason. Workbooks open as a grid with
+Import opens images, PDF, PowerPoint (PPTX), Excel workbooks (XLSX), CSV and TSV, Word (DOCX), EPUB
+books, Markdown and text, DXF drawings, IFC buildings and STL, OBJ, GLB and glTF models. Files are
+converted on this device; nothing is uploaded to do it. Old Office formats, OpenDocument, DWG, Revit,
+STEP, SketchUp and FBX are refused with the way round, such as saving as DXF or GLB. Slides are drawn
+from the deck without its animations. Workbooks open as a grid with
 sheet tabs, showing formulas and their saved values; they are never recalculated.
+
+## Drawings, models and simulations
+
+A DXF opens to scale with its layers; Measure gives lengths in the drawing's units. A picture can be
+measured after you set its scale from a known length. A 3D model turns by dragging; it has fixed views,
+an apart slider, a cut, measuring, comments and parts you can label, and an IFC building shows storeys and
+properties. Insert, then 3D model opens the built-in library, such as the eye. Insert, then Simulation
+has lenses and mirrors, refraction, prism, pendulum, projectile, waves and Ohm's law: set values, predict,
+then see. The built-in models and simulations have not been reviewed by a subject expert.
+
+## Voice typing and captions
+
+The microphone next to a text box or question writes what you say, in English, Hindi or Hinglish; you
+check it before it is used. Your own word list fixes names. In a live session the presenter can turn on
+captions, which people read in the side panel; a wrong line can be corrected for everyone. Speech is
+turned into text on the device, or by your organisation's own speech server if one is set up; a browser
+maker's cloud service is used only if your organisation and you both allow it.
 
 ## Save and open boards
 
 Boards save on this device as you work and reopen offline. Share → Save session writes a
 .brightboard package you can open again later. If your organisation allows server storage, boards
-also save to the organisation server with versions, and a conflict keeps both copies.
+also save to the organisation server with versions, and a conflict keeps both copies. If your
+organisation has set it up, you can connect your own Google Drive or OneDrive and keep a copy of a
+board there; Bright Board can see only the files it made, and never replaces a copy changed elsewhere
+without asking.
 
 ## Live sessions
 
@@ -47,6 +69,20 @@ Live studio starts a private room for a class or team. People wait until a host 
 The side panel has Chat, Q&A, People and Polls. Hosts can pause someone's chat or remove them.
 The audience sees only the presented whiteboard page, drawn from board data: tools, panels, chat
 and notes are never part of what they see.
+
+## Breakout groups
+
+In a live session a host can open Groups: split people evenly or by hand, name the groups, give a task
+and a timer, and open them. Each group has its own board and chat, and can call for help. The host can
+visit a group, write on its board and bring its work to the main board. Ending the groups brings
+everyone back.
+
+## Connections to other systems
+
+Administrators open Admin, then Connections. Class lists can be read from OneRoster or Moodle: a preview
+shows who would be added or moved, and nobody is removed. Signed webhooks tell another system when a
+session is scheduled or ends, and read-only report keys let it fetch sessions and attendance. Anyone can
+get a private calendar address with their own sessions. No marks are sent to other systems.
 
 ## Camera, microphone and screen
 

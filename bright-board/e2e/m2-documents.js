@@ -89,14 +89,14 @@ try {
     await pane.locator('.doc-page td', { hasText: 'Crown glass' }).waitFor();
   });
 
-  await step('A DRM-protected book and a PowerPoint deck are refused with a reason', async () => {
+  await step('A DRM-protected book and an old .ppt deck are refused with a reason', async () => {
     await importFile(path.join(root, 'tests', 'fixtures', 'protected.epub'));
     await page.getByRole('alert').filter({ hasText: /protected by DRM/ }).waitFor({ timeout: 20_000 });
     await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click();
-    const deck = path.join(out, 'Lesson.pptx');
+    const deck = path.join(out, 'Lesson.ppt');
     fs.writeFileSync(deck, 'not really a deck');
     await importFile(deck);
-    await page.getByRole('alert').filter({ hasText: /PowerPoint decks need a converter/ }).waitFor();
+    await page.getByRole('alert').filter({ hasText: /Old \.ppt decks cannot be read here/ }).waitFor();
     await page.getByRole('alert').getByRole('button', { name: 'Dismiss' }).click();
   });
 

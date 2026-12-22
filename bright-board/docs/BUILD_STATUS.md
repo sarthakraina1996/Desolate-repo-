@@ -13,9 +13,10 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 |---|---|---|
 | M0 baseline | Done | Workspace, pinned deps, tokens, secure config, SQL migrations, test harness, compatibility matrix below |
 | M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
-| M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
-| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). Not done: breakout groups, translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media |
-| M4 Astra | In progress (slices 1–4 done). Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model. Not done: a run against a real model, a real Google call, measured handwriting accuracy, embeddings, voice, corporate templates, 3D and simulations, LMS | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths; benchmark without a model 55/55 run, 153 skipped |
+| M2 admin, cloud saves, conflicts, documents | Done, tested against stand-ins only for Drive, OneDrive, Google and Microsoft sign-in. PPTX, DXF, IFC and 3D models open on the device; old Office, OpenDocument, DWG, Revit and STEP are refused with the way round | E2E 9/9 sync, 12/12 documents, 11/11 admin, 9/9 files, 8/8 drives; `npm audit` clean |
+| M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). breakout groups with their own boards, chat, help and collecting work; live captions with corrections. Not done: translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media, 10/10 groups and captions |
+| M4 Astra | Built, except what needs a real model. Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model; lesson and meeting templates with cards, actions and a timer; built-in 3D models and seven simulations; voice typing; class lists, webhooks, report keys and calendar feeds. Not done: a run against a real self-hosted model, a real Google call, measured handwriting and speech accuracy, embeddings, subject-expert review of models and simulations | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths, 9/9 templates, 9/9 simulations, 7/7 connections; benchmark without a model 55/55 run, 153 skipped |
+| Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 15/15 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Not started | |
 
 ## M1 requirement checklist
@@ -51,7 +52,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Sync status, offline queue, retry with backoff | Done (saved locally / syncing / synced / offline / conflict / failed) | `lib/sync.js`, `board/SaveSession.jsx` |
 | Other layouts | Done: single, two, three, four panes; side-by-side or stacked; 50/50, 60/40, 40/60; swap, maximise, lock a pane. Layouts that don't fit are refused with a reason | `shared/layout.js`, `board/BoardScreen.jsx` |
 | Documents and books | Done for DOCX (mammoth), EPUB 2/3 (DRM refused, font obfuscation allowed), Markdown, text, CSV/TSV. All HTML sanitised with DOMPurify; scripts, handlers and remote resources removed; contents and search; notes per section; progress shown | `shared/documents.js`, `client/src/board/documents.js`, `board/Panes.jsx` |
-| Conversion progress, never a stubbed success | Done for the formats above, with Cancel (stops between steps; a Word conversion already running finishes and is discarded). DOC, ODT, PPTX, PPT, ODP, XLS, ODS, CAD and RVT are refused with a reason; nothing pretends to convert them | `board/importers.js`, `board/documents.js` |
+| Conversion progress, never a stubbed success | Done for the formats above, with Cancel (stops between steps; a Word conversion already running finishes and is discarded). PPTX, DXF, IFC and 3D models were added in M4. DOC, ODT, PPT, ODP, XLS, ODS, DWG and RVT are refused with a reason; nothing pretends to convert them | `board/importers.js`, `board/documents.js` |
 | Admin: edit role, class/team, workspace, expiry, storage limit, feature switches (off only) | Done. Applies on the next request; owner and self protected | `server/services/admin.js`, `pages/Admin.jsx` |
 | Admin: see and end a member's signed-in devices | Done (one or all). Offline devices stop at next connection or lease end | same |
 | Admin: resend, pause, reactivate, remove, reset access | Done. Org-ID reset issues a new one-time secret and kills the old password | same |
@@ -64,8 +65,8 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Audit export | Done. CSV with date range, formula-looking cells neutralised, scoped to the organisation, the export itself audited | `services/admin.js`, Audit log tab |
 | Spreadsheets without vulnerable dependencies | Done. ExcelJS replaced by `shared/xlsx.js` (fflate + a small XML parser that refuses DOCTYPE): values, cached results, formula text with shared formulas translated, number formats, dates (1900 and 1904), bold/italic, alignment, fills, merges, widths, frozen panes, hidden sheets, zip-bomb limits. Reads a file written by ExcelJS identically (`tests/fixtures/written-by-exceljs.xlsx`) | `shared/xlsx.js`, `shared/xlsx-writer.js` |
 | Google/Microsoft integration tests where configured | Not done: nothing is configured; only the fake OIDC provider is tested | |
-| Google Drive / OneDrive saves | Not done; shown as unavailable | |
-| CAD/BIM adapters | Not done; refused with a reason | |
+| Google Drive / OneDrive saves | Built: narrowest permission each offers (`drive.file`, app folder), pieces that resume, kept up to date on close, a copy changed elsewhere never replaced unasked, disconnect. Tested only against stand-ins; needs the owner's own Google and Microsoft app registrations | `server/services/drives.js`, `client/src/board/Drives.jsx` |
+| CAD/BIM | DXF (ASCII), IFC, STL, OBJ, GLB, glTF open on the device with measuring. DWG and Revit are refused with the way round; no Revit authoring and no accuracy inferred from a picture | `shared/dxf.js`, `client/src/model/` |
 
 ## M3 requirement checklist
 
@@ -89,7 +90,9 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Join, leave, duration and status; participation separate | Done. Messages, questions and poll votes are counted apart and never change the status. Nothing is inferred from a camera | same |
 | Class, team, person and date-range reports; protected export | Done. Hosts see their own sessions, admins with audit permission see the organisation. CSV (UTF-8 BOM, formula-looking cells neutralised) and XLSX (values only, no formulas); every export is audited | `services/attendance.js`, `server/csv.js`, Admin → Attendance, Live → Attendance |
 | Guests and public viewers | Guests are listed apart as not verified and never counted. Public stream views do not exist yet | same |
-| Breakout groups, translation | Not done | |
+| Breakout groups | Done: even or by-hand groups, task, timer, own board and chat, call for help, visit, collect work, bring everyone back | `server/services/breakouts.js`, `client/src/live/` |
+| Live captions | Done: presenter's speech to text on the device or the organisation's own speech server, personal words, corrections for everyone, to the board or a file. Tested with a stand-in recogniser only | `server/services/captions.js`, `speech.js` |
+| Translation | Not done | |
 | Camera, microphone, screen sharing | Done as a peer-to-peer WebRTC mesh signalled over the live socket (perfect negotiation). The server decides who may send: hosts always, participants only when the session allows "everyone", screen sharing hosts only, never guests or viewers, and never when the account's feature switch is off. It relays only sanitised signalling and tells every receiver which streams are on, so a client shows only what the server declared. Hosts can turn off a participant's mic or camera (never the main host's) | `services/live.js`, `client/src/live/media.js`, `client/src/live/MediaUI.jsx` |
 | Device selector, permission checks, mic level, test sound, mute, camera switch, screen preview, echo suppression, low bandwidth, reconnection, audio-only fallback | Done. Choose mic, camera and speaker (where the browser allows it); a blocked or missing camera shows the reason and the rest keeps working; echo cancellation, noise suppression and auto gain are requested; "Low bandwidth" lowers the video bitrates for that person; "Audio only" stops receiving video; after the socket reconnects, the device re-announces what it sends and peer connections are rebuilt (covered by code, not by the browser test). A screen is shown to the host as a preview before it is shared, and Bright Board's own tab is excluded from the picker | same |
 | STUN/TURN | `BB_STUN_URLS`, `BB_TURN_URLS`, `BB_TURN_SECRET` (coturn `use-auth-secret`, short-lived HMAC credentials per connection, `BB_TURN_TTL_SECONDS`). None is configured by default, so without a TURN server only devices that can reach each other directly connect | `server/config.js`, `services/live.js` |
@@ -130,7 +133,31 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Graphing | Done. Up to six formulas, key points, degree and π axes. Letters become sliders on the board that bend the curve live, also for the audience, in one Undo | `client/src/maths/GraphScrub.jsx`, `render.js` |
 | Ruler, compass, protractor, grids, geometry | Done. Draw along the ruler to the millimetre, arcs and circles with the compass, angles to the degree; points catch on ends and crossings, lengths and angles can be written in. Graph (cm), squared and isometric paper. Centimetres are the board's own, not the screen's | `shared/geometry.js`, `client/src/maths/Instruments.jsx` |
 | Astra: verify, solve, graph | Done without a model: the maths engine answers from the prompt or the scope, with preview, Add and Undo | `client/src/astra/mathsAsk.js`, `MathsItem.jsx` |
-| Corporate templates, 3D and simulations, LMS/ERP connectors, voice and captions | Not done (later in M4) | |
+| Corporate and lesson templates | Done: Kanban, SWOT, timeline, agenda, decisions, org chart, retrospective, effort and impact, RACI, retail launch, training plan, sales pipeline, mind map, brainstorm, process map and eight lesson ones; cards with owner, due date, status and votes; Actions list with CSV; timer | `shared/templates.js`, `shared/cards.js`, `client/src/board/Blocks.jsx` |
+| PowerPoint files | Done: text, pictures, tables, charts and shapes drawn page by page, with ink per slide. No animations, video or SmartArt redraw; a note says what was left out | `shared/pptx.js` |
+| 3D models and simulations | Done: built-in library with labels and quiz, cut, apart, measure, comments; lenses and mirrors, refraction, prism, pendulum, projectile, waves, Ohm's law. Physics is unit-tested; no subject expert has reviewed them | `client/src/model/`, `shared/sims.js` |
+| Voice typing | Done: English, Hindi, Hinglish, personal words, always reviewed. Real microphones not tested | `client/src/voice/` |
+| LMS and business systems | Done: OneRoster 1.1/1.2 and Moodle class lists with a preview, signed webhooks, read-only report keys, calendar feeds. No marks written, no LTI launch, no named ERP. Tested only against stand-ins | `server/services/connectors.js` |
+
+## Claude edition
+
+The same board, built by `npm run build:claude` into `client/dist-claude/` (80 files, about 29 MB) and
+kept as a private claude.ai artifact named "Bright Board". There is no Bright Board server behind it:
+`client/src/claude/bridge.js` answers the app's own requests inside the page and says so when
+something needs the server.
+
+| Part | How it works there |
+|---|---|
+| Who can open it | Only its owner, until they share it from claude.ai. Each person's boards are under `data/users/<their id>/`, which others who open the page cannot read |
+| Boards | On the device first, then in the page's private storage in parts. Originals once each. Up to six versions about ten minutes apart, restore, conflict keeps both. 15 MB a file, 60 MB in all |
+| Astra | Claude answers on the viewer's own Claude plan after they allow it. Same prompt, citation and action checks as the server (`shared/astra/ask.js`). A scope that fits is sent whole |
+| Web lookup | The same cleaned, approved query; Claude's web search; only links the search returned are kept |
+| Voice | Claude's dictation and reading aloud where the viewer has them; the button is hidden otherwise |
+| Files | Saved through Claude's own prompt; a board copy ends in `.brightboard.zip` |
+| Not there | Live classes, groups, captions for a class, attendance, recording, people and permissions, library search, session reviews, Drive and OneDrive, class lists, webhooks |
+
+Not yet seen: a real Claude answer, web search, dictation or reading aloud inside the published
+page; those ran only against stand-ins.
 
 ## Commands
 
@@ -186,7 +213,10 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-22)
 
-- `npm test`: 173 tests, 173 pass (13 maths engine tests, 4 geometry tests,
+- `npm test`: 231 tests, 231 pass. Every browser suite passed on this build: m1-flow 25, m2-admin 11,
+  m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
+  m3-stage 13, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 8, m4-research 8,
+  m4-sims 9, m4-templates 9, m5-claude 15. Earlier detail (13 maths engine tests, 4 geometry tests,
   maths in the audience scene; 8 preparation tests with a scripted model:
   facts from the session, only hosts see a review, a drafted item without a
   source is left out, no student names sent, two asks make one job, outline
@@ -312,7 +342,25 @@ sent to Google.
 | Firefox, Safari | Not tested |
 | Physical pen latency, 60 Hz ink | Not measured; needs hardware |
 
+### Files by extension
+
+| Extension | What happens |
+|---|---|
+| png jpg jpeg webp gif svg | Opens; measured only after its scale is set |
+| pdf | Opens; password-protected files are refused with a reason |
+| pptx | Opens as drawn slides; animations, video and SmartArt are not reproduced |
+| docx, epub, md, txt | Opens as sanitised reading pages; DRM books refused |
+| xlsx xlsm csv tsv | Opens with saved values; nothing recalculated, macros never run |
+| dxf | ASCII DXF opens to scale with layers; binary DXF refused |
+| ifc | Opens with storeys, properties, cut and measuring |
+| stl obj glb gltf | Opens at its size; glTF with separate files refused |
+| brightboard, brightboard.zip | Opens after every checksum matches |
+| ppt pps odp key doc odt xls ods | Refused, with what to save it as |
+| dwg rvt rfa step stp skp fbx 3ds | Refused, with what to export |
+
 ## Licences
+
+three: MIT. web-ifc: MPL-2.0 (used unmodified).
 
 Manrope and Caveat: SIL OFL 1.1. mathjs and mathjax-full (with its
 speech-rule-engine, mj-context-menu and mhchemparser): Apache-2.0. pdfjs-dist: Apache-2.0. nodemailer: MIT-0.
@@ -326,10 +374,14 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 
 ## Known gaps
 
-- Not possible without outside accounts or converters, so not done: Google
-  Drive / OneDrive saving, sign-in tests against real Google and Microsoft
-  tenants, and conversion of DOC, ODT, PPTX, PPT, ODP, XLS, ODS, CAD and RVT
-  (all refused with a reason).
+- Never tried against the real service: Google and Microsoft sign-in, Google
+  Drive, OneDrive, OneRoster and Moodle servers, webhooks to a real system, a
+  speech server, a real microphone.
+- DOC, ODT, PPT, ODP, XLS, ODS, DWG, RVT and STEP are refused with a reason.
+- The built-in 3D models, simulations and lesson templates have not been
+  reviewed by a subject expert.
+- The Claude edition has not been seen giving a real Claude answer yet, and
+  leaves out everything that needs a server.
 - Conflicts keep both copies; there is no automatic merge of strokes.
 - Cancel can't interrupt a Word conversion that is already running inside
   mammoth; it finishes in the background and the result is thrown away.
@@ -356,7 +408,7 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
   Only the Latin 600/700 Manrope weights are embedded into recorded text.
 - A link's URL is shown once, when it is made; emailing it later needs that
   URL (only its hash is stored).
-- Breakout groups, translation, captions, transcripts, chapters, server
+- Translation, chapters, server
   recording and YouTube RTMPS broadcast are not built.
 
 - Astra has not been run with a real model, so answer quality, language
@@ -381,7 +433,6 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
   Handwritten maths is a rough draft (see the checklist).
 - Phone width (390 px) is checked for layout only; the board is designed for a
   laptop or panel.
-- Astra has no voice, captions, corporate templates or LMS connectors.
 - The Astra service runs one request at a time on CPU unless `ASTRA_GPU=auto`.
 
 ## Next task
@@ -392,8 +443,8 @@ GGUF file: download one where huggingface.co is reachable, then
 `BB_ASTRA_URL=http://127.0.0.1:4200 npm run astra:eval`); have the scenarios
 reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
-Then the rest of M4 (corporate templates such as Kanban, SWOT and timelines; LMS
-connectors; voice and captions) or the rest of M3, as the owner decides; then M5 hardening. Resume with:
+Try Drive, OneDrive, Moodle or OneRoster and a speech server with the
+owner's own test accounts. Then M5 hardening and packaging. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

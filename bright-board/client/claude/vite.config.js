@@ -23,6 +23,13 @@ const swap = {
     const r = await this.resolve(id, from, { ...opts, skipSelf: true });
     return r && SWAP[r.id] ? SWAP[r.id] : null;
   },
+  // Every browser that runs this page reads woff2, so the older copies of each font are left out.
+  generateBundle(_, bundle) {
+    for (const [name, f] of Object.entries(bundle)) {
+      if (name.endsWith('.woff')) delete bundle[name];
+      else if (name.endsWith('.css')) f.source = String(f.source).replace(/,\s*url\([^)]*\.woff\)\s*format\(["']?woff["']?\)/g, '');
+    }
+  },
   // The text reader is loaded by address, so its files are copied as they are.
   closeBundle() {
     const nm = path.join(app, 'node_modules');
@@ -51,5 +58,6 @@ export default defineConfig({
   plugins: [swap, react()],
   resolve: { alias: { '@shared': path.join(app, 'shared') } },
   worker: { format: 'es' },
-  build: { outDir: out, emptyOutDir: true, chunkSizeWarningLimit: 4000, target: 'es2022', assetsInlineLimit: 0 },
+  build: { outDir: out, emptyOutDir: true, chunkSizeWarningLimit: 4000, target: 'es2022', assetsInlineLimit: 0,
+    rollupOptions: { output: { entryFileNames: 'assets/[name].js', chunkFileNames: 'assets/[name].js', assetFileNames: 'assets/[name][extname]' } } },
 });
