@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { get, post, patch } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
-import { TopBar, Dialog, Field, ErrorText, useAction, useRouter, useToast, fmtTime } from '../ui/common.jsx';
+import { PageHead, TopBar, Dialog, Field, ErrorText, useAction, useRouter, useToast, fmtTime } from '../ui/common.jsx';
 import { can } from '@shared/roles.js';
 import { AttendanceDialog, AttendanceReport, CheckinDialog } from '../live/Attendance.jsx';
 import { CalendarDialog } from './Connections.jsx';
@@ -44,9 +44,7 @@ export default function Live({ me, offline }) {
         {host && <button className="btn primary" onClick={() => setCreating(true)} disabled={offline}><Icon name="plus" />New session</button>}
       </TopBar>
       <main className="content">
-        <p className="kicker">{u.tenant?.name} · Live studio</p>
-        <h1 className="h1">Live sessions</h1>
-        <p className="lead">{host ? 'Private classrooms and meetings for your organisation. People join with their own account; guests only through a link you create.' : 'Sessions you are invited to appear here. Join when the host starts.'}</p>
+        <PageHead kicker={<>{u.tenant?.name} · Live studio</>} title={<>Live sessions</>} lead={<>{host ? 'Private classrooms and meetings for your organisation. People join with their own account; guests only through a link you create.' : 'Sessions you are invited to appear here. Join when the host starts.'}</>} />
         <ErrorText>{error}</ErrorText>
         {sessions === null ? <p className="muted" style={{ padding: '2rem 0' }}>Loading…</p>
           : sessions.length === 0 ? (

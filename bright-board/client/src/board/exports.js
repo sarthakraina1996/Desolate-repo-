@@ -92,15 +92,17 @@ export function thumbnailOf(board) {
   const vec = objects.filter((o) => o.type !== 'image' && ((o.type !== 'math' && o.type !== 'graph') || mathsEngine())).slice(-400);
   if (!vec.length) return null;
   const b = unionBounds(vec);
-  const pad = 24;
+  // A short note keeps its real size in a corner of the page rather than filling the picture.
+  const pad = 24, w = Math.max(b.w + 2 * pad, 720), h = Math.max(b.h + 2 * pad, 450);
+  const x = b.x - pad, y = b.y - pad;
   const parts = vec.map((o) => {
     if (isBlock(o)) return blockSvg(o);
     if (o.type === 'math' || o.type === 'graph') return mathsSvg(o);
     if (o.type === 'stroke') return `<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"/>`;
     if (o.type === 'shape') { const s = shapeSvg(o); return s.ellipse ? `<ellipse cx="${s.ellipse.cx}" cy="${s.ellipse.cy}" rx="${s.ellipse.rx}" ry="${s.ellipse.ry}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>` : `<path d="${s.d}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>`; }
-    if (o.type === 'text') return `<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="cursive">${esc(String(o.text).split('\n')[0])}</text>`;
+    if (o.type === 'text') return `<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="${o.font === 'hand' ? 'Segoe Print, Comic Sans MS, cursive' : 'Segoe UI, Roboto, Arial, sans-serif'}" font-weight="700">${esc(String(o.text).split('\n')[0])}</text>`;
     return '';
   }).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x - pad} ${b.y - pad} ${b.w + 2 * pad} ${b.h + 2 * pad}">${parts}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}">${parts}</svg>`;
   return svg.length > 150_000 ? null : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { get } from '../lib/api.js';
-import { TopBar, fmtTime, useRouter } from '../ui/common.jsx';
+import { PageHead, TopBar, fmtTime, useRouter } from '../ui/common.jsx';
 
 // Development only: shows mail captured locally instead of being sent. The server exposes this
 // only in non-production capture mode and only to loopback requests.
@@ -15,8 +15,7 @@ export default function DevMailbox() {
     <div className="shell">
       <TopBar onHome={() => go('/')}><span className="chip red">Development mailbox · nothing is sent</span></TopBar>
       <main className="content narrow">
-        <p className="kicker">Local test mail</p>
-        <h1 className="h1">Captured messages</h1>
+        <PageHead kicker={<>Local test mail</>} title={<>Captured messages</>} />
         {err && <p className="error" style={{ marginTop: '1rem' }}>{err}</p>}
         <div className="stack" style={{ marginTop: '1.5rem' }}>
           {(data?.messages || []).map((m) => (

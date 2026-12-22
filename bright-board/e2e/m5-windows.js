@@ -12,7 +12,9 @@ import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { chromium, root, out } from './harness.js';
 import { totp } from '../server/security.js';
 
-const exe = fs.readdirSync(path.join(root, 'packages')).filter((f) => f.endsWith('-setup.exe')).map((f) => path.join(root, 'packages', f)).pop();
+// The installer of this very version: by name, 0.9.2 would come after 0.10.0.
+const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const exe = fs.readdirSync(path.join(root, 'packages')).filter((f) => f.includes(`-${version}-`) && f.endsWith('-setup.exe')).map((f) => path.join(root, 'packages', f)).pop();
 if (!exe) throw new Error('Run npm run package:windows first.');
 fs.mkdirSync(out, { recursive: true });
 const prefix = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-wine-'));

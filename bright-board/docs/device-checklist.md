@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.9.2, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.10.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -34,7 +34,8 @@ Board or the device freezes and does not come back.
 | W2 | Open Bright Board from the desktop icon | Open one window of its own, with no address bar, within about 10 seconds | |
 | W3 | Look at the taskbar and the Start menu | Show the BR icon, sharp and not stretched | |
 | W4 | Choose Start writing, no account needed, then New board | Open an empty whiteboard | |
-| W5 | Click the desktop icon again while it is open | Not start a second server or show an error | |
+| W5 | On the start page, pick up the red pen from the tray, write a word on the board there, then choose New board | Wipe the greeting at the first stroke, and open the new board with your word on it | |
+| W6 | Click the desktop icon again while it is open | Not start a second server or show an error | |
 
 ## A. Start on Android
 
@@ -43,8 +44,9 @@ Board or the device freezes and does not come back.
 | A1 | Copy the .apk to the device, open it, and allow installing from that place | Install. If it says the package is not valid or cannot be installed, write down the Android version and the exact words | |
 | A2 | Turn Wi-Fi off and open Bright Board | Open on the home page with no account and no connection | |
 | A3 | Choose New board | Open an empty whiteboard that fills the screen | |
-| A4 | On a tablet: turn it from wide to tall and back while a board is open | Fit the screen both ways, and keep what you wrote | |
-| A5 | Press the device's Back button on a board | Go back a page, and lose nothing | |
+| A4 | On the start page, write a word on the board there with a pen or finger, then choose New board | Follow the pen closely, and open the new board with your word on it | |
+| A5 | On a tablet: turn it from wide to tall and back while a board is open | Fit the screen both ways, and keep what you wrote | |
+| A6 | Press the device's Back button on a board | Go back a page, and lose nothing | |
 
 If the page stays white on Android, update Android System WebView (or Chrome) from the device's
 store or its maker, and note its version.

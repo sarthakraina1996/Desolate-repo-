@@ -10,12 +10,16 @@ export function summarise(board) {
   return board.panes.map((p) => ({ type: p.type, title: p.title, pages: p.pages?.length || p.pageCount || 1 }));
 }
 
-export async function createBoard(owner, { title, workspace, layout = 'single', files = [], storage = 'device', backup = null } = {}) {
+export async function createBoard(owner, { title, workspace, layout = 'single', files = [], ink = [], storage = 'device', backup = null } = {}) {
   const b = newBoard({ title: title || defaultTitle(workspace), workspace, layout: 'single', owner });
   b.owner = owner;
   b.storage = storage === 'org' ? 'org' : 'device';
   if (backup) b.backup = backup;
   b.preferredLayout = layout;
+  if (ink.length) {
+    b.panes[0].pages[0].objects = ink;
+    b.thumbnail = (await import('../board/exports.js')).thumbnailOf(b);
+  }
   b.paneSummary = summarise(b);
   await checkpoint(b);
   if (files.length) pendingFiles.set(b.id, files);

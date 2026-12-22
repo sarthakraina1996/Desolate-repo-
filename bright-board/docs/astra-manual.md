@@ -21,6 +21,14 @@ On the Windows computer that holds the organisation, choose Back up Bright Board
 It makes a dated folder in Documents, Bright Board backups, while Bright Board keeps running. The
 backup leaves out the server's secret, which has to be kept separately.
 
+## The start page
+
+The whiteboard on the start page is a real one. Pick up a pen from its tray and write; New board
+then opens a board with that writing on it. Wipe clears it. Beside it are Open a file, Start from a
+template and, with an organisation, Schedule a session; a class that is live now is shown there to
+join. Below are your recent boards and a few ready-made ones. A file can also be dropped anywhere on
+the page.
+
 ## Pens and colours
 
 Pick Pen, Highlight, Eraser, Shapes, Text or Select in the dock at the bottom of the board. The

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ApiError } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
-import { TopBar, Dialog, Field, ErrorText, useAction, useToast, fmtDate } from '../ui/common.jsx';
+import { PageHead, TopBar, Dialog, Field, ErrorText, useAction, useToast, fmtDate } from '../ui/common.jsx';
 import { licenceChip, LicenceUse } from './AdminServer.jsx';
 
 const caller = (key) => async (path, method = 'GET', body) => {
@@ -34,9 +34,7 @@ export default function Operator() {
     <div className="shell">
       <TopBar><button className="btn" disabled={busy} onClick={() => load(ask)}>Refresh</button><button className="btn" onClick={() => { setD(null); setAsk(null); }}><Icon name="signout" />Leave</button></TopBar>
       <main className="content">
-        <p className="kicker">Platform operator</p>
-        <h1 className="h1">Organisations</h1>
-        <p className="lead">Version {s.version} · {s.peopleInRooms} in {s.roomsOpen} live room{s.roomsOpen === 1 ? '' : 's'} · {s.diskFreeMb == null ? 'disk space unknown' : `${Math.round(s.diskFreeMb / 1024)} GB free`} · {s.lastBackup ? `backed up ${fmtDate(s.lastBackup)}` : 'never backed up'}</p>
+        <PageHead kicker={<>Platform operator</>} title={<>Organisations</>} lead={<>Version {s.version} · {s.peopleInRooms} in {s.roomsOpen} live room{s.roomsOpen === 1 ? '' : 's'} · {s.diskFreeMb == null ? 'disk space unknown' : `${Math.round(s.diskFreeMb / 1024)} GB free`} · {s.lastBackup ? `backed up ${fmtDate(s.lastBackup)}` : 'never backed up'}</>} />
         <ErrorText>{error}</ErrorText>
         {!d.licences && <div className="notice" style={{ marginTop: '1.25rem' }}><Icon name="info" /><div>This server has no licence key (BB_LICENCE_PUBLIC_KEY), so licences are not checked.</div></div>}
         <section className="card" style={{ marginTop: '1.5rem' }}>

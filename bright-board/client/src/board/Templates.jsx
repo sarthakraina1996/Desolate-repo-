@@ -19,6 +19,22 @@ function preview(objects) {
   return { box: `${b.x - 20} ${b.y - 20} ${b.w + 40} ${b.h + 40}`, inner };
 }
 
+// The ones most used in this workspace, on the start page.
+const FAVOURITES = { education: ['lesson', 'mindmap', 'venn', 'optics', 'lab'], corporate: ['kanban', 'agenda', 'swot', 'timeline', 'mindmap'] };
+export function TemplateStrip({ workspace, onPick, disabled }) {
+  const list = useMemo(() => (FAVOURITES[workspace] || FAVOURITES.education).map((id) => TEMPLATES.find((t) => t.id === id)).map((t) => ({ ...t, view: preview(t.build()) })), [workspace]);
+  return (
+    <div className="tpl-strip">
+      {list.map((t) => (
+        <button key={t.id} className="tpl" onClick={() => onPick(t)} disabled={disabled} data-testid={`start-${t.id}`}>
+          <svg viewBox={t.view.box} aria-hidden="true" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: t.view.inner }} />
+          <b>{t.name}</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function TemplatesDialog({ workspace, onPick, onClose }) {
   const [group, setGroup] = useState(workspace === 'corporate' ? 'corporate' : 'education');
   const [q, setQ] = useState('');

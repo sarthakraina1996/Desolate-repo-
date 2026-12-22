@@ -44,7 +44,7 @@ fieldset.rules legend { font-weight: 800; padding: 0 0.5rem; margin-left: -0.5re
 .join-expiry { display: flex; gap: 0.375rem; align-items: center; margin-top: 0.5rem; }
 
 /* ---------- room ---------- */
-.room-screen { height: 100%; display: flex; flex-direction: column; background: radial-gradient(circle at 12% 0%, #e8effd, transparent 40%), var(--bg); overflow: hidden; }
+.room-screen { height: 100%; display: flex; flex-direction: column; background: var(--room); overflow: hidden; }
 .room-title { font-weight: 800; font-size: 1.125rem; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 28rem; }
 .room-body, .board-body { flex: 1; min-height: 0; display: flex; }
 .board-body > .stage { min-width: 0; }
@@ -113,7 +113,7 @@ fieldset.rules legend { font-weight: 800; padding: 0 0.5rem; margin-left: -0.5re
 .poll-bar .pct { color: var(--soft); font-variant-numeric: tabular-nums; }
 
 /* ---------- studio sheet (reference 10) ---------- */
-.studio-scrim { position: fixed; inset: 0; z-index: 60; overflow: auto; background: radial-gradient(circle at 12% 0%, #e8effd, transparent 42%), var(--bg); animation: fade 160ms var(--ease); }
+.studio-scrim { position: fixed; inset: 0; z-index: 60; overflow: auto; background: var(--bg); animation: fade 160ms var(--ease); }
 .studio { width: min(85.5rem, calc(100% - 3rem)); margin: 2.5rem auto 3rem; }
 .studio-head { align-items: flex-start; }
 .studio-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(22rem, 1fr); gap: 1.75rem; margin-top: 2rem; align-items: start; }

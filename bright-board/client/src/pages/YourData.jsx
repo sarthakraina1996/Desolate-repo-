@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { get } from '../lib/api.js';
 import { download } from '../lib/download.js';
 import { Icon } from '../ui/icons.jsx';
-import { TopBar, ErrorText, LoadingState, useAction, useRouter, useToast } from '../ui/common.jsx';
+import { PageHead, TopBar, ErrorText, LoadingState, useAction, useRouter, useToast } from '../ui/common.jsx';
 
 export function DataMap({ map }) {
   return (
@@ -26,9 +26,7 @@ export default function YourData() {
     <div className="shell">
       <TopBar onHome={() => go('/')}><button className="btn" onClick={() => go('/')}><Icon name="home" />Home</button></TopBar>
       <main className="content">
-        <p className="kicker">{d?.organisation || 'Your organisation'}</p>
-        <h1 className="h1">Your data and privacy</h1>
-        <p className="lead">What {d?.organisation || 'your organisation'} keeps about you in Bright Board, for how long, and a copy for yourself.</p>
+        <PageHead kicker={<>{d?.organisation || 'Your organisation'}</>} title={<>Your data and privacy</>} lead={<>What {d?.organisation || 'your organisation'} keeps about you in Bright Board, for how long, and a copy for yourself.</>} />
         <ErrorText>{error}</ErrorText>
         {!d ? !error && <LoadingState /> : (
           <div className="stack" style={{ gap: '1.5rem', marginTop: '1.5rem' }}>

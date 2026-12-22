@@ -18,6 +18,18 @@ export function TopBar({ children, onHome }) {
   );
 }
 
+// The top of a page: where you are, on the same wall as the start page.
+export function PageHead({ kicker, title, lead, children }) {
+  return (
+    <header className="page-head">
+      {kicker && <p className="kicker">{kicker}</p>}
+      <h1 className="h1">{title}</h1>
+      {lead && <p className="lead">{lead}</p>}
+      {children}
+    </header>
+  );
+}
+
 export function Steps({ current }) {
   const steps = ['Sign in', 'Profile', 'Display'];
   return (
@@ -114,6 +126,12 @@ export function ToastHost({ children }) {
     setToast({ message, action, key: Date.now() });
     timer.current = setTimeout(() => setToast(null), ms);
   }, []);
+  // What a message offers belongs to the page it was shown on: “Undo” leaves with its board.
+  useEffect(() => {
+    const left = () => setToast((t) => (t?.action ? null : t));
+    window.addEventListener('bb-go', left);
+    return () => window.removeEventListener('bb-go', left);
+  }, []);
   return (
     <ToastCtx.Provider value={show}>
       {children}
@@ -163,6 +181,8 @@ export function Router({ children }) {
     return () => window.removeEventListener(name, on);
   }, []);
   const go = useCallback((to, { replace } = {}) => {
+    window.scrollTo(0, 0);
+    window.dispatchEvent(new Event('bb-go'));
     if (ALONE) {
       const h = toHash(to);
       if (h !== location.hash.slice(1)) { if (replace) location.replace(`#${h}`); else location.hash = h; }
@@ -171,7 +191,6 @@ export function Router({ children }) {
       history[replace ? 'replaceState' : 'pushState'](null, '', to);
     }
     setPath(to);
-    window.scrollTo(0, 0);
   }, []);
   return <RouterCtx.Provider value={{ path, go }}>{children}</RouterCtx.Provider>;
 }

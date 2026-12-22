@@ -9,7 +9,7 @@ import { applyOp } from '@shared/board-model.js';
 import { createBoard } from '../lib/boards.js';
 import { collect } from '../astra/extract.js';
 import { Icon } from '../ui/icons.jsx';
-import { TopBar, ErrorText, LoadingState, useAction, useRouter, useToast, fmtTime, fmtDate } from '../ui/common.jsx';
+import { PageHead, TopBar, ErrorText, LoadingState, useAction, useRouter, useToast, fmtTime, fmtDate } from '../ui/common.jsx';
 
 const ACTIVE = new Set(['queued', 'running']);
 const blankAction = () => ({ text: '', ownerId: null, due: null });
@@ -24,8 +24,7 @@ function SharedPrep({ me, offline, prepId }) {
   const { go } = useRouter();
   return (
     <Frame go={go}>
-      <p className="kicker">Live studio · Prepared</p>
-      <h1 className="h1">Prepared for the next session</h1>
+      <PageHead kicker={<>Live studio · Prepared</>} title={<>Prepared for the next session</>} />
       <section className="card prep-card" style={{ marginTop: '1.5rem' }}><PrepEditor prepId={prepId} me={me} offline={offline} /></section>
     </Frame>
   );
@@ -95,9 +94,7 @@ function Review({ me, offline, sessionId }) {
   const modelReady = data.model?.state === 'ready';
   return (
     <Frame go={go}>
-      <p className="kicker">Live studio · {meeting ? 'Minutes and next meeting' : 'Review and next lesson'}</p>
-      <h1 className="h1">{s.title}</h1>
-      <p className="lead">{[s.endedAt ? `Ended ${fmtTime(s.endedAt)}` : s.status === 'live' ? 'Live now' : 'Not started yet', s.groups?.length ? s.groups.join(', ') : null].filter(Boolean).join(' · ')}</p>
+      <PageHead kicker={<>Live studio · {meeting ? 'Minutes and next meeting' : 'Review and next lesson'}</>} title={<>{s.title}</>} lead={<>{[s.endedAt ? `Ended ${fmtTime(s.endedAt)}` : s.status === 'live' ? 'Live now' : 'Not started yet', s.groups?.length ? s.groups.join(', ') : null].filter(Boolean).join(' · ')}</>} />
 
       {s.status !== 'ended' ? (
         <section className="card prep-card"><p className="muted">You can review this session once it has ended.</p></section>

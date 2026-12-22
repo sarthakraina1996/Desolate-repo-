@@ -94,7 +94,7 @@ export default function Invite({ token, me, refresh }) {
     <div className="shell">
       <TopBar onHome={() => go('/')}><Steps current={0} /></TopBar>
       <main className="signin">
-        <SignInSide title={<>Your board<br />is ready.</>} text="Accept your invitation to start teaching, presenting and collaborating with Bright Board." />
+        <SignInSide title={<>Your board <br />is ready.</>} text="Accept your invitation to start teaching, presenting and collaborating with Bright Board." />
         <section className="signin-main">{body}</section>
       </main>
     </div>

@@ -4,7 +4,7 @@ import { displaySnapshot } from '../lib/device.js';
 import { DESTINATION, listDrives } from '../lib/drives.js';
 import { loadDisplayProfile, saveDisplayProfile, DEVICE_TYPES, SCALES, applyScale } from '../lib/display.js';
 import { Icon, BRTile } from '../ui/icons.jsx';
-import { TopBar, Steps, Field, ErrorText, useAction, useRouter, Dialog } from '../ui/common.jsx';
+import { PageHead, TopBar, Steps, Field, ErrorText, useAction, useRouter, Dialog } from '../ui/common.jsx';
 import { DIAGONALS, LAYOUTS, plan, describeLayout } from '@shared/layout.js';
 import { toProportional, clampToBounds, isDrag } from '@shared/launcher.js';
 
@@ -135,9 +135,7 @@ function DisplayStep({ me, refresh, onBack, displayOnly }) {
 
   return (
     <main className="content" style={{ maxWidth: '85.5rem' }}>
-      <p className="kicker">Display preferences</p>
-      <h1 className="h1">Set up this screen</h1>
-      <p className="lead">Confirm the diagonal size. We’ll suggest layouts that fit the available space.</p>
+      <PageHead kicker="Display preferences" title="Set up this screen" lead="Confirm the diagonal size. We’ll suggest layouts that fit the available space." />
       <div className="display-grid">
         <section className="card">
           <h2 className="h2">Display details</h2>

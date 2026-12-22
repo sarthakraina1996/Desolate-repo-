@@ -151,11 +151,17 @@ export default function BoardScreen({ me, boardId, offline }) {
 
   useEffect(() => { if (board) store.setThumbnailSource(() => thumbnailOf(board)); }, [board]);
   useEffect(() => { if (store.status === 'ready' && store.recovered) toast(`Recovered ${store.recovered} unsaved edit${store.recovered === 1 ? '' : 's'}`); }, [store.status]);
-  // Home can ask for a dialog on a new board, such as the templates.
+  // Home can ask for a dialog on a new board, such as the templates, or for one template.
+  const pickTemplate = useRef(null);
+  const placeWhenShown = (t, tries = 40) => (document.querySelector('.surface') || !tries ? requestAnimationFrame(() => pickTemplate.current(t)) : setTimeout(() => placeWhenShown(t, tries - 1), 50));
   useEffect(() => {
     if (store.status !== 'ready') return;
     const open = sessionStorage.getItem('bb-open');
-    if (open) { sessionStorage.removeItem('bb-open'); setDialog(open); }
+    if (!open) return;
+    sessionStorage.removeItem('bb-open');
+    const wanted = /^template:(\w+)$/.exec(open)?.[1];
+    if (!wanted) setDialog(open);
+    else import('@shared/templates.js').then((m) => { const t = m.TEMPLATES.find((x) => x.id === wanted); if (t) placeWhenShown(t); });
   }, [store.status]);
   // Back from connecting a drive: say how it went, once the board is up, and tidy the address.
   useEffect(() => { const r = store.status === 'ready' && driveReturn(); if (r) { toast(r.text, undefined, r.ok ? undefined : 8000); go(`/board/${boardId}`, { replace: true }); } }, [store.status]);
@@ -359,7 +365,7 @@ export default function BoardScreen({ me, boardId, offline }) {
     setViews((v) => ({ ...v, [`${pane.id}:${page.id}`]: { zoom, x: (s.width - b.w * zoom) / 2 - b.x * zoom, y: Math.max(24, (s.height - b.h * zoom) / 2) - b.y * zoom } }));
   };
   // A template fills the page if it is empty, else it gets a page of its own.
-  const useTemplate = (t) => {
+  const useTemplate = pickTemplate.current = (t) => {
     setDialog(null);
     const pane = boardPaneInUse();
     if (!pane) { toast('Add a whiteboard pane to use a template on.'); return; }

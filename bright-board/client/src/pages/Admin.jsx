@@ -7,7 +7,7 @@ import { PrivacyTab } from './AdminPrivacy.jsx';
 import { LicenceCard, ServerCheck, LogoCard } from './AdminServer.jsx';
 import { useFresh } from '../ui/fresh.jsx';
 import { Icon } from '../ui/icons.jsx';
-import { TopBar, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
+import { PageHead, TopBar, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
 import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS, can } from '@shared/roles.js';
 
 const STATUS_CHIP = { active: '', invited: '', suspended: 'grey', cancelled: 'red', expired: 'red' };
@@ -47,14 +47,13 @@ export default function Admin({ me, refresh }) {
         <span className="btn lite"><Icon name="user" />Admin</span>
       </TopBar>
       <main className="content">
-        <p className="kicker">Organisation / Access</p>
-        <h1 className="h1">People &amp; permissions</h1>
-        <p className="lead">{u.tenant?.name} · {u.isOwner ? 'Primary admin' : 'Admin'} · {u.displayName}</p>
-        <div className="row" role="tablist" style={{ marginTop: '1.5rem', flexWrap: 'wrap' }}>
-          {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['attendance', 'Attendance'], ['connections', 'Connections'], ['privacy', 'Privacy'], ['audit', 'Audit log']].filter(([k]) => mayTab(u, k)).map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={`btn${tab === k ? ' lite' : ''}`} onClick={() => setTab(k)}>{l}</button>
-          ))}
-        </div>
+        <PageHead kicker={<>Organisation / Access</>} title={<>People &amp; permissions</>} lead={<>{u.tenant?.name} · {u.isOwner ? 'Primary admin' : 'Admin'} · {u.displayName}</>}>
+          <div className="page-tabs" role="tablist">
+            {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['attendance', 'Attendance'], ['connections', 'Connections'], ['privacy', 'Privacy'], ['audit', 'Audit log']].filter(([k]) => mayTab(u, k)).map(([k, l]) => (
+              <button key={k} role="tab" aria-selected={tab === k} className="page-tab" onClick={() => setTab(k)}>{l}</button>
+            ))}
+          </div>
+        </PageHead>
         <ErrorText>{loadError}</ErrorText>
         {tab === 'members' && (
           <div className="admin-grid">
