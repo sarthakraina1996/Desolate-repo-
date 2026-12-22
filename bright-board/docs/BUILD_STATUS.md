@@ -38,6 +38,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Hold-to-correct shape detection, one undo restores the original stroke (§4) | Done. Thresholds tuned on synthetic strokes only | `shared/shapes.js` |
 | Palm rejection, pinch zoom, two-finger pan (§4) | Done, verified with CDP touch emulation. A palm that lands while the pen writes, or just before, costs no ink and does not move the page | `board/Surface.jsx`, `shared/touch.js` |
 | Simultaneous writers (§4) | Done for touches a hand's width apart and for pens with ids of their own; the audience sees every stroke as it is written. Not tried on a real panel | `board/Surface.jsx`, `shared/touch.js`, `e2e/m5-writers.js` |
+| Writing together: two to four places on a whiteboard, each with its own colour, eraser and undo; offered when two people write | Done, tested with made-up touches and pens | `board/together.js`, `board/Together.jsx`, `board/Surface.jsx` |
 | Rubber end of a pen (§4) | Done with every tool, one undo step. Not tried with a real pen | `board/Surface.jsx` |
 | Import image and PDF (§9) | Done (pdf.js render, annotate over pages) | `board/importers.js`, `board/Panes.jsx` |
 | Open real XLSX with tabs, formulas, formatting (§9) | Done. Formula cells verified against a subset evaluator, badge shows result | `shared/workbook.js`, `board/Panes.jsx` |
@@ -272,12 +273,12 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-22)
 
-- `npm test`: 278 tests, 278 pass. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9,
+- `npm test`: 280 tests, 280 pass. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9,
   `android/test.js` 22 (11 checks on Android 11 and on 15). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
   m3-stage 14, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 8, m4-research 8,
-  m4-sims 9, m4-templates 9, m5-claude 15, m5-keyboard 8, m5-writers 15 (two and four writers, a pinch, palms, two pens, the rubber
-  end, a page turned while writing; 13 of the 15 failed on 0.9.0), m5-privacy 9 (licence, logo, limits, erasing,
+  m4-sims 9, m4-templates 9, m5-claude 15, m5-keyboard 8, m5-writers 25 (two and four writers, a pinch, palms, two pens, the rubber
+  end, a page turned while writing, places with their own colour, eraser and undo), m5-privacy 9 (licence, logo, limits, erasing,
   a member's copy, the operator page, a paused organisation, switches for one person). Earlier detail (13 maths engine tests, 4 geometry tests,
   maths in the audience scene; 8 preparation tests with a scripted model:
   facts from the session, only hosts see a review, a drafted item without a
@@ -447,8 +448,10 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 
 - Two people writing at once, palms and the rubber end of a pen are tested with made-up touches and
   pens only. The distances that tell a second person from a second finger (10 inches for a pinch, 7 for a
-  palm, `shared/touch.js`) are not tuned on a real panel. Writers share one tool and colour, two
-  people closer than that cannot both write by touch, and a two-handed zoom on a big panel draws. On a panel that
+  palm, `shared/touch.js`) are not tuned on a real panel. Outside Together, writers share one tool and
+  colour, two people closer than that cannot both write by touch, and a two-handed zoom on a big panel
+  draws. In Together a colour belongs to a place on the whiteboard, since a panel cannot tell whose hand it is; it is
+  for whiteboards, not for PDFs and pictures. On a panel that
   reports its pen as touch, a palm that lands before the pen is still taken for a pinch.
 - Never tried against the real service: Google and Microsoft sign-in, Google
   Drive, OneDrive, OneRoster and Moodle servers, webhooks to a real system, a

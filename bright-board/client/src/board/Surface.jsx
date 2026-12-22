@@ -4,13 +4,15 @@
 // gesture of its own, so several people can write at once and nobody's stroke depends on another
 // pointer. Everything else (pan, pinch, select, instruments) is one gesture at a time. Touch is
 // navigation once a pen has been seen, and is ignored as a palm while a pen writes or hovers.
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { uid, transformObject } from '@shared/board-model.js';
 import { describeObject } from '@shared/describe.js';
 import { detectShape, detectArrowHead, SNAP_CONFIDENCE } from '@shared/shapes.js';
 import { strokePath, strokeOutline, outlineToPath, shapeSvg, hits, inRect, unionBounds, PAPER } from './ink.js';
 import { reach } from '../lib/display.js';
-import { hasWritten, secondTouch } from '@shared/touch.js';
+import { hasWritten, secondTouch, placeAt, restingTouch } from '@shared/touch.js';
+import { useTogether, startTogether, stopTogether, setRoom, roomFor, placesShown } from './together.js';
+import { Places } from './Together.jsx';
 import { reportSelection, useSelectionRequest, openMaths, chooseTool } from './selection.js';
 import { useMaths, mathsSvg } from '../maths/render.js';
 import { useKit, setKit, kitOut } from '../maths/kit.js';
@@ -23,15 +25,17 @@ import { primitives, nearRulerEdge, rulerSnap, protractorAngle, polar, cmText, n
 
 const HOLD_MS = 450;
 const HOLD_STILL = 4; // screen px
+const PLACE_PEN_MS = 15000; // a place where a pen was used this recently is written in with a pen
 const PALM_MS = 300; // a touch this soon after the pen was near is the hand that holds it
 const INKS = new Set(['pen', 'highlighter', 'shapes', 'eraser']);
 let penSeen = false;
+let offered = false; // places of their own are offered once to people who write together
 
 export const ZOOM = { min: 0.2, max: 6 };
 
 export default function Surface({
   paneId, page, objects, view, setView, tool, apply, paper, underlay, contentSize,
-  active, onActivate, toast, mediaUrl, readOnly, onLiveInk, onLaser, setTool = chooseTool,
+  active, onActivate, toast, mediaUrl, readOnly, onLiveInk, onLaser, setTool = chooseTool, sharable = false,
 }) {
   const host = useRef(null);
   const live = useRef(null);
@@ -39,6 +43,7 @@ export default function Surface({
   const g = useRef(null); // the one gesture in progress that is not writing: pan, pinch, select…
   const writers = useRef(new Map()); // pointer id → its stroke or its erasing
   const penAt = useRef(0); // when a pen last touched or hovered over this surface
+  const penSpot = useRef({ x: 0, y: 0 }); // and where
   const viewRef = useRef(view);
   viewRef.current = view;
   const [ghosts, setGhosts] = useState([]); // shapes offered, one per writer who holds still
@@ -84,6 +89,52 @@ export default function Surface({
   const kitHere = kit.pane === paneId && kitOut(kit) && !readOnly;
   const prims = kitHere ? primitives(objects) : null; // objects are edited in place, so this is not memoised
   const [guide, setGuide] = useState(null);
+
+  // Writing together: the places, when they are out on this pane.
+  const together = useTogether();
+  const shared = sharable && !readOnly && together.pane === paneId;
+  const places = placesShown(together);
+  const penPlaces = useRef(new Map()); // place → when a pen was last used there
+  const done = useRef(new Map()); // place → how to take back what was written there, newest last
+  const laidOut = useRef('');
+  if (laidOut.current !== `${shared} ${places} ${page}`) { laidOut.current = `${shared} ${places} ${page}`; done.current = new Map(); penPlaces.current = new Map(); }
+  // A whiteboard that is locked meanwhile has no places left to write in.
+  useEffect(() => { if (sharable && readOnly && together.pane === paneId) stopTogether(); }, [sharable, readOnly, together.pane, paneId]);
+  useLayoutEffect(() => {
+    if (!shared) return undefined;
+    const fit = () => {
+      const n = roomFor(host.current.clientWidth);
+      if (n < 2) { stopTogether(); toast?.('This whiteboard is too narrow for places side by side'); } else setRoom(n);
+    };
+    fit();
+    const seen = new ResizeObserver(fit);
+    seen.observe(host.current);
+    return () => seen.disconnect();
+  }, [shared]); // eslint-disable-line react-hooks/exhaustive-deps
+  const placeOf = (e) => { const r = host.current.getBoundingClientRect(); return placeAt(e.clientX - r.left, r.width, places); };
+  // An edit made in a place is remembered there, besides the board's own undo.
+  const put = (place, op) => {
+    const inv = apply(op);
+    if (place === null || !inv) return;
+    done.current.set(place, [...(done.current.get(place) || []), inv].slice(-100));
+  };
+  // What is left to take back, now that others may have erased or undone some of it.
+  const still = (inv) => {
+    const has = (id) => objects.some((o) => o.id === id);
+    if (inv.kind === 'remove') { const ids = inv.ids.filter(has); return ids.length ? { ...inv, ids } : null; }
+    if (inv.kind === 'replace') return inv.remove.every(has) ? inv : null;
+    if (inv.kind === 'restore') { const items = inv.items.filter((x) => !has(x.object.id)); return items.length ? { ...inv, items } : null; }
+    if (inv.kind === 'batch') { const ops = inv.ops.map((o) => (o.kind === 'update' ? o : still(o))); return ops.every(Boolean) ? { ...inv, ops } : null; }
+    return null;
+  };
+  const undoPlace = (i) => {
+    const list = done.current.get(i) || [];
+    while (list.length) { const op = still(list.pop()); if (op) { apply(op); return; } }
+  };
+  // A touch on the strip of a place is a palm while somebody writes there, or right beside a pen.
+  const palmOnStrip = (i, e) => e.pointerType === 'touch' && (takenPlace(i)
+    || (Date.now() - penAt.current < PALM_MS && Math.hypot(e.clientX - penSpot.current.x, e.clientY - penSpot.current.y) < reach().palm));
+  const takenPlace = (i) => g.current?.place === i || [...writers.current.values()].some((s) => s.place === i);
 
   const toWorld = useCallback((e) => {
     const r = host.current.getBoundingClientRect();
@@ -147,7 +198,13 @@ export default function Surface({
   };
 
   // ---------- writers ----------
-  const startInk = (e, w, t) => {
+  const offerPlaces = () => {
+    if (offered || shared || !sharable || !writers.current.size || !toast || roomFor(host.current.clientWidth) < 2) return;
+    offered = true;
+    toast('Two people are writing', { label: 'Give each a colour', run: () => startTogether(paneId) }, 9000);
+  };
+  const startInk = (e, w, t, place) => {
+    offerPlaces();
     const hl = t.tool === 'highlighter';
     const stroke = {
       id: uid('s'), type: 'stroke', tool: hl ? 'highlighter' : t.penKind || 'pen',
@@ -161,13 +218,13 @@ export default function Surface({
     el.style.mixBlendMode = hl ? 'multiply' : 'normal';
     live.current.append(el);
     // The tool and the page are those the stroke began with, whatever someone else changes meanwhile.
-    const s = { kind: 'ink', pid: e.pointerId, type: e.pointerType, page, tool: t, stroke, el, t0: e.timeStamp, at: Date.now(), travelled: 0, anchor: { x: e.clientX, y: e.clientY }, from: { x: e.clientX, y: e.clientY } };
+    const s = { kind: 'ink', pid: e.pointerId, type: e.pointerType, page, place, tool: t, stroke, el, t0: e.timeStamp, at: Date.now(), travelled: 0, anchor: { x: e.clientX, y: e.clientY }, from: { x: e.clientX, y: e.clientY } };
     writers.current.set(s.pid, s);
     drawLive(s);
     armHold(s);
   };
-  const startErase = (e, w) => {
-    const s = { kind: 'erase', pid: e.pointerId, type: e.pointerType, page, ids: new Set(), at: Date.now(), travelled: 0, from: { x: e.clientX, y: e.clientY } };
+  const startErase = (e, w, place) => {
+    const s = { kind: 'erase', pid: e.pointerId, type: e.pointerType, page, place, ids: new Set(), at: Date.now(), travelled: 0, from: { x: e.clientX, y: e.clientY } };
     writers.current.set(s.pid, s);
     eraseAt(s, w);
   };
@@ -177,7 +234,7 @@ export default function Surface({
     writers.current.delete(s.pid);
     if (s.kind === 'ink') { finishInk(s, cancelled); return; }
     const ids = cancelled ? [] : [...s.ids].filter((id) => objects.some((o) => o.id === id));
-    if (ids.length) apply(removeOp(paneId, s.page, objects, ids));
+    if (ids.length) put(s.place, removeOp(paneId, s.page, objects, ids));
     showErasing();
   };
   // The page was turned by someone else: what was being written stays on the page it was written on.
@@ -226,10 +283,27 @@ export default function Surface({
     return true;
   };
 
+  // Writing together: whether this touch is a palm or a spare finger. A pen that lands sends the
+  // hand that came before it away.
+  const notWriting = (e, me, at) => {
+    const now = Date.now(), all = [...writers.current.values()], far = (p) => Math.hypot(p.x - me.x, p.y - me.y);
+    if (me.type === 'touch') {
+      const pens = all.filter((s) => s.type === 'pen').map((s) => far(ptrs.current.get(s.pid) || s.from));
+      if (now - penAt.current < PALM_MS) pens.push(far(penSpot.current));
+      const near = nearestWriter(me.x, me.y, 'touch');
+      return restingTouch({ pen: Math.min(...pens, Infinity), finger: near?.s.place === at ? undefined : near?.d, penPlace: now - (penPlaces.current.get(at) || 0) < PLACE_PEN_MS, taken: takenPlace(at), reach: reach() });
+    }
+    if (me.type === 'pen') {
+      penPlaces.current.set(at, now);
+      for (const s of all) if (s.type === 'touch' && (s.place === at || far(ptrs.current.get(s.pid) || s.from) < reach().palm * 0.43)) { endWriter(s, true); const p = ptrs.current.get(s.pid); if (p) p.idle = true; }
+    }
+    return false;
+  };
+
   const onPointerDown = (e) => {
     onActivate?.();
     const pid = e.pointerId, touch = e.pointerType === 'touch', isPen = e.pointerType === 'pen';
-    if (isPen) { penSeen = true; penAt.current = Date.now(); }
+    if (isPen) penSeen = true;
     if (e.button === 2) return;
     host.current.setPointerCapture(pid);
     // The first finger of a new touch: any older one that never said it had lifted is gone.
@@ -239,11 +313,20 @@ export default function Surface({
     ptrs.current.set(pid, me);
     if (g.current && !(g.current.ids || [g.current.pid]).some((id) => id !== pid && ptrs.current.has(id))) dropMain();
 
-    const t = toolRef.current;
+    let t = toolRef.current;
     const rubber = isPen && !readOnly && (e.button === 5 || (e.buttons & 32) === 32);
     const inks = !readOnly && !t.spaceHeld && e.button !== 1 && INKS.has(t.tool);
 
-    if (touch) {
+    // In a place, the place's own colour or eraser is used, and the page keeps still.
+    const place = shared && (inks || rubber) ? placeOf(e) : null;
+    if (place !== null) {
+      if (notWriting(e, me, place)) { me.idle = true; return; }
+      if (inks) { const own = together.places[place]; t = { ...t, color: own.color, tool: own.erase ? 'eraser' : t.tool }; }
+      if (g.current && ['pan', 'pinch'].includes(g.current.kind)) dropMain();
+    }
+    if (isPen) { penAt.current = Date.now(); penSpot.current = { x: e.clientX, y: e.clientY }; }
+
+    if (place !== null) { /* settled above */ } else if (touch) {
       if (Date.now() - penAt.current < PALM_MS || [...writers.current.values()].some((s) => s.type === 'pen')) { me.idle = true; return; }
       const others = [...ptrs.current.values()].filter((p) => p.type === 'touch' && !p.idle && p !== me);
       if (others.length && anotherTouch(e, me, others, inks && !penSeen)) return;
@@ -259,12 +342,12 @@ export default function Surface({
       }
     }
 
-    if (rubber) { if (editing) commitText(); startErase(e, toWorld(e)); return; }
+    if (rubber) { if (editing) commitText(); startErase(e, toWorld(e), place); return; }
     // Anything but writing has the surface to itself.
-    const writes = inks && !(touch && penSeen);
+    const writes = place !== null || (inks && !(touch && penSeen));
     if (!writes && (writers.current.size || g.current)) { me.idle = true; return; }
     if (t.tool === 'laser' && e.button !== 1 && !(touch && penSeen)) { g.current = { kind: 'laser', pid }; laserAt(toWorld(e)); return; }
-    const navigate = e.button === 1 || t.tool === 'hand' || t.spaceHeld || (touch && penSeen) || readOnly;
+    const navigate = e.button === 1 || t.tool === 'hand' || t.spaceHeld || (touch && penSeen && place === null) || readOnly;
     if (navigate) { g.current = { kind: 'pan', pid, sx: e.clientX, sy: e.clientY, v0: { ...viewRef.current } }; return; }
     if (editing) { commitText(); return; }
 
@@ -272,19 +355,19 @@ export default function Surface({
     if (kitHere && !g.current && (t.tool === 'pen' || t.tool === 'shapes')) {
       const z = viewRef.current.zoom;
       // From the protractor's centre: a ray at a whole number of degrees.
-      if (kit.protractor && Math.hypot(w.x - kit.protractor.x, w.y - kit.protractor.y) <= 26 / z) { g.current = { kind: 'ray', pid, at: kit.protractor }; return; }
+      if (kit.protractor && Math.hypot(w.x - kit.protractor.x, w.y - kit.protractor.y) <= 26 / z) { g.current = { kind: 'ray', pid, place, color: t.color, at: kit.protractor }; return; }
       // Close to the ruler's edge: a straight line along it, measured from where it starts.
       if (kit.ruler && nearRulerEdge(kit.ruler, w, 20 / z)) {
         const from = rulerSnap(kit.ruler, w, prims, 13 / z);
-        g.current = { kind: 'rule', pid, ruler: kit.ruler, from };
+        g.current = { kind: 'rule', pid, place, color: t.color, ruler: kit.ruler, from };
         setGuide({ x1: from.x, y1: from.y, x2: from.x, y2: from.y, label: '0.0 cm', snaps: from.snapped ? [from] : [] });
         return;
       }
     }
     if (t.tool === 'pen' || t.tool === 'highlighter' || t.tool === 'shapes') {
-      startInk(e, w, t);
+      startInk(e, w, t, place);
     } else if (t.tool === 'eraser') {
-      startErase(e, w);
+      startErase(e, w, place);
     } else if (t.tool === 'select' && linking) {
       const a = objects.find((o) => o.id === linking), z = [...objects].reverse().find((o) => o.type === 'card' && o.id !== linking && hits(o, w.x, w.y, 4 / viewRef.current.zoom));
       setLinking(null);
@@ -334,7 +417,7 @@ export default function Surface({
   };
 
   const onPointerMove = (e) => {
-    if (e.pointerType === 'pen') penAt.current = Date.now();
+    if (e.pointerType === 'pen') { penAt.current = Date.now(); penSpot.current = { x: e.clientX, y: e.clientY }; }
     const me = ptrs.current.get(e.pointerId);
     // A mouse or pen hovering with the laser shows it without pressing.
     if (!me) { if (toolRef.current.tool === 'laser' && e.pointerType !== 'touch') laserAt(toWorld(e)); return; }
@@ -436,12 +519,12 @@ export default function Surface({
 
   // A line drawn with an instrument is exact. With Write measurements on, its length or angle is
   // written beside it as ordinary text, in the same undo step.
-  const shapeOf = (shape) => ({ id: uid('sh'), type: 'shape', shape, color: toolRef.current.color, width: Math.max(2, toolRef.current.width * 0.8) });
-  const label = (x, y, text, size = 20) => ({ id: uid('t'), type: 'text', x: x - text.length * size * 0.28, y: y + size * 0.35, text, size, color: toolRef.current.color, font: 'sans' });
+  const shapeOf = (shape, color = toolRef.current.color) => ({ id: uid('sh'), type: 'shape', shape, color, width: Math.max(2, toolRef.current.width * 0.8) });
+  const label = (x, y, text, color, size = 20) => ({ id: uid('t'), type: 'text', x: x - text.length * size * 0.28, y: y + size * 0.35, text, size, color, font: 'sans' });
   const finishGuided = (s) => {
     const l = s.line;
     if (!l || Math.hypot(l.x2 - l.x1, l.y2 - l.y1) < 3) return;
-    const add = [shapeOf({ kind: 'line', ...l })];
+    const add = [shapeOf({ kind: 'line', ...l }, s.color)];
     if (kit.labels && s.kind === 'rule') {
       // On the open side of the ruler, clear of the line at any slope and of other writing.
       const text = cmText(Math.hypot(l.x2 - l.x1, l.y2 - l.y1));
@@ -450,12 +533,12 @@ export default function Surface({
       const spot = (f) => polar(l.x1 + (l.x2 - l.x1) * f, l.y1 + (l.y2 - l.y1) * f, away, s.ruler.angle - 90);
       const taken = objects.filter((o) => o.type === 'text' || o.type === 'math').map((o) => unionBounds([o]));
       const p = [0.5, 0.3, 0.7, 0.2, 0.8].map(spot).find((q) => !taken.some((b) => q.x + wide > b.x && q.x - wide < b.x + b.w && q.y + 12 > b.y && q.y - 12 < b.y + b.h)) || spot(0.5);
-      add.push(label(p.x, p.y, text));
+      add.push(label(p.x, p.y, text, s.color));
     } else if (kit.labels && s.deg > 0) {
       const p = polar(s.at.x, s.at.y, s.deg < 30 ? 92 : 66, s.at.angle - s.deg / 2);
-      add.push({ ...shapeOf({ kind: 'arc', cx: s.at.x, cy: s.at.y, r: 40, start: norm360(s.at.angle), sweep: -s.deg }), width: 2 }, label(p.x, p.y, `${s.deg}°`));
+      add.push({ ...shapeOf({ kind: 'arc', cx: s.at.x, cy: s.at.y, r: 40, start: norm360(s.at.angle), sweep: -s.deg }, s.color), width: 2 }, label(p.x, p.y, `${s.deg}°`, s.color));
     }
-    apply({ kind: 'add', pane: paneId, page, objects: add });
+    put(s.place, { kind: 'add', pane: paneId, page, objects: add });
   };
 
   const finishInk = (s, cancelled) => {
@@ -466,7 +549,7 @@ export default function Surface({
     report.current.onLiveInk?.(null, s.stroke.id);
     if (cancelled || !s.stroke.points.length) return;
     const { stroke, tool: t, page: on } = s;
-    apply({ kind: 'add', pane: paneId, page: on, objects: [stroke] });
+    put(s.place, { kind: 'add', pane: paneId, page: on, objects: [stroke] });
     // Puts back exactly what this change replaced. Undo would take whatever was written last,
     // which may be someone else's.
     const keep = (made, before) => ({ label: 'Keep original', run: () => { if (objects.some((o) => o.id === made.id)) apply({ kind: 'replace', pane: paneId, page: on, remove: [made.id], add: before }); } });
@@ -478,7 +561,7 @@ export default function Surface({
     if (res) {
       // Replacing in a second step means one Undo brings the original stroke back.
       const shape = { id: uid('sh'), type: 'shape', shape: res.shape, color: stroke.color, width: Math.max(2, stroke.width * 0.8), raw: stroke };
-      apply({ kind: 'replace', pane: paneId, page: on, remove: [stroke.id], add: [shape] });
+      put(s.place, { kind: 'replace', pane: paneId, page: on, remove: [stroke.id], add: [shape] });
       if (res.shape.kind === 'line') recentLines.current = [...recentLines.current.filter((l) => Date.now() - l.at < 4000), { id: shape.id, at: Date.now() }];
       toast?.(`${res.label} straightened`, keep(shape, [stroke]));
       return;
@@ -491,7 +574,7 @@ export default function Surface({
       if (head) {
         const line = objects.find((o) => o.id === head.lineId);
         const arrow = { ...line, id: uid('sh'), shape: { ...line.shape, kind: 'arrow', head: head.end } };
-        apply({ kind: 'replace', pane: paneId, page: on, remove: [line.id, stroke.id], add: [arrow] });
+        put(s.place, { kind: 'replace', pane: paneId, page: on, remove: [line.id, stroke.id], add: [arrow] });
         recentLines.current = [];
         toast?.('Arrow joined', keep(arrow, [line, stroke]));
       }
@@ -639,7 +722,7 @@ export default function Surface({
               frame={host.current && { x: -v.x / v.zoom, y: -v.y / v.zoom, w: host.current.clientWidth / v.zoom, h: host.current.clientHeight / v.zoom }} toWorld={toWorld} color={tool.color} width={Math.max(2, tool.width * 0.8)}
               onArc={(shape) => apply({ kind: 'add', pane: paneId, page, objects: [shapeOf(shape)] })} />
           )}
-          {guide && <Guide g={guide} z={v.zoom} color={tool.color} width={Math.max(2, tool.width * 0.8)} />}
+          {guide && <Guide g={guide} z={v.zoom} color={g.current?.color || tool.color} width={Math.max(2, tool.width * 0.8)} />}
           {ghosts.map((x) => <GhostShape key={x.id} res={x.res} width={tool.width} />)}
           {marquee && <rect className="marquee" x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} strokeWidth={1 / v.zoom} />}
           {selBounds && tool.tool === 'select' && (
@@ -658,6 +741,7 @@ export default function Surface({
         <GraphScrub key={selected[0].id} graph={selected[0]} view={v} height={host.current?.clientHeight || 0} onEdit={() => openMaths('graph')}
           change={(next, merge) => { const now = objects.find((o) => o.id === next.id); if (now) apply({ kind: 'update', pane: paneId, page, before: [now], after: [next] }, { merge }); }} />
       )}
+      {shared && <Places tool={tool} setTool={setTool} canUndo={(i) => (done.current.get(i) || []).some(still)} undo={undoPlace} isPalm={palmOnStrip} />}
       {linking && <div className="link-hint" role="status">Choose the card to connect to<button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setLinking(null)}>Cancel</button></div>}
       {selected.length > 0 && selected.every(isBlock) && !drag && !marquee && !editing && !linking && !readOnly && tool.tool === 'select' && (
         <BlockBar selected={selected} objects={objects} view={v} width={host.current?.clientWidth || 0} height={host.current?.clientHeight || 0} pane={paneId} page={page} apply={apply} select={setSelection} edit={editBlock} startLink={setLinking} />

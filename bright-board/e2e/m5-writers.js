@@ -42,12 +42,11 @@ async function panel({ inches = '75', width = 1920, height = 1080 } = {}) {
   const b = await p.locator('.surface').first().boundingBox();
   const cdp = await ctx.newCDPSession(p);
   const down = new Map();
-  // One finger lifting while others stay is a change of the active points, not the end of the touch.
-  const send = (type) => cdp.send('Input.dispatchTouchEvent', { type: type === 'touchEnd' && down.size ? 'touchMove' : type, touchPoints: [...down].map(([id, [x, y]]) => ({ x: b.x + x, y: b.y + y, id })) });
+  const send = (type, points = down) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...points].map(([id, [x, y]]) => ({ x: b.x + x, y: b.y + y, id })) });
   const finger = {
     down: (id, x, y) => { down.set(id, [x, y]); return send('touchStart'); },
     move: (pts) => { for (const [id, x, y] of pts) down.set(id, [x, y]); return send('touchMove'); },
-    up: (id) => { down.delete(id); return send('touchEnd'); },
+    up: (id) => { const at = down.get(id); down.delete(id); return send('touchEnd', [[id, at]]); }, // names the finger that lifts
   };
   // A pen (or its rubber end) with its own id, sent to the board directly.
   const pen = (type, id, x, y, { rubber = false } = {}) => p.evaluate(({ type, id, x, y, rubber }) => {
@@ -65,7 +64,7 @@ async function run(name, fn, opts) {
   if (only && !name.toLowerCase().includes(only.toLowerCase())) return;
   let s;
   try { s = await panel(opts); await fn(s); results.push(true); console.log(`  ✓ ${name}`); } catch (e) {
-    results.push(false); console.log(`  ✗ ${name}\n    ${e.stack?.split('\n').slice(0, 5).join('\n    ')}`);
+    results.push(false); console.log(`  ✗ ${name}\n    ${e.stack?.split('\n').filter((l, i) => i < 9 || /m5-writers/.test(l)).slice(0, 14).join('\n    ')}`);
     await s?.p.screenshot({ path: path.join(out, `m5-writers-failed-${results.length}.png`) }).catch(() => {});
   } finally { await s?.ctx.close(); }
 }
@@ -81,6 +80,7 @@ step('Two people write at the same time, and both strokes are whole', async ({ p
   await p.screenshot({ path: path.join(out, 'm5-writers-two.png') });
   await finger.up(1);
   for (let i = 1; i <= 4; i++) { await finger.move([[2, 1500 + i * 20, 420]]); await p.waitForTimeout(16); }
+  assert.equal((await ink()).length, 1, 'the first is finished while the second goes on');
   await finger.up(2); await settle();
   const all = await ink();
   assert.equal(all.length, 2); assert.equal(await place(), at, 'the page did not move');
@@ -224,6 +224,142 @@ step('Before the screen size is set, two people far apart can still write', asyn
   for (let i = 1; i <= 8; i++) { await finger.move([[1, 320 + i * 8, 250], [2, 1300 + i * 15, 300]]); await p.waitForTimeout(16); }
   await finger.up(1); await finger.up(2); await settle(); assert.equal((await ink()).length, 2);
 }, { inches: null });
+
+// ---------- places with a colour of their own ----------
+const BLUE = '#223F86', RED = '#C92026', GREEN = '#11786F', BLACK = '#182742';
+async function together(p, people) {
+  await p.locator('.launcher').click(); await p.getByRole('tab', { name: 'Tools' }).click(); await p.getByRole('button', { name: 'Together' }).click();
+  await p.getByTestId('place-1').waitFor();
+  if (people) await p.getByRole('button', { name: `${people} people` }).click();
+}
+const colours = (p) => p.evaluate(() => [...document.querySelectorAll('.surface svg.ink > g > path[fill]')].map((e) => e.getAttribute('fill')));
+const middle = async (l) => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+
+step('Together: each place writes in its own colour at the same moment, and the page keeps still', async ({ p, finger, ink, place, settle }) => {
+  await together(p); const at = await place();
+  assert.equal(await p.locator('.zoom-chip').count(), 0);
+  await finger.down(1, 300, 300); await finger.down(2, 1200, 300);
+  for (let i = 1; i <= 10; i++) { await finger.move([[1, 300 + i * 20, 300 + i * 6], [2, 1200 + i * 20, 300 + i * 9]]); await p.waitForTimeout(16); }
+  await p.screenshot({ path: path.join(out, 'm5-writers-together.png') });
+  await finger.up(1); await finger.up(2); await settle();
+  assert.deepEqual((await colours(p)).sort(), [BLUE, RED].sort());
+  // Two fingers in one place write one stroke, not a zoom.
+  await finger.down(1, 300, 600); await finger.down(2, 420, 600);
+  for (let i = 1; i <= 8; i++) { await finger.move([[1, 300 - i * 8, 600], [2, 420 + i * 8, 600]]); await p.waitForTimeout(16); }
+  await finger.up(1); await finger.up(2); await settle();
+  assert.equal(await place(), at); assert.equal((await ink()).length, 3);
+});
+
+step('Together: four places, and Done gives the board back', async ({ p, finger, settle }) => {
+  await together(p, 4);
+  const x = [100, 560, 1020, 1480];
+  for (const i of [0, 1, 2, 3]) await finger.down(i + 1, x[i], 250);
+  for (let k = 1; k <= 8; k++) { await finger.move(x.map((v, i) => [i + 1, v + k * 15, 250 + k * 8])); await p.waitForTimeout(16); }
+  await p.screenshot({ path: path.join(out, 'm5-writers-four.png') });
+  for (const i of [0, 1, 2, 3]) await finger.up(i + 1);
+  await settle(); assert.deepEqual((await colours(p)).sort(), [BLUE, RED, GREEN, BLACK].sort());
+  await p.getByRole('button', { name: 'Done' }).click();
+  assert.equal(await p.getByTestId('place-1').count(), 0); assert.equal(await p.locator('.zoom-chip').count(), 1);
+  await p.getByRole('group', { name: 'Quick colours' }).waitFor();
+});
+
+step('Together: a colour, the eraser and Undo work while the neighbour is writing', async ({ p, finger, ink, settle }) => {
+  await together(p);
+  const surface = await p.locator('.surface').boundingBox(), of = async (name) => { const [x, y] = await middle(p.getByRole('button', { name })); return [x - surface.x, y - surface.y]; };
+  const tap = async (name) => { await finger.down(2, ...await of(name)); await finger.up(2); await p.waitForTimeout(60); };
+  const line = async (y, x = 1200) => { await finger.down(2, x, y); for (let i = 1; i <= 8; i++) { await finger.move([[2, x + i * 20, y]]); await p.waitForTimeout(12); } await finger.up(2); await p.waitForTimeout(60); };
+  await finger.down(1, 200, 200); let n = 0;
+  const go = async () => { n++; await finger.move([[1, 200 + n * 15, 200 + (n % 2) * 20]]); };
+  await go(); await line(300); await go();
+  await tap('Green ink, place 2'); await go(); await line(400); await go();
+  assert.deepEqual(await colours(p), [RED, GREEN]);
+  await tap('Undo, place 2'); await go(); assert.deepEqual(await colours(p), [RED], 'only its own last line');
+  await tap('Eraser, place 2'); await go();
+  await finger.down(2, 1280, 260); for (let i = 1; i <= 8; i++) await finger.move([[2, 1280, 260 + i * 10]]); await finger.up(2); await p.waitForTimeout(60);
+  assert.equal((await colours(p)).length, 0, 'rubbed out'); await go();
+  await tap('Undo, place 2'); assert.deepEqual(await colours(p), [RED], 'and brought back');
+  await finger.up(1); await settle();
+  assert.deepEqual((await colours(p)).sort(), [BLUE, RED].sort()); assert.ok((await ink()).some((o) => near(o.w, n * 15)), 'the neighbour’s stroke is whole');
+});
+
+step('Together: Undo in a place leaves the neighbour’s newer work, and skips what is already gone', async ({ p, pen, ink, settle }) => {
+  await together(p);
+  const line = async (id, x, y) => { await pen('pointerdown', id, x, y); for (let i = 1; i <= 8; i++) await pen('pointermove', id, x + i * 20, y); await pen('pointerup', id, x + 160, y); await p.waitForTimeout(30); };
+  await line(50, 200, 300); await line(50, 200, 400); await line(51, 1200, 300); await settle();
+  await p.getByRole('button', { name: 'Undo, place 1' }).click(); await settle();
+  let all = await ink(); assert.equal(all.length, 2); assert.ok(all.some((o) => o.x > 1000) && all.some((o) => near(o.y, 300)), JSON.stringify(all));
+  await pen('pointerdown', 51, 280, 260, { rubber: true }); for (let i = 1; i <= 8; i++) await pen('pointermove', 51, 280, 260 + i * 10, { rubber: true }); await pen('pointerup', 51, 280, 340, { rubber: true }); await settle();
+  all = await ink(); assert.equal(all.length, 1);
+  await p.getByRole('button', { name: 'Undo, place 1' }).click(); await settle(); assert.equal((await ink()).length, 2, 'the rubbing out is taken back');
+  await p.getByRole('button', { name: 'Undo, place 1' }).click(); await settle(); assert.equal((await ink()).length, 1);
+  assert.equal(await p.getByRole('button', { name: 'Undo, place 1' }).getAttribute('aria-disabled'), 'true');
+});
+
+step('Together: one writes with a pen, the other with a finger, and the pen’s palm leaves nothing', async ({ p, pen, finger, ink, settle }) => {
+  await together(p);
+  await finger.down(3, 420, 420); // the palm lands first
+  await pen('pointerdown', 50, 300, 300);
+  await finger.down(2, 1300, 300);
+  for (let i = 1; i <= 10; i++) { await pen('pointermove', 50, 300 + i * 15, 300); await finger.move([[2, 1300 + i * 20, 300 + i * 5], [3, 420 + i * 10, 420]]); }
+  await pen('pointerup', 50, 450, 300); await finger.up(3);
+  await finger.down(3, 460, 430); await finger.move([[3, 480, 440]]); await finger.up(3); // and rests between two words
+  await finger.up(2); await settle();
+  const all = await ink(); assert.equal(all.length, 2, JSON.stringify(all)); assert.deepEqual((await colours(p)).sort(), [BLUE, RED].sort());
+  // The pen, hovering over its own strip, chooses a colour while the neighbour writes.
+  await finger.down(2, 1300, 500);
+  const spot = await p.getByRole('button', { name: 'Green ink, place 1' }).boundingBox();
+  await p.evaluate(([x, y]) => {
+    const on = document.elementFromPoint(x, y), at = { bubbles: true, cancelable: true, pointerId: 50, pointerType: 'pen', clientX: x, clientY: y };
+    on.dispatchEvent(new PointerEvent('pointermove', { ...at, button: -1 })); on.dispatchEvent(new PointerEvent('pointerdown', { ...at, button: 0, buttons: 1 })); on.dispatchEvent(new PointerEvent('pointerup', { ...at, button: 0 }));
+  }, [spot.x + spot.width / 2, spot.y + spot.height / 2]);
+  assert.equal(await p.getByRole('button', { name: 'Green ink, place 1' }).getAttribute('aria-pressed'), 'true');
+  await finger.up(2);
+});
+
+step('Together: a line along the ruler takes the colour of its place, and a spare finger draws nothing', async ({ p, finger, ink, settle }) => {
+  await together(p);
+  await p.locator('.launcher').click(); await p.getByRole('tab', { name: 'Maths' }).click(); await p.getByRole('button', { name: 'Ruler' }).click();
+  await p.getByRole('button', { name: 'Green ink, place 1' }).focus(); await p.keyboard.press('Enter');
+  const edge = await p.getByTestId('ruler').locator('.inst-body').boundingBox(), s = await p.locator('.surface').boundingBox();
+  const x = edge.x - s.x + 60, y = edge.y - s.y - 4;
+  await finger.down(1, x, y); await finger.move([[1, x + 60, y]]);
+  await finger.down(2, x + 60, y - 200); await finger.move([[1, x + 150, y], [2, x + 120, y - 200]]);
+  await finger.up(1); await finger.up(2); await settle();
+  const all = await ink(); assert.equal(all.length, 1, 'only the ruled line'); assert.equal(all[0].h, 0); assert.ok(near(all[0].w, 152), 'and it is exact');
+  assert.ok(await p.evaluate((c) => [...document.querySelectorAll('.surface svg.ink [stroke]')].some((e) => e.getAttribute('stroke') === c), GREEN), 'a green line');
+});
+
+step('Together ends when the whiteboard is locked, and its zoom comes back', async ({ p }) => {
+  await together(p);
+  await p.getByRole('button', { name: 'Whiteboard options' }).click(); await p.getByRole('button', { name: 'Lock this pane' }).click();
+  await p.locator('.zoom-chip').waitFor(); assert.equal(await p.getByTestId('place-1').count(), 0);
+  await p.getByRole('group', { name: 'Quick colours' }).waitFor();
+});
+
+step('Together works on a tablet, with as many places as fit', async ({ p, finger, settle }) => {
+  await together(p);
+  assert.equal(await p.getByRole('button', { name: '4 people' }).isDisabled(), true);
+  await finger.down(1, 250, 250); await finger.down(2, 850, 250);
+  for (let i = 1; i <= 8; i++) { await finger.move([[1, 250 + i * 15, 250], [2, 850 + i * 15, 250]]); await p.waitForTimeout(16); }
+  await finger.up(1); await finger.up(2); await settle(); assert.deepEqual((await colours(p)).sort(), [BLUE, RED].sort());
+  await p.getByRole('button', { name: '3 people' }).click(); await p.screenshot({ path: path.join(out, 'm5-writers-tablet.png') });
+}, { inches: 'tablet', width: 1280, height: 800 });
+
+step('Two people who start writing are offered a colour each, once', async ({ p, finger, settle }) => {
+  const both = async (y) => { await finger.down(1, 200, y); await finger.down(2, 1300, y); for (let i = 1; i <= 8; i++) { await finger.move([[1, 200 + i * 20, y], [2, 1300 + i * 20, y]]); await p.waitForTimeout(12); } await finger.up(1); await finger.up(2); await settle(); };
+  await both(250); await p.getByRole('button', { name: 'Give each a colour' }).click(); await p.getByTestId('place-2').waitFor();
+  await both(400); assert.deepEqual(await colours(p), [BLUE, BLUE, BLUE, RED]);
+  await p.getByRole('button', { name: 'Done' }).click(); await both(500); assert.equal(await p.getByRole('button', { name: 'Give each a colour' }).count(), 0);
+});
+
+step('Together with a keyboard: every control in a place is named and works', async ({ p, settle }) => {
+  await together(p);
+  await p.getByRole('button', { name: 'Black ink, place 2' }).focus(); await p.keyboard.press('Enter');
+  assert.equal(await p.getByRole('button', { name: 'Black ink, place 2' }).getAttribute('aria-pressed'), 'true');
+  await p.getByRole('button', { name: 'Eraser, place 1' }).focus(); await p.keyboard.press('Space'); await settle();
+  assert.equal(await p.getByRole('button', { name: 'Eraser, place 1' }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await p.getByRole('button', { name: 'Eraser, place 2' }).getAttribute('aria-pressed'), 'false');
+});
 
 // Each step has a page of its own, so three run at a time.
 await Promise.all([0, 1, 2].map(async () => { while (queue.length) await queue.shift()(); }));

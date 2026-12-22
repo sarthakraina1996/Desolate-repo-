@@ -1,3 +1,4 @@
+import { useTogether } from './together.js';
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../ui/icons.jsx';
@@ -106,6 +107,7 @@ export function useFit(size, box, view, setView) {
 // ---------- whiteboard ----------
 export function BoardPane(props) {
   const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra } = props;
+  const together = useTogether();
   const page = pane.pages[pane.page];
   const key = `${pane.id}:${page.id}`;
   const view = views[key] || { x: 0, y: 0, zoom: 1 };
@@ -132,8 +134,8 @@ export function BoardPane(props) {
     <PaneFrame {...props} menu={menu} controls={<PageControls page={pane.page} count={pane.pages.length} onPage={goPage} onAdd={addPage} />}>
       <Surface paneId={pane.id} page={pane.page} objects={page.objects} view={view} setView={setView} tool={tool}
         apply={store.apply} paper={page.background} active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
-        onLiveInk={props.presenting?.onLiveInk} onLaser={props.presenting?.onLaser} />
-      <ZoomChip view={view} setView={setView} />
+        onLiveInk={props.presenting?.onLiveInk} onLaser={props.presenting?.onLaser} sharable />
+      {together.pane !== pane.id && <ZoomChip view={view} setView={setView} />}
     </PaneFrame>
   );
 }

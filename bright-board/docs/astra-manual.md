@@ -36,8 +36,17 @@ fingers, or with pens on a panel that tells its pens apart. The board knows two 
 by the distance between them, so set the real diagonal in Display settings, stand at least a
 forearm apart, and zoom with one hand. They share the chosen tool and colour, and Undo takes back
 the last thing written by either. After a pen has been used, fingers move the page, so then
-everyone needs a pen. On a tablet or a laptop only pens can write together. To give each
-person a page of their own, choose Split and write on one side each.
+everyone needs a pen. On a tablet or a laptop only pens can write together this way.
+
+To give everyone a colour of their own, open BR, Tools, Together, or press Give each a colour when
+Bright Board offers it. The whiteboard is divided into two, three or four places side by side. What
+starts in a place is written in the colour of that place, and each place has its own colours, eraser and
+Undo, which work while the neighbour goes on writing. The page keeps still meanwhile. Fingers and
+pens can be mixed, and it works on a tablet too, with as many places as fit. The colour belongs to
+the place, not to the person: someone who changes places writes in the colour of the new one. Done,
+in the dock, ends it, and what was written stays.
+
+To give each person a page of their own, choose Split and write on one side each.
 
 ## Shape correction
 

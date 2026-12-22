@@ -329,3 +329,22 @@ html:has(.board-screen) { overflow: hidden; } /* a fraction of a pixel must not 
 .keys-list dt { white-space: nowrap; }
 .keys-list dd { margin: 0; color: var(--soft); }
 .keys-list kbd { display: inline-block; min-width: 1.75rem; padding: 0.0625rem 0.4375rem; margin-right: 0.25rem; border: 1px solid var(--field); border-bottom-width: 2px; border-radius: 0.4375rem; background: #fff; font: 700 0.8125rem/1.5 var(--font); text-align: center; color: var(--text); }
+
+/* ---------- writing together ---------- */
+.place { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.place + .place { border-left: 2px dashed #aebcd8; }
+.place-bar { position: absolute; left: 50%; bottom: 0.75rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0; padding: 0.25rem; border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 1.125rem; background: #fff; box-shadow: var(--shadow-float); pointer-events: auto; touch-action: none; }
+.place-colour, .place-tool { width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0.875rem; background: none; cursor: pointer; }
+.place-colour::before { content: ''; width: 2rem; height: 2rem; border-radius: 50%; background: var(--c); border: 3px solid #fff; box-shadow: 0 0 0 1px #d6deec; box-sizing: border-box; }
+.place-colour[aria-pressed='true'] { background: var(--lite); }
+.place-colour[aria-pressed='true']::before { box-shadow: 0 0 0 3px var(--c); }
+.place-tool svg { color: var(--blue); width: 1.5rem; height: 1.5rem; }
+.place-tool[aria-pressed='true'] { background: var(--blue); }
+.place-tool[aria-pressed='true'] svg { color: #fff; --accent: #fff; }
+.place-tool[aria-disabled='true'] { opacity: 0.38; cursor: default; }
+.place-bar .dock-sep { margin: 0 0.125rem; }
+.together-dock { display: flex; align-items: center; gap: 0.25rem; }
+.together-dock .btn { min-width: 3rem; padding: 0 0.75rem; }
+.together-dock .btn[aria-pressed='true'] { background: var(--lite); border-color: var(--blue); color: var(--blue); }
+.board-screen.with-panel .together-dock .btn:not(.primary) { display: none; }
+@media (forced-colors: active) { .place-colour::before { forced-color-adjust: none; } .place-colour[aria-pressed='true'], .place-tool[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; } }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handReach, hasWritten, secondTouch } from '../../shared/touch.js';
+import { handReach, hasWritten, secondTouch, placeAt, restingTouch } from '../../shared/touch.js';
 
 const hd = { width: 1920, height: 1080 };
 const sized = (diagonal, more) => ({ diagonal: String(diagonal), confirmed: true, ...more });
@@ -36,4 +36,21 @@ test('a size nobody confirmed, or one that makes no sense, still gives a usable 
     assert.ok(r.hand > 0 && Number.isFinite(r.hand) && r.palm > 0 && r.palm <= 1920 * 0.35, JSON.stringify([p, r]));
   }
   assert.ok(handReach(sized(24), null).hand > 0);
+});
+
+test('every point belongs to one place, the edges included', () => {
+  assert.deepEqual([-5, 0, 499, 500, 999, 1000, 1200].map((x) => placeAt(x, 1000, 2)), [0, 0, 0, 1, 1, 1, 1]);
+  assert.deepEqual([0, 260, 510, 760].map((x) => placeAt(x, 1000, 4)), [0, 1, 2, 3]);
+  assert.equal(placeAt(10, 0, 3), 2);
+});
+
+test('in a shared place a palm is told from a hand that wants to write', () => {
+  const reach = handReach(sized(75), hd);
+  assert.equal(restingTouch({ reach }), false);
+  assert.equal(restingTouch({ reach, taken: true }), true);
+  assert.equal(restingTouch({ reach, penPlace: true }), true);
+  assert.equal(restingTouch({ reach, pen: 150 }), true);
+  assert.equal(restingTouch({ reach, pen: 500 }), false);
+  assert.equal(restingTouch({ reach, finger: 60 }), true, 'a palm across the line');
+  assert.equal(restingTouch({ reach, finger: 160 }), false, 'a neighbour close by still writes');
 });

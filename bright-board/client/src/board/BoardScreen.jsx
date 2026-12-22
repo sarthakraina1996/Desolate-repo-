@@ -42,6 +42,8 @@ import Timer from './Timer.jsx';
 import { SlidesPane, DrawingPane } from './FilePanes.jsx';
 import { onOpenMaths, onChooseTool, requestSelection } from './selection.js';
 import KeysDialog from './Keys.jsx';
+import { useTogether, startTogether, stopTogether } from './together.js';
+import { TogetherDock } from './Together.jsx';
 import { getKit, setKit } from '../maths/kit.js';
 import { defaultInstrument } from '../maths/Instruments.jsx';
 
@@ -78,6 +80,8 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [views, setViews] = useState({});
   const [profile, setProfile] = useState(null);
   const [focus, setFocus] = useState(false);
+  const together = useTogether();
+  useEffect(() => stopTogether, []);
   const [saveOpen, setSaveOpen] = useState(() => !!driveReturn());
   const [splitOpen, setSplitOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
@@ -533,6 +537,8 @@ export default function BoardScreen({ me, boardId, offline }) {
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); if (activePane) store.redo(activePane.id); return; }
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); store.save().then(() => toast('Saved on this device')); return; }
       if (mod || e.altKey) return;
+      // Space presses the button the keyboard is on; anywhere else it holds the page for dragging.
+      if (e.key === ' ' && document.activeElement?.matches('button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:focus-visible')) return;
       if (e.key === ' ' && !e.repeat) { e.preventDefault(); setToolState((t) => ({ ...t, spaceHeld: true })); return; }
       if (e.key === 'Escape' && focus) { setFocus(false); return; }
       const map = { p: 'pen', h: 'highlighter', e: 'eraser', s: 'shapes', t: 'text', v: 'select', l: 'laser' };
@@ -609,6 +615,7 @@ export default function BoardScreen({ me, boardId, offline }) {
     ? [['timer', 'Timer'], ['vote', 'Vote'], ['decision', 'Decision'], ['tasks', 'Actions'], ['chat', 'Chat'], ['studio', 'Studio']]
     : [['rollcall', 'Roll call'], ['quiz', 'Quiz'], ['chat', 'Chat'], ['timer', 'Timer'], ['homework', 'Homework'], ['tasks', 'Actions'], ['studio', 'Studio']];
   const activeBoardPane = activePane?.type === 'board' ? activePane : null;
+  const sharing = !!activeBoardPane && together.pane === activeBoardPane.id;
   const groups = [
     { label: 'Write', items: [T('pen', 'pen', 'Pen'), T('highlighter', 'highlight', 'Highlight'), T('eraser', 'eraser', 'Eraser'), T('shapes', 'shapes', 'Shapes'), T('text', 'text', 'Text'), T('select', 'select', 'Select'), T('hand', 'grip', 'Move view'), { label: 'Colour', icon: 'palette', run: () => setPalette(true) }] },
     { label: 'Insert', items: [
@@ -639,6 +646,8 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: focus ? 'Exit focus' : 'Focus', icon: focus ? 'restore' : 'focus', run: () => setFocus(!focus) },
       { label: 'Split', icon: 'split', run: () => setSplitOpen(true) },
       T('laser', 'laser', 'Laser'),
+      { label: 'Together', icon: 'together', pressed: sharing, disabled: !activeBoardPane || !!activeBoardPane.locked || board.remoteAccess === 'view', hint: activeBoardPane ? 'Two to four people write side by side, each with a colour, an eraser and Undo of their own' : 'Choose a whiteboard first',
+        run: () => { if (sharing) stopTogether(); else { if (!['pen', 'highlighter', 'shapes'].includes(tool.tool)) setTool({ tool: 'pen' }); startTogether(activeBoardPane.id); } } },
       { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
       { label: 'Keyboard', icon: 'keyboard', run: () => setDialog('keys') },
     ] },
@@ -737,12 +746,14 @@ export default function BoardScreen({ me, boardId, offline }) {
               <button className="tool" aria-pressed={tool.tool === 'select'} onClick={() => setTool({ tool: 'select' })} aria-label="Select"><Icon name="select" /><span className="lbl">Select</span></button>
               <button className="tool" aria-pressed={maths.open && !astra.open} onClick={() => (maths.open && !astra.open ? setMaths((m) => ({ ...m, open: false })) : openMathsPanel(maths.tab))} aria-label="Maths" data-testid="open-maths"><Icon name="maths" /><span className="lbl">Maths</span></button>
               <span className="dock-sep" />
-              <div className="quick-colours" role="group" aria-label="Quick colours">
-                {QUICK_COLOURS.map((c, i) => (
-                  <button key={c.hex} className="swatch" style={{ background: c.hex }} aria-label={`${c.name} ink (${i + 1})`} aria-pressed={tool.color === c.hex} onClick={() => applyColour(c.hex)} />
-                ))}
-                <button className="swatch rainbow" data-palette-toggle aria-label="More colours" aria-expanded={palette} onClick={() => setPalette(!palette)} />
-              </div>
+              {sharing ? <TogetherDock /> : (
+                <div className="quick-colours" role="group" aria-label="Quick colours">
+                  {QUICK_COLOURS.map((c, i) => (
+                    <button key={c.hex} className="swatch" style={{ background: c.hex }} aria-label={`${c.name} ink (${i + 1})`} aria-pressed={tool.color === c.hex} onClick={() => applyColour(c.hex)} />
+                  ))}
+                  <button className="swatch rainbow" data-palette-toggle aria-label="More colours" aria-expanded={palette} onClick={() => setPalette(!palette)} />
+                </div>
+              )}
               <span className="dock-sep" />
               <button className="tool bare" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Icon name="undo" /></button>
               <button className="tool bare" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!activePane || !store.canRedo(activePane.id)} onClick={() => store.redo(activePane.id)}><Icon name="redo" /></button>

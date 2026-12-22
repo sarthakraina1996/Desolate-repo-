@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.9.1, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.9.2, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -79,17 +79,18 @@ before the pen may zoom the page instead of letting you write.
 | P8 | Write quickly: 0 O 1 l i t, and your name in cursive | Stay as you wrote it: no letter turns into a shape | |
 | P9 | Drag the BR button to another corner, then tap it | Move without drawing on the board, then open its tools | |
 | P10 | Two people, an arm's length apart, write on the same whiteboard at the same moment. Try fingers first; after a pen has been used, both need pens | Show both, whole, and not move the page. Not for tablets and laptops | |
-| P11 | Rub over some writing with the other end of the pen, if it has one | Erase it, and write again with the tip | |
-| P12 | Fill a page with writing, then keep writing | Stay as quick as on an empty page | |
+| P11 | Open BR, Tools, Together. Two people write at once, each on their own side. One changes colour, erases and presses Undo while the other goes on writing | Give each side its own colour, and leave the other side alone. Try it on a tablet too | |
+| P12 | Rub over some writing with the other end of the pen, if it has one | Erase it, and write again with the tip | |
+| P13 | Fill a page with writing, then keep writing | Stay as quick as on an empty page | |
 
-**Measuring the delay (P13).** Film the tip from the side with a phone in slow motion while you draw
+**Measuring the delay (P14).** Film the tip from the side with a phone in slow motion while you draw
 a fast straight line. Count the frames from when the tip passes a point until ink appears there, and
 write both numbers down: ____ frames at ____ frames a second. Frames ÷ frames a second × 1000 is
 the delay in milliseconds. No target has been set yet. Film the panel's own whiteboard app in the
 same way to compare.
 
-**Already known, so no need to report:** two people who write at once share the tool and the colour,
-Undo takes back the last thing either wrote, and zooming with two hands on a big panel draws instead.
+**Already known, so no need to report:** outside Together, two people who write at once share the
+tool, the colour and Undo, and zooming with two hands on a big panel draws instead.
 
 ## B. The board
 
@@ -163,6 +164,6 @@ will need this test version removed first, so save the boards you want.
 
 ## What to send back
 
-The filled table at the top, the Calibrate touch numbers, P13, and the codes that were bad with a
+The filled table at the top, the Calibrate touch numbers, P14, and the codes that were bad with a
 line about each. For example: "P4 bad, 75 inch panel: palm leaves dots at the bottom". Good first
 devices are one Windows laptop, one Android tablet with its own pen, and one classroom panel.

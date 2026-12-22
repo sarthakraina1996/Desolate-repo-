@@ -24,6 +24,16 @@ export function handReach(profile, screen) {
 
 export const hasWritten = (ms, travelled) => ms >= WROTE_MS && travelled >= WROTE_PX;
 
+// Writing together: the place, counted from 0, that a point `x` from the left edge falls in.
+export const placeAt = (x, width, count) => Math.min(count - 1, Math.max(0, Math.floor((x / Math.max(1, width)) * count)));
+
+// A finger lands in a shared place. `pen` is how far the nearest pen is that writes or has just
+// written, `finger` how far the nearest finger that writes in another place is.
+// True when it is a palm or a second finger, not somebody's hand that wants to write.
+export function restingTouch({ pen = Infinity, finger = Infinity, penPlace, taken, reach }) {
+  return penPlace || taken || pen < reach.palm || finger < reach.palm * 0.43; // 3 inches across the line between two places
+}
+
 // A new finger lands `distance` from the nearest finger that is writing.
 //   'write'  someone else: it gets its own stroke
 //   'ignore' the same hand resting, or anything that would move the page under a writer
