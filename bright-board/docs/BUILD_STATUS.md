@@ -350,7 +350,7 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   audit export, live rooms, attendance, the audience stage and scene cleaning,
   media signalling and permissions, TURN credentials, recording rules, recording
   upload/links/email/delete, documents, XLSX reader, layouts, package, shapes).
-- Accessibility rules over every browser suite: 402 states, 0 rules broken, no touch target under 48
+- Accessibility rules over every browser suite: 386 states, 0 rules broken, no touch target under 48
   (two buttons read 47 while their dialog was still opening).
 - `npm run test:load`, 300 students and 40 teachers against one server on the same 4-core machine:
   nobody refused; sign-in 227 ms in the middle and 502 ms at the 95th percentile with 340 at once;
