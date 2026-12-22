@@ -6,6 +6,7 @@ import { Icon } from '../ui/icons.jsx';
 import { TopBar, Dialog, Field, ErrorText, useAction, useRouter, useToast, fmtTime } from '../ui/common.jsx';
 import { can } from '@shared/roles.js';
 import { AttendanceDialog, AttendanceReport, CheckinDialog } from '../live/Attendance.jsx';
+import { CalendarDialog } from './Connections.jsx';
 import { RecordingsDialog } from '../live/Delivery.jsx';
 
 const STATUS = { live: ['Live now', 'red'], scheduled: ['Scheduled', ''], ended: ['Ended', 'grey'] };
@@ -21,6 +22,7 @@ export default function Live({ me, offline }) {
   const [register, setRegister] = useState(null);
   const [recordings, setRecordings] = useState(null);
   const [reports, setReports] = useState(false);
+  const [cal, setCal] = useState(false);
   const [error, setError] = useState('');
   const [prep, setPrep] = useState({ reviews: {}, preps: {} });
   const host = can(u, 'session.run');
@@ -37,6 +39,7 @@ export default function Live({ me, offline }) {
     <div className="shell">
       <TopBar onHome={() => go('/')}>
         <button className="btn" onClick={() => go('/')}><Icon name="home" />Home</button>
+        <button className="btn icon-only" onClick={() => setCal(true)} disabled={offline} aria-label="Add to your calendar" title="Add to your calendar"><Icon name="calendar" /></button>
         {host && <button className="btn" onClick={() => setReports(true)} disabled={offline}><Icon name="rollcall" />Attendance</button>}
         {host && <button className="btn primary" onClick={() => setCreating(true)} disabled={offline}><Icon name="plus" />New session</button>}
       </TopBar>
@@ -82,6 +85,7 @@ export default function Live({ me, offline }) {
             </section>
           ))}
       </main>
+      {cal && <CalendarDialog onClose={() => setCal(false)} />}
       {creating && <SessionForm me={me} policy={policy} onClose={() => setCreating(false)} onSaved={(s) => { setCreating(false); load(); setManaging(s); }} />}
       {managing && <Manage initial={managing} policy={policy} onClose={() => { setManaging(null); load(); }} />}
       {reports && <Dialog title="Attendance reports" wide onClose={() => setReports(false)} footer={<button className="btn primary" onClick={() => setReports(false)}>Done</button>}><AttendanceReport embedded /></Dialog>}

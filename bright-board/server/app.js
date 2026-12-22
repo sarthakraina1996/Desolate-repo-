@@ -14,6 +14,7 @@ import { createAttendance } from './services/attendance.js';
 import { createAstra } from './services/astra.js';
 import { createPrep } from './services/prep.js';
 import { createSpeech, MAX_AUDIO } from './services/speech.js';
+import { createConnectors } from './services/connectors.js';
 import { createDrives, PIECE } from './services/drives.js';
 import { Readable } from 'node:stream';
 import { can } from '../shared/roles.js';
@@ -36,6 +37,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const drives = createDrives({ config, db, storage, can, audit: accounts.audit, fetchImpl });
   const speech = createSpeech(config.speech, { storage, fetchImpl });
   const prep = createPrep({ db, config, accounts, storage, live, attendance, astra });
+  const connectors = createConnectors({ db, config, accounts, admin, live, attendance, fetchImpl });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
@@ -305,6 +307,22 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.get('/api/live/shares/:sid/preview', requireUser, (req, res) => res.json(recordings.preview(req.user, req.params.sid)));
   app.post('/api/live/shares/:sid/email', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(await recordings.email(req.user, req.params.sid, req.body || {}))));
   // ---------- Astra ----------
+  // ---------- connections to other systems ----------
+  app.get('/api/admin/connectors', requireAdmin, (req, res) => res.json(connectors.list(req.user)));
+  app.post('/api/admin/connectors', requireAdmin, (req, res) => res.status(201).json(connectors.add(req.user, req.body || {})));
+  app.delete('/api/admin/connectors/:id', requireAdmin, (req, res) => res.json(connectors.remove(req.user, req.params.id)));
+  app.post('/api/admin/connectors/:id/pause', requireAdmin, (req, res) => res.json(connectors.pause(req.user, req.params.id, !!req.body?.on)));
+  app.post('/api/admin/connectors/:id/test', requireAdmin, limit(20, 60_000), (req, res) => res.json(connectors.test(req.user, req.params.id)));
+  for (const k of ['classes', 'preview', 'apply']) app.post(`/api/admin/connectors/:id/${k}`, requireAdmin, limit(20, 60_000), wrap(async (req, res) => res.json(await connectors[k](req.user, req.params.id, req.body || {}))));
+  app.post('/api/admin/data-keys', requireAdmin, (req, res) => res.status(201).json(connectors.addKey(req.user, req.body || {})));
+  app.delete('/api/admin/data-keys/:id', requireAdmin, (req, res) => res.json(connectors.removeKey(req.user, req.params.id)));
+  app.get('/api/data/v1/attendance', limit(60, 60_000), (req, res) => res.json(connectors.dataAttendance(req.get('authorization'), req.query)));
+  app.get('/api/data/v1/sessions', limit(60, 60_000), (req, res) => res.json(connectors.dataSessions(req.get('authorization'), req.query)));
+  app.get('/api/me/calendar', requireUser, (req, res) => res.json(connectors.feedState(req.user)));
+  app.post('/api/me/calendar', requireUser, limit(20, 60_000), (req, res) => res.status(201).json(connectors.makeFeed(req.user)));
+  app.delete('/api/me/calendar', requireUser, (req, res) => res.json(connectors.removeFeed(req.user)));
+  app.get('/api/calendar/:token.ics', limit(60, 60_000), (req, res) => res.type('text/calendar; charset=utf-8').send(connectors.feed(req.params.token)));
+
   // ---------- a person's own drive ----------
   const drive = (path, method, n, fn, ...mw) => app[method](`/api/drives/:drive${path}`, requireUser, limit(n, 60_000), ...mw, wrap(async (req, res) => res.json(await fn(req))));
   app.get('/api/drives', requireUser, (req, res) => res.json(drives.list(req.user)));
@@ -456,6 +474,6 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     return server.listen(...args);
   };
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, prep, drives, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, prep, drives, connectors, mailer, config };
   return app;
 }

@@ -249,3 +249,21 @@ a:hover { text-decoration: underline; }
   .steps .step span.lbl { display: none; }
   .wordmark { font-size: 1.375rem; }
 }
+
+/* ---------- connections to other systems ---------- */
+.connect-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.875rem; margin: 1.5rem 0 1rem; }
+.connect-kind { display: flex; align-items: flex-start; gap: 0.875rem; padding: 1.125rem; border: 1px solid var(--line); border-radius: 1.125rem; background: #fff; color: var(--ink); text-align: left; cursor: pointer; transition: background 140ms, color 140ms; }
+.connect-kind .icon, .connect-kind svg { flex: none; }
+.connect-kind > span { display: grid; gap: 0.25rem; }
+.connect-kind > span > span { font-size: 0.875rem; color: var(--muted); }
+.connect-kind:hover { background: var(--blue); border-color: var(--blue); color: #fff; --accent: #fff; }
+.connect-kind:hover > span > span { color: #dbe5ff; }
+.connect-row { flex-wrap: wrap; }
+.connect-row .grow { flex-basis: 16rem; }
+.connect-row .chip { padding: 0.125rem 0.5rem; margin-left: 0.375rem; }
+.deliveries { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.deliveries li { display: flex; justify-content: space-between; gap: 1rem; }
+.once .input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 0.875rem; }
+.class-pick { list-style: none; margin: 1rem 0 0; padding: 0; max-height: 22rem; overflow: auto; }
+.class-pick li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; border-bottom: 1px solid var(--line); }
+.class-pick .input { width: 9rem; min-height: 2.5rem; }

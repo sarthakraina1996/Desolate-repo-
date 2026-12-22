@@ -146,6 +146,9 @@ export function loadConfig(env = process.env, overrides = {}) {
       ...(env.BB_DRIVE_GOOGLE_CLIENT_ID && env.BB_DRIVE_GOOGLE_CLIENT_SECRET ? { google: { clientId: env.BB_DRIVE_GOOGLE_CLIENT_ID, clientSecret: env.BB_DRIVE_GOOGLE_CLIENT_SECRET } } : {}),
       ...(env.BB_DRIVE_MICROSOFT_CLIENT_ID && env.BB_DRIVE_MICROSOFT_CLIENT_SECRET ? { microsoft: { clientId: env.BB_DRIVE_MICROSOFT_CLIENT_ID, clientSecret: env.BB_DRIVE_MICROSOFT_CLIENT_SECRET, tenant: (env.BB_DRIVE_MICROSOFT_TENANT || 'common').replace(/[^\w.-]/g, '') } } : {}),
     },
+    // Connections to other systems may reach this server's own network only if you say so (a
+    // Moodle on the same site, for example).
+    connectors: { allowPrivate: bool(env.BB_CONNECTOR_PRIVATE, false) },
     speech: {
       // A Whisper-compatible speech server you run (whisper.cpp server, faster-whisper…), for
       // voice typing and captions on browsers that cannot do it on the device. Same rule as Astra:

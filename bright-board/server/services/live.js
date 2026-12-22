@@ -115,6 +115,10 @@ export function createLive({ db, config, accounts, storage }) {
     return { ...base, boardId: s.board_id, audience: s.audience, groups: json(s.groups, []), settings, links, cohosts, policy: orgPolicy(s.tenant_id) };
   }
 
+  // Told when a session is scheduled, rescheduled or ends (used by connections to other systems).
+  const watchers = [];
+  const tell = (event, id) => { for (const f of watchers) { try { f(event, sessionRow(id)); } catch (e) { console.error(`[bright-board] ${event}: ${e.message}`); } } };
+
   // ---------- sessions ----------
   function list(u) {
     const rows = db.prepare(`SELECT * FROM live_sessions WHERE tenant_id = ? AND (status <> 'ended' OR ended_at > ?)
@@ -176,6 +180,7 @@ export function createLive({ db, config, accounts, storage }) {
         .run(id, u.tenant_id, u.id, v.title, v.kind, v.board_id ?? null, v.audience, v.groups, v.settings, v.scheduled_for ?? null, now(), now());
       audit({ tenantId: u.tenant_id, actorId: u.id, action: 'live.session_created', targetType: 'live_session', targetId: id, detail: { kind: v.kind, audience: v.audience } });
     });
+    if (v.scheduled_for) tell('session.scheduled', id);
     return sessionOut(sessionRow(id), 'host');
   }
 
@@ -194,6 +199,7 @@ export function createLive({ db, config, accounts, storage }) {
       audit({ tenantId: s.tenant_id, actorId: u.id, action: 'live.session_updated', targetType: 'live_session', targetId: s.id, detail: { fields: cols } });
       const room = rooms.get(s.id);
       if (room) { room.session = sessionRow(s.id); enforceMedia(room); broadcastState(room); }
+      if (v.scheduled_for && v.scheduled_for !== s.scheduled_for) tell('session.scheduled', s.id);
     }
     return sessionOut(sessionRow(s.id), role);
   }
@@ -237,6 +243,7 @@ export function createLive({ db, config, accounts, storage }) {
         if (room.rec) audit({ tenantId: s.tenant_id, actorId: u.id, action: 'live.recording_stopped', targetType: 'live_session', targetId: s.id, detail: { reason: 'ended' } });
         rooms.delete(s.id);
       }
+      tell('session.ended', s.id);
     }
     return sessionOut(sessionRow(s.id), role);
   }
@@ -906,6 +913,7 @@ export function createLive({ db, config, accounts, storage }) {
   return {
     list, create, get, update, start, end, setCohost, createLink, revokeLink, linkInfo,
     memberTicket, linkTicket, guestTicket, handleUpgrade, closeAll, orgPolicy, roleIn, sessionRow, rooms,
+    watch: (f) => watchers.push(f),
   };
 }
 

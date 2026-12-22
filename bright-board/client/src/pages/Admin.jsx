@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { get, post, put, patch, ApiError } from '../lib/api.js';
 import { download } from '../lib/download.js';
 import { AttendanceReport } from '../live/Attendance.jsx';
+import { Connections } from './Connections.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { TopBar, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
 import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS } from '@shared/roles.js';
@@ -41,8 +42,8 @@ export default function Admin({ me, refresh }) {
         <p className="kicker">Organisation / Access</p>
         <h1 className="h1">People &amp; permissions</h1>
         <p className="lead">{u.tenant?.name} · {u.isOwner ? 'Primary admin' : 'Admin'} · {u.displayName}</p>
-        <div className="row" role="tablist" style={{ marginTop: '1.5rem' }}>
-          {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['attendance', 'Attendance'], ['audit', 'Audit log']].map(([k, l]) => (
+        <div className="row" role="tablist" style={{ marginTop: '1.5rem', flexWrap: 'wrap' }}>
+          {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['attendance', 'Attendance'], ['connections', 'Connections'], ['audit', 'Audit log']].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={`btn${tab === k ? ' lite' : ''}`} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -80,6 +81,7 @@ export default function Admin({ me, refresh }) {
         {tab === 'requests' && <Requests requests={requests} admin={u} onDone={load} />}
         {tab === 'org' && <Organisation me={u} members={members || []} refresh={refresh} onChanged={load} />}
         {tab === 'attendance' && <AttendanceReport />}
+        {tab === 'connections' && <Connections />}
         {tab === 'audit' && <Audit />}
       </main>
       {selected && <ManageMember member={selected} me={u} members={members || []} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
