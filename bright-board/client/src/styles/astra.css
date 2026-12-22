@@ -51,6 +51,8 @@ button.cite:hover, button.cite:focus-visible { background: var(--blue); color: #
 .astra-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .astra-reads { display: flex; align-items: center; gap: 0.375rem; margin: 0; font-size: 0.8125rem; color: var(--soft); min-width: 0; }
 .astra-reads b { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.astra-reads .linkbtn { margin-left: auto; flex: none; }
+@media (max-height: 700px) { .astra-compose { gap: 0.5rem; padding-top: 0.625rem; padding-bottom: 0.75rem; } .astra-panel .astra-head { padding-top: 0.625rem; padding-bottom: 0.625rem; } .astra-input textarea { min-height: 2.75rem; } }
 .astra-reads svg { flex: none; color: var(--blue); }
 .astra-input { display: flex; flex-direction: column; gap: 0.5rem; }
 .astra-input textarea { width: 100%; resize: none; min-height: 3.25rem; padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 0.875rem; font: inherit; font-size: 0.9375rem; color: var(--text); background: #fff; }

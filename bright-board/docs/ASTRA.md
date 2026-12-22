@@ -109,7 +109,7 @@ Suggested changes always need **Add**. Astra cannot send, record, broadcast, del
 
 ## Tools
 
-The registry is in `server/astra/registry.js`; each tool has a JSON schema that is enforced twice (by the
+The registry is in `shared/astra/registry.js`; each tool has a JSON schema that is enforced twice (by the
 model grammar and by the server):
 
 - `insert_text`: a text card on a board pane (up to 1500 characters, with citations)

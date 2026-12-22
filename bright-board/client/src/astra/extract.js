@@ -6,6 +6,7 @@
 // The Library scope is read on the server and the Web scope sends only an approved query, so
 // neither sends board content from here.
 import { layerOf } from '@shared/board-model.js';
+import { CLAUDE } from '../edition.js';
 import { pageText, stripHtml as strip, pickSheet, workbookBlocks } from '@shared/astra-text.js';
 
 export { pageText };
@@ -142,6 +143,6 @@ export function scopeLabel(scope, activePane, selection) {
   if (scope === 'page') return activePane ? (activePane.type === 'workbook' ? `${activePane.title} · current sheet` : `${activePane.title} · page ${(activePane.page || 0) + 1}`) : 'This page';
   if (scope === 'pane') return activePane ? `${activePane.title} (all pages)` : 'This pane';
   if (scope === 'library') return 'Library: saved boards you can open';
-  if (scope === 'web') return 'Web (Google): a public query you approve';
+  if (scope === 'web') return CLAUDE ? 'Web: a public query you approve' : 'Web (Google): a public query you approve';
   return SCOPES[scope];
 }

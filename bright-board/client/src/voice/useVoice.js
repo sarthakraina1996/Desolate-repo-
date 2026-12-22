@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { kvGet, kvSet } from '../lib/idb.js';
 import { cleanWords } from '../../../shared/voice.js';
-import { listen, voiceOptions } from './engine.js';
+import { direct, listen, voiceOptions } from './engine.js';
 
 const KEY = 'voice';
 let prefs = { lang: 'en-IN', words: [], engine: null, cloudOk: false, latin: false, size: 1 };
@@ -39,6 +39,8 @@ export function useVoice({ onText, onError }) {
     } catch (e) { cb.current.onError?.(e); setOn(false); } finally { setStarting(false); }
   }, []);
   const start = useCallback(async () => {
+    const at = direct();
+    if (at) { load(); return begin(at); }
     await load();
     setStarting(true);
     const o = await voiceOptions(prefs.lang).finally(() => setStarting(false));

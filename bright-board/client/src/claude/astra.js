@@ -1,0 +1,89 @@
+// Astra in the Claude edition. The passages, prompt and every check are the ones the server
+// uses (shared/astra); only the model differs: Claude, on the viewer's own Claude account, which
+// asks for their agreement the first time.
+import manualText from '../../../docs/astra-manual.md?raw';
+import { COMMANDS, LANGUAGES } from '@shared/astra/registry.js';
+import { createAsk, manualPassages, clean } from '@shared/astra/ask.js';
+import { sanitiseQuery, googleSearchUrl } from '@shared/astra/query.js';
+import { sourcedAnswer } from './sources.js';
+import { cap, soon } from './host.js';
+
+export const fail = (status, code, message, extra) => { throw Object.assign(new Error(message), { status, code, extra }); };
+const HERE = `# This edition
+Bright Board is running inside Claude, without a Bright Board server. Boards are kept on this device and, when Claude's storage is available, in this page's private storage, which other people who open the page cannot read.
+Writing, shapes, text, templates, equations, graphs, the calculator, ruler, protractor and compass, 3D models, simulations, opening files and reading text from pictures all work here on the device.
+Astra's answers come from Claude and use the person's own Claude plan. Only the scope they choose is sent.
+Live classes, recordings, captions for a class, attendance, breakout groups, people and permissions, Google Drive and OneDrive, class lists and webhooks need the full Bright Board server and are not in this edition.
+`;
+const MODEL = { state: 'ready', locality: 'claude', where: 'Claude' };
+const gone = new Map(); // why Claude cannot be asked for the rest of this visit
+const GONE = { not_granted: 'You have not allowed this page to ask Claude. Reload the page to be asked again.', sampling_disabled: 'Claude is not available to pages on this account.', not_declared: 'This page may not ask Claude.', capability_disabled: 'Claude cannot be asked from here.', capability_removed: 'Claude cannot be asked from here.' };
+const SAY = { rate_limited: 'Claude has too many requests or your usage limit is reached. Try again later.', refused: 'Claude declined this request.', session_expired: 'Sign in to Claude again, then retry.', prompt_too_large: 'That is too much to send at once. Choose a page or a selection.' };
+
+async function modelStatus() {
+  if (gone.size) return { state: 'unavailable', message: [...gone.values()][0] };
+  return (await soon('sample', 8000)) ? MODEL : { state: 'off', message: 'Claude cannot be asked from this view, so Astra finds and cites passages only.' };
+}
+async function sampleOnce(input, opts) {
+  const sample = await cap('sample');
+  try { return await sample(input, opts); } catch (e) {
+    if (GONE[e.code]) gone.set(e.code, GONE[e.code]);
+    throw Object.assign(new Error(GONE[e.code] || SAY[e.code] || 'Claude could not answer just now.'), { code: e.code, say: true });
+  }
+}
+
+const ask = createAsk({
+  manual: manualPassages(`${HERE}\n${manualText}`), fail, contextChars: 40_000, maxTokens: 2000, maxPassages: 60, readAll: true,
+  // The model has no grammar to hold it to the schema here, so the schema goes in the request; the reply
+  // is checked against it either way.
+  async chat({ messages, schema }) {
+    const t0 = Date.now();
+    const rules = `${messages[0].content}\n\nThe JSON must match this JSON Schema exactly:\n${JSON.stringify(schema)}`;
+    const r = await sampleOnce([{ role: 'user', content: rules }, { role: 'user', content: messages[1].content }], { cache: false });
+    return { text: r.text, locality: 'claude', where: 'Claude', model: null, ms: Date.now() - t0 };
+  },
+});
+
+async function webStatus() {
+  const sample = await soon('sample', 8000);
+  const limits = sample && !gone.size ? await sample.limits().catch(() => null) : null;
+  return limits?.webSearch ? { live: true, message: 'Claude searches the web for the words you approve. Nothing from your board is sent.' }
+    : { live: false, reason: 'not_configured', message: 'Claude cannot search the web from this view. You can still open a Google search yourself.' };
+}
+
+export const astra = {
+  async status() {
+    return {
+      model: await modelStatus(), languages: LANGUAGES, manualVersion: 'claude',
+      commands: Object.fromEntries(Object.entries(COMMANDS).map(([k, c]) => [k, { label: c.label, needsModel: c.model }])),
+      library: { available: false, boards: 0, message: 'Searching all saved boards needs the full Bright Board server.' }, web: await webStatus(),
+    };
+  },
+  ask: (body) => ask(body, { status: modelStatus, searchLibrary: () => fail(400, 'no_library', 'Searching all saved boards needs the full Bright Board server.') }),
+  async webPrepare(body) {
+    const prompt = clean(body?.prompt, 2000).trim();
+    if (!prompt) fail(400, 'no_prompt', 'Type what you want to look up.');
+    const { query, removed } = sanitiseQuery(prompt);
+    if (!query) fail(400, 'nothing_public', 'Nothing in that request can be searched publicly. Write the question without names, figures or contact details.');
+    return { query, removed, openUrl: googleSearchUrl(query), ...await webStatus() };
+  },
+  async webSearch(body) {
+    const query = clean(body?.query, 400).trim();
+    const { query: safe, removed } = sanitiseQuery(query);
+    if (!query || safe !== query) fail(400, 'query_not_public', `This query still contains ${removed.join(', ') || 'something that cannot be sent'}. Approve the suggested query instead.`, { suggestion: safe });
+    const base = { query, openUrl: googleSearchUrl(query), retrievedAt: new Date().toISOString() };
+    const st = await webStatus();
+    if (!st.live) return { ...base, mode: 'unavailable', answer: `Live lookup was not available. ${st.message}`, sources: [], notes: [] };
+    const t0 = Date.now();
+    let r;
+    try {
+      r = await sampleOnce(`Search the web and answer this in ${LANGUAGES[body.language] || 'English'}, in at most 150 words of plain text without headings or lists:\n\n${query}\n\nPut the address of the page each sentence rests on straight after that sentence, in round brackets. Use only pages you found in this search. If you found nothing reliable, say so.`, { webSearch: true, cache: false });
+    } catch (e) { return { ...base, mode: 'unavailable', answer: `Live lookup was not available. ${e.message}`, sources: [], notes: [] }; }
+    const { answer, sources, lost, cited } = sourcedAnswer(r.text, r.sources, base.retrievedAt);
+    const notes = [];
+    if (lost) notes.push('A link that was not one of the search results was removed.');
+    if (!sources.length) notes.push('The search returned no sources, so this is not shown as a researched answer.');
+    else if (!cited.length) notes.push('No sentence of this answer was linked to a source. Check the sources before using it.');
+    return { ...base, mode: sources.length ? 'live' : 'unsupported', answer: sources.length ? answer : '', sources, cited, notes, model: { where: 'Claude, with web search', ms: Date.now() - t0 } };
+  },
+};

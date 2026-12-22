@@ -94,6 +94,7 @@
 .menu-item.danger { color: var(--red); }
 
 /* ---------- board screen ---------- */
+html:has(.board-screen) { overflow: hidden; } /* a fraction of a pixel must not add a scrollbar */
 .board-screen { height: 100%; display: flex; flex-direction: column; background: radial-gradient(circle at 12% 0%, #e8effd, transparent 40%), var(--bg); overflow: hidden; }
 .board-top { position: relative; }
 .board-top .top-left { flex: 1 1 auto; min-width: 0; }

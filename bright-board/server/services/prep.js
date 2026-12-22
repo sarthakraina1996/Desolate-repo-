@@ -20,11 +20,12 @@
 import { AppError } from './accounts.js';
 import { randomId } from '../security.js';
 import { tx, now } from '../db.js';
-import { validate } from '../astra/schema.js';
-import { chunk, select } from '../astra/retrieval.js';
+import { validate } from '../../shared/astra/schema.js';
+import { chunk, select } from '../../shared/astra/retrieval.js';
 import { extractBoard } from '../astra/ingest.js';
 import { LOCALITY_LABEL } from '../astra/provider.js';
-import { LANGUAGES } from '../astra/registry.js';
+import { parseReply, sourceText } from '../../shared/astra/ask.js';
+import { LANGUAGES } from '../../shared/astra/registry.js';
 
 const fail = (status, code, message, extra) => { throw new AppError(status, code, message, extra); };
 const json = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
@@ -401,9 +402,9 @@ export function createPrep({ db, config, accounts, storage, live, attendance, as
       ...rules,
       'Reply only with JSON that matches the required schema.',
     ].join('\n');
-    const user = `Task: ${task}\n\n<sources>\n${astra.buildSourceText(passages, ids) || '(no sources)'}\n</sources>`;
+    const user = `Task: ${task}\n\n<sources>\n${sourceText(passages, ids) || '(no sources)'}\n</sources>`;
     const reply = await astra.provider.chat({ messages: [{ role: 'system', content: system }, { role: 'user', content: user }], schema: schema(ids), maxTokens: Math.max(config.astra.maxTokens, 900) });
-    const parsed = astra.parseReply(reply.text);
+    const parsed = parseReply(reply.text);
     if (!parsed) fail(502, 'bad_reply', 'Astra’s reply was not in the expected form, so nothing was changed. Try again.');
     const errs = validate(schema(ids), parsed);
     if (errs.length) fail(502, 'bad_reply', 'Astra’s reply did not pass checks, so nothing was changed. Try again.');

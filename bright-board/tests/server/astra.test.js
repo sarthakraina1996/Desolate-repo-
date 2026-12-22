@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { startServer, makeOwner, makeMember } from '../helpers.js';
 import { locate } from '../../server/astra/provider.js';
-import { tokens, chunk, rank } from '../../server/astra/retrieval.js';
-import { validate } from '../../server/astra/schema.js';
+import { tokens, chunk, rank } from '../../shared/astra/retrieval.js';
+import { validate } from '../../shared/astra/schema.js';
 
 let srv; let model; let modelUrl;
 let owner; let teacher; let student; let other;

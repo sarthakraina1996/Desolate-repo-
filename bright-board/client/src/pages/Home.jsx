@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { post } from '../lib/api.js';
+import { post, put } from '../lib/api.js';
 import { listBoards, deleteBoard, storageEstimate, requestPersistence } from '../lib/idb.js';
 import { createBoard, openPackage, isPackage } from '../lib/boards.js';
 import { subscribe, statusOf, STATE_LABEL, pull, forgetLocally, deleteRemote } from '../lib/sync.js';
@@ -7,10 +7,11 @@ import { DESTINATION, DRIVES, driveReturn, backupIfDue, useBackups } from '../li
 import { DriveDialog } from '../board/Drives.jsx';
 import { loadDisplayProfile } from '../lib/display.js';
 import { Icon, BRTile } from '../ui/icons.jsx';
+import { CLAUDE, STORE } from '../edition.js';
 import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo } from '../ui/common.jsx';
 import { can, ROLE_LABELS } from '@shared/roles.js';
 
-const ACCEPT = '.brightboard,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
+const ACCEPT = '.brightboard,.zip,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
 const TYPE_ICON = { board: 'board', pdf: 'paper', image: 'image', workbook: 'data', document: 'book' };
 
 export default function Home({ me, refresh, offline, onSignOut }) {
@@ -40,11 +41,12 @@ export default function Home({ me, refresh, offline, onSignOut }) {
 
   const shown = useMemo(() => (boards || []).filter((b) => !q || b.title.toLowerCase().includes(q.toLowerCase())), [boards, q]);
 
-  const newBoard = (files = []) => run(async () => {
+  const newBoard = (files = [], open = null) => run(async () => {
     requestPersistence();
     const profile = await loadDisplayProfile(u.id, { online: false });
     const storage = orgAllowed && u.profile?.saveDestination === 'organisation' ? 'org' : 'device';
     const b = await createBoard(u.id, { workspace, layout: files.length ? 'two' : profile.layout, files, storage, backup: mayDrive ? DESTINATION[u.profile?.saveDestination] : null });
+    if (open) sessionStorage.setItem('bb-open', open);
     go(`/board/${b.id}`);
   });
   const openFiles = (list) => {
@@ -59,6 +61,7 @@ export default function Home({ me, refresh, offline, onSignOut }) {
 
   const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
   const name = u.profile?.preferredName || u.displayName.split(' ')[0];
+  const switchSpace = () => run(async () => { await put('/api/me/profile', { workspace: workspace === 'corporate' ? 'education' : 'corporate' }); await refresh(); });
 
   return (
     <div className="shell"
@@ -66,15 +69,16 @@ export default function Home({ me, refresh, offline, onSignOut }) {
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); openFiles(e.dataTransfer.files); }}>
       <TopBar>
-        <span className="btn lite" aria-label="Workspace"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>
-        <button className="btn" onClick={() => go('/live')} disabled={offline}><Icon name="studio" />Live</button>
+        {CLAUDE ? <button className="btn" onClick={switchSpace} title="Switch between lessons and meetings"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</button>
+          : <span className="btn lite" aria-label="Workspace"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>}
+        {!CLAUDE && <button className="btn" onClick={() => go('/live')} disabled={offline}><Icon name="studio" />Live</button>}
         {can(u, 'members.manage') && <button className="btn" onClick={() => go('/admin')} disabled={offline}><Icon name="user" />Admin</button>}
         <button className="btn icon-only" onClick={() => go('/settings/display')} aria-label="Display settings" title="Display settings"><Icon name="settings" /></button>
-        <button className="btn icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" /></button>
+        {!CLAUDE && <button className="btn icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" /></button>}
       </TopBar>
       <main className="content">
-        <p className="kicker">{u.tenant?.name} · {ROLE_LABELS[u.role] || u.role}</p>
-        <h1 className="h1">{greeting}, {name}</h1>
+        <p className="kicker">{CLAUDE ? 'Your boards' : <>{u.tenant?.name} · {ROLE_LABELS[u.role] || u.role}</>}</p>
+        <h1 className="h1">{greeting}{name ? `, ${name}` : ''}</h1>
         <p className="lead">{workspace === 'corporate' ? 'Plan a workshop, review a model or pick up where your team left off.' : 'Plan a lesson, annotate a chapter or pick up where your class left off.'}</p>
 
         <div className="home-actions">
@@ -86,10 +90,13 @@ export default function Home({ me, refresh, offline, onSignOut }) {
             <span className="ic"><Icon name="files" size={28} /></span>
             <span><b>Open a file</b><span>PDF, slides, Word, workbook, drawing, 3D model or .brightboard</span></span>
           </button>
-          <button className="action-card" onClick={() => go('/live')} disabled={offline}>
+          {CLAUDE ? <button className="action-card" onClick={() => newBoard([], 'templates')} disabled={busy}>
+            <span className="ic"><Icon name="template" size={28} /></span>
+            <span><b>Start from a template</b><span>{workspace === 'corporate' ? 'Kanban, SWOT, timeline and more' : 'Lesson plan, mind map and more'}</span></span>
+          </button> : <button className="action-card" onClick={() => go('/live')} disabled={offline}>
             <span className="ic"><Icon name="studio" size={28} /></span>
             <span><b>{can(u, 'session.run') ? 'Schedule a session' : 'Live sessions'}</b><span>{can(u, 'session.run') ? 'Private classroom or meeting' : 'Join your class or team'}</span></span>
-          </button>
+          </button>}
           <input ref={fileInput} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { openFiles(e.target.files); e.target.value = ''; }} />
         </div>
         <ErrorText>{error}</ErrorText>
@@ -136,9 +143,10 @@ export default function Home({ me, refresh, offline, onSignOut }) {
             )}
           {storage?.quota && (
             <p className="small muted" style={{ marginTop: '1.5rem' }}>
-              <Icon name="lock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Boards are stored privately on this device for {u.displayName}. Using {fmtBytes(storage.usage)} of {fmtBytes(storage.quota)} available.
+              <Icon name="lock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Boards are {CLAUDE && orgAllowed ? 'kept on this device and privately on Claude, where only you can open them' : `stored privately on this device${u.displayName ? ` for ${u.displayName}` : ''}`}. Using {fmtBytes(storage.usage)} of {fmtBytes(storage.quota)} available.
             </p>
           )}
+          {CLAUDE && <p className="small muted" style={{ marginTop: '0.5rem' }}>Live classes, attendance, people, drives and class lists need the full Bright Board server and are not part of this edition.</p>}
         </section>
       </main>
       {dragging && <div className="drop-overlay"><div><Icon name="files" size={40} /><b>Drop to open on a new board</b></div></div>}
@@ -151,7 +159,7 @@ export default function Home({ me, refresh, offline, onSignOut }) {
               await deleteRemote(confirmDelete.id);
               await forgetLocally(u.id, confirmDelete.id);
               await deleteBoard(u.id, confirmDelete.id);
-              setConfirmDelete(null); load(); toast('Board deleted from this device and the server');
+              setConfirmDelete(null); load(); toast(`Board deleted from this device and ${STORE}`);
             })}>Delete everywhere</button>
           )}
           <button className="btn primary" onClick={async () => {
@@ -159,7 +167,7 @@ export default function Home({ me, refresh, offline, onSignOut }) {
             await deleteBoard(u.id, confirmDelete.id); setConfirmDelete(null); load(); toast('Board deleted from this device');
           }}>Delete from this device</button>
         </>}>
-          <p className="muted"><b>{confirmDelete.title}</b> will be removed from this device. Exported .brightboard copies are not affected.{confirmDelete.storage === 'org' ? ' The server copy and its versions stay unless you delete everywhere.' : ''}</p>
+          <p className="muted"><b>{confirmDelete.title}</b> will be removed from this device. Exported .brightboard copies are not affected.{confirmDelete.storage === 'org' ? ` The copy on ${STORE} and its versions stay unless you delete everywhere.` : ''}</p>
           <ErrorText>{error}</ErrorText>
         </Dialog>
       )}

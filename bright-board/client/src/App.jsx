@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
 import { get, ApiError } from './lib/api.js';
 import { kvGet, kvSet, kvDel } from './lib/idb.js';
 import { startSync } from './lib/sync.js';
+import { CLAUDE } from './edition.js';
 import { Router, useRouter, ToastHost, LoadingState, OfflineBanner } from './ui/common.jsx';
 import SignIn from './pages/SignIn.jsx';
 import Invite from './pages/Invite.jsx';
@@ -9,16 +10,16 @@ import Setup from './pages/Setup.jsx';
 import Mfa from './pages/Mfa.jsx';
 import Home from './pages/Home.jsx';
 
-const Admin = lazy(() => import('./pages/Admin.jsx'));
-const DevMailbox = lazy(() => import('./pages/DevMailbox.jsx'));
+const Admin = !CLAUDE && lazy(() => import('./pages/Admin.jsx'));
+const DevMailbox = !CLAUDE && lazy(() => import('./pages/DevMailbox.jsx'));
 const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
-const Live = lazy(() => import('./pages/Live.jsx'));
-const Prepare = lazy(() => import('./pages/Prepare.jsx'));
-const LiveRoom = lazy(() => import('./live/MemberRoom.jsx'));
-const ShareWindow = lazy(() => import('./live/ShareWindow.jsx'));
-const Join = lazy(() => import('./live/Join.jsx'));
-const Replay = lazy(() => import('./live/Replay.jsx'));
-const Checkin = lazy(() => import('./live/Attendance.jsx').then((m) => ({ default: m.CheckinPage })));
+const Live = !CLAUDE && lazy(() => import('./pages/Live.jsx'));
+const Prepare = !CLAUDE && lazy(() => import('./pages/Prepare.jsx'));
+const LiveRoom = !CLAUDE && lazy(() => import('./live/MemberRoom.jsx'));
+const ShareWindow = !CLAUDE && lazy(() => import('./live/ShareWindow.jsx'));
+const Join = !CLAUDE && lazy(() => import('./live/Join.jsx'));
+const Replay = !CLAUDE && lazy(() => import('./live/Replay.jsx'));
+const Checkin = !CLAUDE && lazy(() => import('./live/Attendance.jsx').then((m) => ({ default: m.CheckinPage })));
 
 export default function App() {
   return (
@@ -80,7 +81,7 @@ function Session() {
     go('/', { replace: true });
   }, [refresh, go]);
 
-  const pathname = path.split('?')[0];
+  const pathname = path.split('?')[0]; // in the Claude edition only home, boards and display have names
   const fallback = <LoadingState />;
 
   if (pathname.startsWith('/invite/')) {

@@ -4,6 +4,7 @@ import { fmtTime } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { Field, ErrorText, useAction, useToast } from '../ui/common.jsx';
 import { buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
+import { CLAUDE, STORE } from '../edition.js';
 import { DriveRows } from './Drives.jsx';
 import { EXTENSION } from '@shared/package.js';
 
@@ -35,21 +36,21 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
     rename();
     await store.save();
     const blob = await buildPackage(board, me.user.id, { author: me.user.profile?.preferredName || me.user.displayName });
-    download(blob, safeName(title) + EXTENSION);
-    toast(`Saved ${safeName(title)}${EXTENSION}`);
+    await download(blob, safeName(title) + EXTENSION);
+    toast(CLAUDE ? 'Copy saved. Open it here with “Open a file”.' : `Saved ${safeName(title)}${EXTENSION}`);
   });
   const studentCopy = () => run(async () => {
     rename();
     const blob = await buildPackage(board, me.user.id, { audience: 'student' });
-    download(blob, `${safeName(title)} (student copy)${EXTENSION}`);
+    await download(blob, `${safeName(title)} (student copy)${EXTENSION}`);
     toast('Student copy saved');
   });
   const exportPage = (fmt) => run(async () => {
     if (!boardPane) throw new Error('There is no page with notes to export.');
     const { svg, width, height } = await pageSvg(boardPane, me.user.id);
     const name = `${safeName(title)} - ${safeName(boardPane.title)} p${(boardPane.page || 0) + 1}`;
-    if (fmt === 'svg') download(new Blob([svg], { type: 'image/svg+xml' }), `${name}.svg`);
-    else download(await svgToPng(svg, width, height), `${name}.png`);
+    if (fmt === 'svg') await download(new Blob([svg], { type: 'image/svg+xml' }), `${name}.svg`);
+    else await download(await svgToPng(svg, width, height), `${name}.png`);
   });
 
   return (
@@ -72,21 +73,21 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
             <div className="listrow" data-testid="org-storage">
               <Icon name="cloud" />
               <div className="grow">
-                <b>{me.user.tenant?.name || 'Organisation'} server</b>
+                <b>{CLAUDE ? 'Claude' : `${me.user.tenant?.name || 'Organisation'} server`}</b>
                 <div className="sub">
-                  {!orgAllowed ? 'Not enabled for your account'
+                  {!orgAllowed ? (CLAUDE ? 'Not available in this view, so boards stay on this device' : 'Not enabled for your account')
                     : onServer ? <>Versioned copy · {sync ? STATE_LABEL[sync.state] : 'Waiting to sync'}{sync?.error ? ` · ${sync.error}` : ''}</>
-                      : 'Optional · keeps versions and opens on your other displays'}
+                      : CLAUDE ? 'Private to you · keeps versions and opens on your other devices' : 'Optional · keeps versions and opens on your other displays'}
                 </div>
               </div>
               {orgAllowed && (onServer
-                ? <button className="linkbtn" onClick={() => toggleServer(false)} title="Stops syncing. The server copy stays until you delete it.">Stop syncing</button>
-                : <button className="linkbtn" onClick={() => toggleServer(true)}>Keep on server</button>)}
+                ? <button className="linkbtn" onClick={() => toggleServer(false)} title={`Stops syncing. The copy on ${STORE} stays until you delete it.`}>Stop syncing</button>
+                : <button className="linkbtn" onClick={() => toggleServer(true)}>{CLAUDE ? 'Keep on Claude' : 'Keep on server'}</button>)}
             </div>
             {me.user.permissions?.includes('storage.cloud') && <DriveRows board={board} me={me} store={store} offline={offline} rename={rename} />}
             <div className="well" style={{ marginTop: '1.25rem' }}>
               <b>Private by default</b>
-              <p className="small muted" style={{ marginTop: '0.25rem' }}>Nothing leaves this device until you choose a server or drive for this board. Bright Board files hold your board, notes and originals, never passwords or sign-in tokens.</p>
+              <p className="small muted" style={{ marginTop: '0.25rem' }}>{CLAUDE ? 'Other people who open this page cannot see your boards. Astra sends Claude only the part you choose when you ask.' : 'Nothing leaves this device until you choose a server or drive for this board.'} Bright Board files hold your board, notes and originals, never passwords or sign-in tokens.</p>
             </div>
             {onServer && (
               <div style={{ marginTop: '1.25rem' }}>
@@ -94,7 +95,7 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
                 {offline ? <p className="small muted">Version history needs a connection.</p>
                   : !history ? <p className="small muted">Loading…</p>
                     : history.error ? <p className="small error">{history.error}</p>
-                      : history.versions.length === 0 ? <p className="small muted">No server versions yet.</p>
+                      : history.versions.length === 0 ? <p className="small muted">No versions yet.</p>
                         : (
                           <ul className="version-list" data-testid="versions">
                             {history.versions.slice(0, 8).map((v, i) => (
@@ -119,11 +120,11 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
                 <span className="linkbtn" style={{ cursor: 'default' }}>Included</span>
               </div>
             ))}
-            <div className="listrow">
+            {!CLAUDE && <div className="listrow">
               <Icon name="studio" />
               <div className="grow"><b>Session replay</b><div className="sub">Recordings are shared from Live, separately from this copy</div></div>
               <span className="small muted">Not included</span>
-            </div>
+            </div>}
             <p className="muted small" style={{ marginTop: '1rem' }}>Attendance, private messages and answer keys stay out of the {board.workspace === 'corporate' ? 'participant' : 'student'} copy. {notesCount} note{notesCount === 1 ? '' : 's'} on this board.</p>
             <div className="row" style={{ flexWrap: 'wrap', marginTop: '1.25rem' }}>
               <button className="btn" disabled={busy} onClick={studentCopy}><Icon name="share" />Save {board.workspace === 'corporate' ? 'participant' : 'student'} copy</button>

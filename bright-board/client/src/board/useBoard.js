@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyOp, inverse } from '@shared/board-model.js';
 import { getBoard, readJournal, appendJournal, checkpoint, getMedia, isQuotaError } from '../lib/idb.js';
 import { registerEditor, schedule } from '../lib/sync.js';
+import { CLAUDE } from '../edition.js';
 import { summarise } from '../lib/boards.js';
 
 const CHECKPOINT_MS = 5000;
@@ -60,7 +61,7 @@ export function useBoard(owner, id, { onClosed } = {}) {
     try {
       await checkpoint(b);
       setSaveState({ at: b.updatedAt, error: null });
-      if (b.storage === 'org') schedule(owner, b.id, 1500);
+      if (b.storage === 'org') schedule(owner, b.id, CLAUDE ? 5000 : 1500); // Claude's storage takes fewer, larger saves
     } catch (e) {
       dirty.current = true;
       setSaveState({ at: null, error: isQuotaError(e) ? 'This device is out of storage. Export a copy or free space; recent edits are still in memory.' : e.message });

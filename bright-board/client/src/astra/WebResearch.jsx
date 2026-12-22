@@ -4,11 +4,14 @@
 // the person can open a Google search themselves; Astra never pretends it searched.
 import { useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
+import { CLAUDE } from '../edition.js';
 import { post as apiPost } from '../lib/api.js';
 import { layerOf } from '@shared/board-model.js';
 import { referenceCard } from './place.js';
 
 const fmtTime = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+const ENGINE = CLAUDE ? 'Claude' : 'Google';
 
 export function WebItem({ item, board, store, activePane, frameFor, toast }) {
   const prep = item.prepared;
@@ -34,13 +37,13 @@ export function WebItem({ item, board, store, activePane, frameFor, toast }) {
       <p className="astra-asked"><b>Web</b> · <q>{item.prompt}</q></p>
       {!result && (
         <div className="astra-webq">
-          <label className="menu-label" htmlFor={`webq-${item.id}`}>Only this text goes to Google</label>
+          <label className="menu-label" htmlFor={`webq-${item.id}`}>Only this text goes to {ENGINE}</label>
           <input id={`webq-${item.id}`} value={query} maxLength={200} onChange={(e) => setQuery(e.target.value)} data-testid="astra-web-query" />
           {prep.removed?.length > 0 && <p className="astra-note muted" data-testid="astra-web-removed">Taken out before sending: {prep.removed.join(', ')}.</p>}
           <p className="astra-note muted">{prep.message}</p>
           {error && <p className="astra-note" role="alert"><Icon name="warning" size={16} />{error}</p>}
           <div className="row">
-            {prep.live && <button className="btn primary" onClick={search} disabled={busy || !query.trim()} data-testid="astra-web-search"><Icon name="search" size={18} />{busy ? 'Searching…' : 'Search Google'}</button>}
+            {prep.live && <button className="btn primary" onClick={search} disabled={busy || !query.trim()} data-testid="astra-web-search"><Icon name="search" size={18} />{busy ? 'Searching…' : (CLAUDE ? 'Search the web' : 'Search Google')}</button>}
             <a className={`btn${prep.live ? '' : ' primary'}`} href={openUrl} target="_blank" rel="noopener noreferrer" data-testid="astra-web-open"><Icon name="web" size={18} />Open Google Search</a>
           </div>
         </div>
@@ -65,7 +68,7 @@ function WebResult({ r, board, store, activePane, frameFor, toast }) {
           })}
         </div>
       ) : (
-        <div className="notice warn"><Icon name="warning" size={20} /><span>{r.answer || 'Google returned no sources, so no answer is shown.'}</span></div>
+        <div className="notice warn"><Icon name="warning" size={20} /><span>{r.answer || `${ENGINE} returned no sources, so no answer is shown.`}</span></div>
       )}
       {r.notes?.map((t) => <p key={t} className="astra-note"><Icon name="warning" size={16} />{t}</p>)}
       {r.sources.length > 0 && (
@@ -94,7 +97,7 @@ function WebSource({ s, anchor, board, store, activePane, frameFor, toast }) {
   function add() {
     if (!target) return toast('Add a whiteboard pane to place a reference.');
     if (target.locked) return toast(`${target.title} is locked.`);
-    const ref = { title: s.title, url: s.url, meta: `${s.publisher || 'Publisher not given'} · retrieved ${new Date(s.retrievedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })} · found with Google Search` };
+    const ref = { title: s.title, url: s.url, meta: `${s.publisher || 'Publisher not given'} · retrieved ${new Date(s.retrievedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })} · found with ${CLAUDE ? 'Claude' : 'Google Search'}` };
     const objects = referenceCard(ref, frameFor(target.id), layerOf(target, target.page) || []);
     store.apply({ kind: 'add', pane: target.id, page: target.page, objects });
     setAdded({ pane: target.id, page: target.page, ids: objects.map((o) => o.id) });

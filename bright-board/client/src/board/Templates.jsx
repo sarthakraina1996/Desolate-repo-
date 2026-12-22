@@ -1,6 +1,6 @@
 // The template gallery. Previews are the real objects drawn small, so what you see is what is added.
 import { useMemo, useState } from 'react';
-import { Dialog } from '../ui/common.jsx';
+import { Dialog, useToast } from '../ui/common.jsx';
 import { TEMPLATES } from '@shared/templates.js';
 import { blockSvg, isBlock, actionsOf, actionsCsv, STATUSES, dueText } from '@shared/cards.js';
 import { shapeSvg, unionBounds } from './ink.js';
@@ -47,12 +47,13 @@ export function TemplatesDialog({ workspace, onPick, onClose }) {
 }
 
 export function ActionsDialog({ board, onGo, onClose }) {
+  const toast = useToast();
   const rows = actionsOf(board);
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const late = rows.filter((r) => r.due && r.due < today && r.status !== 'done').length;
   return (
-    <Dialog title="Actions on this board" wide onClose={onClose} footer={rows.length ? <button className="btn" onClick={() => download(new Blob([actionsCsv(rows)], { type: 'text/csv' }), `${safeName(board.title)} actions.csv`)}><Icon name="download" />Download as CSV</button> : null}>
+    <Dialog title="Actions on this board" wide onClose={onClose} footer={rows.length ? <button className="btn" onClick={async () => { try { await download(new Blob([actionsCsv(rows)], { type: 'text/csv' }), `${safeName(board.title)} actions.csv`); } catch (e) { toast(e.message); } }}><Icon name="download" />Download as CSV</button> : null}>
       {!rows.length ? <p className="muted">No actions yet. Add a task card, or give any card an owner or a due date, and it appears here.</p> : (
         <>
           <p className="muted small">{rows.filter((r) => r.status !== 'done').length} open{late ? `, ${late} past the due date` : ''}. Choose one to go to its card.</p>

@@ -4,18 +4,11 @@ import { writePackage } from '@shared/package.js';
 import { layerOf } from '@shared/board-model.js';
 import { isBlock, blockSvg } from '@shared/cards.js';
 import { getMedia } from '../lib/idb.js';
+import { saveBlob } from '../lib/download.js';
 import { strokePath, shapeSvg, unionBounds, PAPER } from './ink.js';
 import { ensureMaths, mathsEngine, mathsSvg } from '../maths/render.js';
 
-export function download(blob, name) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
+export const download = (blob, name) => saveBlob(name, blob);
 
 export const safeName = (s) => (String(s || 'Board').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Board');
 

@@ -5,7 +5,7 @@ import { Icon } from '../ui/icons.jsx';
 import { Dialog, useToast } from '../ui/common.jsx';
 import { LANGS } from '../../../shared/voice.js';
 import { toLatin, hasDevanagari } from '../../../shared/translit.js';
-import { voiceOptions, downloadLanguage, localVoice, speak } from './engine.js';
+import { canListen, voiceOptions, downloadLanguage, localVoice, speak } from './engine.js';
 import { useVoice, useVoicePrefs } from './useVoice.js';
 
 export const shown = (text, lang, latin) => ((lang === 'hinglish' || latin) && hasDevanagari(text) ? toLatin(text) : text);
@@ -89,6 +89,7 @@ export function DictateButton({ value, onChange, className = 'btn icon-only', la
     },
     onError: (e) => toast(e.message),
   });
+  if (!canListen()) return null;
   return (
     <>
       <button type="button" className={`${className} dictate${voice.on ? ' on' : ''}`} aria-pressed={voice.on} disabled={voice.starting} aria-label={voice.on ? 'Stop listening' : label} title={voice.on ? 'Listening. Press to stop.' : label}

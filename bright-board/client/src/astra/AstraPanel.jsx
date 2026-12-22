@@ -18,6 +18,7 @@ import { OcrItem } from './OcrItem.jsx';
 import { ocrTarget } from './ocr.js';
 import { MathsItem } from './MathsItem.jsx';
 import { mathsAsk } from './mathsAsk.js';
+import { CLAUDE } from '../edition.js';
 import { DictateButton, ReadAloud } from '../voice/Voice.jsx';
 
 const COMMANDS = [
@@ -50,6 +51,8 @@ export function useAstraStatus(open, refresh = 0) {
   return status;
 }
 
+const SHORT = matchMedia('(max-height: 700px)');
+
 export default function AstraPanel({ owner, board, store, activePane, frameFor, fitPage, visibleIds, onClose, toast, initial }) {
   const { go } = useRouter();
   const selection = useSelection();
@@ -64,6 +67,12 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
   const [items, setItems] = useState([]);
   const list = useRef(null);
   const n = useRef(0);
+  // On a short screen the choices fold after the first question, so answers have room.
+  const [short, setShort] = useState(SHORT.matches);
+  const [choosing, setChoosing] = useState(false);
+  useEffect(() => { const on = () => setShort(SHORT.matches); SHORT.addEventListener('change', on); return () => SHORT.removeEventListener('change', on); }, []);
+  useEffect(() => { setChoosing(false); }, [items.length]);
+  const folded = short && items.length > 0 && !choosing;
 
   // Prefer the selection when there is one; fall back when it goes away.
   useEffect(() => { if (selection) setScope('selection'); else setScope((s) => (s === 'selection' ? 'page' : s)); }, [!!selection]);
@@ -94,7 +103,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
   const canSend = !busy && !denied && (!needsPrompt || prompt.trim()) && (scope !== 'selection' || selection)
     && (['help', 'board', 'library', 'web', 'selection'].includes(scope) || activePane) && (scope !== 'library' || status?.library?.available);
 
-  // Web: the server proposes the public query; nothing is sent to Google until it is approved.
+  // Web: the server proposes the public query; nothing is searched until it is approved.
   async function prepareWeb() {
     const id = ++n.current;
     setBusy(true);
@@ -168,8 +177,8 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
         ) : !items.length && (
           <div className="astra-empty">
             <p><b>Ask about what is on your board.</b> Astra reads only the scope you choose below, cites where each part of an answer comes from, and shows anything it would add before you add it.</p>
-            {model && model.state !== 'ready' && <p className="muted" data-testid="astra-no-model">{model.message} An administrator can connect a self-hosted model (see docs/ASTRA.md).</p>}
-            <p className="muted">Handwriting, pictures and scans are read only when you choose Read and check the result. Library searches saved boards on your organisation’s server; Web sends only a public query you approve to Google.</p>
+            {model && model.state !== 'ready' && <p className="muted" data-testid="astra-no-model">{model.message}{!CLAUDE && ' An administrator can connect a self-hosted model (see docs/ASTRA.md).'}</p>}
+            <p className="muted">Handwriting, pictures and scans are read only when you choose Read and check the result. {CLAUDE ? 'Answers come from Claude and use your own Claude plan; only the scope you choose is sent. Web sends only a query you approve.' : 'Library searches saved boards on your organisation’s server; Web sends only a public query you approve to Google.'}</p>
           </div>
         )}
         {items.map((it) => (it.kind === 'prep' ? <PrepItem key={it.id} prepId={it.prepId} board={board} store={store} activePane={activePane} frameFor={frameFor} fitPage={fitPage} toast={toast} />
@@ -182,15 +191,15 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
       </div>
       {!denied && (
         <div className="astra-compose">
-          <div className="astra-scope" role="radiogroup" aria-label="What Astra reads">
-            {Object.entries(SCOPES).map(([k, l]) => (
+          {!folded && <div className="astra-scope" role="radiogroup" aria-label="What Astra reads">
+            {Object.entries(SCOPES).filter(([k]) => !CLAUDE || k !== 'library').map(([k, l]) => (
               <button key={k} role="radio" aria-checked={scope === k} className="astra-chip" data-testid={`astra-scope-${k}`}
                 disabled={(k === 'selection' && !selection) || ((k === 'page' || k === 'pane') && !activePane) || (k === 'library' && status && !status.library?.available)}
                 title={k === 'selection' && !selection ? 'Select something on the board first (Select tool)' : k === 'library' && status && !status.library?.available ? status.library?.message : undefined}
                 onClick={() => setScope(k)}>{l}</button>
             ))}
-          </div>
-          <p className="astra-reads" data-testid="astra-scope-label"><Icon name={web ? 'web' : 'search'} size={16} />Astra reads: <b>{label}</b></p>
+          </div>}
+          <p className="astra-reads" data-testid="astra-scope-label"><Icon name={web ? 'web' : 'search'} size={16} />Astra reads: <b>{label}</b>{folded && <button className="linkbtn" onClick={() => setChoosing(true)} data-testid="astra-change" title="Change what Astra reads and does">{web ? 'Change' : `${cmd[1]} · Change`}</button>}</p>
           {ocr && (
             <button className="linkbtn astra-ocr" onClick={readText} data-testid="astra-ocr" title="Recognise text on this device. You check it before Astra uses it.">
               <Icon name="text" size={16} />Read {ocr.kind === 'handwriting' ? 'handwriting on' : ocr.kind === 'picture' ? 'text in' : 'scanned text on'} {ocr.label}
@@ -198,14 +207,14 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
           )}
           {scope === 'library' && <LibraryBar board={board} status={status?.library} toast={toast} />}
           {web && <p className="astra-note muted" data-testid="astra-web-note">{status?.web?.message}</p>}
-          {!web && <div className="astra-commands" role="radiogroup" aria-label="Command">
+          {!web && !folded && <div className="astra-commands" role="radiogroup" aria-label="Command">
             {COMMANDS.map(([k, l]) => (
               <button key={k} role="radio" aria-checked={command === k} className="astra-chip" data-testid={`astra-cmd-${k}`} onClick={() => setCommand(k)}
                 title={MATHS.has(k) ? 'Worked out and checked on this device, without a model.' : status?.commands?.[k]?.needsModel && model?.state !== 'ready' ? 'Needs Astra’s model. Without it, Astra shows the matching passages.' : undefined}>{l}</button>
             ))}
           </div>}
           <div className="astra-input">
-            <textarea rows={2} value={prompt} maxLength={2000} placeholder={web ? 'What do you want to look up?' : scope === 'library' && !NEEDS_PROMPT.has(command) ? 'What to look for in the library…' : cmd[2]} aria-label={web ? 'What do you want to look up?' : cmd[2]} data-testid="astra-prompt"
+            <textarea rows={short ? 1 : 2} value={prompt} maxLength={2000} placeholder={web ? 'What do you want to look up?' : scope === 'library' && !NEEDS_PROMPT.has(command) ? 'What to look for in the library…' : cmd[2]} aria-label={web ? 'What do you want to look up?' : cmd[2]} data-testid="astra-prompt"
               onChange={(e) => setPrompt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
             <div className="astra-send-row">
               <select value={language} onChange={(e) => setLanguage(e.target.value)} aria-label={command === 'translate' ? 'Translate into' : 'Answer in'} data-testid="astra-language">
@@ -226,7 +235,7 @@ function ModelChip({ status }) {
   if (!m) return <span className="astra-model muted" data-testid="astra-model">Checking…</span>;
   const ready = m.state === 'ready';
   return (
-    <span className={`astra-model ${ready ? 'ok' : 'off'}`} data-testid="astra-model" title={ready ? `${m.where}. Board content stays there.` : m.message}>
+    <span className={`astra-model ${ready ? 'ok' : 'off'}`} data-testid="astra-model" title={ready ? (CLAUDE ? 'Answers come from Claude. Only the scope you choose is sent.' : `${m.where}. Board content stays there.`) : m.message}>
       <span className="dot" aria-hidden="true" />{ready ? m.where : m.state === 'off' ? 'No model connected' : m.state === 'blocked' ? 'Model blocked' : 'Model unavailable'}
     </span>
   );

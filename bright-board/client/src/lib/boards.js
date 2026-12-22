@@ -1,7 +1,7 @@
 // Board lifecycle on this device: create, open a .brightboard package, and hand files picked on
 // the home screen to the board that opens next.
 import { newBoard, uid } from '@shared/board-model.js';
-import { readPackage, EXTENSION } from '@shared/package.js';
+import { readPackage } from '@shared/package.js';
 import { checkpoint, putMedia, getBoard } from './idb.js';
 
 export const pendingFiles = new Map(); // boardId → File[] to import when the board opens
@@ -27,7 +27,7 @@ export function defaultTitle(workspace) {
   return workspace === 'corporate' ? `Workshop · ${d}` : `Lesson · ${d}`;
 }
 
-export const isPackage = (file) => file.name.toLowerCase().endsWith(EXTENSION);
+export const isPackage = (file) => /\.brightboard(\.zip)?$/i.test(file.name);
 
 // Opens a package as a board owned by this user. Media goes into the local media store; an
 // existing board with the same ID is kept and the import gets a new ID.

@@ -8,7 +8,7 @@ import { AppError } from './accounts.js';
 import { can } from '../../shared/roles.js';
 import { tx, now } from '../db.js';
 import { extractBoard } from '../astra/ingest.js';
-import { chunk, tokens, rank } from '../astra/retrieval.js';
+import { chunk, tokens, rank } from '../../shared/astra/retrieval.js';
 
 const ID_RE = /^[A-Za-z0-9_-]{4,80}$/;
 const fail = (status, code, message) => { throw new AppError(status, code, message); };

@@ -8,6 +8,10 @@ import { deviceId } from '../lib/device.js';
 import { get } from '../lib/api.js';
 import { applyWords, createSegmenter, downsample, encodeWav, hintWords, spoken } from '../../../shared/voice.js';
 
+// The Claude edition swaps this module and answers differently: there a click must start at once.
+export const direct = () => null;
+export const canListen = () => true;
+
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 const ask = async (fn, o) => { try { return await SR()[fn](o); } catch { return 'unavailable'; } };
 
