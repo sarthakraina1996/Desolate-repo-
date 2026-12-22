@@ -4,12 +4,14 @@ import { Dialog } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { MODELS } from './library.js';
 import { createViewer } from './engine.js';
+import { SIMS, simParams } from '@shared/sims.js';
 
 const pics = new Map();
-export default function ModelLibrary({ onPick, onFile, onClose }) {
+export default function ModelLibrary({ onPick, onFile, onClose, sims, onSim }) {
   const [, tick] = useState(0);
   // Previews are the models themselves, drawn once each on one small hidden view.
   useEffect(() => {
+    if (sims) return undefined;
     let alive = true, view = null;
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-9999px;width:240px;height:160px';
@@ -29,7 +31,20 @@ export default function ModelLibrary({ onPick, onFile, onClose }) {
       view?.dispose(); host.remove();
     })();
     return () => { alive = false; };
-  }, []);
+  }, [sims]);
+  if (sims) return (
+    <Dialog title="Simulations" wide onClose={onClose}>
+      <p className="muted small" style={{ marginBottom: '1rem' }}>Change a value or drag on the drawing, and read the result. Each one has questions to predict first.</p>
+      <div className="tpl-grid">
+        {SIMS.map((s) => (
+          <button key={s.id} className="tpl" onClick={() => onSim(s)} data-testid={`sim-${s.id}`}>
+            <span className="mpic"><svg viewBox="0 0 1000 600" width="100%" aria-hidden="true" dangerouslySetInnerHTML={{ __html: s.draw(simParams(s), 0.7) }} /></span>
+            <b>{s.name}</b><span>{s.subject}. {s.note}</span>
+          </button>
+        ))}
+      </div>
+    </Dialog>
+  );
   return (
     <Dialog title="3D models" wide onClose={onClose} footer={<button className="btn" onClick={onFile}><Icon name="files" />Open a model file</button>}>
       <p className="muted small" style={{ marginBottom: '1rem' }}>Made by Bright Board and simplified for teaching. Turn them, cut through them, pull them apart, or start a quiz. Files: GLB, STL, OBJ and IFC.</p>

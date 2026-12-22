@@ -85,6 +85,10 @@ async function paneSources(store, pane, which, selection, boardId) {
   } else if (pane.type === 'document') {
     const secs = which === 'all' ? Array.from({ length: Math.min(pane.pageCount || 1, MAX_SECTIONS) }, (_, i) => i) : [pane.page];
     for (const s of await docSections(store, pane, secs)) add(s.page, `${pane.title} · ${s.title || `section ${s.page + 1}`}`, [s.text, count(pageText(layerOf(pane, s.page)))].filter(Boolean).join('\n'));
+  } else if (pane.type === 'sim') {
+    const { simById, simParams, simText } = await import('@shared/sims.js');
+    const s = simById(pane.sim);
+    if (s) add(0, pane.title, simText(s, simParams(s, pane.params)));
   } else if (pane.type === 'slides' || pane.type === 'drawing') {
     const { openSlides, openDrawing } = await import('../board/FilePanes.jsx');
     const bytes = new Uint8Array(await (await fetch(await store.mediaUrl(pane.source.hash))).arrayBuffer());

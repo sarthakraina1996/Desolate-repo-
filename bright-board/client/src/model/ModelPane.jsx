@@ -207,9 +207,10 @@ function tags(view, parts, box) {
   const key = [view.id, ...view.camera.position.toArray(), ...view.camera.quaternion.toArray(), view.changes(), box.width, box.height].join();
   if (last.key !== key) last = { key, at: view.spots() };
   const all = parts.map((p) => ({ p, a: last.at.get(p.id) || view.anchor(p.id) })).filter((x) => x.a?.front).map(({ p, a }) => ({ id: p.id, name: p.name, ax: a.x, ay: a.y, w: Math.min(190, p.name.length * 8.6 + 24) }));
+  const middle = [...all].sort((a, b) => a.ax - b.ax)[Math.floor(all.length / 2)]?.ax; // half on each side
   const out = [];
   for (const left of [true, false]) {
-    const side = all.filter((l) => (l.ax < box.width / 2) === left).sort((a, b) => a.ay - b.ay);
+    const side = all.filter((l) => (l.ax < middle) === left).sort((a, b) => a.ay - b.ay);
     const gap = Math.min(38, (box.height - 150) / Math.max(1, side.length));
     let y = 24;
     side.forEach((l, i) => { y = Math.min(Math.max(l.ay, y), box.height - 110 - (side.length - 1 - i) * gap); out.push({ ...l, left, x: left ? 14 : box.width - 14 - l.w, y }); y += gap; });

@@ -40,12 +40,13 @@ import { defaultInstrument } from '../maths/Instruments.jsx';
 const MathsPanel = lazy(() => import('../maths/MathsPanel.jsx'));
 const TemplatesDialog = lazy(() => import('./Templates.jsx').then((m) => ({ default: m.TemplatesDialog })));
 const ModelPane = lazy(() => import('../model/ModelPane.jsx'));
+const SimPane = lazy(() => import('../sim/SimPane.jsx'));
 const ModelLibrary = lazy(() => import('../model/ModelLibrary.jsx'));
 const ActionsDialog = lazy(() => import('./Templates.jsx').then((m) => ({ default: m.ActionsDialog })));
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
 const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penKind: 'pen', highlightWidth: 22, autoShape: 'hold', textSize: 32, font: 'hand' };
-const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane, document: DocumentPane, slides: SlidesPane, drawing: DrawingPane, model: ModelPane };
+const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane, document: DocumentPane, slides: SlidesPane, drawing: DrawingPane, model: ModelPane, sim: SimPane };
 
 export default function BoardScreen({ me, boardId, offline }) {
   const u = me.user;
@@ -554,6 +555,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Sticky note', icon: 'sticky', run: () => addNote('Write here') },
       { label: 'File', icon: 'files', run: () => { importTarget.current = null; fileInput.current.click(); } },
       { label: '3D model', icon: 'model', run: () => setDialog('models') },
+      { label: 'Simulation', icon: 'play', run: () => setDialog('sims') },
       { label: 'Image', icon: 'image', run: () => imageInput.current.click(), disabled: !board.panes.some((p) => p.type === 'board') },
       { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
       { label: 'Equation', icon: 'equation', run: () => openMathsPanel('equation') },
@@ -789,7 +791,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       {recShare && <RecordingsDialog sessionId={recShare.sessionId} openShare={recShare.recordingId} onClose={() => setRecShare(null)} />}
       <Suspense fallback={null}>
         {dialog === 'templates' && <TemplatesDialog workspace={workspace} onPick={useTemplate} onClose={() => setDialog(null)} />}
-        {dialog === 'models' && <ModelLibrary onClose={() => setDialog(null)} onFile={() => { setDialog(null); importTarget.current = null; fileInput.current.click(); }} onPick={(m) => { setDialog(null); placePane({ id: uid('pane'), type: 'model', title: m.name, builtin: m.id }); }} />}
+        {(dialog === 'models' || dialog === 'sims') && <ModelLibrary key={dialog} sims={dialog === 'sims'} onSim={(s) => { setDialog(null); placePane({ id: uid('pane'), type: 'sim', title: s.name, sim: s.id }); }} onClose={() => setDialog(null)} onFile={() => { setDialog(null); importTarget.current = null; fileInput.current.click(); }} onPick={(m) => { setDialog(null); placePane({ id: uid('pane'), type: 'model', title: m.name, builtin: m.id }); }} />}
         {dialog === 'actions' && <ActionsDialog board={board} onGo={goToCard} onClose={() => setDialog(null)} />}
       </Suspense>
       {timer && <Timer onClose={() => setTimer(false)} onDone={() => toast('Time is up')} />}

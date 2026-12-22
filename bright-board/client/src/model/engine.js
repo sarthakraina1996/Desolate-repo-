@@ -31,7 +31,7 @@ export function createViewer(host, { onDraw = () => {} } = {}) {
   const ro = new ResizeObserver(resize);
   ro.observe(host);
 
-  const measureBox = () => { world.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(world); radius = Math.max(1e-4, box.getSize(new THREE.Vector3()).length() / 2); };
+  const measureBox = () => { world.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(world, true); radius = Math.max(1e-4, box.getSize(new THREE.Vector3()).length() / 2); };
   const VIEWS = { iso: [1, 0.75, 1.2], front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], top: [0, 1, 0.0001] };
   // How far back the camera must be for the whole model to be in view, from any side.
   const distance = (d) => {
