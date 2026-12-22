@@ -171,9 +171,9 @@ export function ShareDialog({ recording, policy, onClose }) {
       {confirmEmail && preview && (
         <Dialog title="Email the link?" onClose={() => setConfirmEmail(false)} footer={<>
           <button className="btn" onClick={() => setConfirmEmail(false)}>Cancel</button>
-          <button className="btn primary" onClick={() => sendEmail(false)} disabled={busy} data-testid="confirm-email"><Icon name="mail" />Send {preview.audience.withEmail} {preview.audience.withEmail === 1 ? 'email' : 'emails'}</button>
+          <button className="btn primary" onClick={() => sendEmail(false)} disabled={busy || preview.mail === 'none'} data-testid="confirm-email"><Icon name="mail" />Send {preview.audience.withEmail} {preview.audience.withEmail === 1 ? 'email' : 'emails'}</button>
         </>}>
-          <p className="muted">Each person gets their own message with this link; no one sees who else received it. People who already got this link are not emailed again.{preview.mail === 'capture' ? ' This server keeps mail in its local test outbox, so nothing leaves this machine.' : ''}</p>
+          <p className="muted">Each person gets their own message with this link; no one sees who else received it. People who already got this link are not emailed again.{preview.mail === 'capture' ? ' This server keeps mail in its local test outbox, so nothing leaves this machine.' : preview.mail === 'none' ? ' This server has no mail set up: copy the link and send it yourself.' : ''}</p>
         </Dialog>
       )}
     </Dialog>

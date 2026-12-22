@@ -4,7 +4,7 @@ import { fmtTime } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { Field, ErrorText, useAction, useToast } from '../ui/common.jsx';
 import { buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
-import { CLAUDE, STORE } from '../edition.js';
+import { ALONE, CLAUDE, DEVICE, STORE } from '../edition.js';
 import { DriveRows } from './Drives.jsx';
 import { EXTENSION } from '@shared/package.js';
 
@@ -70,7 +70,7 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
               <div className="grow"><b>This device</b><div className="sub">Saved automatically · a .brightboard copy goes to your Downloads</div></div>
               <span className="linkbtn" style={{ cursor: 'default' }}>Selected</span>
             </div>
-            <div className="listrow" data-testid="org-storage">
+            {!DEVICE && <div className="listrow" data-testid="org-storage">
               <Icon name="cloud" />
               <div className="grow">
                 <b>{CLAUDE ? 'Claude' : `${me.user.tenant?.name || 'Organisation'} server`}</b>
@@ -83,11 +83,11 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
               {orgAllowed && (onServer
                 ? <button className="linkbtn" onClick={() => toggleServer(false)} title={`Stops syncing. The copy on ${STORE} stays until you delete it.`}>Stop syncing</button>
                 : <button className="linkbtn" onClick={() => toggleServer(true)}>{CLAUDE ? 'Keep on Claude' : 'Keep on server'}</button>)}
-            </div>
+            </div>}
             {me.user.permissions?.includes('storage.cloud') && <DriveRows board={board} me={me} store={store} offline={offline} rename={rename} />}
             <div className="well" style={{ marginTop: '1.25rem' }}>
               <b>Private by default</b>
-              <p className="small muted" style={{ marginTop: '0.25rem' }}>{CLAUDE ? 'Other people who open this page cannot see your boards. Astra sends Claude only the part you choose when you ask.' : 'Nothing leaves this device until you choose a server or drive for this board.'} Bright Board files hold your board, notes and originals, never passwords or sign-in tokens.</p>
+              <p className="small muted" style={{ marginTop: '0.25rem' }}>{CLAUDE ? 'Other people who open this page cannot see your boards. Astra sends Claude only the part you choose when you ask.' : DEVICE ? 'Nothing leaves this device. If it is lost or reset the boards go with it, so save a copy of the ones you need.' : 'Nothing leaves this device until you choose a server or drive for this board.'} Bright Board files hold your board, notes and originals, never passwords or sign-in tokens.</p>
             </div>
             {onServer && (
               <div style={{ marginTop: '1.25rem' }}>
@@ -120,7 +120,7 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
                 <span className="linkbtn" style={{ cursor: 'default' }}>Included</span>
               </div>
             ))}
-            {!CLAUDE && <div className="listrow">
+            {!ALONE && <div className="listrow">
               <Icon name="studio" />
               <div className="grow"><b>Session replay</b><div className="sub">Recordings are shared from Live, separately from this copy</div></div>
               <span className="small muted">Not included</span>

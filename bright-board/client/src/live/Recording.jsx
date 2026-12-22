@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Icon } from '../ui/icons.jsx';
 import { Dialog, useToast, ErrorText } from '../ui/common.jsx';
 import { deviceId } from '../lib/device.js';
+import { app } from '../lib/native.js';
+import { saveBlob } from '../lib/download.js';
 import AudienceStage from './AudienceStage.jsx';
 import { createRecorder, recordingSupported, recBlob, recDelete, recGet, recInterrupted, recPut } from './recorder.js';
 
@@ -212,7 +214,8 @@ export function ReviewDialog({ meta, onClose, onSaved }) {
     <Dialog title="Review the recording" wide onClose={onClose} footer={<>
       <button className="btn danger" onClick={() => setConfirmDelete(true)}><Icon name="trash" />Delete</button>
       <span className="grow" />
-      {url && <a className="btn" href={url} download={fileName}><Icon name="download" />Download</a>}
+      {url && app && <button className="btn" onClick={() => saveBlob(fileName, blob).catch((e) => setError(e.message))}><Icon name="download" />Download</button>}
+      {url && !app && <a className="btn" href={url} download={fileName}><Icon name="download" />Download</a>}
       {saved ? <button className="btn primary" onClick={() => onSaved?.(saved, meta)} data-testid="rec-share"><Icon name="share" />Share…</button>
         : <button className="btn primary" onClick={save} disabled={!blob || progress !== null} data-testid="rec-save"><Icon name="cloud" />{progress !== null ? `Saving ${Math.round(progress * 100)}%` : 'Save to session'}</button>}
     </>}>

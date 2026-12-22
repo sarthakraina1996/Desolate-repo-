@@ -2,6 +2,7 @@
 // mirrors it. createApp() takes its dependencies so tests can run it against a temporary DB.
 import express from 'express';
 import http from 'node:http';
+import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createAccounts, AppError } from './services/accounts.js';
@@ -20,6 +21,7 @@ import { Readable } from 'node:stream';
 import { can } from '../shared/roles.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
+import { safeEqual } from './security.js';
 import { openDatabase, later } from './db.js';
 
 const COOKIE = 'bb_session';
@@ -117,9 +119,14 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     next();
   };
 
+  const atThisComputer = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  // The edition with no account, beside the full app: offered on a computer of its own.
+  const deviceDist = path.join(config.root, 'client', 'dist-device');
+  const hasDevice = config.desktop && fs.existsSync(path.join(deviceDist, 'index.html'));
+
   function meState(req) {
     const s = req.session;
-    if (!s) return { state: 'signed-out', providers: oidc.list() };
+    if (!s) return { state: 'signed-out', providers: oidc.list(), mail: mailer.on, desktop: config.desktop, setup: accounts.needsSetup(), device: hasDevice };
     if (!s.user) {
       const members = s.verified_email ? accounts.membershipsForEmail(s.verified_email) : [];
       const viaIdentity = s.identity_issuer ? accounts.membershipsForIdentity(s.identity_issuer, s.identity_subject) : [];
@@ -133,6 +140,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     const shared = !!user.profile.sharedDevice;
     return {
       state: 'active',
+      mail: mailer.on,
       user,
       mfa: { required: user.role === 'admin', enabled: user.mfaEnabled, verified: !!s.mfa_at },
       // Previously verified personal devices may keep working offline until this time.
@@ -142,9 +150,21 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   }
 
   // ---------- public and sign-in ----------
-  app.get('/api/health', (req, res) => res.json({ ok: true, service: 'bright-board', mode: config.mode }));
+  app.get('/api/health', (req, res) => res.json({ ok: true, service: 'bright-board', version: config.version, mode: config.mode }));
 
   app.get('/api/me', (req, res) => res.json(meState(req)));
+
+  // For the launcher on this computer, which made the key: is it our own server, and stop it.
+  const launcher = (req, res, next) => (config.desktop && config.setupKey && atThisComputer(req) && safeEqual(String(req.get('x-bb-launcher') || ''), config.setupKey) ? next() : next(new AppError(404, 'not_found', 'No such endpoint.')));
+  app.get('/api/desktop', launcher, (req, res) => res.json({ version: config.version, pid: process.pid }));
+  app.post('/api/desktop/stop', launcher, (req, res) => { res.json({ ok: true }); res.on('finish', () => process.emit('SIGTERM')); });
+
+  app.post('/api/setup', limit(10, 60_000), wrap(async (req, res) => {
+    if (!atThisComputer(req)) throw new AppError(404, 'not_found', 'No such endpoint.');
+    const s = accounts.setUp({ ...req.body, deviceId: deviceOf(req) });
+    setCookie(res, s.token);
+    res.status(201).json({ ok: true });
+  }));
 
   app.post('/api/auth/email/start', limit(10, 60_000), wrap(async (req, res) => {
     res.json(await accounts.startEmail(req.body?.email));
@@ -438,6 +458,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   });
 
   // ---------- client ----------
+  if (hasDevice) app.use('/device', express.static(deviceDist, { setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
   const dist = path.join(config.root, 'client', 'dist');
   if (fs.existsSync(dist)) {
     app.use(express.static(dist, {
@@ -467,7 +488,8 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   // Live rooms use WebSockets on the same port. listen() is wrapped so every caller (the server,
   // tests, browser checks) gets the upgrade handler, and closing the server ends open rooms.
   app.listen = function listen(...args) {
-    const server = http.createServer(this);
+    const { tls } = config, read = (f) => (f ? fs.readFileSync(f) : undefined);
+    const server = tls ? https.createServer({ pfx: read(tls.pfx), cert: read(tls.cert), key: read(tls.key), passphrase: tls.passphrase, minVersion: 'TLSv1.2' }, this) : http.createServer(this);
     server.on('upgrade', (req, socket, head) => live.handleUpgrade(req, socket, head));
     const close = server.close.bind(server);
     server.close = (cb) => { live.closeAll(); return close(cb); };

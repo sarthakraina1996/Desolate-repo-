@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
-import { get, ApiError } from './lib/api.js';
+import { get, post, ApiError } from './lib/api.js';
 import { kvGet, kvSet, kvDel } from './lib/idb.js';
 import { startSync } from './lib/sync.js';
-import { CLAUDE } from './edition.js';
+import { ALONE } from './edition.js';
+import { app } from './lib/native.js';
+import { usePhone, phoneMayOpen } from './lib/phone.js';
+import { START_KEY, takeSetupKey } from './pages/Welcome.jsx';
+import BigScreen from './pages/BigScreen.jsx';
 import { Router, useRouter, ToastHost, LoadingState, OfflineBanner } from './ui/common.jsx';
 import SignIn from './pages/SignIn.jsx';
 import Invite from './pages/Invite.jsx';
@@ -10,16 +14,18 @@ import Setup from './pages/Setup.jsx';
 import Mfa from './pages/Mfa.jsx';
 import Home from './pages/Home.jsx';
 
-const Admin = !CLAUDE && lazy(() => import('./pages/Admin.jsx'));
-const DevMailbox = !CLAUDE && lazy(() => import('./pages/DevMailbox.jsx'));
+const Admin = !ALONE && lazy(() => import('./pages/Admin.jsx'));
+const DevMailbox = !ALONE && lazy(() => import('./pages/DevMailbox.jsx'));
 const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
-const Live = !CLAUDE && lazy(() => import('./pages/Live.jsx'));
-const Prepare = !CLAUDE && lazy(() => import('./pages/Prepare.jsx'));
-const LiveRoom = !CLAUDE && lazy(() => import('./live/MemberRoom.jsx'));
-const ShareWindow = !CLAUDE && lazy(() => import('./live/ShareWindow.jsx'));
-const Join = !CLAUDE && lazy(() => import('./live/Join.jsx'));
-const Replay = !CLAUDE && lazy(() => import('./live/Replay.jsx'));
-const Checkin = !CLAUDE && lazy(() => import('./live/Attendance.jsx').then((m) => ({ default: m.CheckinPage })));
+const Live = !ALONE && lazy(() => import('./pages/Live.jsx'));
+const Prepare = !ALONE && lazy(() => import('./pages/Prepare.jsx'));
+const LiveRoom = !ALONE && lazy(() => import('./live/MemberRoom.jsx'));
+const ShareWindow = !ALONE && lazy(() => import('./live/ShareWindow.jsx'));
+const Join = !ALONE && lazy(() => import('./live/Join.jsx'));
+const Replay = !ALONE && lazy(() => import('./live/Replay.jsx'));
+const Checkin = !ALONE && lazy(() => import('./live/Attendance.jsx').then((m) => ({ default: m.CheckinPage })));
+
+if (!ALONE) takeSetupKey();
 
 export default function App() {
   return (
@@ -37,13 +43,16 @@ function Session() {
   const { path, go } = useRouter();
   const [me, setMe] = useState(null);
   const [offline, setOffline] = useState(false);
+  const phone = usePhone();
 
   const refresh = useCallback(async () => {
     try {
       const m = await get('/api/me');
+      // Google and others refuse to show their sign-in inside another app.
+      if (app && m.providers) m.providers = [];
       setOffline(false);
       if (m.state === 'active' && m.offlineLeaseUntil) await kvSet('me', m).catch(() => {});
-      else await kvDel('me').catch(() => {});
+      else if (!ALONE) await kvDel('me').catch(() => {});
       setMe(m);
       return m;
     } catch (e) {
@@ -81,7 +90,7 @@ function Session() {
     go('/', { replace: true });
   }, [refresh, go]);
 
-  const pathname = path.split('?')[0]; // in the Claude edition only home, boards and display have names
+  const pathname = path.split('?')[0]; // without a server only home, boards and display have names
   const fallback = <LoadingState />;
 
   if (pathname.startsWith('/invite/')) {
@@ -92,6 +101,7 @@ function Session() {
   // Shared recordings: the page explains when sign-in is needed.
   if (pathname.startsWith('/r/')) return <Suspense fallback={fallback}><Replay token={decodeURIComponent(pathname.slice(3))} /></Suspense>;
   if (pathname === '/dev/mailbox') return <Suspense fallback={fallback}><DevMailbox /></Suspense>;
+  if (phone && ALONE) return <BigScreen />;
   if (!me) return fallback;
 
   if (me.state === 'error') {
@@ -109,6 +119,8 @@ function Session() {
   }
   // A scanned check-in code comes back here after sign-in.
   if (me.state !== 'active') {
+    // On a computer of its own, someone who chose to write without an account goes straight there.
+    if (me.device && pathname === '/' && localStorage.getItem(START_KEY) === 'device') { location.replace('/device/'); return fallback; }
     if (pathname.startsWith('/checkin/')) sessionStorage.setItem('bb-return', pathname + window.location.search);
     return <SignIn me={me} refresh={refresh} />;
   }
@@ -117,7 +129,10 @@ function Session() {
   if (me.mfa?.required && !me.offline && (!me.mfa.enabled || !me.mfa.verified)) {
     return <Mfa me={me} refresh={refresh} onSignOut={signedOut} />;
   }
-  if (!me.user.profile?.onboardedAt) return <Setup me={me} refresh={refresh} onSignOut={signedOut} />;
+  if (phone && !phoneMayOpen(pathname) && !sessionStorage.getItem('bb-return')) {
+    return <BigScreen me={me} onSignOut={async () => { await post('/api/auth/logout').catch(() => {}); signedOut(); }} />;
+  }
+  if (!phone && !me.user.profile?.onboardedAt) return <Setup me={me} refresh={refresh} onSignOut={signedOut} />;
 
   // Someone who signed in from a join link goes back to it.
   const back = sessionStorage.getItem('bb-return');

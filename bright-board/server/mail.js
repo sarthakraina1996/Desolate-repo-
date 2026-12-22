@@ -1,5 +1,6 @@
 // Outgoing mail. "capture" stores messages in the local outbox (development and tests: nothing
-// leaves the machine). "smtp" sends through a configured relay. There is no other path.
+// leaves the machine). "smtp" sends through a configured relay. "none" is a server without mail:
+// people get activation secrets by hand instead of links. There is no other path.
 import nodemailer from 'nodemailer';
 import { randomId } from './security.js';
 import { now } from './db.js';
@@ -8,6 +9,7 @@ export function createMailer(config, db) {
   const { transport, from, smtp } = config.mail;
 
   async function send({ to, subject, text, html }) {
+    if (transport === 'none') throw Object.assign(new Error('This server has no mail set up.'), { code: 'no_mail' });
     if (transport === 'capture') {
       const id = randomId();
       db.prepare('INSERT INTO mail_outbox (id, to_address, subject, text_body, html_body, created_at) VALUES (?, ?, ?, ?, ?, ?)')
@@ -26,7 +28,9 @@ export function createMailer(config, db) {
     throw new Error(`Unknown mail transport: ${transport}`);
   }
 
-  return { send, transport };
+  // For a message that is a courtesy: the thing it tells of also shows in the app.
+  const tell = async (m) => { if (transport !== 'none') await send(m); };
+  return { send, tell, transport, on: transport !== 'none' };
 }
 
 // Message templates. Plain, short and with no tracking.

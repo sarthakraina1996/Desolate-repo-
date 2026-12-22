@@ -120,6 +120,31 @@ export function createAccounts({ db, config, mailer }) {
     return { tenantId: result.tenant.id, orgCode: result.tenant.code, userId: result.userId, link };
   }
 
+  // The first organisation on a computer of its own. The person at that computer proves it with
+  // the key its launcher made, and chooses a password; there is no mail to send a link with.
+  const needsSetup = () => !!config.setupKey && !db.prepare('SELECT 1 FROM tenants LIMIT 1').get();
+  function setUp({ token, orgName, orgCode, kind = 'education', name, memberId, password, deviceId }) {
+    if (!config.setupKey || !safeEqual(H(`setup:${token}`), H(`setup:${config.setupKey}`))) fail(403, 'bad_setup_key', 'Open Bright Board from its icon on this computer, then try again.');
+    const code = String(orgCode || '').trim().toLowerCase(), id = String(memberId || '').trim();
+    if (!orgName?.trim()) fail(400, 'bad_org_name', 'Enter the organisation name.');
+    if (!ORG_CODE_RE.test(code)) fail(400, 'bad_org_code', 'Organisation code: 3–40 letters, digits or hyphens.');
+    if (!['education', 'corporate', 'both'].includes(kind)) fail(400, 'bad_kind', 'Kind must be education, corporate or both.');
+    if (!name?.trim()) fail(400, 'bad_name', 'Enter your name.');
+    if (!MEMBER_ID_RE.test(id)) fail(400, 'bad_member_id', 'Member ID: 2–40 letters, digits, dots, dashes or underscores.');
+    const problem = passwordProblem(password);
+    if (problem) fail(400, 'weak_password', problem);
+    return tx(db, () => {
+      if (!needsSetup()) fail(409, 'already_set_up', 'An organisation is already set up here. Sign in to it instead.');
+      const t = { id: randomId() }, userId = randomId();
+      db.prepare('INSERT INTO tenants (id, code, name, kind, created_at) VALUES (?, ?, ?, ?, ?)').run(t.id, code, orgName.trim().slice(0, 80), kind, now());
+      db.prepare(`INSERT INTO users (id, tenant_id, member_id, display_name, role, is_owner, workspace, status, password_hash, created_at, updated_at)
+                  VALUES (?, ?, ?, ?, 'admin', 1, 'both', 'active', ?, ?, ?)`).run(userId, t.id, id, name.trim().slice(0, 80), hashPassword(password), now(), now());
+      linkIdentity(userId, { provider: 'org', issuer: `org:${t.id}`, subject: userId });
+      audit({ tenantId: t.id, actorId: userId, action: 'owner.activated', targetType: 'user', targetId: userId, detail: { via: 'setup' } });
+      return createSession({ userId, provider: 'org', issuer: `org:${t.id}`, subject: userId, deviceId });
+    });
+  }
+
   // ---------- sessions ----------
   function touchDevice(deviceId, shared) {
     if (!deviceId || !/^[A-Za-z0-9_-]{16,64}$/.test(deviceId)) return null;
@@ -178,6 +203,7 @@ export function createAccounts({ db, config, mailer }) {
   async function startEmail(emailRaw) {
     const email = normEmail(emailRaw);
     if (!validEmail(email)) fail(400, 'bad_email', 'Enter a valid email address.');
+    if (!mailer.on) fail(409, 'no_mail', 'This server has no mail, so it cannot send codes. Sign in with your organisation ID.');
     const last = db.prepare('SELECT created_at FROM email_codes WHERE email = ? ORDER BY created_at DESC LIMIT 1').get(email);
     const hourCount = db.prepare('SELECT COUNT(*) n FROM email_codes WHERE email = ? AND created_at > ?').get(email, later(-36e5)).n;
     const coolingDown = last && Date.parse(last.created_at) > Date.now() - config.auth.resendSeconds * 1000;
@@ -441,17 +467,18 @@ export function createAccounts({ db, config, mailer }) {
     const userId = randomId();
     const t = tenantOf(admin.tenant_id);
     // 60 bits of base32 in three groups, e.g. K7QD-2MXA-PL4E; shown to the admin exactly once.
-    const activationSecret = v.email ? null : base32Encode(crypto.randomBytes(8)).slice(0, 12).match(/.{4}/g).join('-');
-    const token = v.email ? randomToken() : activationSecret;
+    const byMail = v.email && mailer.on; // without mail, an address is kept but the ID is activated by hand
+    const activationSecret = byMail ? null : base32Encode(crypto.randomBytes(8)).slice(0, 12).match(/.{4}/g).join('-');
+    const token = byMail ? randomToken() : activationSecret;
     tx(db, () => {
       db.prepare(`INSERT INTO users (id, tenant_id, member_id, display_name, email, role, group_name, workspace, status, expires_at, storage_limit_mb, created_by, created_at, updated_at)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'invited', ?, ?, ?, ?, ?)`)
         .run(userId, admin.tenant_id, v.memberId, v.displayName, v.email, v.role, v.group, v.workspace, v.expiresAt, v.storageLimitMb, admin.id, now(), now());
       db.prepare('INSERT INTO invitations (id, tenant_id, user_id, token_hash, kind, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(randomId(), admin.tenant_id, userId, H(token), v.email ? 'member' : 'activation', later(config.auth.inviteDays * 864e5), admin.id, now());
+        .run(randomId(), admin.tenant_id, userId, H(token), byMail ? 'member' : 'activation', later(config.auth.inviteDays * 864e5), admin.id, now());
       audit({ tenantId: admin.tenant_id, actorId: admin.id, action: 'member.created', targetType: 'user', targetId: userId, detail: { role: v.role, hasEmail: !!v.email } });
     });
-    if (v.email) {
+    if (byMail) {
       await mailer.send({
         to: v.email,
         ...templates.invitation({ name: v.displayName, org: t.name, role: v.role, link: `${config.publicUrl}/invite/${token}`, days: config.auth.inviteDays }),
@@ -463,6 +490,7 @@ export function createAccounts({ db, config, mailer }) {
   async function resendInvitation(admin, id) {
     const u = getMember(admin, id);
     if (u.status !== 'invited') fail(409, 'not_invited', 'Only pending invitations can be resent.');
+    if (!mailer.on) fail(409, 'no_mail', 'This server has no mail. Reset their access to get a new activation secret.');
     if (!u.email) fail(400, 'no_email', 'This ID has no email. Issue a new activation secret instead.');
     const token = randomToken();
     tx(db, () => {
@@ -549,7 +577,7 @@ export function createAccounts({ db, config, mailer }) {
       db.prepare("UPDATE access_requests SET status = 'declined', decided_by = ?, decided_at = ? WHERE id = ?").run(admin.id, now(), r.id);
       audit({ tenantId: t.id, actorId: admin.id, action: 'access.declined', targetType: 'request', targetId: r.id });
     }
-    await mailer.send({ to: r.email, ...templates.requestDecision({ org: t.name, approved: !!approve }) });
+    await mailer.tell({ to: r.email, ...templates.requestDecision({ org: t.name, approved: !!approve }) });
     return { status: approve ? 'approved' : 'declined', member };
   }
 
@@ -601,7 +629,7 @@ export function createAccounts({ db, config, mailer }) {
   }
 
   return {
-    audit, publicUser, userRow, tenantOf, bootstrapOwner,
+    audit, publicUser, userRow, tenantOf, bootstrapOwner, needsSetup, setUp,
     createSession, getSession, revokeSession, revokeUserSessions, bindSession,
     startEmail, verifyEmailCode, signInWithEmail, membershipsForEmail, selectMembership, membershipsForIdentity, linkIdentity,
     invitationInfo, acceptInvitation, activateOrgId, loginOrgId,

@@ -3,6 +3,7 @@
 import { cap, soon, rememberOwner } from './host.js';
 import { createCloud } from './cloud.js';
 import { astra } from './astra.js';
+import { DEVICE } from '../edition.js';
 import { deviceId } from '../lib/device.js';
 import { kvGet, kvSet } from '../lib/idb.js';
 import { readPackage } from '@shared/package.js';
@@ -13,6 +14,7 @@ const json = (status, body, headers = {}) => new Response(JSON.stringify(body), 
 let cloud = null;
 let started = null;
 async function begin() {
+  if (DEVICE) return { owner: rememberOwner(null) };
   const link = async () => {
     const [user, db] = await Promise.all([cap('user'), cap('db')]);
     const uid = await user?.id?.();
@@ -34,9 +36,9 @@ async function me() {
   return {
     state: 'active', mfa: { required: false, enabled: false, verified: false },
     user: {
-      id: owner, displayName: '', role: 'host', tenant: { id: 'claude', name: 'Claude edition' }, workspaces: ['education', 'corporate'],
+      id: owner, displayName: '', role: 'host', tenant: DEVICE ? { id: 'device', name: 'This device' } : { id: 'claude', name: 'Claude edition' }, workspaces: ['education', 'corporate'],
       permissions: cloud ? [...PERMISSIONS, 'storage.org'] : PERMISSIONS,
-      profile: { onboardedAt: '2026-01-01T00:00:00.000Z', workspace: 'education', saveDestination: 'organisation', ...profile },
+      profile: { onboardedAt: '2026-01-01T00:00:00.000Z', workspace: 'education', saveDestination: DEVICE ? 'device' : 'organisation', ...profile },
     },
   };
 }
@@ -85,5 +87,5 @@ export async function answer(path, init = {}) {
 const real = window.fetch.bind(window);
 window.fetch = (input, init) => (typeof input === 'string' && input.startsWith('/api/') ? answer(input, init) : real(input, init));
 // Ask for everything early: some answers take a moment, and the microphone cannot wait for one.
-for (const n of ['user', 'db', 'sample', 'downloads', 'dictation', 'tts']) cap(n);
+if (!DEVICE) for (const n of ['user', 'db', 'sample', 'downloads', 'dictation', 'tts']) cap(n);
 export { soon };

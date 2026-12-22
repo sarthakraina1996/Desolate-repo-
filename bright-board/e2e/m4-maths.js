@@ -325,7 +325,7 @@ try {
     await teacher.getByRole('button', { name: 'Live studio' }).waitFor();
   });
 
-  await step('Tools stay clear of each other from a laptop down to a phone', async () => {
+  await step('Tools stay clear of each other from a laptop down to a narrow window', async () => {
     const clash = () => teacher.evaluate(() => {
       const box = (el) => el.getBoundingClientRect();
       const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
@@ -350,7 +350,7 @@ try {
       else await shot(teacher, `m4-maths-${width}.png`);
       await maths.getByRole('button', { name: 'Close Maths' }).click();
     }
-    await shot(teacher, 'm4-maths-phone.png');
+    await shot(teacher, 'm4-maths-narrow.png');
     await teacher.setViewportSize({ width: 1440, height: 900 });
   });
 

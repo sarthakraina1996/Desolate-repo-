@@ -32,7 +32,7 @@ import { MediaControls, DevicesDialog, ScreenPreviewDialog, RemoteAudios, VideoT
 import { useRecording, RecordControls, ReviewDialog, RecoveryNotice, RecordingSource, createFeed } from '../live/Recording.jsx';
 import { RecordingsDialog } from '../live/Delivery.jsx';
 import { can } from '@shared/roles.js';
-import { CLAUDE } from '../edition.js';
+import { ALONE, CLAUDE, DEVICE } from '../edition.js';
 import { canListen } from '../voice/engine.js';
 import AstraPanel from '../astra/AstraPanel.jsx';
 import { boundsOf, freeSpot, textCard, textPage, wrap } from '../astra/place.js';
@@ -624,17 +624,17 @@ export default function BoardScreen({ me, boardId, offline }) {
       T('laser', 'laser', 'Laser'),
       { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
     ] },
-    { label: 'Session', items: sessionItems.filter(([icon]) => !CLAUDE || ['timer', 'tasks', 'decision', 'homework'].includes(icon)).map(([icon, label]) => {
+    { label: 'Session', items: sessionItems.filter(([icon]) => !ALONE || ['timer', 'tasks', 'decision', 'homework'].includes(icon)).map(([icon, label]) => {
       const own = { timer: () => setTimer(true), tasks: () => setDialog('actions'), decision: () => addNote('Decision:', { kind: 'task', tint: 'navy' }), homework: () => addNote('Homework:', { tint: 'blue' }) }[icon];
       if (own) return { label, icon, run: own };
       const tab = { chat: 'chat', quiz: 'polls', vote: 'polls', rollcall: 'people', studio: null }[icon];
       if (tab === undefined) return { label, icon, disabled: true, hint: 'Not part of this build yet', run: () => {} };
       if (!canHost) return { label, icon, disabled: true, hint: 'Your account cannot run live sessions', run: () => {} };
       return { label, icon, run: () => (tab ? openPanel(tab) : liveId ? openPanel('people') : setStudioOpen(true)) };
-    }), note: CLAUDE ? 'Live classes need the full Bright Board server.' : liveId ? 'You are live. Chat, polls and people open in the side panel, which is never shown to the audience.' : 'Start a private session from Live studio. Nothing is broadcast until you start, and only the board is shared.' },
-    { label: CLAUDE ? 'Save' : 'Share', items: [
+    }), note: ALONE ? 'Live classes need the full Bright Board server.' : liveId ? 'You are live. Chat, polls and people open in the side panel, which is never shown to the audience.' : 'Start a private session from Live studio. Nothing is broadcast until you start, and only the board is shared.' },
+    { label: ALONE ? 'Save' : 'Share', items: [
       { label: 'Save', icon: 'save', run: () => setSaveOpen(true) },
-      ...(CLAUDE ? [] : [{ label: 'Share', icon: 'share', run: () => setSaveOpen(true) }]),
+      ...(ALONE ? [] : [{ label: 'Share', icon: 'share', run: () => setSaveOpen(true) }]),
     ] },
     { label: 'Astra', items: mayAstra ? [
       { label: 'Ask Astra', icon: 'astra', run: () => openAstra({ command: 'ask' }) },
@@ -642,9 +642,9 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Quiz', icon: 'quiz', run: () => openAstra({ command: 'quiz' }) },
       { label: 'Diagram', icon: 'shapes', run: () => openAstra({ command: 'diagram' }) },
       { label: 'Research', icon: 'web', run: () => openAstra({ scope: 'web' }) },
-      !CLAUDE && { label: 'Lesson plan', icon: 'lesson', disabled: true, hint: 'Preparation starts from a finished session: Home, Live sessions, Review', run: () => {} },
+      !ALONE && { label: 'Lesson plan', icon: 'lesson', disabled: true, hint: 'Preparation starts from a finished session: Home, Live sessions, Review', run: () => {} },
     ].filter(Boolean) : [{ label: 'Ask Astra', icon: 'astra', disabled: true, hint: 'Your account cannot use Astra', run: () => {} }],
-    note: 'Astra reads only the scope you choose, cites its sources and shows what it would add before you add it. ' + (CLAUDE ? 'Answers come from Claude and use your own Claude plan.' : 'Its model runs on a server your organisation controls; no paid AI service is used.') },
+    note: 'Astra reads only the scope you choose, cites its sources and shows what it would add before you add it. ' + (CLAUDE ? 'Answers come from Claude and use your own Claude plan.' : DEVICE ? 'On this device it finds and cites passages; written answers need your organisation’s server.' : 'Its model runs on a server your organisation controls; no paid AI service is used.') },
   ];
   const hand = u.profile?.writingHand || 'right';
 
@@ -672,9 +672,9 @@ export default function BoardScreen({ me, boardId, offline }) {
                 <button className="btn" aria-pressed={panel.open && !astra.open && !maths.open} onClick={() => { const covered = astra.open || maths.open; setAstra((a) => ({ ...a, open: false })); setMaths((m) => ({ ...m, open: false })); setPanel((p) => ({ ...p, open: covered ? true : !p.open })); }} aria-label="Panel" title="Panel"><Icon name="chat" /><span className="tb-lbl">Panel</span></button>
                 {room.you?.role === 'host' && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End</button>}
               </>
-            ) : !CLAUDE && <button className="btn" onClick={() => setStudioOpen(true)} disabled={!canHost || offline} aria-label="Live studio" title={canHost ? 'Live studio' : 'Your account cannot run live sessions'}><Icon name="studio" /><span className="tb-lbl keep">Live studio</span></button>}
+            ) : !ALONE && <button className="btn" onClick={() => setStudioOpen(true)} disabled={!canHost || offline} aria-label="Live studio" title={canHost ? 'Live studio' : 'Your account cannot run live sessions'}><Icon name="studio" /><span className="tb-lbl keep">Live studio</span></button>}
             {mayAstra && <button className="btn" aria-pressed={astra.open} onClick={() => (astra.open ? setAstra((a) => ({ ...a, open: false })) : openAstra())} aria-label="Astra" title="Astra" data-testid="open-astra"><Icon name="astra" /><span className="tb-lbl">Astra</span></button>}
-            <button className="btn primary" onClick={() => setSaveOpen(true)} aria-label={CLAUDE ? "Save" : "Share"} title={CLAUDE ? "Save" : "Share"}><Icon name={CLAUDE ? "save" : "share"} /><span className="tb-lbl keep">{CLAUDE ? "Save" : "Share"}</span></button>
+            <button className="btn primary" onClick={() => setSaveOpen(true)} aria-label={ALONE ? "Save" : "Share"} title={ALONE ? "Save" : "Share"}><Icon name={ALONE ? "save" : "share"} /><span className="tb-lbl keep">{ALONE ? "Save" : "Share"}</span></button>
           </div>
         </header>
       )}

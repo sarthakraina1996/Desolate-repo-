@@ -105,7 +105,7 @@ await step('disconnecting forgets the account and leaves the files', async () =>
   await page.getByRole('button', { name: 'Connect Google Drive' }).waitFor();
   must(S.revoked.length === 1 && files().filter((f) => f.svc === 'google').length === 2, 'revoked or files');
   await page.setViewportSize({ width: 390, height: 844 });
-  await shot('m2-drives-04-phone.png');
+  await shot('m2-drives-04-narrow.png');
   must(errors.length === 0, errors.join('; '));
 });
 await browser.close();

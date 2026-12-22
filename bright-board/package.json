@@ -1,6 +1,6 @@
 {
   "name": "bright-board",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "description": "Bright Board by BrainADZ Live: an installable, local-first interactive whiteboard for education and corporate teams",
   "private": true,
   "type": "module",
@@ -10,10 +10,15 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "build": "vite build --config client/vite.config.js",
+    "build:device": "vite build --config client/device/vite.config.js",
+    "package:android": "npm run build:device && node android/build.js",
+    "package:windows": "npm run build && npm run build:device && node desktop/windows/build.js",
     "build:claude": "vite build --config client/claude/vite.config.js",
     "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/index.js",
     "bootstrap-admin": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/bootstrap-admin.js",
     "reset-owner-mfa": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/reset-owner-mfa.js",
+    "backup": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/backup.js",
+    "restore": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/backup.js",
     "migrate": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server/cli/migrate.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
     "e2e": "node --disable-warning=ExperimentalWarning e2e/m1-flow.js && node --disable-warning=ExperimentalWarning e2e/m2-sync.js && node --disable-warning=ExperimentalWarning e2e/m2-documents.js && node --disable-warning=ExperimentalWarning e2e/m2-admin.js && node --disable-warning=ExperimentalWarning e2e/m2-drives.js && node --disable-warning=ExperimentalWarning e2e/m4-connect.js && node --disable-warning=ExperimentalWarning e2e/m3-live.js && node --disable-warning=ExperimentalWarning e2e/m3-attendance.js && node --disable-warning=ExperimentalWarning e2e/m3-stage.js && node --disable-warning=ExperimentalWarning e2e/m3-media.js && node --disable-warning=ExperimentalWarning e2e/m3-groups.js && node --disable-warning=ExperimentalWarning e2e/m4-astra.js && node --disable-warning=ExperimentalWarning e2e/m4-research.js && node --disable-warning=ExperimentalWarning e2e/m4-prepare.js && node --disable-warning=ExperimentalWarning e2e/m4-maths.js && node --disable-warning=ExperimentalWarning e2e/m4-templates.js && node --disable-warning=ExperimentalWarning e2e/m4-files.js && node --disable-warning=ExperimentalWarning e2e/m4-sims.js",

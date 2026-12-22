@@ -75,7 +75,7 @@ export default function Admin({ me, refresh }) {
                 {members && !members.length && <p className="muted" style={{ padding: '1.5rem 0.75rem' }}>No members match.</p>}
               </div>
             </section>
-            <CreateMember admin={u} onCreated={load} />
+            <CreateMember admin={u} mail={me.mail !== false} onCreated={load} />
           </div>
         )}
         {tab === 'requests' && <Requests requests={requests} admin={u} onDone={load} />}
@@ -84,13 +84,13 @@ export default function Admin({ me, refresh }) {
         {tab === 'connections' && <Connections />}
         {tab === 'audit' && <Audit />}
       </main>
-      {selected && <ManageMember member={selected} me={u} members={members || []} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
+      {selected && <ManageMember member={selected} me={u} mail={me.mail !== false} members={members || []} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
       {csv && <CsvImport admin={u} onClose={() => { setCsv(false); load(); }} />}
     </div>
   );
 }
 
-function CreateMember({ admin, onCreated }) {
+function CreateMember({ admin, mail, onCreated }) {
   const roles = ASSIGNABLE_BY[admin.role] || [];
   const empty = { displayName: '', memberId: '', email: '', role: roles.includes('teacher') ? 'teacher' : roles[0], group: '', workspace: admin.tenant?.kind === 'both' ? 'both' : admin.tenant?.kind, expiresAt: '' };
   const [f, setF] = useState(empty);
@@ -158,7 +158,7 @@ function CreateMember({ admin, onCreated }) {
             <dt>Member ID</dt><dd>{f.memberId}</dd>
             <dt>Role</dt><dd>{ROLE_LABELS[f.role]}{f.group ? ` · ${f.group}` : ''}</dd>
             <dt>Workspace</dt><dd>{WS[f.workspace]}</dd>
-            <dt>Sign-in</dt><dd>{f.email ? `Invitation email to ${f.email}, valid 7 days` : 'Organisation ID with a one-time activation secret'}</dd>
+            <dt>Sign-in</dt><dd>{f.email && mail ? `Invitation email to ${f.email}, valid 7 days` : 'Organisation ID with a one-time activation secret'}</dd>
             {f.expiresAt && <><dt>Access ends</dt><dd>{fmtDate(f.expiresAt)}</dd></>}
             {shared.length > 0 && <><dt>Boards</dt><dd>{shared.map((x) => `${myBoards.find((b) => b.id === x.id)?.title} (${x.access === 'edit' ? 'can edit' : 'can view'})`).join(', ')}</dd></>}
           </dl>
@@ -177,7 +177,7 @@ function CreateMember({ admin, onCreated }) {
               </dl>
               <button className="btn" onClick={() => navigator.clipboard?.writeText(`Organisation code: ${result.orgCode}\nMember ID: ${result.member.memberId}\nActivation secret: ${result.activationSecret}`)}><Icon name="copy" />Copy</button>
             </div>
-          ) : <p className="muted">An invitation for <b>{result.member.displayName}</b> was sent to {result.email}. In development, mail is captured locally and never leaves this machine.</p>}
+          ) : <p className="muted">An invitation for <b>{result.member.displayName}</b> was sent to {result.email}.</p>}
         </Dialog>
       )}
     </section>
@@ -245,7 +245,7 @@ function ReauthDialog({ onDone, onCancel }) {
   );
 }
 
-function ManageMember({ member: initial, me, members = [], onClose, onChanged }) {
+function ManageMember({ member: initial, me, mail, members = [], onClose, onChanged }) {
   const [d, setD] = useState(null);
   const [f, setF] = useState(null);
   const [confirm, setConfirm] = useState(null);
@@ -424,8 +424,8 @@ function ManageMember({ member: initial, me, members = [], onClose, onChanged })
               <h3 className="h3" style={{ marginTop: '1.75rem' }}>Account</h3>
               {protectedMember && <p className="small muted" style={{ marginTop: '0.25rem' }}>{m.isOwner ? 'The owner cannot be paused, removed or reset here. Use ownership handover in Organisation.' : 'You cannot pause, remove or reset yourself.'}</p>}
               <div className="row" style={{ flexWrap: 'wrap', marginTop: '0.875rem' }}>
-                {m.status === 'invited' && m.email && <button className="btn" disabled={busy} onClick={() => run(async () => { await post(`/api/admin/members/${m.id}/resend`); onChanged('Invitation resent'); })}><Icon name="mail" />Resend invitation</button>}
-                {!protectedMember && ['active', 'invited'].includes(m.status) && <button className="btn" disabled={busy} onClick={() => setConfirm('reset-access')}><Icon name="key" />{m.email ? 'Reset access' : 'New activation secret'}</button>}
+                {m.status === 'invited' && m.email && mail && <button className="btn" disabled={busy} onClick={() => run(async () => { await post(`/api/admin/members/${m.id}/resend`); onChanged('Invitation resent'); })}><Icon name="mail" />Resend invitation</button>}
+                {!protectedMember && ['active', 'invited'].includes(m.status) && <button className="btn" disabled={busy} onClick={() => setConfirm('reset-access')}><Icon name="key" />{m.email && mail ? 'Reset access' : 'New activation secret'}</button>}
                 {!protectedMember && m.role === 'admin' && m.mfaEnabled && <button className="btn" disabled={busy} onClick={() => setConfirm('reset-mfa')}><Icon name="shield" />Reset two-step</button>}
                 {!protectedMember && m.status === 'active' && <button className="btn" disabled={busy} onClick={() => setConfirm('suspend')}>Pause access</button>}
                 {!protectedMember && m.status === 'suspended' && <button className="btn" disabled={busy} onClick={() => status('reactivate', `${m.displayName} reactivated`)}>Reactivate</button>}

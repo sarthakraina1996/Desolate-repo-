@@ -18,7 +18,7 @@ import { OcrItem } from './OcrItem.jsx';
 import { ocrTarget } from './ocr.js';
 import { MathsItem } from './MathsItem.jsx';
 import { mathsAsk } from './mathsAsk.js';
-import { CLAUDE } from '../edition.js';
+import { ALONE, CLAUDE, DEVICE } from '../edition.js';
 import { DictateButton, ReadAloud } from '../voice/Voice.jsx';
 
 const COMMANDS = [
@@ -177,8 +177,8 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
         ) : !items.length && (
           <div className="astra-empty">
             <p><b>Ask about what is on your board.</b> Astra reads only the scope you choose below, cites where each part of an answer comes from, and shows anything it would add before you add it.</p>
-            {model && model.state !== 'ready' && <p className="muted" data-testid="astra-no-model">{model.message}{!CLAUDE && ' An administrator can connect a self-hosted model (see docs/ASTRA.md).'}</p>}
-            <p className="muted">Handwriting, pictures and scans are read only when you choose Read and check the result. {CLAUDE ? 'Answers come from Claude and use your own Claude plan; only the scope you choose is sent. Web sends only a query you approve.' : 'Library searches saved boards on your organisation’s server; Web sends only a public query you approve to Google.'}</p>
+            {model && model.state !== 'ready' && <p className="muted" data-testid="astra-no-model">{model.message}{!ALONE && ' An administrator can connect a self-hosted model (see docs/ASTRA.md).'}</p>}
+            <p className="muted">Handwriting, pictures and scans are read only when you choose Read and check the result. {CLAUDE ? 'Answers come from Claude and use your own Claude plan; only the scope you choose is sent. Web sends only a query you approve.' : DEVICE ? 'Nothing you ask here leaves this device.' : 'Library searches saved boards on your organisation’s server; Web sends only a public query you approve to Google.'}</p>
           </div>
         )}
         {items.map((it) => (it.kind === 'prep' ? <PrepItem key={it.id} prepId={it.prepId} board={board} store={store} activePane={activePane} frameFor={frameFor} fitPage={fitPage} toast={toast} />
@@ -192,7 +192,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
       {!denied && (
         <div className="astra-compose">
           {!folded && <div className="astra-scope" role="radiogroup" aria-label="What Astra reads">
-            {Object.entries(SCOPES).filter(([k]) => !CLAUDE || k !== 'library').map(([k, l]) => (
+            {Object.entries(SCOPES).filter(([k]) => !ALONE || k !== 'library').map(([k, l]) => (
               <button key={k} role="radio" aria-checked={scope === k} className="astra-chip" data-testid={`astra-scope-${k}`}
                 disabled={(k === 'selection' && !selection) || ((k === 'page' || k === 'pane') && !activePane) || (k === 'library' && status && !status.library?.available)}
                 title={k === 'selection' && !selection ? 'Select something on the board first (Select tool)' : k === 'library' && status && !status.library?.available ? status.library?.message : undefined}

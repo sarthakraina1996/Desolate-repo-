@@ -190,7 +190,7 @@ export function createRecordings({ db, config, accounts, live, mailer }) {
       content: { title: r.title, durationMs: r.duration_ms, sizeBytes: r.size_bytes, session: s.title },
       audience: { kind: s.audience, groups: json(s.groups, []), withEmail: people.filter((p) => p.email).length, withoutEmail: people.filter((p) => !p.email).length },
       share: shareOut(sh),
-      mail: mailer.transport === 'capture' ? 'capture' : 'smtp',
+      mail: mailer.transport,
     };
   }
   const mailFor = (r, s, sh, url) => ({
@@ -215,6 +215,7 @@ export function createRecordings({ db, config, accounts, live, mailer }) {
   // The link's token is not stored, so the caller passes the URL it was given when creating it.
   async function email(u, id, { url, retry = false } = {}) {
     const { sh, r } = share(u, id);
+    if (!mailer.on) fail(409, 'no_mail', 'This server has no mail. Copy the link and send it yourself.');
     if (stateOf(sh) !== 'active') fail(409, 'inactive', 'This link is no longer active. Create a new one.');
     const token = /\/r\/([A-Za-z0-9_-]+)$/.exec(String(url || ''))?.[1];
     if (!token || H(`replay:${token}`) !== sh.token_hash) fail(400, 'bad_link', 'Send the link you created.');

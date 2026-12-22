@@ -7,7 +7,9 @@ import { DESTINATION, DRIVES, driveReturn, backupIfDue, useBackups } from '../li
 import { DriveDialog } from '../board/Drives.jsx';
 import { loadDisplayProfile } from '../lib/display.js';
 import { Icon, BRTile } from '../ui/icons.jsx';
-import { CLAUDE, STORE } from '../edition.js';
+import { ALONE, CLAUDE, DEVICE, STORE } from '../edition.js';
+import { app } from '../lib/native.js';
+import { START_KEY } from './Welcome.jsx';
 import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo } from '../ui/common.jsx';
 import { can, ROLE_LABELS } from '@shared/roles.js';
 
@@ -69,15 +71,16 @@ export default function Home({ me, refresh, offline, onSignOut }) {
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); openFiles(e.dataTransfer.files); }}>
       <TopBar>
-        {CLAUDE ? <button className="btn" onClick={switchSpace} title="Switch between lessons and meetings"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</button>
+        {ALONE ? <button className="btn" onClick={switchSpace} title="Switch between lessons and meetings"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</button>
           : <span className="btn lite" aria-label="Workspace"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>}
-        {!CLAUDE && <button className="btn" onClick={() => go('/live')} disabled={offline}><Icon name="studio" />Live</button>}
+        {!ALONE && <button className="btn" onClick={() => go('/live')} disabled={offline}><Icon name="studio" />Live</button>}
         {can(u, 'members.manage') && <button className="btn" onClick={() => go('/admin')} disabled={offline}><Icon name="user" />Admin</button>}
+        <OtherPlace />
         <button className="btn icon-only" onClick={() => go('/settings/display')} aria-label="Display settings" title="Display settings"><Icon name="settings" /></button>
-        {!CLAUDE && <button className="btn icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" /></button>}
+        {!ALONE && <button className="btn icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" /></button>}
       </TopBar>
       <main className="content">
-        <p className="kicker">{CLAUDE ? 'Your boards' : <>{u.tenant?.name} · {ROLE_LABELS[u.role] || u.role}</>}</p>
+        <p className="kicker">{ALONE ? 'Your boards' : <>{u.tenant?.name} · {ROLE_LABELS[u.role] || u.role}</>}</p>
         <h1 className="h1">{greeting}{name ? `, ${name}` : ''}</h1>
         <p className="lead">{workspace === 'corporate' ? 'Plan a workshop, review a model or pick up where your team left off.' : 'Plan a lesson, annotate a chapter or pick up where your class left off.'}</p>
 
@@ -90,7 +93,7 @@ export default function Home({ me, refresh, offline, onSignOut }) {
             <span className="ic"><Icon name="files" size={28} /></span>
             <span><b>Open a file</b><span>PDF, slides, Word, workbook, drawing, 3D model or .brightboard</span></span>
           </button>
-          {CLAUDE ? <button className="action-card" onClick={() => newBoard([], 'templates')} disabled={busy}>
+          {ALONE ? <button className="action-card" onClick={() => newBoard([], 'templates')} disabled={busy}>
             <span className="ic"><Icon name="template" size={28} /></span>
             <span><b>Start from a template</b><span>{workspace === 'corporate' ? 'Kanban, SWOT, timeline and more' : 'Lesson plan, mind map and more'}</span></span>
           </button> : <button className="action-card" onClick={() => go('/live')} disabled={offline}>
@@ -146,6 +149,7 @@ export default function Home({ me, refresh, offline, onSignOut }) {
               <Icon name="lock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Boards are {CLAUDE && orgAllowed ? 'kept on this device and privately on Claude, where only you can open them' : `stored privately on this device${u.displayName ? ` for ${u.displayName}` : ''}`}. Using {fmtBytes(storage.usage)} of {fmtBytes(storage.quota)} available.
             </p>
           )}
+          {DEVICE && <p className="small muted" style={{ marginTop: '0.5rem' }}>These boards are only on this device. Save a copy of the ones you need. Live classes, attendance and shared boards come with an organisation’s Bright Board server.</p>}
           {CLAUDE && <p className="small muted" style={{ marginTop: '0.5rem' }}>Live classes, attendance, people, drives and class lists need the full Bright Board server and are not part of this edition.</p>}
         </section>
       </main>
@@ -173,6 +177,14 @@ export default function Home({ me, refresh, offline, onSignOut }) {
       )}
     </div>
   );
+}
+
+// The way between this device alone and an organisation, where there is one: the Android app
+// asks for the server's address, and Windows has its own server beside this page.
+function OtherPlace() {
+  if (app) return <button className="btn" onClick={() => app.menu()}><Icon name="web" />{DEVICE ? 'Connect' : 'Server'}</button>;
+  if (DEVICE && location.pathname.startsWith('/device/')) return <button className="btn" onClick={() => { localStorage.removeItem(START_KEY); location.href = '/'; }}><Icon name="user" />Sign in</button>;
+  return null;
 }
 
 function DriveChip({ board, state, onRetry }) {

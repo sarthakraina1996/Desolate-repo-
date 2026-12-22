@@ -15,12 +15,12 @@ import './styles/maths.css';
 import './styles/blocks.css';
 import './styles/files.css';
 import './styles/groups.css';
-import { CLAUDE } from './edition.js';
+import { ALONE } from './edition.js';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);
 
 // The service worker makes the app shell available offline after the first visit.
-if (!CLAUDE && 'serviceWorker' in navigator && location.protocol !== 'file:' && !import.meta.env.DEV) {
+if (!ALONE && 'serviceWorker' in navigator && location.protocol !== 'file:' && !import.meta.env.DEV) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }

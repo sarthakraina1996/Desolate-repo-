@@ -1,4 +1,4 @@
-import { CLAUDE } from '../edition.js';
+import { ALONE } from '../edition.js';
 import { fromHash, toHash } from '../claude/route.js';
 import { useEffect, useId, useRef, useState, useCallback, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
@@ -145,15 +145,15 @@ export function OfflineBanner({ offline, leaseUntil }) {
 const RouterCtx = createContext({ path: '/', go: () => {} });
 export const useRouter = () => useContext(RouterCtx);
 export function Router({ children }) {
-  const [path, setPath] = useState(CLAUDE ? fromHash(location.hash) || '/' : location.pathname + location.search);
+  const [path, setPath] = useState(ALONE ? fromHash(location.hash) || '/' : location.pathname + location.search);
   useEffect(() => {
-    const on = () => { const p = CLAUDE ? fromHash(location.hash) : location.pathname + location.search; if (p) setPath(p); };
-    const name = CLAUDE ? 'hashchange' : 'popstate';
+    const on = () => { const p = ALONE ? fromHash(location.hash) : location.pathname + location.search; if (p) setPath(p); };
+    const name = ALONE ? 'hashchange' : 'popstate';
     window.addEventListener(name, on);
     return () => window.removeEventListener(name, on);
   }, []);
   const go = useCallback((to, { replace } = {}) => {
-    if (CLAUDE) {
+    if (ALONE) {
       const h = toHash(to);
       if (h !== location.hash.slice(1)) { if (replace) location.replace(`#${h}`); else location.hash = h; }
     } else {

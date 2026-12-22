@@ -70,7 +70,7 @@ try {
       await menu(title, 'Close pane');
     });
   }
-  await step('On a phone the drawing sits above its controls, with nothing cut off', async () => {
+  await step('In a narrow window the drawing sits above its controls, with nothing cut off', async () => {
     await open('optics');
     await t.setViewportSize({ width: 390, height: 844 });
     await t.waitForTimeout(300);
@@ -78,7 +78,7 @@ try {
     const [a, b] = await Promise.all(['.sim-stage', '.sim-side'].map((s) => t.locator(s).boundingBox()));
     assert.ok(b.y >= a.y + a.height - 1, 'the controls are below the drawing');
     assert.ok(over <= 1, `no sideways scroll (${over})`);
-    await shot(t, 'm4-sims-phone.png');
+    await shot(t, 'm4-sims-narrow.png');
     assert.deepEqual(errors, []);
   });
 } catch (e) { console.error(e.message); process.exitCode = 1; } finally {

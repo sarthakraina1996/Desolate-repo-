@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import Welcome from './Welcome.jsx';
+import { app } from '../lib/native.js';
 import { post } from '../lib/api.js';
 import { deviceId } from '../lib/device.js';
 import { Icon, BRTile } from '../ui/icons.jsx';
@@ -39,18 +41,19 @@ export function SignInSide({ title = <>A space for<br />your next idea.</>, text
 
 export default function SignIn({ me, refresh }) {
   const params = new URLSearchParams(location.search);
-  const [mode, setMode] = useState('start');
+  const [mode, setMode] = useState(me.desktop ? 'welcome' : 'start');
   const [email, setEmail] = useState('');
   const err = params.get('signin_error');
 
+  if (mode === 'welcome' && me.state === 'signed-out') return <Welcome me={me} refresh={refresh} onSignIn={() => setMode(me.mail || me.providers?.length ? 'start' : 'org')} />;
   let body;
   if (me.state === 'choose') body = <Choose me={me} refresh={refresh} />;
   else if (me.state === 'no-membership') body = <NoMembership me={me} refresh={refresh} />;
   else if (mode === 'email') body = <EmailStep email={email} setEmail={setEmail} onSent={() => setMode('code')} onBack={() => setMode('start')} />;
   else if (mode === 'code') body = <CodeStep email={email} onBack={() => setMode('email')} refresh={refresh} />;
-  else if (mode === 'org') body = <OrgId onBack={() => setMode('start')} refresh={refresh} />;
+  else if (mode === 'org') body = <OrgId onBack={() => setMode(me.desktop ? 'welcome' : 'start')} refresh={refresh} />;
   else if (mode === 'request') body = <EmailStep email={email} setEmail={setEmail} onSent={() => setMode('code')} onBack={() => setMode('start')} request />;
-  else body = <Start providers={me.providers || []} error={err && (SIGNIN_ERRORS[err] || 'Sign-in did not complete. Please try again.')} onEmail={() => setMode('email')} onOrg={() => setMode('org')} onRequest={() => setMode('request')} />;
+  else body = <Start providers={me.providers || []} mail={me.mail !== false} error={err && (SIGNIN_ERRORS[err] || 'Sign-in did not complete. Please try again.')} onEmail={() => setMode('email')} onOrg={() => setMode('org')} onRequest={() => setMode('request')} />;
 
   return (
     <div className="shell">
@@ -63,7 +66,7 @@ export default function SignIn({ me, refresh }) {
   );
 }
 
-function Start({ providers, error, onEmail, onOrg, onRequest }) {
+function Start({ providers, mail, error, onEmail, onOrg, onRequest }) {
   const has = (id) => providers.some((p) => p.id === id);
   const go = (id) => { location.href = `/api/auth/oidc/${id}/start?device=${encodeURIComponent(deviceId())}`; };
   return (
@@ -79,15 +82,16 @@ function Start({ providers, error, onEmail, onOrg, onRequest }) {
             {id === 'google' ? 'Continue with Google' : 'Continue with Microsoft'}
           </button>
         ))}
-        <button className="btn lg block" onClick={onEmail}><Icon name="mail" />Continue with email</button>
+        {mail && <button className="btn lg block" onClick={onEmail}><Icon name="mail" />Continue with email</button>}
         {!has('google') && !has('microsoft') && (
           <p className="small muted center">Google and Microsoft sign-in appear here once an administrator adds their client IDs.</p>
         )}
         <hr className="hr" style={{ margin: '0.5rem 0' }} />
         <button className="btn primary lg block" onClick={onOrg}>Use an organisation ID</button>
-        <p className="center muted small" style={{ marginTop: '0.5rem' }}>
+        {mail && <p className="center muted small" style={{ marginTop: '0.5rem' }}>
           Need an invitation? <button className="linkbtn" onClick={onRequest}>Request access</button>
-        </p>
+        </p>}
+        {app && <p className="center small"><button className="linkbtn" onClick={() => app.menu()}>Use another server, or this device alone</button></p>}
       </div>
     </>
   );

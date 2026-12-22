@@ -1,6 +1,7 @@
 // Reads and validates server configuration from environment variables.
 // Secrets come only from the environment (or a local .env that git ignores); they are never
 // sent to the client, logged or written into exported packages.
+import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +30,12 @@ export function loadConfig(env = process.env, overrides = {}) {
   if (production && mailTransport === 'capture') {
     throw new Error('The capture mail transport is for development and tests only.');
   }
+
+  if (!['capture', 'smtp', 'none'].includes(mailTransport)) throw new Error('BB_MAIL_TRANSPORT is smtp, none or (for development) capture.');
+
+  // HTTPS from this server itself, for a network without a reverse proxy in front.
+  const tls = env.BB_TLS_PFX ? { pfx: env.BB_TLS_PFX, passphrase: env.BB_TLS_PASSPHRASE }
+    : env.BB_TLS_CERT && env.BB_TLS_KEY ? { cert: env.BB_TLS_CERT, key: env.BB_TLS_KEY, passphrase: env.BB_TLS_PASSPHRASE } : null;
 
   const providers = {};
   if (env.BB_GOOGLE_CLIENT_ID && env.BB_GOOGLE_CLIENT_SECRET) {
@@ -63,10 +70,17 @@ export function loadConfig(env = process.env, overrides = {}) {
   }
 
   const config = {
+    version: JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
     mode,
     production,
     root,
     port,
+    host: env.BB_HOST || undefined, // every address unless set
+    tls,
+    // Bright Board on a computer of its own, started by its launcher. The key lets the person at
+    // that computer set up the first organisation, once.
+    desktop: bool(env.BB_DESKTOP, false),
+    setupKey: env.BB_SETUP_KEY || null,
     publicUrl,
     secureCookies: bool(env.BB_SECURE_COOKIES, publicUrl.startsWith('https://')),
     dataDir: path.resolve(root, env.BB_DATA_DIR || 'data'),

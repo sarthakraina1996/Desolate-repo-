@@ -7,9 +7,16 @@ import { createAsk, manualPassages, clean } from '@shared/astra/ask.js';
 import { sanitiseQuery, googleSearchUrl } from '@shared/astra/query.js';
 import { sourcedAnswer } from './sources.js';
 import { cap, soon } from './host.js';
+import { DEVICE } from '../edition.js';
 
 export const fail = (status, code, message, extra) => { throw Object.assign(new Error(message), { status, code, extra }); };
-const HERE = `# This edition
+const HERE = DEVICE ? `# This edition
+Bright Board is running on this device alone, without an account or a server. Boards are kept only on this device, so save a copy of the ones you need: a lost or reset device takes them with it.
+Writing, shapes, text, templates, equations, graphs, the calculator, ruler, protractor and compass, 3D models, simulations, opening files and reading text from pictures all work here without a connection.
+Choose Save to keep a .brightboard copy in Downloads, or a page as PNG or SVG. Open it again with Open a file.
+Astra finds and cites passages here, and solves maths. Written answers need a model on an organisation's server. Nothing you ask leaves this device.
+Live classes, recordings, attendance, breakout groups, people and permissions, shared boards, Google Drive and OneDrive, class lists and webhooks come with an organisation's Bright Board server: choose Connect or Sign in on the home page.
+` : `# This edition
 Bright Board is running inside Claude, without a Bright Board server. Boards are kept on this device and, when Claude's storage is available, in this page's private storage, which other people who open the page cannot read.
 Writing, shapes, text, templates, equations, graphs, the calculator, ruler, protractor and compass, 3D models, simulations, opening files and reading text from pictures all work here on the device.
 Choose Save to keep a copy as a file, or a page as PNG or SVG; Claude asks before a file is saved. A copy ends in .brightboard.zip and opens again with Open a file. Versions of a board are listed under Save.
@@ -20,12 +27,14 @@ Live classes, recordings, captions for a class, attendance, breakout groups, peo
 // Sections about things this edition does not have would only mislead here.
 const ELSEWHERE = ['Live sessions', 'Breakout groups', 'Connections to other systems', 'Camera, microphone and screen', 'Attendance', 'Recording', 'Sharing recordings', 'Voice typing and captions', 'Save and open boards', 'Review a session and prepare the next one', 'Astra and privacy'];
 const help = manualText.split(/^(?=## )/m).filter((s) => !ELSEWHERE.some((t) => s.startsWith(`## ${t}\n`))).join('');
+const NEEDS = 'Searching all saved boards needs the full Bright Board server.';
 const MODEL = { state: 'ready', locality: 'claude', where: 'Claude' };
 const gone = new Map(); // why Claude cannot be asked for the rest of this visit
 const GONE = { not_granted: 'You have not allowed this page to ask Claude. Reload the page to be asked again.', sampling_disabled: 'Claude is not available to pages on this account.', not_declared: 'This page may not ask Claude.', capability_disabled: 'Claude cannot be asked from here.', capability_removed: 'Claude cannot be asked from here.' };
 const SAY = { rate_limited: 'Claude has too many requests or your usage limit is reached. Try again later.', refused: 'Claude declined this request.', session_expired: 'Sign in to Claude again, then retry.', prompt_too_large: 'That is too much to send at once. Choose a page or a selection.' };
 
 async function modelStatus() {
+  if (DEVICE) return { state: 'off', message: 'On this device Astra finds and cites passages and solves maths. Written answers need a model on your organisation’s server.' };
   if (gone.size) return { state: 'unavailable', message: [...gone.values()][0] };
   return (await soon('sample', 8000)) ? MODEL : { state: 'off', message: 'Claude cannot be asked from this view, so Astra finds and cites passages only.' };
 }
@@ -50,6 +59,7 @@ const ask = createAsk({
 });
 
 async function webStatus() {
+  if (DEVICE) return { live: false, reason: 'not_configured', message: 'Astra does not search the web from here. You can open a Google search yourself.' };
   const sample = await soon('sample', 8000);
   const limits = sample && !gone.size ? await sample.limits().catch(() => null) : null;
   return limits?.webSearch ? { live: true, message: 'Claude searches the web for the words you approve. Nothing from your board is sent.' }
@@ -61,10 +71,10 @@ export const astra = {
     return {
       model: await modelStatus(), languages: LANGUAGES, manualVersion: 'claude',
       commands: Object.fromEntries(Object.entries(COMMANDS).map(([k, c]) => [k, { label: c.label, needsModel: c.model }])),
-      library: { available: false, boards: 0, message: 'Searching all saved boards needs the full Bright Board server.' }, web: await webStatus(),
+      library: { available: false, boards: 0, message: NEEDS }, web: await webStatus(),
     };
   },
-  ask: (body) => ask(body, { status: modelStatus, searchLibrary: () => fail(400, 'no_library', 'Searching all saved boards needs the full Bright Board server.') }),
+  ask: (body) => ask(body, { status: modelStatus, searchLibrary: () => fail(400, 'no_library', NEEDS) }),
   async webPrepare(body) {
     const prompt = clean(body?.prompt, 2000).trim();
     if (!prompt) fail(400, 'no_prompt', 'Type what you want to look up.');

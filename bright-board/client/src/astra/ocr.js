@@ -3,7 +3,7 @@
 // this Bright Board server and kept by the browser afterwards, so it also works offline. Nothing
 // is uploaded. Recognition is approximate, especially for handwriting, so the result is always
 // shown for the person to check and correct before Astra uses it.
-import { CLAUDE } from '../edition.js';
+import { ALONE } from '../edition.js';
 import { strokePath } from '../board/ink.js';
 import { openPdf } from '../board/importers.js';
 
@@ -14,9 +14,9 @@ async function worker() {
   if (!workerP) {
     workerP = (async () => {
       const { createWorker } = await import('tesseract.js');
-      const at = (p) => (CLAUDE ? new URL(`ocr/${p}`, document.baseURI).href : `/ocr/${p}`);
+      const at = (p) => (ALONE ? new URL(`ocr/${p}`, document.baseURI).href : `/ocr/${p}`);
       return createWorker(['eng', 'hin'], 1, {
-        workerPath: at(CLAUDE ? 'worker.js' : 'worker.min.js'),
+        workerPath: at(ALONE ? 'worker.js' : 'worker.min.js'),
         corePath: at('core'),
         langPath: at('lang'),
         workerBlobURL: false,

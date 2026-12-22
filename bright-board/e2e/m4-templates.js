@@ -151,7 +151,7 @@ try {
     await card('Homework:').waitFor();
   });
 
-  await step('Cards survive a reload, and the board fits a phone', async () => {
+  await step('Cards survive a reload, and the board fits a narrow window', async () => {
     await teacher.waitForTimeout(900);
     await teacher.reload();
     await card('Homework:').waitFor();
@@ -160,7 +160,7 @@ try {
     await teacher.getByTestId('template-lesson').waitFor();
     const wide = await teacher.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(wide <= 0, `page is ${wide}px too wide`);
-    await shot(teacher, 'm4-templates-phone.png');
+    await shot(teacher, 'm4-templates-narrow.png');
     assert.deepEqual(errors, []);
   });
 } catch (e) { console.error(e.message); process.exitCode = 1; } finally {

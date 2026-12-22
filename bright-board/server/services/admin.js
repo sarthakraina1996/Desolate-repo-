@@ -118,14 +118,14 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     let activationSecret = null;
     tx(db, () => {
       accounts.revokeUserSessions(u.id);
-      if (!u.email) {
+      if (!u.email || !mailer.on) {
         activationSecret = base32Encode(crypto.randomBytes(8)).slice(0, 12).match(/.{4}/g).join('-');
         db.prepare('UPDATE invitations SET cancelled_at = ? WHERE user_id = ? AND used_at IS NULL AND cancelled_at IS NULL').run(now(), u.id);
         db.prepare('INSERT INTO invitations (id, tenant_id, user_id, token_hash, kind, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
           .run(randomId(), u.tenant_id, u.id, H(activationSecret), 'activation', later(config.auth.inviteDays * 864e5), admin.id, now());
         db.prepare("UPDATE users SET status = 'invited', password_hash = NULL, failed_logins = 0, locked_until = NULL, updated_at = ? WHERE id = ?").run(now(), u.id);
       }
-      audit({ tenantId: u.tenant_id, actorId: admin.id, action: 'member.access_reset', targetType: 'user', targetId: u.id, detail: { kind: u.email ? 'email' : 'org-id' } });
+      audit({ tenantId: u.tenant_id, actorId: admin.id, action: 'member.access_reset', targetType: 'user', targetId: u.id, detail: { kind: activationSecret ? 'org-id' : 'email' } });
     });
     return { ...memberDetail(admin, id), activationSecret, orgCode: activationSecret ? tenantOf(u.tenant_id).code : undefined };
   }
@@ -326,7 +326,7 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
       audit({ tenantId: admin.tenant_id, actorId: admin.id, action: 'owner.handover_started', targetType: 'user', targetId: to.id });
       return pending(admin.tenant_id);
     });
-    if (to.email) await mailer.send({ to: to.email, ...templates.handover({ name: to.display_name, org: tenantOf(admin.tenant_id).name, from: admin.display_name }) });
+    if (to.email) await mailer.tell({ to: to.email, ...templates.handover({ name: to.display_name, org: tenantOf(admin.tenant_id).name, from: admin.display_name }) });
     return handoverView(h);
   }
 
