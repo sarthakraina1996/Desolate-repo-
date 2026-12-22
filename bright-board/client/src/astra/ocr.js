@@ -107,3 +107,27 @@ export async function recognise(store, pane, { onProgress } = {}) {
     return { text: String(data.text || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(), confidence: Math.round(data.confidence || 0) };
   } finally { progressFn = null; }
 }
+
+// Tidies what the reader makes of handwritten maths. A digit straight after a letter is taken as
+// a power (nobody writes x2 for 2x); the person sees and corrects the draft before it is used.
+export function tidyMaths(text) {
+  return String(text).split('\n').map((l) => l.trim()
+    .replace(/[—–−_]/g, '-').replace(/[×*]/g, '×').replace(/[X]/g, 'x').replace(/(?<=\d)[oO]|[oO](?=\d)/g, '0')
+    .replace(/([a-z])\s?(\d)(?!\d)/g, '$1^$2').replace(/={2,}|=\s*=/g, '=').replace(/-{2,}/g, '-').replace(/\s*([=+×/-])\s*/g, ' $1 ').replace(/\s+/g, ' ').trim())
+    .filter((l) => /[\da-z]/i.test(l)).join('\n');
+}
+// Reads handwritten maths strokes with a reader limited to the characters of school algebra.
+export async function recogniseMaths(objects, { onProgress } = {}) {
+  const image = await inkImage(objects);
+  if (!image) throw new Error('There is no handwriting to read here.');
+  progressFn = (m) => onProgress?.(m.status === 'recognizing text' ? `Reading… ${Math.round((m.progress || 0) * 100)}%` : 'Preparing the reader on this device…');
+  const w = await worker();
+  try {
+    await w.setParameters({ tessedit_char_whitelist: '0123456789xyabcntX+-=()/.^', tessedit_pageseg_mode: '6' });
+    const { data } = await w.recognize(image);
+    return { text: tidyMaths(data.text || ''), confidence: Math.round(data.confidence || 0) };
+  } finally {
+    progressFn = null;
+    await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }).catch(() => {});
+  }
+}

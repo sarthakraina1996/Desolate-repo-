@@ -77,7 +77,7 @@ function polylineOf(o) {
 export function hits(o, x, y, r) {
   const b = objectBounds(o);
   if (x < b.x - r || y < b.y - r || x > b.x + b.w + r || y > b.y + b.h + r) return false;
-  if (o.type === 'text' || o.type === 'image') return true;
+  if (o.type !== 'stroke' && o.type !== 'shape') return true;
   const pl = polylineOf(o);
   const tol = r + (o.width || 2) / 2;
   if (pl.length === 1) return Math.hypot(pl[0][0] - x, pl[0][1] - y) <= tol;
@@ -105,5 +105,8 @@ export const PAPER = {
   dots: { size: 24, el: (c) => `<circle cx="12" cy="12" r="1.1" fill="${c}"/>` },
   squared: { size: 32, el: (c) => `<path d="M32 0H0V32" fill="none" stroke="${c}" stroke-width="0.8"/>` },
   ruled: { size: 36, el: (c) => `<path d="M0 35.5H36" stroke="${c}" stroke-width="0.9"/>` },
+  // One board centimetre is 40 units; the ruler and compass measure in the same centimetres.
+  graph: { size: 40, el: (c) => `<path d="M8 0V40M16 0V40M24 0V40M32 0V40M0 8H40M0 16H40M0 24H40M0 32H40" fill="none" stroke="${c}" stroke-width="0.35"/><path d="M40 0H0V40" fill="none" stroke="${c}" stroke-width="1.1"/>` },
+  isometric: { size: 34.641, h: 20, el: (c) => `<path d="M0 0L34.641 20M0 20L34.641 0M0 0V20M17.3205 0V20" fill="none" stroke="${c}" stroke-width="0.7"/>` },
   plain: null,
 };

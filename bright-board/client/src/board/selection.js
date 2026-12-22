@@ -12,6 +12,18 @@ export function reportSelection(pane, page, ids) {
   current = next;
   listeners.forEach((f) => f());
 }
+
+// Asks the page to select objects just added by a panel (switch to the Select tool first).
+let wanted = null;
+const wantListeners = new Set();
+export function requestSelection(pane, page, ids) { wanted = { pane, page, ids, n: (wanted?.n || 0) + 1 }; wantListeners.forEach((f) => f()); }
+export function useSelectionRequest() {
+  return useSyncExternalStore((f) => { wantListeners.add(f); return () => wantListeners.delete(f); }, () => wanted);
+}
+// Asks the board screen to open the maths panel on a tab.
+const openListeners = new Set();
+export const onOpenMaths = (f) => { openListeners.add(f); return () => openListeners.delete(f); };
+export const openMaths = (tab) => openListeners.forEach((f) => f(tab));
 export const getSelection = () => current;
 export function useSelection() {
   return useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, getSelection);

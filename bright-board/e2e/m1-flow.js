@@ -14,6 +14,7 @@ import { loadConfig } from '../server/config.js';
 import { createApp } from '../server/app.js';
 import { totp } from '../server/security.js';
 import { readPackage } from '../shared/package.js';
+import { freePort } from './port.js';
 
 // Playwright is used from the project if installed, otherwise from the global install.
 let chromium;
@@ -25,7 +26,7 @@ fs.mkdirSync(out, { recursive: true });
 if (!fs.existsSync(path.join(root, 'client', 'dist', 'index.html'))) throw new Error('Run npm run build first.');
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-e2e-'));
-const port = 4300 + Math.floor(Math.random() * 500);
+const port = await freePort();
 const base = `http://localhost:${port}`;
 const config = loadConfig({ BB_ENV: 'development', BB_PORT: String(port), BB_PUBLIC_URL: base, BB_DATA_DIR: dataDir, BB_SECRET: 'e2e-'.padEnd(64, 'x'), BB_MAIL_TRANSPORT: 'capture', BB_RATE_LIMIT_SCALE: '50' });
 const app = createApp({ config });

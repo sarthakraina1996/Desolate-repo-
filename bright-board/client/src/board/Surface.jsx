@@ -6,7 +6,13 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { uid, transformObject } from '@shared/board-model.js';
 import { detectShape, detectArrowHead, SNAP_CONFIDENCE } from '@shared/shapes.js';
 import { strokePath, strokeOutline, outlineToPath, shapeSvg, hits, inRect, unionBounds, PAPER } from './ink.js';
-import { reportSelection } from './selection.js';
+import { reportSelection, useSelectionRequest, openMaths } from './selection.js';
+import { useMaths, mathsSvg } from '../maths/render.js';
+import { useKit, setKit, kitOut } from '../maths/kit.js';
+import Instruments, { Guide } from '../maths/Instruments.jsx';
+import GraphScrub from '../maths/GraphScrub.jsx';
+import { CM } from '@shared/units.js';
+import { primitives, nearRulerEdge, rulerSnap, protractorAngle, polar, cmText, norm360 } from '@shared/geometry.js';
 
 const HOLD_MS = 450;
 const HOLD_STILL = 4; // screen px
@@ -56,6 +62,15 @@ export default function Surface({
   useEffect(() => () => clearTimeout(laserOff.current), []);
 
   useEffect(() => { setSelection([]); setEditing(null); }, [page, paneId, tool.tool]);
+
+  const wanted = useSelectionRequest();
+  useEffect(() => { if (wanted && wanted.pane === paneId && wanted.page === page && tool.tool === 'select') setSelection(wanted.ids); }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The ruler, protractor and compass, when they are out on this pane.
+  const kit = useKit();
+  const kitHere = kit.pane === paneId && kitOut(kit) && !readOnly;
+  const prims = kitHere ? primitives(objects) : null; // objects are edited in place, so this is not memoised
+  const [guide, setGuide] = useState(null);
 
   const toWorld = useCallback((e) => {
     const r = host.current.getBoundingClientRect();
@@ -144,6 +159,18 @@ export default function Surface({
     if (editing) { commitText(); return; }
 
     const w = toWorld(e);
+    if (kitHere && (t.tool === 'pen' || t.tool === 'shapes')) {
+      const z = viewRef.current.zoom;
+      // From the protractor's centre: a ray at a whole number of degrees.
+      if (kit.protractor && Math.hypot(w.x - kit.protractor.x, w.y - kit.protractor.y) <= 26 / z) { g.current = { kind: 'ray', at: kit.protractor }; return; }
+      // Close to the ruler's edge: a straight line along it, measured from where it starts.
+      if (kit.ruler && nearRulerEdge(kit.ruler, w, 20 / z)) {
+        const from = rulerSnap(kit.ruler, w, prims, 13 / z);
+        g.current = { kind: 'rule', ruler: kit.ruler, from };
+        setGuide({ x1: from.x, y1: from.y, x2: from.x, y2: from.y, label: '0.0 cm', snaps: from.snapped ? [from] : [] });
+        return;
+      }
+    }
     if (t.tool === 'pen' || t.tool === 'highlighter' || t.tool === 'shapes') {
       const hl = t.tool === 'highlighter';
       const stroke = {
@@ -207,6 +234,23 @@ export default function Surface({
     }
     if (s.kind === 'pan') { setView({ ...s.v0, x: s.v0.x + e.clientX - s.sx, y: s.v0.y + e.clientY - s.sy }); return; }
     if (s.kind === 'laser') { laserAt(toWorld(e)); return; }
+    if (s.kind === 'rule') {
+      const to = rulerSnap(s.ruler, toWorld(e), prims, 13 / viewRef.current.zoom, s.from.t);
+      s.line = { x1: s.from.x, y1: s.from.y, x2: to.x, y2: to.y };
+      setGuide({ ...s.line, label: cmText(Math.abs(to.t - s.from.t)), snaps: [s.from, to].filter((p) => p.snapped) });
+      return;
+    }
+    if (s.kind === 'ray') {
+      const w = toWorld(e);
+      const mm = CM / 10;
+      const r = Math.round(Math.hypot(w.x - s.at.x, w.y - s.at.y) / mm) * mm;
+      const deg = Math.round(protractorAngle(s.at, w)) % 360;
+      const end = polar(s.at.x, s.at.y, r, s.at.angle - deg);
+      s.deg = deg;
+      s.line = { x1: s.at.x, y1: s.at.y, x2: end.x, y2: end.y };
+      setGuide({ ...s.line, label: `${deg}°`, snaps: [] });
+      return;
+    }
     const evs = e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e];
     if (s.kind === 'ink') {
       for (const ev of evs) {
@@ -244,6 +288,7 @@ export default function Surface({
     if (s.kind === 'pinch') { if (ptrs.current.size === 0) g.current = null; return; }
     g.current = null;
     if (s.kind === 'laser') { if (e.pointerType === 'touch') laserHide(600); return; }
+    if (s.kind === 'rule' || s.kind === 'ray') { setGuide(null); if (e.type !== 'pointercancel') finishGuided(s); return; }
     if (s.kind === 'ink') finishInk(s, e.type === 'pointercancel');
     else if (s.kind === 'erase') {
       if (s.ids.size) apply({ kind: 'remove', pane: paneId, page, ids: [...s.ids] });
@@ -258,6 +303,30 @@ export default function Surface({
       if (moved) apply({ kind: 'update', pane: paneId, page, before: selected, after: selected.map((o) => transformObject(o, drag)) });
       setDrag(null);
     }
+  };
+
+  // A line drawn with an instrument is exact. With Write measurements on, its length or angle is
+  // written beside it as ordinary text, in the same undo step.
+  const shapeOf = (shape) => ({ id: uid('sh'), type: 'shape', shape, color: toolRef.current.color, width: Math.max(2, toolRef.current.width * 0.8) });
+  const label = (x, y, text, size = 20) => ({ id: uid('t'), type: 'text', x: x - text.length * size * 0.28, y: y + size * 0.35, text, size, color: toolRef.current.color, font: 'sans' });
+  const finishGuided = (s) => {
+    const l = s.line;
+    if (!l || Math.hypot(l.x2 - l.x1, l.y2 - l.y1) < 3) return;
+    const add = [shapeOf({ kind: 'line', ...l })];
+    if (kit.labels && s.kind === 'rule') {
+      // On the open side of the ruler, clear of the line at any slope and of other writing.
+      const text = cmText(Math.hypot(l.x2 - l.x1, l.y2 - l.y1));
+      const wide = text.length * 5.6;
+      const away = 14 + Math.abs(Math.cos((s.ruler.angle * Math.PI) / 180)) * 8 + Math.abs(Math.sin((s.ruler.angle * Math.PI) / 180)) * wide;
+      const spot = (f) => polar(l.x1 + (l.x2 - l.x1) * f, l.y1 + (l.y2 - l.y1) * f, away, s.ruler.angle - 90);
+      const taken = objects.filter((o) => o.type === 'text' || o.type === 'math').map((o) => unionBounds([o]));
+      const p = [0.5, 0.3, 0.7, 0.2, 0.8].map(spot).find((q) => !taken.some((b) => q.x + wide > b.x && q.x - wide < b.x + b.w && q.y + 12 > b.y && q.y - 12 < b.y + b.h)) || spot(0.5);
+      add.push(label(p.x, p.y, text));
+    } else if (kit.labels && s.deg > 0) {
+      const p = polar(s.at.x, s.at.y, s.deg < 30 ? 92 : 66, s.at.angle - s.deg / 2);
+      add.push({ ...shapeOf({ kind: 'arc', cx: s.at.x, cy: s.at.y, r: 40, start: norm360(s.at.angle), sweep: -s.deg }), width: 2 }, label(p.x, p.y, `${s.deg}°`));
+    }
+    apply({ kind: 'add', pane: paneId, page, objects: add });
   };
 
   const finishInk = (s, cancelled) => {
@@ -338,7 +407,7 @@ export default function Surface({
       <svg className="ink" width="100%" height="100%">
         {pattern && (
           <defs>
-            <pattern id={`paper-${paneId}`} width={pattern.size} height={pattern.size} patternUnits="userSpaceOnUse"
+            <pattern id={`paper-${paneId}`} width={pattern.size} height={pattern.h || pattern.size} patternUnits="userSpaceOnUse"
               patternTransform={`translate(${v.x} ${v.y}) scale(${v.zoom})`} dangerouslySetInnerHTML={{ __html: pattern.el(paper === 'ruled' ? '#cfdaf0' : '#c3cde0') }} />
           </defs>
         )}
@@ -352,6 +421,12 @@ export default function Surface({
             <circle r={5.5 / v.zoom} fill="#e5162b" />
             <circle r={2 / v.zoom} fill="#fff" fillOpacity="0.85" />
           </g>
+          {kitHere && (
+            <Instruments kit={kit} setKit={(k, val) => setKit({ [k]: val })} zoom={v.zoom} prims={prims}
+              frame={host.current && { x: -v.x / v.zoom, y: -v.y / v.zoom, w: host.current.clientWidth / v.zoom, h: host.current.clientHeight / v.zoom }} toWorld={toWorld} color={tool.color} width={Math.max(2, tool.width * 0.8)}
+              onArc={(shape) => apply({ kind: 'add', pane: paneId, page, objects: [shapeOf(shape)] })} />
+          )}
+          {guide && <Guide g={guide} z={v.zoom} color={tool.color} width={Math.max(2, tool.width * 0.8)} />}
           {ghost && <GhostShape res={ghost} width={tool.width} />}
           {marquee && <rect className="marquee" x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} strokeWidth={1 / v.zoom} />}
           {selBounds && tool.tool === 'select' && (
@@ -364,6 +439,10 @@ export default function Surface({
         </g>
       </svg>
       {ghost && <div className="ghost-label" role="status">{ghost.label} · lift to snap</div>}
+      {selected.length === 1 && selected[0].type === 'graph' && !drag && !readOnly && tool.tool === 'select' && (
+        <GraphScrub key={selected[0].id} graph={selected[0]} view={v} height={host.current?.clientHeight || 0} onEdit={() => openMaths('graph')}
+          change={(next, merge) => { const now = objects.find((o) => o.id === next.id); if (now) apply({ kind: 'update', pane: paneId, page, before: [now], after: [next] }, { merge }); }} />
+      )}
       {editing && (
         <textarea className="text-editor" autoFocus value={editing.text} aria-label="Text on board"
           style={{ left: v.x + editing.x * v.zoom, top: v.y + (editing.y - editing.size) * v.zoom, fontSize: editing.size * v.zoom, color: editing.color, fontFamily: editing.font === 'sans' ? 'var(--font)' : 'var(--hand)' }}
@@ -398,7 +477,15 @@ export function ObjectEl({ o, mediaUrl }) {
     );
   }
   if (o.type === 'image') return <MediaImage o={o} mediaUrl={mediaUrl} />;
+  if (o.type === 'math' || o.type === 'graph') return <MathsEl o={o} />;
   return null;
+}
+
+// Typeset maths and graphs; until the engine has loaded, their text stands in.
+function MathsEl({ o }) {
+  const ready = useMaths();
+  if (!ready) return o.type === 'graph' ? <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={14} fill="#fff" stroke="#ced7e7" /> : <text x={o.x} y={o.y + o.h * 0.75} fill={o.color} fontSize={o.size * 0.8} fontFamily="Manrope, sans-serif">{o.src}</text>;
+  return <g data-maths={o.type} data-mark={o.mark} aria-label={o.type === 'math' ? o.src : o.fns.map((f) => f.src).join(', ')} role="img" dangerouslySetInnerHTML={{ __html: mathsSvg(o) }} />;
 }
 
 function MediaImage({ o, mediaUrl }) {

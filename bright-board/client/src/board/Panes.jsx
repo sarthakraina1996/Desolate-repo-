@@ -11,7 +11,7 @@ import { getter, displayCell, verifyCell, colName, refOf, parseRange } from '@sh
 
 const PDF_SCALE = 1.5; // world units per PDF point
 const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', empty: 'plus' };
-const BG_LABEL = { dots: 'Dots', plain: 'Plain', squared: 'Squared', ruled: 'Ruled' };
+const BG_LABEL = { dots: 'Dots', plain: 'Plain', squared: 'Squared', ruled: 'Ruled', graph: 'Graph paper (cm)', isometric: 'Isometric' };
 
 // Pane frame: header with title, page controls and a menu; content below.
 export function PaneFrame({ pane, active, maximised, onActivate, menu, controls, children, slotLabel }) {

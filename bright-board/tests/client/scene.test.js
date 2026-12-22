@@ -50,3 +50,15 @@ test('the frame is the area the presenter is looking at, in page units', () => {
   assert.equal(cleanFrame({ x: 0, y: 0, w: 0, h: 1 }), null);
   assert.equal(cleanFrame({ x: 'a', y: 0, w: 1, h: 1 }), null);
 });
+
+test('polygons, arcs, maths and graphs reach the audience intact; extra fields do not', () => {
+  const tri = cleanObject({ id: 'p', type: 'shape', color: '#223F86', width: 3, shape: { kind: 'polygon', points: [[0, 0], [10, 0], [5, 8]] } });
+  assert.deepEqual(tri.shape.points, [[0, 0], [10, 0], [5, 8]]);
+  assert.deepEqual(cleanObject({ id: 'a', type: 'shape', shape: { kind: 'arc', cx: 1, cy: 2, r: 30, start: 0, sweep: 90 } }).shape, { kind: 'arc', cx: 1, cy: 2, r: 30, start: 0, sweep: 90 });
+  const eq = cleanObject({ id: 'm', type: 'math', x: 1, y: 2, w: 30, h: 10, size: 20, color: '#223F86', src: 'x = 2', tex: 'x = 2', mark: 'bad', note: 'private' });
+  assert.equal(eq.mark, 'bad');
+  assert.ok(!('note' in eq));
+  const g = cleanObject({ id: 'g', type: 'graph', x: 0, y: 0, w: 100, h: 100, fns: [{ src: 'a x', color: 'red' }], params: { a: 2, __proto__x: 3 }, view: { x0: 1, x1: 1, y0: 0, y1: 1 } });
+  assert.equal(g, null);
+  assert.deepEqual(cleanObject({ id: 'g', type: 'graph', x: 0, y: 0, w: 100, h: 100, fns: [{ src: 'a x', color: 'red' }], params: { a: 2 } }).fns, [{ src: 'a x', color: '#223F86' }]);
+});

@@ -104,13 +104,16 @@ export function useBoard(owner, id) {
 
   // Applies an edit and records it for undo. Returns the inverse so callers can offer
   // one-step actions such as "Keep original".
-  const apply = useCallback((op) => {
+  // Updates that share a `merge` key (one slide of a graph's letter) are one step for Undo.
+  const apply = useCallback((op, { merge } = {}) => {
     const b = boardRef.current;
     const inv = inverse(b, op);
     applyOp(b, op);
     commit(op);
     const h = hist(op.pane);
-    h.undo.push({ op, inv });
+    const last = h.undo[h.undo.length - 1];
+    if (merge && last?.merge === merge && op.kind === 'update') { last.op = { ...op, before: last.op.before }; h.redo = []; bump(); return last.inv; }
+    h.undo.push({ op, inv, merge });
     if (h.undo.length > 500) h.undo.shift();
     h.redo = [];
     bump();

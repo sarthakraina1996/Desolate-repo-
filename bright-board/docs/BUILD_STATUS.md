@@ -1,6 +1,6 @@
 # Bright Board build status
 
-Last updated: 2026-12-21. Branch `claude/affectionate-einstein-c1o5qh`.
+Last updated: 2026-12-22. Branch `claude/affectionate-einstein-c1o5qh`.
 
 The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md`
 (sections §1–§11) with `reference/START-HERE.txt`. Visual references live in
@@ -15,7 +15,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
 | M2 admin, cloud saves, conflicts, documents | Done except work that needs outside accounts or converters: Drive/OneDrive, live Google/Microsoft tests, PPTX/ODT/old Office, CAD/BIM | E2E 9/9 sync, 12/12 documents, 10/10 admin; `npm audit` clean |
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). Not done: breakout groups, translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media |
-| M4 Astra | In progress (slices 1–3 done). Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule. Not done: a run against a real model, a real Google call, measured handwriting accuracy, embeddings, voice, specialist tools, LMS | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation); E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google); benchmark without a model 55/55 run, 153 skipped |
+| M4 Astra | In progress (slices 1–4 done). Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model. Not done: a run against a real model, a real Google call, measured handwriting accuracy, embeddings, voice, corporate templates, 3D and simulations, LMS | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths; benchmark without a model 55/55 run, 153 skipped |
 | M5 hardening and packaging | Not started | |
 
 ## M1 requirement checklist
@@ -123,7 +123,14 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Zero unauthorised access, zero invented links, ≥98% supported actions before automatic low-risk commands | The runner measures all three and prints the verdict. No automatic commands exist; the bar has not been measured against a model | same |
 | Web search via Google grounding (opt-in) or an "Open Google Search" link | Built: Gemini API `generateContent` with the `googleSearch` tool, server-side key, organisation opt-in (off by default), daily cap per organisation, timeout and token cap. The query is cleaned on the server (emails, links, money, phone and account numbers, organisation names and member IDs), shown, editable and approved before it is sent, and checked again. Answers show [wN] citations, title, publisher, exact URL (redirects resolved only to public HTTPS), retrieval time, and Google's suggestions in a sandboxed frame; nothing is stored and the audit holds no query. **Tested only against a fake Google endpoint; no real call was made. Google's display, attribution, retention and billing rules could not be read from this environment and must be checked before turning it on** | `server/astra/web.js`, `client/src/astra/WebResearch.jsx`, `docs/ASTRA.md` |
 | Prepare the next session | Done. After a session ends its hosts review it: unanswered questions, poll results and attendance come from the server; covered topics, homework, gaps and course outline (classes) or summary, decisions and actions (meetings) are written by the host or drafted by Astra with a citation for every item. Owners and due dates are never invented: kept only when a participant or an exact date is in the cited source, otherwise left for a person. An approved review starts a draft for the next session in the series (linked to the schedule, changeable): objectives, timed plan, revision, examples, diagram, quiz with private answer key and homework, or objectives, briefing and an agenda that follows up open items. Each section is edited, approved, skipped or regenerated on its own; overrunning plans are refused; drafts are private until approved, then readable by the next session's hosts; approved sections become board pages with Undo. One job per section in a restart-safe queue, so a reconnect does not duplicate work | `server/services/prep.js`, `client/src/pages/Prepare.jsx` |
-| Specialist tools, LMS/ERP connectors, voice and captions | Not done (later in M4) | |
+| Scientific calculator, verified symbolic calculations (§10) | Done. An own engine over a reduced mathjs parser (arithmetic only: no code, assignment or property access) keeps fractions exact and says when a value is rounded. Solves linear, quadratic and factorable polynomial equations, equations with letters underneath, up to six linear equations together and simple rearranging; other equations get a numerical search that is labelled as one. Every answer is put back into the original. Expand, factorise, differentiate | `shared/maths.js`, `client/src/maths/MathsPanel.jsx` |
+| Check working | Done. Marks typeset lines in place, green tick or red underline on the first wrong line only; later lines that merely follow from it are not marked wrong. "Checked exactly" and "Tested with numbers, not a proof" are told apart | `shared/maths.js`, `client/src/maths/work.js` |
+| Maths typesetting | Done. Typed maths or LaTeX (MathJax base + ams, as vector paths), editable afterwards, in exports and the audience view | `client/src/maths/typeset.js`, `render.js` |
+| Maths handwriting | Rough. The page's ink is read on the device as a draft with its confidence, to correct before use; the ink is never changed. Only one simple line has been tested, drawn by script; powers, fractions and real pens are not measured | `client/src/astra/ocr.js` |
+| Graphing | Done. Up to six formulas, key points, degree and π axes. Letters become sliders on the board that bend the curve live, also for the audience, in one Undo | `client/src/maths/GraphScrub.jsx`, `render.js` |
+| Ruler, compass, protractor, grids, geometry | Done. Draw along the ruler to the millimetre, arcs and circles with the compass, angles to the degree; points catch on ends and crossings, lengths and angles can be written in. Graph (cm), squared and isometric paper. Centimetres are the board's own, not the screen's | `shared/geometry.js`, `client/src/maths/Instruments.jsx` |
+| Astra: verify, solve, graph | Done without a model: the maths engine answers from the prompt or the scope, with preview, Add and Undo | `client/src/astra/mathsAsk.js`, `MathsItem.jsx` |
+| Corporate templates, 3D and simulations, LMS/ERP connectors, voice and captions | Not done (later in M4) | |
 
 ## Commands
 
@@ -177,9 +184,10 @@ secret is used per process, so MFA secrets and sessions don't survive a
 restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 (gitignored).
 
-## Evidence (last run 2026-12-21)
+## Evidence (last run 2026-12-22)
 
-- `npm test`: 155 tests, 155 pass (8 preparation tests with a scripted model:
+- `npm test`: 173 tests, 173 pass (13 maths engine tests, 4 geometry tests,
+  maths in the audience scene; 8 preparation tests with a scripted model:
   facts from the session, only hosts see a review, a drafted item without a
   source is left out, no student names sent, two asks make one job, outline
   progress, sections drafted with citations, an overrunning plan refused,
@@ -205,8 +213,9 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   pinned to 8.1.12 there through an override; exceljs removed; Vite bumped to 6.4.6 for
   the dev-server advisories).
 - `npm run build`: succeeds. pdf.js, mammoth and the EPUB reader are split and
-  loaded on demand; the 940 KB ExcelJS chunk is gone.
-- `npm run e2e` runs eleven browser checks against in-process servers with
+  loaded on demand; the 940 KB ExcelJS chunk is gone. The maths engine (398 KB)
+  and typesetting (1.6 MB, 586 KB compressed) load only when maths is used.
+- `npm run e2e` runs twelve browser checks against in-process servers with
   capture mail; screenshots and results go to `e2e/output/` (gitignored):
   - `e2e/m1-flow.js`: 25/25 (bootstrap to offline reopen, including the
     sample XLSX opened with the new reader and its total verified).
@@ -268,6 +277,13 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
     and Undo removes it; text in a picture is read on the device (about 1 s),
     approved and then cited by Find as "(recognised text, checked)"; block
     capitals "FILM" drawn with the pen are read as "FILM".
+  - `e2e/m4-maths.js`: 13/13, no model: 1/3 + 1/6 stays 1/2 and Ans works; a
+    quadratic is solved, checked and put on the board; working is marked in
+    place; a graph's letter slides and one Undo takes it back; a perpendicular
+    bisector is built with ruler and compass and its ends match the exact
+    crossings; a 60° angle; handwriting as a draft; Astra solve, check and
+    graph; PNG export; the audience sees the graph move but no instruments;
+    tools do not overlap at five widths from 1440 to 390 px; offline reload.
   - `e2e/m4-prepare.js`: 8/8 with a scripted model: a class taught from a
     board ends; Live sessions offers its review with the unanswered question
     and poll; Astra's draft cites "Whiteboard · page 1" and the prompt holds no
@@ -298,7 +314,8 @@ sent to Google.
 
 ## Licences
 
-Manrope and Caveat: SIL OFL 1.1. pdfjs-dist: Apache-2.0. nodemailer: MIT-0.
+Manrope and Caveat: SIL OFL 1.1. mathjs and mathjax-full (with its
+speech-rule-engine, mj-context-menu and mhchemparser): Apache-2.0. pdfjs-dist: Apache-2.0. nodemailer: MIT-0.
 mammoth: BSD-2-Clause. tesseract.js and tesseract.js-core: Apache-2.0;
 @tesseract.js-data/eng and /hin: MIT (Tesseract `4.0.0_best_int` data,
 Apache-2.0 upstream). node-llama-cpp (Astra service only): MIT; model weights are
@@ -358,7 +375,13 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
   host's device, so a board edited elsewhere and not synced is not seen; series
   are matched by host, kind and classes (or title), not by a timetable; the
   draft's quality with a real model is unmeasured.
-- Astra has no voice, captions, specialist tools or LMS connectors.
+- Maths: no integration, matrices as calculations, statistics, inequalities with
+  letters, or non-linear equations solved together; "tested with numbers" is not
+  a proof. Typeset maths needs a formula in the notation the panel accepts.
+  Handwritten maths is a rough draft (see the checklist).
+- Phone width (390 px) is checked for layout only; the board is designed for a
+  laptop or panel.
+- Astra has no voice, captions, corporate templates or LMS connectors.
 - The Astra service runs one request at a time on CPU unless `ASTRA_GPU=auto`.
 
 ## Next task
@@ -369,8 +392,8 @@ GGUF file: download one where huggingface.co is reachable, then
 `BB_ASTRA_URL=http://127.0.0.1:4200 npm run astra:eval`); have the scenarios
 reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
-Then the rest of M4 (specialist tools for maths and corporate templates, LMS
-connectors, voice and captions) or the rest of M3, as the owner decides; then M5 hardening. Resume with:
+Then the rest of M4 (corporate templates such as Kanban, SWOT and timelines; LMS
+connectors; voice and captions) or the rest of M3, as the owner decides; then M5 hardening. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

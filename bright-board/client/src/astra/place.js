@@ -32,7 +32,7 @@ export function boundsOf(o) {
     const lines = String(o.text).split('\n');
     return { x: o.x, y: o.y - o.size, w: textWidth(lines, o.size), h: lines.length * o.size * 1.2 };
   }
-  if (o.type === 'image') return { x: o.x, y: o.y, w: o.w, h: o.h };
+  if (o.type === 'image' || o.type === 'math' || o.type === 'graph') return { x: o.x, y: o.y, w: o.w, h: o.h };
   const pts = o.type === 'stroke' ? o.points.map(([x, y]) => ({ x, y })) : o.type === 'shape' ? shapeOutline(o.shape, 8) : [];
   if (!pts.length) return null;
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
@@ -40,7 +40,7 @@ export function boundsOf(o) {
 }
 
 // The lowest point of existing content inside the visible frame, so new text goes below it.
-function freeSpot(objects, frame, need) {
+export function freeSpot(objects, frame, need) {
   const left = frame.x + Math.min(60, frame.w * 0.05);
   const inView = (objects || []).map(boundsOf).filter((b) => b && b.x < frame.x + frame.w && b.x + b.w > frame.x && b.y < frame.y + frame.h && b.y + b.h > frame.y);
   const bottom = inView.reduce((m, b) => Math.max(m, b.y + b.h), frame.y + 20);

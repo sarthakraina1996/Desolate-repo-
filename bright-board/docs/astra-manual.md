@@ -74,11 +74,26 @@ sending, Bright Board shows who can open it, whether downloading is allowed and 
 You can copy the link, show a QR code, open a WhatsApp or email draft you send yourself, or email
 the people invited to the session. Copies that were already downloaded cannot be recalled.
 
+## Maths and geometry
+
+Choose Maths in the dock, or open the BR launcher and choose Maths. Calculate keeps fractions exact
+and shows ≈ when an answer is rounded; Deg and Rad set the angle unit. Algebra solves equations,
+checks working line by line, factorises, expands and differentiates. Mark these lines puts a green
+tick on right lines and a red underline on the first wrong one. Read this page's handwriting makes a
+draft for you to correct; your ink stays as it is. Equation typesets what you type, or LaTeX. Graph
+plots formulas: a letter such as a in y = a x^2 becomes a slider, on the board too when the graph is
+selected. Geometry takes out the ruler, protractor or compass and sets graph, squared or isometric
+paper. Draw along the ruler's red edge for a straight line. Drag the compass pencil to draw an arc.
+Draw out from the protractor's centre to make an angle. Points catch on line ends and crossings.
+Students in a live session see what you draw, not the instruments. Maths works offline and needs no
+model.
+
 ## Astra scopes
 
 Astra only reads what you choose: the selection, the current page, the current pane, the whole
-board, or this help. The chosen scope is shown before you ask. Handwriting is not read yet; typed
-text, documents, PDF text and workbook cells are. Astra cites where each part of an answer comes
+board, or this help. The chosen scope is shown before you ask. Typed
+text, documents, PDF text and workbook cells are read directly. Handwriting, pictures and scans are
+read only when you choose Read, and you check the text first. Astra cites where each part of an answer comes
 from; select a citation to go to that page.
 
 ## Review a session and prepare the next one

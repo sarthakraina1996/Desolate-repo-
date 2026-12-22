@@ -343,6 +343,14 @@ export function detectArrowHead(points, lines, { scale = 1 } = {}) {
 }
 
 // ---------------- geometry for rendering and hit-testing ----------------
+// Points along a compass arc; angles in degrees, clockwise on screen (y grows downwards).
+export function arcPoints(a, steps = 64) {
+  const n = Math.max(2, Math.ceil((steps * Math.abs(a.sweep)) / 360));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = ((a.start + (a.sweep * i) / n) * Math.PI) / 180;
+    return { x: a.cx + a.r * Math.cos(t), y: a.cy + a.r * Math.sin(t) };
+  });
+}
 export function shapeOutline(shape, steps = 64) {
   if (shape.kind === 'line' || shape.kind === 'arrow') return [{ x: shape.x1, y: shape.y1 }, { x: shape.x2, y: shape.y2 }];
   if (shape.kind === 'ellipse') {
@@ -361,6 +369,7 @@ export function shapeOutline(shape, steps = 64) {
     });
     return pts;
   }
+  if (shape.kind === 'arc') return arcPoints(shape, steps);
   if (shape.kind === 'polygon') return [...shape.points, shape.points[0]].map(([x, y]) => ({ x, y }));
   return [];
 }
@@ -383,6 +392,11 @@ export function shapePath(shape, width = 4) {
   if (shape.kind === 'ellipse') {
     const r = shape.rotation || 0;
     return { ellipse: { cx: shape.cx, cy: shape.cy, rx: shape.rx, ry: shape.ry, transform: r ? `rotate(${r} ${shape.cx} ${shape.cy})` : undefined } };
+  }
+  if (shape.kind === 'arc') {
+    if (Math.abs(shape.sweep) >= 359.99) return { ellipse: { cx: shape.cx, cy: shape.cy, rx: shape.r, ry: shape.r } };
+    const at = (deg) => `${round(shape.cx + shape.r * Math.cos((deg * Math.PI) / 180))} ${round(shape.cy + shape.r * Math.sin((deg * Math.PI) / 180))}`;
+    return { d: `M${at(shape.start)}A${round(shape.r)} ${round(shape.r)} 0 ${Math.abs(shape.sweep) > 180 ? 1 : 0} ${shape.sweep > 0 ? 1 : 0} ${at(shape.start + shape.sweep)}` };
   }
   const pts = shapeOutline(shape);
   let d = pts.map((p, i) => `${i ? 'L' : 'M'}${round(p.x)} ${round(p.y)}`).join('');

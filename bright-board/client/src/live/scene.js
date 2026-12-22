@@ -2,14 +2,16 @@
 // board model, never from the screen, so tools, panels, chat, people, notes and notifications
 // cannot end up in it. Every field is copied from an allow-list, and the receiving side cleans
 // it again before drawing.
+import { BACKGROUNDS, cleanMaths } from '../../../shared/board-model.js';
+
 const r1 = (n) => Math.round(n * 10) / 10;
 const r2 = (n) => Math.round(n * 100) / 100;
 const COLOR = /^#[0-9a-f]{3,8}$/i;
 const color = (c) => (typeof c === 'string' && COLOR.test(c) ? c : '#223F86');
 const n = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const STROKE_TOOLS = ['pen', 'pencil', 'marker', 'brush', 'highlighter'];
-const SHAPE_KINDS = ['line', 'arrow', 'rect', 'ellipse', 'triangle', 'polygon'];
-export const BACKGROUNDS = ['plain', 'dots', 'squared', 'ruled'];
+const SHAPE_KINDS = ['line', 'arrow', 'rect', 'ellipse', 'triangle', 'polygon', 'arc'];
+export { BACKGROUNDS };
 
 function points(list, max = 6000) {
   const out = [];
@@ -26,7 +28,7 @@ function cleanShape(sh) {
     if (k === 'kind') continue;
     if (typeof v === 'number' && Number.isFinite(v)) out[k] = r1(v);
     else if (typeof v === 'string' && /^(start|end|both|none)$/.test(v)) out[k] = v;
-    else if (Array.isArray(v)) out[k] = v.slice(0, 64).map((q) => (q && typeof q === 'object' ? { x: r1(n(q.x)), y: r1(n(q.y)) } : null)).filter(Boolean);
+    else if (Array.isArray(v)) out[k] = v.slice(0, 64).map((q) => (Array.isArray(q) ? [r1(n(q[0])), r1(n(q[1]))] : q && typeof q === 'object' ? { x: r1(n(q.x)), y: r1(n(q.y)) } : null)).filter(Boolean);
     else if (v && typeof v === 'object' && Number.isFinite(v.x) && Number.isFinite(v.y)) out[k] = { x: r1(v.x), y: r1(v.y) };
   }
   return out;
@@ -49,6 +51,7 @@ export function cleanObject(o) {
   if (o.type === 'image' && typeof o.media === 'string') {
     return { id, type: 'image', media: o.media.slice(0, 128), x: r1(n(o.x)), y: r1(n(o.y)), w: r1(Math.max(1, n(o.w, 1))), h: r1(Math.max(1, n(o.h, 1))) };
   }
+  if (o.type === 'math' || o.type === 'graph') return cleanMaths(o, id, color(o.color));
   return null;
 }
 

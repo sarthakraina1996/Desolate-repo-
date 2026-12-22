@@ -16,6 +16,8 @@ import { WebItem } from './WebResearch.jsx';
 import { LibraryBar } from './LibraryBar.jsx';
 import { OcrItem } from './OcrItem.jsx';
 import { ocrTarget } from './ocr.js';
+import { MathsItem } from './MathsItem.jsx';
+import { mathsAsk } from './mathsAsk.js';
 
 const COMMANDS = [
   ['ask', 'Ask', 'Ask about this scope…'],
@@ -26,7 +28,12 @@ const COMMANDS = [
   ['quiz', 'Quiz', 'How many questions, what level? (optional)'],
   ['diagram', 'Diagram', 'Flow of steps, or a mind map? (optional)'],
   ['search', 'Find', 'Words to find…'],
+  ['solve', 'Solve', 'An equation, or leave empty to use the scope'],
+  ['verify', 'Check', 'A statement or working, or leave empty to use the scope'],
+  ['graph', 'Graph', 'For example y = x^2 - 4, or leave empty to use the scope'],
 ];
+// Worked out by the maths engine on this device, so these never need the model.
+const MATHS = new Set(['solve', 'verify', 'graph']);
 const NEEDS_PROMPT = new Set(['ask', 'search']);
 const LANGS = [['en', 'English'], ['hi', 'हिन्दी'], ['hinglish', 'Hinglish']];
 const TOOL_LABEL = { insert_text: 'Add text to the board', insert_source_card: 'Add a source card', show_file_page: 'Show a file page', create_quiz: 'New quiz page', draw_diagram: 'New diagram page', insert_page: 'Prepared section' };
@@ -104,6 +111,17 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
     if (web) return prepareWeb();
     const id = ++n.current;
     const asked = { id, command, label: cmd[1], scope, scopeText: label, prompt: prompt.trim(), language };
+    if (MATHS.has(command)) {
+      setBusy(true);
+      try {
+        setItems((x) => [...x, { ...asked, kind: 'maths', scopeText: prompt.trim() ? 'What you typed' : label }]);
+        const maths = await mathsAsk(command, prompt.trim(), { board, activePane, scope, selection });
+        setItems((x) => x.map((it) => (it.id === id ? { ...it, maths } : it)));
+      } catch (e) {
+        setItems((x) => x.map((it) => (it.id === id ? { ...it, error: e.message } : it)));
+      } finally { setBusy(false); }
+      return;
+    }
     setBusy(true);
     try {
       const { panes, sources, skipped } = await collect(store, board, activePane, scope, selection);
@@ -155,10 +173,11 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
         )}
         {items.map((it) => (it.kind === 'prep' ? <PrepItem key={it.id} prepId={it.prepId} board={board} store={store} activePane={activePane} frameFor={frameFor} fitPage={fitPage} toast={toast} />
           : it.kind === 'ocr' ? <OcrItem key={it.id} item={{ ...it, kind: it.ocrKind }} board={board} store={store} />
+          : it.kind === 'maths' ? <MathsItem key={it.id} item={it} board={board} store={store} activePane={activePane} frameFor={frameFor} toast={toast} asked={<AskedLine item={it} />} Preview={Preview} />
           : it.kind === 'web'
           ? <WebItem key={it.id} item={it} board={board} store={store} activePane={activePane} frameFor={frameFor} toast={toast} />
           : <Answer key={it.id} item={it} board={board} store={store} frameFor={frameFor} fitPage={fitPage} goTo={goTo} toast={toast} />))}
-        {busy && <div className="astra-busy" role="status"><span className="spinner" aria-hidden="true" />{web ? 'Preparing a public query…' : command === 'search' ? 'Finding passages…' : 'Astra is reading…'}</div>}
+        {busy && <div className="astra-busy" role="status"><span className="spinner" aria-hidden="true" />{web ? 'Preparing a public query…' : MATHS.has(command) ? 'Working it out…' : command === 'search' ? 'Finding passages…' : 'Astra is reading…'}</div>}
       </div>
       {!denied && (
         <div className="astra-compose">
@@ -181,7 +200,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
           {!web && <div className="astra-commands" role="radiogroup" aria-label="Command">
             {COMMANDS.map(([k, l]) => (
               <button key={k} role="radio" aria-checked={command === k} className="astra-chip" data-testid={`astra-cmd-${k}`} onClick={() => setCommand(k)}
-                title={status?.commands?.[k]?.needsModel && model?.state !== 'ready' ? 'Needs Astra’s model. Without it, Astra shows the matching passages.' : undefined}>{l}</button>
+                title={MATHS.has(k) ? 'Worked out and checked on this device, without a model.' : status?.commands?.[k]?.needsModel && model?.state !== 'ready' ? 'Needs Astra’s model. Without it, Astra shows the matching passages.' : undefined}>{l}</button>
             ))}
           </div>}
           <div className="astra-input">

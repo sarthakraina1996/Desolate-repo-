@@ -10,8 +10,13 @@
 //         shape  { id, type:'shape', shape, color, width, raw? }   raw = the original stroke
 //         text   { id, type:'text', x, y, text, size, color, font }
 //         image  { id, type:'image', x, y, w, h, media }
+//         math   { id, type:'math', x, y, w, h, size, color, src, tex, mark? }  typeset maths; src is
+//                the plain text it came from, mark 'ok'|'bad' is a check of the working
+//         graph  { id, type:'graph', x, y, w, h, fns:[{ src, color }], params:{ a:1 }, view, angle, points }
 
-export const BACKGROUNDS = ['dots', 'plain', 'squared', 'ruled'];
+import { arcPoints } from './shapes.js';
+
+export const BACKGROUNDS = ['dots', 'plain', 'squared', 'ruled', 'graph', 'isometric'];
 export const TOOLS = ['pen', 'pencil', 'fountain', 'marker', 'highlighter'];
 export const PANE_TYPES = ['board', 'pdf', 'image', 'workbook', 'empty'];
 
@@ -186,7 +191,29 @@ export function cleanObject(o) {
     const [x, y, w, h] = vals;
     return { id: id(o.id), type: 'image', x, y, w, h, media: o.media };
   }
+  if (o.type === 'math' || o.type === 'graph') return cleanMaths(o, id(o.id), color);
   return null;
+}
+
+// Maths and graphs, shared by imports and the live scene: numbers in range, text cut to length.
+// The text is only ever read by the maths engine's allow-list and by the typesetter.
+export function cleanMaths(o, objectId, color) {
+  const [x, y, w, h] = ['x', 'y', 'w', 'h'].map((k) => num(o[k]));
+  if ([x, y, w, h].some((v) => v === null) || w <= 0 || h <= 0) return null;
+  if (o.type === 'math') {
+    const tex = str(o.tex, 4000);
+    if (!tex.trim()) return null;
+    const out = { id: objectId, type: 'math', x, y, w, h, size: num(o.size, 6, 400) ?? 36, color, src: str(o.src, 1200), tex };
+    if (o.mark === 'ok' || o.mark === 'bad') out.mark = o.mark;
+    return out;
+  }
+  const v = o.view || {};
+  const view = { x0: num(v.x0, -1e6, 1e6) ?? -10, x1: num(v.x1, -1e6, 1e6) ?? 10, y0: num(v.y0, -1e6, 1e6) ?? -10, y1: num(v.y1, -1e6, 1e6) ?? 10 };
+  if (!(view.x1 - view.x0 > 1e-6) || !(view.y1 - view.y0 > 1e-6)) return null;
+  const fns = (Array.isArray(o.fns) ? o.fns : []).slice(0, 6).map((f) => ({ src: str(f?.src, 300), color: COLOR.test(f?.color) ? f.color.toUpperCase() : '#223F86' })).filter((f) => f.src.trim());
+  const params = {};
+  for (const [k, p] of Object.entries(o.params && typeof o.params === 'object' ? o.params : {}).slice(0, 12)) if (/^[A-Za-z]{1,8}$/.test(k) && num(p, -1e6, 1e6) !== null) params[k] = p;
+  return { id: objectId, type: 'graph', x, y, w, h, fns, params, view, angle: o.angle === 'deg' ? 'deg' : 'rad', points: o.points !== false };
 }
 
 function cleanShape(s) {
@@ -205,6 +232,11 @@ function cleanShape(s) {
     const v = ['cx', 'cy', 'w', 'h'].map((k) => num(s[k]));
     if (v.some((x) => x === null)) return null;
     return { kind: 'rect', cx: v[0], cy: v[1], w: Math.abs(v[2]), h: Math.abs(v[3]), rotation: num(s.rotation, -360, 360) ?? 0 };
+  }
+  if (s.kind === 'arc') {
+    const v = ['cx', 'cy', 'r', 'start', 'sweep'].map((k) => num(s[k]));
+    if (v.some((x) => x === null) || !(v[2] > 0)) return null;
+    return { kind: 'arc', cx: v[0], cy: v[1], r: v[2], start: v[3] % 360, sweep: Math.max(-360, Math.min(360, v[4])) };
   }
   if (s.kind === 'polygon' && Array.isArray(s.points) && s.points.length >= 3 && s.points.length <= 64) {
     const pts = s.points.map((p) => [num(p?.[0]), num(p?.[1])]);
@@ -226,12 +258,17 @@ export function objectBounds(o) {
     const w = Math.max(...lines.map((l) => l.length)) * o.size * 0.5;
     return { x: o.x, y: o.y - o.size, w, h: lines.length * o.size * 1.2 };
   }
-  if (o.type === 'image') return { x: o.x, y: o.y, w: o.w, h: o.h };
+  if (o.type === 'image' || o.type === 'math' || o.type === 'graph') return { x: o.x, y: o.y, w: o.w, h: o.h };
   if (o.type === 'shape') {
     const s = o.shape;
     if (s.kind === 'line' || s.kind === 'arrow') return { x: Math.min(s.x1, s.x2), y: Math.min(s.y1, s.y2), w: Math.abs(s.x2 - s.x1), h: Math.abs(s.y2 - s.y1) };
     if (s.kind === 'ellipse') { const r = Math.max(s.rx, s.ry); return { x: s.cx - r, y: s.cy - r, w: 2 * r, h: 2 * r }; }
     if (s.kind === 'rect') { const r = Math.hypot(s.w, s.h) / 2; return { x: s.cx - r, y: s.cy - r, w: 2 * r, h: 2 * r }; }
+    if (s.kind === 'arc') {
+      const pts = arcPoints(s, 72);
+      const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+      return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    }
     if (s.kind === 'polygon') {
       const xs = s.points.map((p) => p[0]), ys = s.points.map((p) => p[1]);
       return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
@@ -247,12 +284,15 @@ export function transformObject(o, { dx = 0, dy = 0, sx = 1, sy = 1, ox = 0, oy 
   const c = clone(o);
   if (c.type === 'stroke') c.points = c.points.map(([x, y, p, t]) => [X(x), Y(y), p, t]);
   else if (c.type === 'text') { c.x = X(c.x); c.y = Y(c.y); c.size = Math.max(6, c.size * Math.sqrt(Math.abs(sx * sy))); }
+  else if (c.type === 'math') { const k = Math.max(0.05, Math.min(Math.abs(sx), Math.abs(sy))); c.x = X(c.x); c.y = Y(c.y); c.size *= k; c.w *= k; c.h *= k; }
+  else if (c.type === 'graph') { c.x = X(c.x); c.y = Y(c.y); c.w = Math.max(80, c.w * Math.abs(sx)); c.h = Math.max(80, c.h * Math.abs(sy)); }
   else if (c.type === 'image') { c.x = X(c.x); c.y = Y(c.y); c.w *= sx; c.h *= sy; }
   else if (c.type === 'shape') {
     const s = c.shape;
     if (s.kind === 'line' || s.kind === 'arrow') { s.x1 = X(s.x1); s.y1 = Y(s.y1); s.x2 = X(s.x2); s.y2 = Y(s.y2); }
     else if (s.kind === 'ellipse') { s.cx = X(s.cx); s.cy = Y(s.cy); s.rx *= Math.abs(sx); s.ry *= Math.abs(sy); }
     else if (s.kind === 'rect') { s.cx = X(s.cx); s.cy = Y(s.cy); s.w *= Math.abs(sx); s.h *= Math.abs(sy); }
+    else if (s.kind === 'arc') { s.cx = X(s.cx); s.cy = Y(s.cy); s.r *= Math.sqrt(Math.abs(sx * sy)); }
     else if (s.kind === 'polygon') s.points = s.points.map(([x, y]) => [X(x), Y(y)]);
     if (c.raw) c.raw = transformObject(c.raw, { dx, dy, sx, sy, ox, oy });
   }

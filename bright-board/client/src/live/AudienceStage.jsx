@@ -19,7 +19,7 @@ export default function AudienceStage({ scene, frame, media, mediaUrl, ink, poin
   return (
     <svg className="audience-stage" viewBox={`${f.x} ${f.y} ${f.w} ${f.h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={title} data-testid="audience-stage">
       <defs>
-        {pat && <pattern id={`${uid}p`} width={pat.size} height={pat.size} patternUnits="userSpaceOnUse" dangerouslySetInnerHTML={{ __html: pat.el(bg === 'ruled' ? '#cfdaf0' : '#c3cde0') }} />}
+        {pat && <pattern id={`${uid}p`} width={pat.size} height={pat.h || pat.size} patternUnits="userSpaceOnUse" dangerouslySetInnerHTML={{ __html: pat.el(bg === 'ruled' ? '#cfdaf0' : '#c3cde0') }} />}
         <radialGradient id={`${uid}l`}><stop offset="0" stopColor="#ff3b3b" /><stop offset="0.45" stopColor="#e5162b" stopOpacity="0.9" /><stop offset="1" stopColor="#e5162b" stopOpacity="0" /></radialGradient>
       </defs>
       {/* Paper runs past the framing so a wider or taller screen shows paper, not bars. */}

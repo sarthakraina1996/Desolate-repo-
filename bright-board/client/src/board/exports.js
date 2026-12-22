@@ -4,6 +4,7 @@ import { writePackage } from '@shared/package.js';
 import { layerOf } from '@shared/board-model.js';
 import { getMedia } from '../lib/idb.js';
 import { strokePath, shapeSvg, unionBounds, PAPER } from './ink.js';
+import { ensureMaths, mathsEngine, mathsSvg } from '../maths/render.js';
 
 export function download(blob, name) {
   const a = document.createElement('a');
@@ -55,7 +56,9 @@ export async function pageSvg(pane, owner, { pad = 48 } = {}) {
   const bg = pane.type === 'board' ? pane.pages[pane.page].background : 'plain';
   const pat = PAPER[bg];
   const parts = [];
+  if (objects.some((o) => o.type === 'math' || o.type === 'graph')) await ensureMaths();
   for (const o of objects) {
+    if (o.type === 'math' || o.type === 'graph') { parts.push(mathsSvg(o)); continue; }
     if (o.type === 'stroke') parts.push(`<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"${o.tool === 'highlighter' ? ' style="mix-blend-mode:multiply"' : ''}/>`);
     else if (o.type === 'shape') {
       const s = shapeSvg(o);
@@ -69,7 +72,7 @@ export async function pageSvg(pane, owner, { pad = 48 } = {}) {
       if (m) parts.push(`<image href="${await dataUrl(m.blob)}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`);
     }
   }
-  const defs = pat ? `<defs><pattern id="p" width="${pat.size}" height="${pat.size}" patternUnits="userSpaceOnUse">${pat.el(bg === 'ruled' ? '#cfdaf0' : '#c3cde0')}</pattern></defs>` : '';
+  const defs = pat ? `<defs><pattern id="p" width="${pat.size}" height="${pat.h || pat.size}" patternUnits="userSpaceOnUse">${pat.el(bg === 'ruled' ? '#cfdaf0' : '#c3cde0')}</pattern></defs>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${Math.round(box.w)}" height="${Math.round(box.h)}">${defs}<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="#fff"/>${pat ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#p)"/>` : ''}${parts.join('')}</svg>`;
   return { svg, width: box.w, height: box.h };
 }
@@ -91,11 +94,12 @@ export function thumbnailOf(board) {
   const pane = board.panes.find((p) => p.type === 'board');
   if (!pane) return null;
   const objects = pane.pages[pane.page]?.objects || [];
-  const vec = objects.filter((o) => o.type !== 'image').slice(-400);
+  const vec = objects.filter((o) => o.type !== 'image' && ((o.type !== 'math' && o.type !== 'graph') || mathsEngine())).slice(-400);
   if (!vec.length) return null;
   const b = unionBounds(vec);
   const pad = 24;
   const parts = vec.map((o) => {
+    if (o.type === 'math' || o.type === 'graph') return mathsSvg(o);
     if (o.type === 'stroke') return `<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"/>`;
     if (o.type === 'shape') { const s = shapeSvg(o); return s.ellipse ? `<ellipse cx="${s.ellipse.cx}" cy="${s.ellipse.cy}" rx="${s.ellipse.rx}" ry="${s.ellipse.ry}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>` : `<path d="${s.d}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>`; }
     if (o.type === 'text') return `<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="cursive">${esc(String(o.text).split('\n')[0])}</text>`;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import { Wordmark, useRouter, useToast, Dialog, ErrorText, LoadingState, OfflineBanner, timeAgo } from '../ui/common.jsx';
 import { kvGet, kvSet, getMedia } from '../lib/idb.js';
@@ -29,6 +29,11 @@ import { RecordingsDialog } from '../live/Delivery.jsx';
 import { can } from '@shared/roles.js';
 import AstraPanel from '../astra/AstraPanel.jsx';
 import { boundsOf } from '../astra/place.js';
+import { onOpenMaths } from './selection.js';
+import { getKit, setKit } from '../maths/kit.js';
+import { defaultInstrument } from '../maths/Instruments.jsx';
+
+const MathsPanel = lazy(() => import('../maths/MathsPanel.jsx'));
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
 const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penKind: 'pen', highlightWidth: 22, autoShape: 'hold', textSize: 32, font: 'hand' };
@@ -64,7 +69,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [panel, setPanel] = useState({ open: true, tab: 'chat', n: 0 });
   // Astra shares the side column with the live panel; one is shown at a time.
   const [astra, setAstra] = useState({ open: false, n: 0 });
-  const openAstra = (opts = {}) => setAstra((a) => ({ ...opts, open: true, n: a.n + 1 }));
+  const openAstra = (opts = {}) => { setMaths((m) => ({ ...m, open: false })); setAstra((a) => ({ ...opts, open: true, n: a.n + 1 })); };
   const mayAstra = can(u, 'ai.use');
   const [confirmEnd, setConfirmEnd] = useState(false);
   const canHost = can(u, 'session.run');
@@ -89,7 +94,10 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [devicesOpen, setDevicesOpen] = useState(false);
   useEffect(() => { if (media.notice) toast(media.notice.text); }, [media.notice?.at]);
   useEffect(() => { const e = media.errors.cam || media.errors.mic || media.errors.screen; if (e) toast(e); }, [media.errors.cam, media.errors.mic, media.errors.screen]);
-  const openPanel = (tab) => { if (!liveId) { setStudioOpen(true); return; } setAstra((a) => ({ ...a, open: false })); setPanel((p) => ({ open: true, tab, n: p.n + 1 })); };
+  const [maths, setMaths] = useState({ open: false, tab: 'calculate', n: 0 });
+  const openMathsPanel = useCallback((tab) => { setAstra((a) => ({ ...a, open: false })); setMaths((m) => ({ open: true, tab, n: m.n + 1 })); }, []);
+  useEffect(() => onOpenMaths(openMathsPanel), [openMathsPanel]);
+  const openPanel = (tab) => { if (!liveId) { setStudioOpen(true); return; } setMaths((m) => ({ ...m, open: false })); setAstra((a) => ({ ...a, open: false })); setPanel((p) => ({ open: true, tab, n: p.n + 1 })); };
   const [busy, setBusy] = useState('');
   const [importError, setImportError] = useState('');
   const stage = useRef(null);
@@ -292,6 +300,17 @@ export default function BoardScreen({ me, boardId, offline }) {
     const r = el?.getBoundingClientRect();
     return r && r.width ? { width: r.width, height: r.height } : { width: 1280, height: 720 };
   };
+  const frameFor = (id) => { const p = byId.get(id); return frameOf(views[`${id}:${p?.pages?.[p.page]?.id}`] || { x: 0, y: 0, zoom: 1 }, surfaceSize(id)); };
+  // Takes an instrument out onto the whiteboard in use, or puts it away again.
+  const takeOut = (k) => {
+    const pane = activePane?.type === 'board' ? activePane : visible.find((p) => p.type === 'board');
+    if (!pane) { toast('Add a whiteboard pane to use the instruments on.'); return; }
+    const now = getKit();
+    const here = now.pane === pane.id;
+    const out = here && now[k];
+    setKit({ ...(here ? {} : { pane: pane.id, ruler: null, protractor: null, compass: null }), [k]: out ? null : defaultInstrument(k, frameFor(pane.id)) });
+    if (!out) setTool({ tool: 'pen' });
+  };
   const presenting = !!liveId && room.status === 'in' && room.isHost;
   const pub = useRef({ scene: '', frame: '', media: new Set(), timer: 0, ink: 0, inkNext: null, laser: 0, laserNext: undefined });
   const publish = useCallback(() => {
@@ -468,8 +487,19 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'File', icon: 'files', run: () => { importTarget.current = null; fileInput.current.click(); } },
       { label: 'Image', icon: 'image', run: () => imageInput.current.click(), disabled: !board.panes.some((p) => p.type === 'board') },
       { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
+      { label: 'Equation', icon: 'equation', run: () => openMathsPanel('equation') },
+      { label: 'Graph', icon: 'graph', run: () => openMathsPanel('graph') },
       { label: 'Page', icon: 'paper', disabled: !activeBoardPane, run: () => activeBoardPane && store.apply({ kind: 'page.add', pane: activeBoardPane.id, index: activeBoardPane.page + 1, page: { id: uid('pg'), background: activeBoardPane.pages[activeBoardPane.page].background, objects: [] } }) },
     ] },
+    { label: 'Maths', items: [
+      { label: 'Calculator', icon: 'calculator', run: () => openMathsPanel('calculate') },
+      { label: 'Solve', icon: 'maths', run: () => openMathsPanel('algebra') },
+      { label: 'Equation', icon: 'equation', run: () => openMathsPanel('equation') },
+      { label: 'Graph', icon: 'graph', run: () => openMathsPanel('graph') },
+      { label: 'Ruler', icon: 'ruler', run: () => takeOut('ruler') },
+      { label: 'Protractor', icon: 'protractor', run: () => takeOut('protractor') },
+      { label: 'Compass', icon: 'compass', run: () => takeOut('compass') },
+    ], note: 'Worked out on this device, with no model. Answers are put back in and checked, and you see how.' },
     { label: 'Tools', items: [
       { label: 'Undo', icon: 'undo', disabled: !activePane || !store.canUndo(activePane.id), run: () => store.undo(activePane.id), keepOpen: true },
       { label: 'Redo', icon: 'redo', disabled: !activePane || !store.canRedo(activePane.id), run: () => store.redo(activePane.id), keepOpen: true },
@@ -501,7 +531,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const hand = u.profile?.writingHand || 'right';
 
   return (
-    <div className={`board-screen${focus ? ' focus' : ''}${((liveId && panel.open) || astra.open) && !focus ? ' with-panel' : ''}`}>
+    <div className={`board-screen${focus ? ' focus' : ''}${((liveId && panel.open) || astra.open || maths.open) && !focus ? ' with-panel' : ''}`}>
       <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />
       {!focus && (
         <header className={`topbar board-top${liveId ? ' live' : ''}`}>
@@ -512,7 +542,7 @@ export default function BoardScreen({ me, boardId, offline }) {
           </div>
           <div className="row top-right">
             {liveId ? <button className="btn" onClick={() => setShareOut(true)} data-testid="audience-view" aria-label="Audience" title="Audience view"><Icon name="web" /><span className="tb-lbl">Audience</span></button>
-              : <span className="btn lite"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>}
+              : <span className="btn lite ws-chip"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>}
             <button className="btn" onClick={() => { importTarget.current = null; fileInput.current.click(); }} aria-label="Import" title="Import"><Icon name="files" /><span className="tb-lbl">Import</span></button>
             <button className="btn" onClick={() => setSplitOpen(true)} aria-haspopup="dialog" aria-label="Split" title="Split"><Icon name="split" /><span className="tb-lbl">Split</span></button>
             {liveId ? (
@@ -520,12 +550,12 @@ export default function BoardScreen({ me, boardId, offline }) {
                 <MediaControls media={media} room={room} compact onDevices={() => setDevicesOpen(true)} />
                 <RecordControls recording={recording} room={room} compact />
                 <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {room.people.filter((p) => p.state === 'in').length}</span>
-                <button className="btn" aria-pressed={panel.open && !astra.open} onClick={() => { if (!panel.open || astra.open) setAstra((a) => ({ ...a, open: false })); setPanel((p) => ({ ...p, open: astra.open ? true : !p.open })); }} aria-label="Panel" title="Panel"><Icon name="chat" /><span className="tb-lbl">Panel</span></button>
+                <button className="btn" aria-pressed={panel.open && !astra.open && !maths.open} onClick={() => { const covered = astra.open || maths.open; setAstra((a) => ({ ...a, open: false })); setMaths((m) => ({ ...m, open: false })); setPanel((p) => ({ ...p, open: covered ? true : !p.open })); }} aria-label="Panel" title="Panel"><Icon name="chat" /><span className="tb-lbl">Panel</span></button>
                 {room.you?.role === 'host' && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End</button>}
               </>
-            ) : <button className="btn" onClick={() => setStudioOpen(true)} disabled={!canHost || offline} title={canHost ? undefined : 'Your account cannot run live sessions'}><Icon name="studio" />Live studio</button>}
+            ) : <button className="btn" onClick={() => setStudioOpen(true)} disabled={!canHost || offline} aria-label="Live studio" title={canHost ? 'Live studio' : 'Your account cannot run live sessions'}><Icon name="studio" /><span className="tb-lbl keep">Live studio</span></button>}
             {mayAstra && <button className="btn" aria-pressed={astra.open} onClick={() => (astra.open ? setAstra((a) => ({ ...a, open: false })) : openAstra())} aria-label="Astra" title="Astra" data-testid="open-astra"><Icon name="astra" /><span className="tb-lbl">Astra</span></button>}
-            <button className="btn primary" onClick={() => setSaveOpen(true)}><Icon name="share" />Share</button>
+            <button className="btn primary" onClick={() => setSaveOpen(true)} aria-label="Share" title="Share"><Icon name="share" /><span className="tb-lbl keep">Share</span></button>
           </div>
         </header>
       )}
@@ -567,6 +597,7 @@ export default function BoardScreen({ me, boardId, offline }) {
               <button className="tool" aria-pressed={tool.tool === 'shapes'} onClick={() => setTool({ tool: 'shapes' })} aria-label="Shapes"><Icon name="shapes" /><span className="lbl-wide">Shapes</span></button>
               <button className="tool" aria-pressed={tool.tool === 'text'} onClick={() => setTool({ tool: 'text' })} aria-label="Text"><Icon name="text" /><span className="lbl-wide">Text</span></button>
               <button className="tool" aria-pressed={tool.tool === 'select'} onClick={() => setTool({ tool: 'select' })} aria-label="Select"><Icon name="select" /><span className="lbl">Select</span></button>
+              <button className="tool" aria-pressed={maths.open && !astra.open} onClick={() => (maths.open && !astra.open ? setMaths((m) => ({ ...m, open: false })) : openMathsPanel(maths.tab))} aria-label="Maths" data-testid="open-maths"><Icon name="maths" /><span className="lbl">Maths</span></button>
               <span className="dock-sep" />
               <div className="quick-colours" role="group" aria-label="Quick colours">
                 {QUICK_COLOURS.map((c, i) => (
@@ -607,10 +638,15 @@ export default function BoardScreen({ me, boardId, offline }) {
             const v = fitView({ width: b.w + 60, height: b.h + 60 }, box);
             setViews((vs) => ({ ...vs, [`${paneId}:${pageId}`]: v.zoom > 1 ? { x: 0, y: 0, zoom: 1 } : { ...v, y: Math.min(v.y, 24) } }));
           }}
-          frameFor={(id) => { const p = byId.get(id); return frameOf(views[`${id}:${p?.pages?.[p.page]?.id}`] || { x: 0, y: 0, zoom: 1 }, surfaceSize(id)); }}
+          frameFor={frameFor}
           initial={astra} onClose={() => setAstra((a) => ({ ...a, open: false }))} />
       )}
-      {liveId && panel.open && !astra.open && !focus && room.session && <LivePanel key={panel.n} room={room} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
+      {maths.open && !astra.open && !focus && (
+        <Suspense fallback={null}>
+          <MathsPanel board={board} store={store} activePane={activePane} frameFor={frameFor} toast={toast} setTool={setTool} initial={maths} onClose={() => setMaths((m) => ({ ...m, open: false }))} />
+        </Suspense>
+      )}
+      {liveId && panel.open && !astra.open && !maths.open && !focus && room.session && <LivePanel key={panel.n} room={room} initialTab={panel.tab} onClose={() => setPanel((p) => ({ ...p, open: false }))} />}
       </div>
       {importError && (
         <div className="toast" role="alert"><Icon name="warning" size={20} /><span>{importError}</span><button className="linkbtn" onClick={() => setImportError('')}>Dismiss</button></div>

@@ -250,9 +250,18 @@ PDF pages use the same path but have not been covered by a browser test yet.
 
 Without a model the whole flow works by hand: Astra's buttons say no model is connected.
 
+## Maths without a model
+
+Solve, Check and Graph never go to the language model. `client/src/astra/mathsAsk.js` takes the
+prompt, or the typed text and typeset maths in the scope, and the engine in `shared/maths.js` works
+it out in the browser. The answer card says how it was checked: exactly, by putting values back, or
+only "tested with numbers, not a proof". Something it cannot decide is reported as not decided.
+Changes to the board are previewed and can be undone like any other. Handwriting is not used by these
+commands: read it in the Maths panel first and correct the draft.
+
 ## Not built yet
 
 Embeddings for library search, OCR of a whole document at once, handwriting accuracy measured on real
-samples, voice and captions, specialist tools, LMS connectors, regenerating a draft automatically when
+samples, voice and captions, corporate templates, LMS connectors, regenerating a draft automatically when
 the next session's time comes (drafts are written when the host asks). Library, web, OCR and preparation
 scenarios are not in the evaluation benchmark yet.

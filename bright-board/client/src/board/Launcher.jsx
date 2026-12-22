@@ -31,7 +31,8 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
     return () => { alive = false; };
   }, [key]);
 
-  // Keep inside the board when the window or panes resize.
+  // Keep inside the board when the window or panes resize. Until someone moves it, it stays in its
+  // own corner, clear of the tools.
   useEffect(() => {
     if (!stage.current) return;
     const ro = new ResizeObserver(() => {
@@ -39,12 +40,12 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
         if (!p) return p;
         const b = bounds();
         const prop = stage.current.__launcherProp;
-        return prop ? fromProportional(prop, b, SIZE) : clampToBounds(p, b, SIZE);
+        return prop ? fromProportional(prop, b, SIZE) : defaultPosition(hand, b, SIZE);
       });
     });
     ro.observe(stage.current);
     return () => ro.disconnect();
-  }, [stage]);
+  }, [stage, hand]);
 
   const persist = useCallback((p) => {
     const prop = toProportional(p, bounds(), SIZE);

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { loadConfig } from '../server/config.js';
 import { createApp } from '../server/app.js';
+import { freePort } from './port.js';
 
 export let chromium;
 try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
@@ -18,7 +19,7 @@ export async function startServer(name, env = {}, { fetchImpl } = {}) {
   fs.mkdirSync(out, { recursive: true });
   if (!fs.existsSync(path.join(root, 'client', 'dist', 'index.html'))) throw new Error('Run npm run build first.');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), `bb-e2e-${name}-`));
-  const port = 5200 + Math.floor(Math.random() * 600);
+  const port = await freePort();
   const base = `http://localhost:${port}`;
   const config = loadConfig({ BB_ENV: 'development', BB_PORT: String(port), BB_PUBLIC_URL: base, BB_DATA_DIR: dataDir, BB_SECRET: `e2e-${name}-`.padEnd(64, 'x'), BB_MAIL_TRANSPORT: 'capture', BB_RATE_LIMIT_SCALE: '50', BB_RESEND_SECONDS: '0', ...env });
   const app = createApp({ config, fetchImpl });

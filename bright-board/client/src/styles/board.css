@@ -219,14 +219,23 @@
 @media (max-width: 64rem) {
   .display-grid, .admin-grid, .member-grid { grid-template-columns: 1fr; }
   .home-actions { grid-template-columns: 1fr; }
-  .board-top .tb-lbl, .board-top .title-input { display: none; }
+  .board-top .tb-lbl:not(.keep), .board-top .title-input { display: none; }
   .dock .lbl { display: none; }
 }
 @media (max-width: 48rem) {
   .layout-cards { grid-template-columns: 1fr 1fr; }
   .stage { padding: 0.75rem 0.75rem 0; }
-  .dock { height: auto; padding: 0.5rem 0; flex-wrap: wrap; overflow-x: auto; }
-  .dock.right-hand, .dock { padding-left: 4.5rem; padding-right: 0; flex-direction: row; }
+  .board-top { gap: 0.5rem; padding: 0 0.75rem; }
+  .board-top .ws-chip, .board-top .tb-lbl.keep { display: none; }
+  .board-top .top-left { flex: 0 0 auto; }
+  .board-top .top-right { flex: 0 1 auto; min-width: 0; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; }
+  .board-top .top-right > * { flex: none; }
+  .board-top .top-right > .btn:has(.tb-lbl) { width: var(--touch); padding-inline: 0; justify-content: center; }
+  /* One row that scrolls sideways, beside the launcher's corner rather than under it. */
+  .dock, .dock.right-hand { padding: 0; flex-direction: row; justify-content: flex-start; gap: 0.375rem; overflow-x: auto; scrollbar-width: none; }
+  .dock.right-hand { margin-right: 4.75rem; }
+  .dock.left-hand { margin-left: 4.75rem; }
+  .dock-tools, .dock-save { flex: none; gap: 0.375rem; }
   .save-status { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -277,3 +286,4 @@
 .doc-toc .n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .doc-toc .snip { display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
 .doc-toc .hits { background: var(--lite); color: var(--blue); border-radius: 999px; padding: 0 0.5rem; font-size: 0.75rem; font-weight: 700; }
+@media (max-width: 30rem) { .board-top .wordmark { font-size: 1.0625rem; } }

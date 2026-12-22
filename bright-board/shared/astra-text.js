@@ -11,13 +11,15 @@ export const stripHtml = (html) => String(html).replace(/<(script|style)[\s\S]*?
   .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
   .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n').trim();
 
-// Typed text on a page, top to bottom, left to right.
+// Typed text, typeset maths and graph formulas on a page, top to bottom, left to right.
 export function pageText(objects, ids = null) {
   const list = (objects || []).filter((o) => !ids || ids.includes(o.id));
-  const texts = list.filter((o) => o.type === 'text' && String(o.text).trim()).sort((a, b) => (a.y - b.y) || (a.x - b.x));
+  const texts = list.map((o) => (o.type === 'text' ? { o, t: String(o.text).trim() } : o.type === 'math' ? { o, t: String(o.src || '').trim() }
+    : o.type === 'graph' ? { o, t: `Graph: ${o.fns.map((f) => (/=/.test(f.src) ? f.src : `y = ${f.src}`)).join('; ')}${Object.keys(o.params || {}).length ? ` (${Object.entries(o.params).map(([k, v]) => `${k} = ${v}`).join(', ')})` : ''}` } : null))
+    .filter((x) => x?.t).sort((a, b) => (a.o.y - b.o.y) || (a.o.x - b.o.x));
   const ink = list.filter((o) => o.type === 'stroke' || o.type === 'shape').length;
   const images = list.filter((o) => o.type === 'image').length;
-  return { text: texts.map((o) => o.text.trim()).join('\n'), ink, images };
+  return { text: texts.map((x) => x.t).join('\n'), ink, images };
 }
 
 // The sheet a workbook pane shows (or its first visible sheet).
