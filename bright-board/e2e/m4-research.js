@@ -45,7 +45,7 @@ try {
     await teacher.getByRole('button', { name: /New board/ }).click();
     await teacher.waitForURL(/\/board\//);
     opticsPath = new URL(teacher.url()).pathname;
-    await teacher.getByRole('button', { name: 'Import' }).click();
+    await teacher.getByRole('button', { name: 'More', exact: true }).click(); await teacher.getByRole('button', { name: 'Import' }).click();
     await teacher.locator('input[type=file][accept*=".pdf"]').setInputFiles(path.join(root, 'samples', 'Physics textbook.pdf'));
     await teacher.locator('.pane', { hasText: 'Physics textbook.pdf' }).first().waitFor();
     await teacher.getByTestId('sync-status').filter({ hasText: 'Synced' }).waitFor({ timeout: 30_000 });
@@ -142,7 +142,7 @@ try {
     const png = path.join(out, 'm4-ocr-source.png');
     await maker.screenshot({ path: png });
     await maker.close();
-    await teacher.getByRole('button', { name: 'Import' }).click();
+    await teacher.getByRole('button', { name: 'More', exact: true }).click(); await teacher.getByRole('button', { name: 'Import' }).click();
     await teacher.locator('input[type=file][accept*=".pdf"]').setInputFiles(png);
     await teacher.locator('.pane', { hasText: 'm4-ocr-source.png' }).first().waitFor();
     await teacher.locator('.pane', { hasText: 'm4-ocr-source.png' }).first().getByText('m4-ocr-source.png').first().click();
@@ -165,7 +165,7 @@ try {
     await teacher.getByRole('button', { name: /New board/ }).click();
     await teacher.waitForURL(/\/board\//);
     await openAstra();
-    const pane = teacher.locator('.pane', { hasText: 'Whiteboard' }).first();
+    const pane = teacher.locator('.pane').first();
     await teacher.locator('.dock').getByRole('button', { name: 'Pen', exact: true }).click();
     const b = await pane.locator('.surface').boundingBox();
     const ox = b.x + 60; const oy = b.y + 120; const H = 90; const W = 55; const gap = 30;

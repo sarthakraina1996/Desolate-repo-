@@ -11,9 +11,9 @@
   --soft: #4f5d78;
   --line: #e1e6ef;
   --field: #ced7e7;
-  --bg: #f5f6f9;
-  --wall: #142f70; /* the wall a board hangs on: start and sign-in */
-  --room: #e3e9f4; /* around the panes while writing */
+  --bg: #f5f7fb;
+  --wall: #e7edfd; /* the wall a board hangs on: waiting, ended, checked in */
+  --room: #eef2fb; /* around the panes while writing */
   --lite: #edf3ff;
   --lite-line: #acc0e8;
   --green: #11786f;
@@ -236,7 +236,7 @@ a:hover { text-decoration: underline; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
 
 .toast { position: fixed; z-index: 90; left: 50%; bottom: 6.5rem; transform: translateX(-50%); padding: 0.875rem 1.25rem; border-radius: 1rem; background: #18294b; color: #fff; font-weight: 700; box-shadow: 0 12px 30px #0b173a40; display: flex; gap: 0.875rem; align-items: center; animation: rise 180ms var(--ease); max-width: calc(100% - 2rem); }
-.toast .linkbtn { color: #b9ccff; }
+.toast .linkbtn { color: #b9ccff; flex: none; white-space: nowrap; }
 
 /* ---------- tables ---------- */
 .table { width: 100%; border-collapse: collapse; text-align: left; }

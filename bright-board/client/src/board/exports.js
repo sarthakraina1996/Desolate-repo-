@@ -2,10 +2,11 @@
 // built in the browser from local data; nothing is uploaded.
 import { writePackage } from '@shared/package.js';
 import { layerOf } from '@shared/board-model.js';
+import { onPaper } from '@shared/paper.js';
 import { isBlock, blockSvg } from '@shared/cards.js';
 import { getMedia } from '../lib/idb.js';
 import { saveBlob } from '../lib/download.js';
-import { strokePath, shapeSvg, unionBounds, PAPER } from './ink.js';
+import { strokePath, shapeSvg, unionBounds, paperArt } from './ink.js';
 import { ensureMaths, mathsEngine, mathsSvg } from '../maths/render.js';
 
 export const download = (blob, name) => saveBlob(name, blob);
@@ -48,13 +49,14 @@ export async function pageSvg(pane, owner, { pad = 48 } = {}) {
   const b = unionBounds(objects) || { x: 0, y: 0, w: 800, h: 600 };
   const box = { x: b.x - pad, y: b.y - pad, w: Math.max(320, b.w + 2 * pad), h: Math.max(240, b.h + 2 * pad) };
   const bg = pane.type === 'board' ? pane.pages[pane.page].background : 'plain';
-  const pat = PAPER[bg];
+  const { pat, dark, bg: colour } = paperArt(bg);
   const parts = [];
   if (objects.some((o) => o.type === 'math' || o.type === 'graph')) await ensureMaths();
-  for (const o of objects) {
+  for (const stored of objects) {
+    const o = onPaper(stored, dark);
     if (isBlock(o)) { parts.push(blockSvg(o)); continue; }
     if (o.type === 'math' || o.type === 'graph') { parts.push(mathsSvg(o)); continue; }
-    if (o.type === 'stroke') parts.push(`<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"${o.tool === 'highlighter' ? ' style="mix-blend-mode:multiply"' : ''}/>`);
+    if (o.type === 'stroke') parts.push(`<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"${o.tool === 'highlighter' && !dark ? ' style="mix-blend-mode:multiply"' : ''}/>`);
     else if (o.type === 'shape') {
       const s = shapeSvg(o);
       const st = `fill="none" stroke="${o.color}" stroke-width="${o.width}" stroke-linecap="round" stroke-linejoin="round"`;
@@ -67,8 +69,8 @@ export async function pageSvg(pane, owner, { pad = 48 } = {}) {
       if (m) parts.push(`<image href="${await dataUrl(m.blob)}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`);
     }
   }
-  const defs = pat ? `<defs><pattern id="p" width="${pat.size}" height="${pat.h || pat.size}" patternUnits="userSpaceOnUse">${pat.el(bg === 'ruled' ? '#cfdaf0' : '#c3cde0')}</pattern></defs>` : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${Math.round(box.w)}" height="${Math.round(box.h)}">${defs}<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="#fff"/>${pat ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#p)"/>` : ''}${parts.join('')}</svg>`;
+  const defs = pat ? `<defs><pattern id="p" width="${pat.size}" height="${pat.h}" patternUnits="userSpaceOnUse">${pat.svg}</pattern></defs>` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${Math.round(box.w)}" height="${Math.round(box.h)}">${defs}<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="${colour}"/>${pat ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#p)"/>` : ''}${parts.join('')}</svg>`;
   return { svg, width: box.w, height: box.h };
 }
 
@@ -87,22 +89,26 @@ export async function svgToPng(svg, width, height, scale = 2) {
 // Small preview for the home screen (SVG data URL of the first whiteboard page, capped in size).
 export function thumbnailOf(board) {
   const pane = board.panes.find((p) => p.type === 'board');
-  if (!pane) return null;
-  const objects = pane.pages[pane.page]?.objects || [];
-  const vec = objects.filter((o) => o.type !== 'image' && ((o.type !== 'math' && o.type !== 'graph') || mathsEngine())).slice(-400);
-  if (!vec.length) return null;
-  const b = unionBounds(vec);
-  // A short note keeps its real size in a corner of the page rather than filling the picture.
-  const pad = 24, w = Math.max(b.w + 2 * pad, 720), h = Math.max(b.h + 2 * pad, 450);
-  const x = b.x - pad, y = b.y - pad;
-  const parts = vec.map((o) => {
+  return pane?.pages[pane.page]?.objects.some((o) => o.type !== 'image') ? pageThumb(pane.pages[pane.page]) : null;
+}
+// One page drawn small: its paper and what is written on it. Pictures are left out, or kept as a grey place.
+export function pageThumb(page, { places = false } = {}) {
+  const art = paperArt(page.background);
+  const vec = page.objects.filter((o) => (places || o.type !== 'image') && ((o.type !== 'math' && o.type !== 'graph') || mathsEngine())).slice(-400);
+  // A short note keeps its real size in the middle of the page rather than filling the picture.
+  const b = unionBounds(vec) || { x: 0, y: 0, w: 0, h: 0 }, pad = 24;
+  const w = Math.max(b.w + 2 * pad, (b.h + 2 * pad) * 1.6, 720), h = w / 1.6, x = b.x + b.w / 2 - w / 2, y = b.y + b.h / 2 - h / 2;
+  const parts = vec.map((stored) => {
+    const o = onPaper(stored, art.dark);
     if (isBlock(o)) return blockSvg(o);
+    if (o.type === 'image') return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="8" fill="#8a9bbd" fill-opacity="0.25"/>`;
     if (o.type === 'math' || o.type === 'graph') return mathsSvg(o);
     if (o.type === 'stroke') return `<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"/>`;
     if (o.type === 'shape') { const s = shapeSvg(o); return s.ellipse ? `<ellipse cx="${s.ellipse.cx}" cy="${s.ellipse.cy}" rx="${s.ellipse.rx}" ry="${s.ellipse.ry}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>` : `<path d="${s.d}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>`; }
     if (o.type === 'text') return `<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="${o.font === 'hand' ? 'Segoe Print, Comic Sans MS, cursive' : 'Segoe UI, Roboto, Arial, sans-serif'}" font-weight="700">${esc(String(o.text).split('\n')[0])}</text>`;
     return '';
   }).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}">${parts}</svg>`;
+  const paper = art.surface === 'white' ? '' : `<rect x="${x - w}" y="${y - h}" width="${3 * w}" height="${3 * h}" fill="${art.bg}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}">${paper}${parts}</svg>`;
   return svg.length > 150_000 ? null : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

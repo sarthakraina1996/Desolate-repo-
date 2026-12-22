@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.11.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.12.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -55,7 +55,7 @@ store or its maker, and note its version.
 
 Do this on every device. It matters most, because no computer test can stand in for it.
 
-First choose Display settings (the gear on the home page), set the real diagonal, and choose
+First choose Display settings (the gear in the menu at the side of the home page), set the real diagonal, and choose
 **Calibrate touch**. Draw one line and copy down what it says:
 
 | | |
@@ -100,6 +100,8 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 |---|---|---|---|
 | B1 | Stand where you teach, then look from the back row | Let you reach every button, and be readable from the back. If not, try Interface scale in Display settings and write down which one works: ____ | |
 | B2 | Try Highlight, Eraser, Shapes, Text and Select, and the four colours | Do what each says at the first tap | |
+| B2a | Open the three dots at the top right, Board background, and try Chalk green and Midnight with the lights on and off | Keep every colour easy to read from the back row. Say which board you would teach on: ____ | |
+| B2b | Choose the rainbow button, then another pen, width and colour | Write with it at once | |
 | B3 | Choose Text, tap the board, and type with the on-screen keyboard | Bring the keyboard up and keep the text in sight. Try Hindi too, if you use it | |
 | B4 | Choose Split, then two panes, and drag the line between them | Resize smoothly, with nothing cut off | |
 | B5 | Open BR, Maths, Ruler. Draw along its red edge | Draw a straight line, with its length | |
@@ -109,7 +111,7 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 
 ## F. Files
 
-Use Import on a board, with the samples folder.
+On a board, open the three dots at the top right, choose Import, and use the samples folder.
 
 | Code | Do this | It should | Result |
 |---|---|---|---|

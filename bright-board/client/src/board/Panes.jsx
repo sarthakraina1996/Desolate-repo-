@@ -8,15 +8,17 @@ import { convertDocument } from './documents.js';
 import { sectionText } from '@shared/documents.js';
 import { Dialog } from '../ui/common.jsx';
 import { MeasureLayer, measureObjects } from './FilePanes.jsx';
-import { BACKGROUNDS, layerOf, newPage } from '@shared/board-model.js';
+import { layerOf, newPage } from '@shared/board-model.js';
 import { getter, displayCell, verifyCell, colName, refOf, parseRange, parseRef } from '@shared/workbook.js';
 
 const PDF_SCALE = 1.5; // world units per PDF point
-const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'screen', drawing: 'ruler', model: 'model', sim: 'play', empty: 'plus' };
-const BG_LABEL = { dots: 'Dots', plain: 'Plain', squared: 'Squared', ruled: 'Ruled', graph: 'Graph paper (cm)', isometric: 'Isometric' };
+const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'notes', drawing: 'ruler', model: 'model', sim: 'sim', empty: 'plus' };
 
-// Pane frame: header with title, page controls and a menu; content below.
-export function PaneFrame({ pane, active, maximised, onActivate, menu, controls, children, slotLabel }) {
+// Pane frame: header with title, page controls and a menu; content below. A whiteboard that fills the
+// screen has no frame: its pages and its menu are in the card beside the tools (`inDock` is that card,
+// or null while it is away).
+export function PaneFrame({ pane, active, maximised, onActivate, menu, controls, children, slotLabel, inDock }) {
+  const bare = inDock !== undefined;
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const opener = useRef(null), list = useRef(null);
@@ -36,29 +38,42 @@ export function PaneFrame({ pane, active, maximised, onActivate, menu, controls,
     window.addEventListener('keydown', esc);
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', esc); };
   }, [open]);
+  const options = (face, now) => (
+    <div className="pane-menu" ref={ref}>
+      <button ref={opener} className={bare ? 'page-count' : 'btn ghost icon-only'} aria-label={`${pane.title} options${now ? `, page ${now}` : ''}`} aria-expanded={open} title={bare ? 'Pages and background' : undefined} onClick={() => setOpen(!open)}>{face}</button>
+      {open && <div ref={list} className="menu" role="group" aria-label={`${pane.title} options`} onClick={() => { setOpen(false); opener.current?.focus(); }}>{menu}</div>}
+    </div>
+  );
+  const lock = pane.locked && <span className="pane-lock" title="Locked: you can scroll and zoom, but not write here."><Icon name="lock" size={16} />Locked</span>;
+  if (bare) {
+    return (
+      <section className={`pane bare${active ? ' active' : ''}`} onPointerDownCapture={onActivate} aria-label={slotLabel}>
+        {inDock && createPortal(<header className="pane-head in-dock"><h2 className="sr-only pane-title">{pane.title}</h2>{controls(options)}</header>, inDock)}
+        <div className="pane-body">{children}{lock}</div>
+      </section>
+    );
+  }
   return (
     <section className={`pane${active ? ' active' : ''}${maximised ? ' maximised' : ''}`} onPointerDownCapture={onActivate} aria-label={slotLabel}>
       <header className="pane-head">
         <Icon name={TYPE_ICON[pane.type]} size={22} />
         <h2 className="pane-title" title={pane.title}>{pane.title}</h2>
-        {pane.locked && <span className="pane-lock" title="Locked: you can scroll and zoom, but not write here."><Icon name="lock" size={16} />Locked</span>}
-        {controls}
-        <div className="pane-menu" ref={ref}>
-          <button ref={opener} className="btn ghost icon-only" aria-label={`${pane.title} options`} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="down" size={20} /></button>
-          {open && <div ref={list} className="menu" role="group" aria-label={`${pane.title} options`} onClick={() => { setOpen(false); opener.current?.focus(); }}>{menu}</div>}
-        </div>
+        {lock}
+        {typeof controls === 'function' ? controls() : controls}
+        {options(<Icon name="dots" size={20} />)}
       </header>
       <div className="pane-body">{children}</div>
     </section>
   );
 }
 
-export function PageControls({ page, count, onPage, onAdd }) {
+export function PageControls({ page, count, onPage, onAdd, options }) {
+  const number = <span className="page-num" aria-live="polite">{page + 1} of {count}</span>;
   return (
     <div className="page-controls">
       <button className="btn ghost icon-only sm" aria-label="Previous page" disabled={page <= 0} onClick={() => onPage(page - 1)}><Icon name="prev" size={18} /></button>
-      <span className="page-num" aria-live="polite">{page + 1} of {count}</span>
-      <button className="btn ghost icon-only sm" aria-label="Next page" disabled={page >= count - 1} onClick={() => onPage(page + 1)}><Icon name="next" size={18} /></button>
+      {options ? options(<><Icon name="layers" size={22} />{number}</>, `${page + 1} of ${count}`) : number}
+      <button className="btn ghost icon-only sm" aria-label="Next page" disabled={page >= count - 1} onClick={() => onPage(page + 1)}><Icon name="forward" size={18} /></button>
       {onAdd && <button className="btn ghost icon-only sm" aria-label="Add page" title="Add page" onClick={onAdd}><Icon name="plus" size={18} /></button>}
     </div>
   );
@@ -106,7 +121,7 @@ export function useFit(size, box, view, setView) {
 
 // ---------- whiteboard ----------
 export function BoardPane(props) {
-  const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra } = props;
+  const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra, openCard } = props;
   const together = useTogether();
   const page = pane.pages[pane.page];
   const key = `${pane.id}:${page.id}`;
@@ -116,13 +131,8 @@ export function BoardPane(props) {
   const addPage = () => store.apply({ kind: 'page.add', pane: pane.id, index: pane.page + 1, page: newPage(page.background) });
   const menu = (
     <>
-      <p className="menu-label">Paper</p>
-      {BACKGROUNDS.map((b) => (
-        <button key={b} aria-pressed={page.background === b} className="menu-item"
-          onClick={() => store.apply({ kind: 'page.background', pane: pane.id, index: pane.page, before: page.background, after: b })}>
-          {page.background === b ? '✓ ' : ''}{BG_LABEL[b]}
-        </button>
-      ))}
+      <button className="menu-item" onClick={() => openCard('pages', pane.id)}>All pages</button>
+      <button className="menu-item" onClick={() => openCard('paper', pane.id)}>Board background</button>
       <hr />
       <button className="menu-item" onClick={addPage}>Add page after this</button>
       <button className="menu-item" disabled={pane.pages.length < 2} onClick={() => store.apply({ kind: 'page.remove', pane: pane.id, index: pane.page })}>Delete this page</button>
@@ -131,7 +141,7 @@ export function BoardPane(props) {
     </>
   );
   return (
-    <PaneFrame {...props} menu={menu} controls={<PageControls page={pane.page} count={pane.pages.length} onPage={goPage} onAdd={addPage} />}>
+    <PaneFrame {...props} menu={menu} controls={(options) => <PageControls page={pane.page} count={pane.pages.length} onPage={goPage} onAdd={addPage} options={options} />}>
       <Surface paneId={pane.id} page={pane.page} objects={page.objects} view={view} setView={setView} tool={tool}
         apply={store.apply} paper={page.background} active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
         onLiveInk={props.presenting?.onLiveInk} onLaser={props.presenting?.onLaser} sharable />

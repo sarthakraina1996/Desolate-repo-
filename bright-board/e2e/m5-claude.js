@@ -90,9 +90,8 @@ try {
   });
 
   await step('A board starts from a template', async () => {
-    await a.f.getByText('Start from a template').click();
-    await a.f.getByRole('dialog').getByText('Cornell notes').click();
-    await a.f.getByRole('dialog').waitFor({ state: 'hidden' });
+    await a.f.getByText('Use a template').click();
+    await a.f.getByText('Cornell notes').click();
     await a.f.locator('.surface').getByText('Topic and date').first().waitFor();
     id = `bb_${/#board-(.+)$/.exec(a.f.url())[1]}`;
   });

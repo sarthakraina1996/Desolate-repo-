@@ -39,7 +39,7 @@ function NewGroups({ room }) {
       <div className="field"><span>Who goes where</span>
         <div className="seg" role="radiogroup" aria-label="Who goes where">{[['auto', 'Mixed evenly'], ['manual', 'I place them'], ['choose', 'They choose']].map(([k, l]) => <button type="button" key={k} role="radio" aria-checked={mode === k} className="btn" onClick={() => setMode(k)}>{l}</button>)}</div>
       </div>
-      <button className="btn primary" data-testid="bo-create"><Icon name="grid" />Make groups</button>
+      <button className="btn primary" data-testid="bo-create"><Icon name="users" />Make groups</button>
     </form>
   );
 }
@@ -138,7 +138,7 @@ export function GroupBoard({ room, toast, onCopy }) {
         <b>{here.name}</b><Countdown endsAt={g.endsAt} offset={room.serverOffset} />
         {g.task && <span className="gb-task" title={g.task}>{g.task}</span>}<span className="grow" />
         {room.isHost ? <>{onCopy && <button className="btn sm" disabled={!objects.length} onClick={() => onCopy(here.name, objects)}><Icon name="board" size={16} />Bring to my board</button>}<button className="btn sm" onClick={() => room.send({ t: 'bo.visit', group: null })}>Leave group</button></>
-          : <button className="btn sm" aria-pressed={!!here.help} onClick={() => room.send({ t: 'bo.help', on: !here.help })} data-testid="bo-help"><Icon name="user" size={16} />{here.help ? 'Help is coming' : 'Ask for help'}</button>}
+          : <button className="btn sm" aria-pressed={!!here.help} onClick={() => room.send({ t: 'bo.help', on: !here.help })} data-testid="bo-help"><Icon name="hand" size={16} />{here.help ? 'Help is coming' : 'Ask for help'}</button>}
       </header>
       <div className="gb-surface"><Guard key={b.group}>
         <Surface paneId="g" page={0} objects={objects} view={view} setView={setView} tool={tool} apply={apply} setTool={(t) => setTool((x) => ({ ...x, ...t }))} paper="squared" active onActivate={() => {}} toast={toast} mediaUrl={async (h) => surface.get(h) || null} readOnly={!!room.you?.muted && !room.isHost} />

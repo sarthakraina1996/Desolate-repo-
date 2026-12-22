@@ -50,7 +50,7 @@ export default function ShareOut({ sessionId, scene, frame, mediaUrl, onClose })
               : <p className="muted">Add a whiteboard pane to present it.</p>}
           </div>
           <p className="small muted shareout-note"><Icon name="lock" size={14} />Everyone in the room sees exactly this: the board page and your laser pointer. Tools, chat, people, private messages, attendance and notifications are never included.</p>
-          <button className="btn primary" onClick={open}><Icon name="web" />Open share window</button>
+          <button className="btn primary" onClick={open}><Icon name="external" />Open share window</button>
           {opened && <p className="small muted" role="status" style={{ marginTop: '0.5rem' }}>The share window opened. If nothing appeared, allow pop-ups for Bright Board and try again.</p>}
         </section>
         <section>

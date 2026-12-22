@@ -161,7 +161,7 @@ try {
     const item = astra.getByTestId('astra-prep');
     await item.getByText('6 approved sections').waitFor();
     assert.equal(await item.getByTestId('astra-proposal').count(), 6);
-    const pane = teacher.locator('.pane', { hasText: 'Whiteboard' }).first();
+    const pane = teacher.locator('main.stage');
     const pages = async () => (await pane.locator('.pane-head').textContent()).match(/(\d+) of (\d+)/)?.[2];
     assert.equal(await pages(), '1');
     const objectives = item.getByTestId('astra-proposal').filter({ hasText: 'Prepared section' }).first();
@@ -175,7 +175,7 @@ try {
     assert.ok(!(await pane.locator('svg.ink').textContent()).includes('✓'), 'no answer key on the page');
     await shot(teacher, 'm4-prepare-board.png');
     await quiz.getByTestId('astra-undo').click();
-    await teacher.waitForFunction(() => /\b2 of 2\b|of 2\b/.test(document.querySelector('.pane .pane-head')?.textContent || ''));
+    await teacher.waitForFunction(() => /\b2 of 2\b|of 2\b/.test(document.querySelector('.stage .pane-head')?.textContent || ''));
     const s = (await api(teacher, 'GET', `/api/live/sessions/${next.id}`)).data.session;
     assert.equal(s.boardId, decodeURIComponent(teacher.url().split('/board/')[1]), 'the new board is linked to the next session');
   });

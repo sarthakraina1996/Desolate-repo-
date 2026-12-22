@@ -1,24 +1,25 @@
 // The controls of writing together: a strip in every place, and the switch in the dock.
 import { Icon } from '../ui/icons.jsx';
 import { QUICK_COLOURS } from '@shared/color.js';
+import { inkOn } from '@shared/paper.js';
 import { useTogether, setPlace, setCount, stopTogether, placesShown } from './together.js';
 
 // While one finger is on the screen the browser makes no click for a second one, so these answer to
 // the press itself. A click with no press behind it comes from a keyboard or a screen reader.
 const press = (run) => ({ onPointerDown: (e) => { if (e.button === 0) run(e); }, onClick: (e) => { if (e.detail === 0) run(e); } });
 
-export function Places({ tool, setTool, canUndo, undo, isPalm }) {
+export function Places({ dark, tool, setTool, canUndo, undo, isPalm }) {
   const t = useTogether(), n = placesShown(t);
   // A palm can rest on the strip of a place that is being written in.
   const act = (i, run) => press((e) => { if (!isPalm(i, e)) run(); });
   return t.places.slice(0, n).map((p, i) => {
     const erasing = p.erase || tool.tool === 'eraser';
-    const at = { left: `${(i * 100) / n}%`, width: `${100 / n}%`, '--c': p.color };
+    const at = { left: `${(i * 100) / n}%`, width: `${100 / n}%`, '--c': inkOn(p.color, dark) };
     return (
       <div key={i} className="place" style={at} data-testid={`place-${i + 1}`}>
         <div className="place-bar" role="group" aria-label={`Place ${i + 1} of ${n}`} onPointerDown={(e) => e.stopPropagation()}>
           {QUICK_COLOURS.map((c) => (
-            <button key={c.hex} className="place-colour" style={{ '--c': c.hex }} aria-label={`${c.name} ink, place ${i + 1}`} aria-pressed={!erasing && p.color === c.hex}
+            <button key={c.hex} className="place-colour" style={{ '--c': inkOn(c.hex, dark) }} aria-label={`${c.name} ink, place ${i + 1}`} aria-pressed={!erasing && p.color === c.hex}
               {...act(i, () => { setPlace(i, { color: c.hex, erase: false }); if (!['pen', 'highlighter', 'shapes'].includes(tool.tool)) setTool?.({ tool: 'pen' }); })} />
           ))}
           <span className="dock-sep" />

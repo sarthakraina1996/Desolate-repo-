@@ -2,28 +2,28 @@
 // review, and a private draft for the next session written section by section. Astra can write a
 // draft of any part; every part stays editable, and nothing reaches students or other hosts until
 // the host approves it.
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { get, post, put, patch } from '../lib/api.js';
 import { getBoard, readJournal, getMedia } from '../lib/idb.js';
 import { applyOp } from '@shared/board-model.js';
 import { createBoard } from '../lib/boards.js';
 import { collect } from '../astra/extract.js';
 import { Icon } from '../ui/icons.jsx';
-import { PageHead, TopBar, ErrorText, LoadingState, useAction, useRouter, useToast, fmtTime, fmtDate } from '../ui/common.jsx';
+import AppShell from '../ui/Shell.jsx';
+import { PageHead, ErrorText, LoadingState, useAction, useRouter, useToast, fmtTime, fmtDate } from '../ui/common.jsx';
 
 const ACTIVE = new Set(['queued', 'running']);
 const blankAction = () => ({ text: '', ownerId: null, due: null });
 
-export default function Prepare({ me, offline, sessionId, prepId }) {
-  if (prepId) return <SharedPrep me={me} offline={offline} prepId={prepId} />;
-  return <Review me={me} offline={offline} sessionId={sessionId} />;
+export default function Prepare({ sessionId, prepId, ...who }) {
+  const { me, offline } = who;
+  return <Who.Provider value={who}>{prepId ? <SharedPrep me={me} offline={offline} prepId={prepId} /> : <Review me={me} offline={offline} sessionId={sessionId} />}</Who.Provider>;
 }
 
 // A co-host of the next session opens an approved draft directly.
 function SharedPrep({ me, offline, prepId }) {
-  const { go } = useRouter();
   return (
-    <Frame go={go}>
+    <Frame>
       <PageHead kicker={<>Live studio · Prepared</>} title={<>Prepared for the next session</>} />
       <section className="card prep-card" style={{ marginTop: '1.5rem' }}><PrepEditor prepId={prepId} me={me} offline={offline} /></section>
     </Frame>
@@ -54,7 +54,7 @@ function Review({ me, offline, sessionId }) {
     return () => clearInterval(t);
   }, [data?.job?.status]);
 
-  if (error) return <Frame go={go}><h1 className="h1">Session review</h1><ErrorText>{error}</ErrorText></Frame>;
+  if (error) return <Frame><h1 className="h1">Session review</h1><ErrorText>{error}</ErrorText></Frame>;
   if (!data || !form) return <LoadingState page label="Loading the session" />;
   const s = data.session;
   const meeting = s.kind === 'meeting';
@@ -93,7 +93,7 @@ function Review({ me, offline, sessionId }) {
   const jobActive = data.job && ACTIVE.has(data.job.status);
   const modelReady = data.model?.state === 'ready';
   return (
-    <Frame go={go}>
+    <Frame>
       <PageHead kicker={<>Live studio · {meeting ? 'Minutes and next meeting' : 'Review and next lesson'}</>} title={<>{s.title}</>} lead={<>{[s.endedAt ? `Ended ${fmtTime(s.endedAt)}` : s.status === 'live' ? 'Live now' : 'Not started yet', s.groups?.length ? s.groups.join(', ') : null].filter(Boolean).join(' · ')}</>} />
 
       {s.status !== 'ended' ? (
@@ -159,16 +159,9 @@ async function openLocalBoard(owner, id) {
   return b;
 }
 
-function Frame({ go, children }) {
-  return (
-    <div className="shell">
-      <TopBar onHome={() => go('/')}>
-        <button className="btn" onClick={() => go('/')}><Icon name="home" />Home</button>
-        <button className="btn" onClick={() => go('/live')}><Icon name="studio" />Live sessions</button>
-      </TopBar>
-      <main className="content prep">{children}</main>
-    </div>
-  );
+const Who = createContext(null); // who is signed in, for the frame around each of these pages
+function Frame({ children }) {
+  return <AppShell {...useContext(Who)} at="live" className="prep">{children}</AppShell>;
 }
 
 function cleanReview(f, meeting) {

@@ -102,7 +102,7 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
             <RecordControls recording={recording} room={room} compact />
             {host && <CaptionSwitch room={room} compact />}
           </div>
-          {!host && <button className="btn" aria-pressed={!!handUp} onClick={() => room.send({ t: 'hand', up: !handUp })}><Icon name="user" />{handUp ? 'Lower hand' : 'Raise hand'}</button>}
+          {!host && <button className="btn" aria-pressed={!!handUp} onClick={() => room.send({ t: 'hand', up: !handUp })}><Icon name="hand" />{handUp ? 'Lower hand' : 'Raise hand'}</button>}
           {host && !isLive && <button className="btn primary" onClick={() => post(`/api/live/sessions/${s.id}/start`).catch((e) => toast(e.message))}><Icon name="studio" />Start session</button>}
           {room.you?.role === 'host' && isLive && <button className="btn end-live" onClick={() => setConfirmEnd(true)}>End session</button>}
           <button className="btn" aria-pressed={panel} onClick={() => setPanel(!panel)}><Icon name="chat" />Panel</button>

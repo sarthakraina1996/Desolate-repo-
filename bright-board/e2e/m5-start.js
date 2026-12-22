@@ -85,10 +85,16 @@ try {
         await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(150);
         const gap = await page.evaluate(() => {
           const r = (e) => e.getBoundingClientRect();
-          const last = [...document.querySelectorAll('.dock-tools > *')].map(r).reduce((m, b) => Math.max(m, b.right), 0);
-          return r(document.querySelector('.launcher')).left - last;
+          // BR and the three cards beside it: the least room between any two, and to the edges of the board.
+          const at = [document.querySelector('.launcher'), ...document.querySelectorAll('.dock-card')].map(r), s = r(document.querySelector('.stage'));
+          let least = Infinity;
+          at.forEach((a, i) => {
+            least = Math.min(least, a.left - s.left, s.right - a.right, s.bottom - a.bottom);
+            for (const b of at.slice(i + 1)) least = Math.min(least, Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom));
+          });
+          return least;
         });
-        if (gap < 8) bad.push(`${width}${panel ? ' with panel' : ''}: ${Math.round(gap)}`);
+        if (gap < 6) bad.push(`${width}${panel ? ' with panel' : ''}: ${Math.round(gap)}`);
       }
     }
     assert.deepEqual(bad, []);

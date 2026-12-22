@@ -23,19 +23,32 @@ backup leaves out the server's secret, which has to be kept separately.
 
 ## The start page
 
-The whiteboard on the start page is a real one. Pick up a pen from its tray and write; New board
-then opens a board with that writing on it. Wipe clears it. Beside it are Open a file, Start from a
-template and, with an organisation, Schedule a session; a class that is live now is shown there to
-join. Below are your recent boards and a few ready-made ones. A file can also be dropped anywhere on
-the page.
+The whiteboard on the start page is a real one. Pick up a pen from its tray and write; New board, or
+Continue full screen, then opens a board with that writing on it. Wipe clears it. Beside it is the
+board you used last, with Resume board; a class that is live now is shown there to join. Below are
+Open a file, Use a template and, with an organisation, Plan a session, then your recent boards and a
+few ready-made ones. A file can also be dropped anywhere on the page. The menu at the side goes to My
+boards, Templates, Live, Display settings and Your data, and to Admin for administrators.
 
 ## Pens and colours
 
-Pick Pen, Highlight, Eraser, Shapes, Text or Select in the dock at the bottom of the board. The
-four quick colours sit beside the tools; the rainbow button opens the full palette with recent
-colours. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. A finger draws until a pen is
+Pick Select, Pen, Highlight, Eraser, Shapes or Text in the dock at the bottom of the board. Insert,
+Maths, Tools and Astra are there too. The four quick colours sit beside the tools; the rainbow button
+opens Pen settings, with five kinds of pen, the width of the stroke, any colour, opacity and recent
+colours. What you change there is used at once. Undo and Redo are at the left. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. A finger draws until a pen is
 used; from then on one finger moves the page and a resting palm is ignored. The rubber end of a pen
 erases, whichever tool is chosen. Two fingers of one hand zoom and move the page.
+
+## Board background and pages
+
+A board can be white, cream, chalk green or midnight, and plain or with dots, squares, ruled lines,
+graph paper, isometric lines or music staves. Open the three dots at the top right, or the page number
+in the dock, and choose Board background; it can be used on one page or on all of them. On a dark board
+the four pens write in chalk colours, and dark ink that was already there is shown light, so that it
+can be read. Its own colour is kept, and comes back on a white board.
+
+All pages, in the same places, shows a small picture of every page. Choose one to go to it, or
+duplicate, move, delete or add a page. Undo brings a deleted page back. Focus hides the bar at the top.
 
 ## Two people writing at once
 
@@ -63,8 +76,8 @@ moment: Bright Board replaces it with a clean shape. Undo brings your original s
 
 ## The BR launcher
 
-The round BR button opens the launcher with Write, Insert, Tools, Session, Share and Astra
-categories. Drag it to any corner. With the keyboard, focus it and use
+The BR button opens All tools: your favourites, then Write, Insert, Maths, Tools, Session, Share and
+Astra. It starts at the left of the dock, or at the right if you write with your left hand. Drag it to any corner. With the keyboard, focus it and use
 the arrow keys to move it; Escape closes it.
 
 ## Split the screen
@@ -76,7 +89,7 @@ offers fewer panes instead of squeezing them.
 
 ## Import files
 
-Import opens images, PDF, PowerPoint (PPTX), Excel workbooks (XLSX), CSV and TSV, Word (DOCX), EPUB
+Open the three dots at the top right, then Import. It opens images, PDF, PowerPoint (PPTX), Excel workbooks (XLSX), CSV and TSV, Word (DOCX), EPUB
 books, Markdown and text, DXF drawings, IFC buildings and STL, OBJ, GLB and glTF models. Files are
 converted on this device; nothing is uploaded to do it. Old Office formats, OpenDocument, DWG, Revit,
 STEP, SketchUp and FBX are refused with the way round, such as saving as DXF or GLB. Slides are drawn
@@ -172,7 +185,7 @@ model.
 
 ## Templates, cards and actions
 
-Open the BR launcher, Insert, then Template. Lessons has a lesson plan, know-want-learned, Cornell
+Open Insert in the dock, then Template, or Templates on the start page. Lessons has a lesson plan, know-want-learned, Cornell
 notes, compare, story map, lab report, a Class 10 convex lens and a timetable. Meetings has Kanban,
 SWOT, timeline, agenda, decisions and actions, org chart, retrospective, effort and impact, who does
 what, retail launch, training plan and sales pipeline. Mind map, brainstorm and process map are in
@@ -209,7 +222,7 @@ pages, with Undo. Students never see drafts or answer keys.
 
 ## Your data and privacy
 
-Your data and privacy on the home page shows what the organisation's server keeps about you, for how
+Your data, in the menu at the side of the home page, shows what the organisation's server keeps about you, for how
 long, and your organisation's own notice. Take a copy downloads your records and every board you
 own. To be erased, ask an administrator. Boards kept only on your device are not on the server.
 

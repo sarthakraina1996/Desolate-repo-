@@ -4,11 +4,12 @@
 // gesture of its own, so several people can write at once and nobody's stroke depends on another
 // pointer. Everything else (pan, pinch, select, instruments) is one gesture at a time. Touch is
 // navigation once a pen has been seen, and is ignored as a palm while a pen writes or hovers.
-import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { uid, transformObject } from '@shared/board-model.js';
+import { inkOn, onPaper } from '@shared/paper.js';
 import { describeObject } from '@shared/describe.js';
 import { detectShape, detectArrowHead, SNAP_CONFIDENCE } from '@shared/shapes.js';
-import { strokePath, strokeOutline, outlineToPath, shapeSvg, hits, inRect, unionBounds, PAPER } from './ink.js';
+import { strokePath, strokeOutline, outlineToPath, shapeSvg, hits, inRect, unionBounds, paperArt } from './ink.js';
 import { reach } from '../lib/display.js';
 import { hasWritten, secondTouch, placeAt, restingTouch } from '@shared/touch.js';
 import { useTogether, startTogether, stopTogether, setRoom, roomFor, placesShown } from './together.js';
@@ -34,9 +35,12 @@ let offered = false; // places of their own are offered once to people who write
 export const ZOOM = { min: 0.2, max: 6 };
 
 export default function Surface({
-  paneId, page, objects, view, setView, tool, apply, paper, underlay, contentSize,
+  paneId, page, objects, view, setView, tool: chosen, apply, paper, underlay, contentSize,
   active, onActivate, toast, mediaUrl, readOnly, onLiveInk, onLaser, setTool = chooseTool, sharable = false,
 }) {
+  // On a dark board the pens write in chalk: what is chosen is the pen, what is written its colour here.
+  const art = paperArt(paper), dark = art.dark && !contentSize;
+  const tool = useMemo(() => ({ ...chosen, color: inkOn(chosen.color, dark) }), [chosen, dark]);
   const host = useRef(null);
   const live = useRef(null);
   const ptrs = useRef(new Map());
@@ -215,7 +219,7 @@ export default function Surface({
     el.setAttribute('class', 'live');
     el.setAttribute('fill', stroke.color);
     el.setAttribute('fill-opacity', stroke.opacity);
-    el.style.mixBlendMode = hl ? 'multiply' : 'normal';
+    el.style.mixBlendMode = hl && !dark ? 'multiply' : 'normal';
     live.current.append(el);
     // The tool and the page are those the stroke began with, whatever someone else changes meanwhile.
     const s = { kind: 'ink', pid: e.pointerId, type: e.pointerType, page, place, tool: t, stroke, el, t0: e.timeStamp, at: Date.now(), travelled: 0, anchor: { x: e.clientX, y: e.clientY }, from: { x: e.clientX, y: e.clientY } };
@@ -321,7 +325,7 @@ export default function Surface({
     const place = shared && (inks || rubber) ? placeOf(e) : null;
     if (place !== null) {
       if (notWriting(e, me, place)) { me.idle = true; return; }
-      if (inks) { const own = together.places[place]; t = { ...t, color: own.color, tool: own.erase ? 'eraser' : t.tool }; }
+      if (inks) { const own = together.places[place]; t = { ...t, color: inkOn(own.color, dark), tool: own.erase ? 'eraser' : t.tool }; }
       if (g.current && ['pan', 'pinch'].includes(g.current.kind)) dropMain();
     }
     if (isPen) { penAt.current = Date.now(); penSpot.current = { x: e.clientX, y: e.clientY }; }
@@ -684,12 +688,12 @@ export default function Surface({
   const shifted = moving.map((o) => transformObject(o, drag));
   const lines = drag ? follow(objects, shifted) : [];
   const lifted = drag ? [...moving, ...lines].map((o) => o.id) : null;
-  const pattern = PAPER[paper];
+  const pattern = art.pat;
   const selBounds = unionBounds(drag ? shifted.filter((o) => selection.includes(o.id)) : selected);
   const cursor = { pen: 'crosshair', highlighter: 'crosshair', shapes: 'crosshair', eraser: 'cell', select: 'default', text: 'text', hand: 'grab', laser: 'none' }[tool.tool] || 'default';
 
   return (
-    <div ref={host} className="surface" tabIndex={0} role="application" aria-roledescription="board" aria-label={`Board surface, ${objects.length} item${objects.length === 1 ? '' : 's'}`} aria-describedby={`keys-${paneId}`} onKeyDown={onBoardKey} style={{ cursor: tool.spaceHeld ? 'grab' : cursor }}
+    <div ref={host} className="surface" tabIndex={0} role="application" aria-roledescription="board" aria-label={`Board surface, ${objects.length} item${objects.length === 1 ? '' : 's'}`} aria-describedby={`keys-${paneId}`} onKeyDown={onBoardKey} style={{ background: contentSize ? undefined : art.bg, cursor: tool.spaceHeld ? 'grab' : cursor }}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
       onPointerLeave={(e) => { if (toolRef.current.tool === 'laser' && !ptrs.current.has(e.pointerId)) laserHide(300); }}
       onContextMenu={(e) => e.preventDefault()} data-pane={paneId}>
@@ -703,14 +707,14 @@ export default function Surface({
       <svg className="ink" width="100%" height="100%">
         {pattern && (
           <defs>
-            <pattern id={`paper-${paneId}`} width={pattern.size} height={pattern.h || pattern.size} patternUnits="userSpaceOnUse"
-              patternTransform={`translate(${v.x} ${v.y}) scale(${v.zoom})`} dangerouslySetInnerHTML={{ __html: pattern.el(paper === 'ruled' ? '#cfdaf0' : '#c3cde0') }} />
+            <pattern id={`paper-${paneId}`} width={pattern.size} height={pattern.h} patternUnits="userSpaceOnUse"
+              patternTransform={`translate(${v.x} ${v.y}) scale(${v.zoom})`} dangerouslySetInnerHTML={{ __html: pattern.svg }} />
           </defs>
         )}
         {pattern && <rect width="100%" height="100%" fill={`url(#paper-${paneId})`} />}
         <g transform={`translate(${v.x} ${v.y}) scale(${v.zoom})`}>
-          <Objects objects={objects} hidden={erasing} moving={lifted} mediaUrl={mediaUrl} editingId={editing?.id} />
-          {drag && [...shifted, ...lines].map((o) => <ObjectEl key={o.id} o={o} mediaUrl={mediaUrl} />)}
+          <Objects objects={objects} dark={dark} hidden={erasing} moving={lifted} mediaUrl={mediaUrl} editingId={editing?.id} />
+          {drag && [...shifted, ...lines].map((o) => <ObjectEl key={o.id} o={o} dark={dark} mediaUrl={mediaUrl} />)}
           <g ref={live} />
           <g ref={laserEl} className="laser" style={{ display: 'none' }} pointerEvents="none" data-testid="local-laser">
             <circle r={13 / v.zoom} fill="#e5162b" fillOpacity="0.28" />
@@ -741,14 +745,14 @@ export default function Surface({
         <GraphScrub key={selected[0].id} graph={selected[0]} view={v} height={host.current?.clientHeight || 0} onEdit={() => openMaths('graph')}
           change={(next, merge) => { const now = objects.find((o) => o.id === next.id); if (now) apply({ kind: 'update', pane: paneId, page, before: [now], after: [next] }, { merge }); }} />
       )}
-      {shared && <Places tool={tool} setTool={setTool} canUndo={(i) => (done.current.get(i) || []).some(still)} undo={undoPlace} isPalm={palmOnStrip} />}
+      {shared && <Places dark={dark} tool={tool} setTool={setTool} canUndo={(i) => (done.current.get(i) || []).some(still)} undo={undoPlace} isPalm={palmOnStrip} />}
       {linking && <div className="link-hint" role="status">Choose the card to connect to<button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setLinking(null)}>Cancel</button></div>}
       {selected.length > 0 && selected.every(isBlock) && !drag && !marquee && !editing && !linking && !readOnly && tool.tool === 'select' && (
         <BlockBar selected={selected} objects={objects} view={v} width={host.current?.clientWidth || 0} height={host.current?.clientHeight || 0} pane={paneId} page={page} apply={apply} select={setSelection} edit={editBlock} startLink={setLinking} />
       )}
       {editing && (
         <textarea className={`text-editor${editing.block ? ' in-card' : ''}`} autoFocus onFocus={(e) => { if (editing.block) e.target.select(); }} value={editing.text} aria-label="Text on board"
-          style={{ left: v.x + editing.x * v.zoom, top: v.y + (editing.y - editing.size) * v.zoom, fontSize: editing.size * v.zoom, ...(editing.block ? { width: editing.w * v.zoom, height: editing.h * v.zoom } : {}), color: editing.color, fontFamily: editing.font === 'sans' ? 'var(--font)' : 'var(--hand)' }}
+          style={{ left: v.x + editing.x * v.zoom, top: v.y + (editing.y - editing.size) * v.zoom, fontSize: editing.size * v.zoom, ...(editing.block ? { width: editing.w * v.zoom, height: editing.h * v.zoom } : {}), color: editing.block ? editing.color : inkOn(editing.color, dark), fontFamily: editing.font === 'sans' ? 'var(--font)' : 'var(--hand)' }}
           onChange={(e) => setEditing({ ...editing, text: e.target.value })}
           onPointerDown={(e) => e.stopPropagation()}
           onBlur={commitText}
@@ -758,13 +762,14 @@ export default function Surface({
   );
 }
 
-function Objects({ objects, hidden, moving, mediaUrl, editingId }) {
-  return objects.map((o) => (hidden.has(o.id) || moving?.includes(o.id) || o.id === editingId ? null : <ObjectEl key={o.id} o={o} mediaUrl={mediaUrl} />));
+function Objects({ objects, dark, hidden, moving, mediaUrl, editingId }) {
+  return objects.map((o) => (hidden.has(o.id) || moving?.includes(o.id) || o.id === editingId ? null : <ObjectEl key={o.id} o={o} dark={dark} mediaUrl={mediaUrl} />));
 }
 
-export function ObjectEl({ o, mediaUrl }) {
+export function ObjectEl({ o: stored, dark = false, mediaUrl }) {
+  const o = onPaper(stored, dark);
   if (o.type === 'stroke') {
-    return <path d={strokePath(o)} fill={o.color} fillOpacity={o.opacity} style={o.tool === 'highlighter' ? { mixBlendMode: 'multiply' } : undefined} />;
+    return <path d={strokePath(o)} fill={o.color} fillOpacity={o.opacity} style={o.tool === 'highlighter' && !dark ? { mixBlendMode: 'multiply' } : undefined} />;
   }
   if (o.type === 'shape') {
     const s = shapeSvg(o);

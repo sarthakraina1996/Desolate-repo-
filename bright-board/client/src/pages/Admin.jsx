@@ -7,7 +7,8 @@ import { PrivacyTab } from './AdminPrivacy.jsx';
 import { LicenceCard, ServerCheck, LogoCard } from './AdminServer.jsx';
 import { useFresh } from '../ui/fresh.jsx';
 import { Icon } from '../ui/icons.jsx';
-import { PageHead, TopBar, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
+import AppShell from '../ui/Shell.jsx';
+import { PageHead, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
 import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS, can } from '@shared/roles.js';
 
 const STATUS_CHIP = { active: 'green', invited: 'amber', suspended: 'grey', cancelled: 'red', expired: 'red' };
@@ -27,7 +28,7 @@ const HEAD = {
 };
 export const mayTab = (u, k) => can(u, k === 'audit' || k === 'attendance' ? 'audit.view' : k === 'members' || k === 'requests' ? 'members.manage' : 'policy.manage');
 
-export default function Admin({ me, refresh }) {
+export default function Admin({ me, refresh, offline, onSignOut }) {
   const { go } = useRouter();
   const toast = useToast();
   const u = me.user;
@@ -51,13 +52,8 @@ export default function Admin({ me, refresh }) {
   useEffect(() => { const t = setTimeout(load, 180); return () => clearTimeout(t); }, [load, tab]);
 
   return (
-    <div className="shell">
-      <TopBar onHome={() => go('/')}>
-        <button className="btn" onClick={() => go('/')}><Icon name="home" />Home</button>
-        <span className="btn lite"><Icon name="user" />Admin</span>
-      </TopBar>
-      <main className="content">
-        <PageHead kicker={<>{u.tenant?.name} · Admin</>} title={HEAD[tab][0]} lead={HEAD[tab][1]}>
+    <AppShell me={me} refresh={refresh} offline={offline} onSignOut={onSignOut} at="admin">
+        <PageHead title={HEAD[tab][0]} lead={HEAD[tab][1]}>
           <div className="page-tabs" role="tablist">
             {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['attendance', 'Attendance'], ['connections', 'Connections'], ['privacy', 'Privacy'], ['audit', 'Audit log']].filter(([k]) => mayTab(u, k)).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} className="page-tab" onClick={() => setTab(k)}>{l}</button>
@@ -101,10 +97,9 @@ export default function Admin({ me, refresh }) {
         {tab === 'connections' && <Connections />}
         {tab === 'privacy' && <PrivacyTab />}
         {tab === 'audit' && <Audit />}
-      </main>
       {selected && <ManageMember member={selected} me={u} mail={me.mail !== false} members={members || []} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
       {csv && <CsvImport admin={u} onClose={() => { setCsv(false); load(); }} />}
-    </div>
+    </AppShell>
   );
 }
 

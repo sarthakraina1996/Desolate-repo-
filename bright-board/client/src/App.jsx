@@ -150,9 +150,9 @@ function Session() {
   else if (pathname.startsWith('/checkin/')) page = <Checkin sessionId={decodeURIComponent(pathname.slice(9))} code={new URLSearchParams(window.location.search).get('c') || ''} />;
   else if (/^\/live\/[^/]+\/share$/.test(pathname)) page = <ShareWindow sessionId={decodeURIComponent(pathname.split('/')[2])} />;
   else if (pathname.startsWith('/live/')) page = <LiveRoom {...shared} sessionId={decodeURIComponent(pathname.slice(6))} />;
-  else if (pathname === '/settings/display') page = <Setup me={me} refresh={refresh} onSignOut={signedOut} displayOnly />;
+  else if (pathname === '/settings/display') page = <Setup {...shared} displayOnly />;
   else if (YourData && pathname === '/settings/data') page = <YourData {...shared} />;
-  else page = <Home {...shared} />;
+  else page = <Home {...shared} view={{ '/boards': 'boards', '/templates': 'templates' }[pathname]} />;
   return (
     <>
       {!pathname.startsWith('/board/') && !pathname.startsWith('/live/') && <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />}

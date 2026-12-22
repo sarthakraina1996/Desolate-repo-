@@ -3,9 +3,7 @@ import Welcome from './Welcome.jsx';
 import { app } from '../lib/native.js';
 import { post } from '../lib/api.js';
 import { deviceId } from '../lib/device.js';
-import { Icon, BRTile } from '../ui/icons.jsx';
-import { Marker } from './StartBoard.jsx';
-import { QUICK_COLOURS } from '@shared/color.js';
+import { Icon } from '../ui/icons.jsx';
 import { TopBar, Steps, Field, ErrorText, useAction, fmtDate } from '../ui/common.jsx';
 
 const SIGNIN_ERRORS = {
@@ -16,47 +14,25 @@ const SIGNIN_ERRORS = {
   cancelled: 'Sign-in was cancelled.',
 };
 
-// A lesson in marker: the curve, its tangent and what it shows. Drawn once, stroke by stroke.
-function SideArt() {
-  const line = (d, colour, width = 5, i = 0) => <path className="draw" pathLength="1" d={d} stroke={colour} strokeWidth={width} style={{ '--i': i }} />;
-  return (
-    <svg className="art" viewBox="0 0 640 330" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {line('M36 292 C130 289 260 294 352 290 M340 280 L354 290 L341 301', '#182742', 4, 0)}
-      {line('M64 316 C62 230 66 120 63 26 M52 40 L63 24 L75 39', '#182742', 4, 1)}
-      {line('M70 288 C150 286 214 236 250 160 C268 122 282 80 292 34', '#223f86', 6, 2)}
-      {line('M152 306 C196 246 252 164 330 48', '#c92026', 5, 4)}
-      <circle className="lab" style={{ '--i': 5 }} cx="233" cy="191" r="8" fill="#c92026" />
-      {line('M426 290 C430 226 427 160 431 96 C486 158 548 224 604 288 C546 292 484 287 426 290', '#11786f', 5, 5)}
-      {line('M431 262 C440 261 450 262 459 261 C460 270 458 280 459 289', '#11786f', 4, 6)}
-      <g fontFamily="var(--hand)" fontWeight="700">
-        <text className="lab" style={{ '--i': 4 }} x="312" y="40" fontSize="40" fill="#223f86">y = x²</text>
-        <text className="lab" style={{ '--i': 6 }} x="252" y="222" fontSize="34" fill="#c92026">slope 2x</text>
-        <text className="lab" style={{ '--i': 7 }} x="398" y="200" fontSize="34" fill="#11786f">a</text>
-        <text className="lab" style={{ '--i': 7 }} x="508" y="322" fontSize="34" fill="#11786f">b</text>
-        <text className="lab" style={{ '--i': 7 }} x="530" y="184" fontSize="34" fill="#11786f">c</text>
-        <text className="lab" style={{ '--i': 8 }} x="462" y="66" fontSize="40" fill="#182742">a² + b² = c²</text>
-      </g>
-    </svg>
-  );
-}
-
+// Two boards someone might have made, and the tools they were made with.
 export function SignInSide({ title = <>A space for <br />your next idea.</>, text = 'Plan a lesson, lead a workshop or pick up where your team left off.' }) {
   return (
-    <aside className="signin-side wall">
-      <div className="sb">
-        <div className="sb-face">
-          <h1 className="sb-hello">{title}</h1>
-          <p className="sb-say">{text}</p>
-          <SideArt />
-        </div>
-        <div className="sb-tray" aria-hidden="true">
-          <div className="sb-pens">{QUICK_COLOURS.map((c, i) => <span key={c.hex} className="sb-pen"><Marker colour={c.hex} open={i === 1} /></span>)}</div>
-          <BRTile size={44} />
-        </div>
+    <aside className="signin-side">
+      <h1 className="signin-say">{title}</h1>
+      <p className="lead">{text}</p>
+      <div className="signin-art" aria-hidden="true">
+        <img className="one" src="/art/saturn.webp" width="1200" height="557" alt="" />
+        <img className="two" src="/art/pollination.webp" width="1200" height="559" alt="" />
+        <div className="mini-dock">{[['select', 'Select'], ['pen', 'Pen'], ['highlight', 'Highlight'], ['eraser', 'Eraser'], ['shapes', 'Shapes']].map(([icon, l]) => <span key={icon} className={icon === 'pen' ? 'on' : ''}><Icon name={icon} />{l}</span>)}</div>
       </div>
     </aside>
   );
 }
+
+const BRANDS = {
+  google: <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10.1 10.1 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.1z" /><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.400l-7.100-5.500c-2 1.300-4.500 2.100-7.400 2.100-5.700 0-10.500-3.900-12.300-9.100H4.300v5.700A22 22 0 0 0 24 46z" /><path fill="#FBBC05" d="M11.700 28.100a13.200 13.200 0 0 1 0-8.400V14H4.300a22 22 0 0 0 0 19.800l7.400-5.700z" /><path fill="#EA4335" d="M24 10.700c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A21.900 21.900 0 0 0 4.300 14l7.400 5.700c1.800-5.200 6.600-9 12.300-9z" /></svg>,
+  microsoft: <svg width="20" height="20" viewBox="0 0 21 21" aria-hidden="true"><path fill="#f25022" d="M0 0h10v10H0z" /><path fill="#7fba00" d="M11 0h10v10H11z" /><path fill="#00a4ef" d="M0 11h10v10H0z" /><path fill="#ffb900" d="M11 11h10v10H11z" /></svg>,
+};
 
 export default function SignIn({ me, refresh }) {
   const params = new URLSearchParams(location.search);
@@ -98,15 +74,15 @@ function Start({ providers, mail, error, onEmail, onOrg, onRequest }) {
         {['google', 'microsoft'].map((id) => (
           <button key={id} className="btn lg block" onClick={() => go(id)} disabled={!has(id)}
             title={has(id) ? undefined : 'This server has no client ID for this provider yet.'}>
-            {id === 'google' ? 'Continue with Google' : 'Continue with Microsoft'}
+            {BRANDS[id]}{id === 'google' ? 'Continue with Google' : 'Continue with Microsoft'}
           </button>
         ))}
-        {mail && <button className="btn lg block" onClick={onEmail}><Icon name="mail" />Continue with email</button>}
+        {mail && <button className="btn primary lg block" onClick={onEmail}><Icon name="mail" />Continue with email</button>}
         {!has('google') && !has('microsoft') && (
           <p className="small muted center">Google and Microsoft sign-in appear here once an administrator adds their client IDs.</p>
         )}
         <hr className="hr" style={{ margin: '0.5rem 0' }} />
-        <button className="btn primary lg block" onClick={onOrg}>Use an organisation ID</button>
+        <button className={`btn lg block${mail ? '' : ' primary'}`} onClick={onOrg}><Icon name="school" />Use an organisation ID</button>
         {mail && <p className="center muted small" style={{ marginTop: '0.5rem' }}>
           Need an invitation? <button className="linkbtn" onClick={onRequest}>Request access</button>
         </p>}

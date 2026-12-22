@@ -113,7 +113,7 @@ function Chat({ room }) {
           <div className="composer-row">
             <input className="input" aria-label="Message" placeholder={youMuted ? 'The host paused your chat' : 'Write a message'} value={text} maxLength={1000} disabled={youMuted} onChange={(e) => setText(e.target.value)} />
             {!youMuted && <DictateButton value={text} onChange={(t) => setText(t.slice(0, 1000))} />}
-            <button className="btn primary icon-only" aria-label="Send" disabled={!text.trim() || youMuted}><Icon name="next" /></button>
+            <button className="btn primary icon-only" aria-label="Send" disabled={!text.trim() || youMuted}><Icon name="send" /></button>
           </div>
         </form>
       ) : <p className="muted small composer-off">{room.you?.role === 'guest' ? 'Guests read the chat and can ask the host in Q&A.' : s?.chat === 'off' ? 'Chat is off for this session.' : 'Only hosts can post in chat right now.'}</p>}
@@ -132,7 +132,7 @@ function Message({ m, room }) {
         <b>{mine ? 'You' : m.authorName}</b>
         {ROLE[m.authorRole] && <span className="chip sm">{ROLE[m.authorRole]}</span>}
         {m.kind === 'announcement' && <span className="chip red sm">Announcement</span>}
-        {groupName && <span className="chip sm"><Icon name="grid" size={12} />{groupName}</span>}
+        {groupName && <span className="chip sm"><Icon name="users" size={12} />{groupName}</span>}
         {m.kind === 'private' && <span className="chip grey sm"><Icon name="lock" size={12} />{mine ? `To ${recipientName}` : 'Private'}</span>}
         <time dateTime={m.createdAt}>{clock(m.createdAt)}</time>
       </header>
@@ -182,7 +182,7 @@ function Questions({ room, questions }) {
         <form className="composer" onSubmit={(e) => { e.preventDefault(); if (text.trim() && room.send({ t: 'chat', kind: 'question', text })) setText(''); }}>
           <div className="composer-row">
             <input className="input" aria-label="Your question" placeholder="Ask a question" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />
-            <button className="btn primary icon-only" aria-label="Ask" disabled={!text.trim()}><Icon name="next" /></button>
+            <button className="btn primary icon-only" aria-label="Ask" disabled={!text.trim()}><Icon name="send" /></button>
           </div>
         </form>
       )}
@@ -234,7 +234,7 @@ function People({ room, waiting, inRoom }) {
             </span>
             {p.hand && (room.isHost && !self
               ? <button className="btn sm hand-up" title={`Hand raised at ${clock(p.hand)}`} onClick={() => room.send({ t: 'hand', subject: p.subject, up: false })}>Lower hand</button>
-              : <span className="hand-up" title={`Hand raised at ${clock(p.hand)}`}><Icon name="user" size={16} />Hand</span>)}
+              : <span className="hand-up" title={`Hand raised at ${clock(p.hand)}`}><Icon name="hand" size={16} />Hand</span>)}
             {room.isHost && !self && p.role !== 'host' && p.role !== 'cohost' && (
               <>
                 <button className="btn sm ghost icon-only" aria-expanded={more === p.subject} aria-label={`More for ${p.name}`} title="Pause chat or remove" onClick={() => setMore(more === p.subject ? null : p.subject)}><Icon name="dots" size={20} /></button>

@@ -30,9 +30,10 @@ export function clampToBounds({ x, y }, bounds, size, reserved = {}) {
   };
 }
 
-// Default corner by writing hand: low and on the writing-hand side for easy reach.
+// Default corner: low, and on the side away from the writing hand, so the arm does not lie over the
+// tools it opens.
 export function defaultPosition(hand, bounds, size, reserved = {}) {
-  const x = hand === 'left' ? MARGIN + (reserved.left || 0) : bounds.width - size - MARGIN - (reserved.right || 0);
+  const x = hand === 'left' ? bounds.width - size - MARGIN - (reserved.right || 0) : MARGIN + (reserved.left || 0);
   return clampToBounds({ x, y: bounds.height - size - MARGIN - (reserved.bottom || 0) }, bounds, size, reserved);
 }
 

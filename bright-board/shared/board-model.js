@@ -18,7 +18,7 @@
 import { arcPoints } from './shapes.js';
 import { isBlock, cleanBlock, blockBounds, moveBlock } from './cards.js';
 
-export const BACKGROUNDS = ['dots', 'plain', 'squared', 'ruled', 'graph', 'isometric'];
+export { BACKGROUNDS } from './paper.js';
 export const TOOLS = ['pen', 'pencil', 'fountain', 'marker', 'highlighter'];
 export const PANE_TYPES = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim', 'empty'];
 const INKED = ['pdf', 'image', 'document', 'slides', 'drawing']; // files with a layer of notes over them

@@ -107,7 +107,7 @@ export function blockSvg(o) {
   }
   const t = TINTS[o.tint];
   if (o.type === 'zone') {
-    return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="18" fill="${t.fill}" fill-opacity="${o.tint === 'navy' ? 1 : 0.45}" stroke="${t.line}" stroke-width="1.5"/>`
+    return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="18" fill="${t.fill}" fill-opacity="${o.tint === 'navy' || o.solid ? 1 : 0.45}" stroke="${t.line}" stroke-width="1.5"/>`
       + `<text x="${o.x + 18}" y="${o.y + 29}" font-family="${FONT}" font-size="18" font-weight="800" fill="${t.ink}">${esc(wrapText(o.title, 18, o.w - 36)[0] || '')}</text>`;
   }
   const node = o.kind === 'node';

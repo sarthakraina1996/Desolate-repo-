@@ -68,7 +68,7 @@ try {
     await teacher.mouse.click(b.x + 120, b.y + 120);
     await teacher.getByLabel('Text on board').fill('Refraction: light bends when it changes speed');
     await teacher.keyboard.press('Control+Enter');
-    await teacher.getByRole('button', { name: 'Import' }).click();
+    await teacher.getByRole('button', { name: 'More', exact: true }).click(); await teacher.getByRole('button', { name: 'Import' }).click();
     await teacher.locator('input[type=file][accept*=".pdf"]').setInputFiles(path.join(root, 'samples', 'Optics notes.md'));
     await teacher.locator('.pane', { hasText: 'Optics notes.md' }).first().waitFor();
   });

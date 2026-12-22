@@ -7,6 +7,14 @@ export const QUICK_COLOURS = [
   { hex: '#11786F', name: 'Green' },
 ];
 
+// The same four pens as chalks, for dark boards.
+export const CHALK_COLOURS = [
+  { hex: '#FFFEEC', name: 'White chalk' },
+  { hex: '#FFCA51', name: 'Yellow chalk' },
+  { hex: '#91ECE2', name: 'Mint chalk' },
+  { hex: '#FF8589', name: 'Coral chalk' },
+];
+
 export const SWATCHES = [
   '#223F86', '#3B6FD8', '#38B9F4', '#11786F', '#51BC63', '#B7D433',
   '#FFDE20', '#FF8528', '#ED343B', '#C92026', '#D63384', '#783FBE',
@@ -64,7 +72,7 @@ export function parseColour(input) {
 
 // Plain-language name for screen readers: hue family plus lightness.
 export function colourName(hex) {
-  const quick = QUICK_COLOURS.find((q) => q.hex === String(hex).toUpperCase());
+  const quick = [...QUICK_COLOURS, ...CHALK_COLOURS].find((q) => q.hex === String(hex).toUpperCase());
   if (quick) return quick.name;
   const { h, s, v } = hexToHsv(hex);
   if (v < 0.15) return 'Black';

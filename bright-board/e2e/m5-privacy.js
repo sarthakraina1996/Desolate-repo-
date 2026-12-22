@@ -117,7 +117,7 @@ try {
 
   await step('A member reads what is kept and downloads a copy with their boards', async () => {
     const p = meera.page;
-    await p.getByRole('button', { name: 'Your data and privacy' }).click();
+    await p.getByRole('button', { name: 'Your data' }).click();
     await p.getByText('We keep attendance for the school year.').waitFor(); await p.getByText('the school office').waitFor(); await p.getByRole('cell', { name: '90 days', exact: true }).waitFor();
     const [d] = await Promise.all([p.waitForEvent('download'), p.getByTestId('take-copy').click()]);
     const z = unzipSync(fs.readFileSync(await d.path())); assert.deepEqual(Object.keys(z).sort(), ['boards/Lens notes.brightboard', 'boards/Old plan.brightboard', 'records.json']);

@@ -18,10 +18,12 @@ export function notices({ extra = [] } = {}) {
     const home = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url || pkg.homepage || '';
     return { title: `${pkg.name} ${pkg.version} (${licenceOf(pkg)})`, home, text };
   });
-  const all = [...extra, ...parts];
+  // Copied into client/src/ui/icon-paths.js, so not a package of its own.
+  const copied = [{ title: 'Lucide icons, some of the icons (ISC, parts MIT)', home: 'https://lucide.dev', text: fs.readFileSync(path.join(root, 'licences', 'lucide.txt'), 'utf8').trim() }];
+  const all = [...extra, ...copied, ...parts];
   const line = '-'.repeat(78);
   return `Bright Board by BrainADZ Live uses the open-source work below. Each part stays under its own
-licence, given here. The BR mark, icons and Bright Board itself belong to BrainADZ Live.
+licence, given here. The BR mark, the other icons and Bright Board itself belong to BrainADZ Live.
 
 ${all.map((p) => `  ${p.title}`).join('\n')}
 

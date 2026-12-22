@@ -107,7 +107,7 @@ try {
     await page.screenshot({ path: path.join(out, 'w2-device-board.png') });
     await page.goto(`${url}/`);
     await page.waitForURL(/\/device\//);
-    await page.getByText('No account needed').waitFor();
+    await page.getByRole('button', { name: /Open No account needed/ }).waitFor();
     await page.getByText(/only on this device/).first().waitFor();
     await page.screenshot({ path: path.join(out, 'w3-device-home.png') });
   });

@@ -136,14 +136,6 @@ fieldset.rules legend { font-weight: 800; padding: 0 0.5rem; margin-left: -0.5re
 /* Rows whose title and detail stack. */
 .live-list .grow, .link-list .grow, .existing .grow { display: grid; line-height: 1.35; }
 
-/* While presenting with the panel open the board is narrower: the dock drops its labels. */
-.board-screen.with-panel .dock .lbl { display: none; }
-.board-screen.with-panel .dock .tool:has(.lbl) { padding: 0; width: var(--touch); }
-.board-screen.with-panel .dock-save .tool { padding: 0 0.75rem; }
-.board-screen.with-panel .save-status { display: none; }
-.board-screen.with-panel .save-status:has(.busy-line, .error, [data-testid='sync-status']) { display: inline-flex; }
-.board-screen.with-panel .dock .lbl-wide { display: none; }
-.board-screen.with-panel .dock .tool:has(.lbl-wide) { padding: 0; width: var(--touch); }
 
 /* ---------- attendance ---------- */
 .attendance { display: grid; gap: 1rem; }

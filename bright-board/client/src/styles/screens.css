@@ -41,11 +41,6 @@ body:has(.dialog, .save-screen, .studio-scrim, .launcher-menu, .palette) .toast 
 @media (prefers-reduced-motion: reduce) { .note-mark.wave path { stroke-dasharray: none; animation: none; } }
 
 /* ---------- page heads ---------- */
-.page-head.with-side { padding-right: 10rem; }
-.page-side { position: absolute; right: 0; top: 2rem; display: flex; align-items: center; }
-.page-side .btn { background: #ffffff1f; color: #fff; --accent: #fff; }
-.page-side .btn svg { color: #fff; }
-.page-side .btn:hover { background: #ffffff33; }
 .studio .page-head { margin-bottom: 0; }
 .studio-scrim .studio-grid { margin-top: 1.5rem; }
 .studio-scrim .studio { margin-top: 2.5rem; }
@@ -119,7 +114,6 @@ body:has(.dialog, .save-screen, .studio-scrim, .launcher-menu, .palette) .toast 
   .live-list { padding: 1.25rem; }
   .live-list .listrow { flex-wrap: wrap; }
   .profile-card { padding: 1.25rem; }
-  .page-head.with-side { padding-right: 4rem; }
   .note-page .sb { min-height: 20rem; }
 }
 @media (forced-colors: active) { .note-mark { stroke: CanvasText; } .live-tools { border: 1px solid ButtonText; } }
@@ -136,8 +130,7 @@ body:has(.dialog, .save-screen, .studio-scrim, .launcher-menu, .palette) .toast 
   .board-body, .room-body { position: relative; }
   .live-panel { position: absolute; top: 0.75rem; }
 }
-@media (max-width: 64rem) and (min-width: 48.01rem) and (min-height: 700.01px) { .board-body > .live-panel { bottom: 6rem; } }
-.page-head { clip-path: inset(0 -100vmax 1px); margin-bottom: calc(2rem - 1px); }
+@media (max-width: 64rem) and (min-width: 48.01rem) and (min-height: 700.01px) { .board-body > .live-panel { bottom: 10.5rem; } }
 /* Three dots are easy to miss at icon weight. */
 .btn[aria-label^='More for'] svg, .btn[aria-label^='Manage '] svg { stroke-width: 3; color: var(--soft); }
 .btn[aria-label^='More for']:hover svg, .btn[aria-label^='Manage ']:hover svg { color: var(--blue); }

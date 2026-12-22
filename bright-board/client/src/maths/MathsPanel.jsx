@@ -1,6 +1,7 @@
 // The maths panel: a scientific calculator, algebra worked and checked step by step, typeset
 // equations, living graphs, and the geometry instruments. Everything here is worked out on this
 // device by the maths engine, so it needs no model and no connection.
+import { paperName, paperOf } from '@shared/paper.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import { useSelection, requestSelection } from '../board/selection.js';
@@ -355,7 +356,7 @@ function Geometry({ pane, frameFor, store, setTool, toast }) {
     if (!out(k)) setTool({ tool: 'pen' });
   }
   const page = pane?.pages[pane.page];
-  const paper = (bg) => store.apply({ kind: 'page.background', pane: pane.id, index: pane.page, before: page.background, after: bg });
+  const paper = (bg) => store.apply({ kind: 'page.background', pane: pane.id, index: pane.page, before: page.background, after: paperName(paperOf(page.background).surface, bg) });
   return (
     <>
       <div className="kit-tiles">
@@ -369,7 +370,7 @@ function Geometry({ pane, frameFor, store, setTool, toast }) {
         </div>
       )}
       <label className="switch-row"><input type="checkbox" checked={kit.labels} onChange={(e) => setKit({ labels: e.target.checked })} data-testid="kit-labels" /><span><b>Write measurements</b><small className="muted">Lengths and angles are written beside what you draw.</small></span></label>
-      {page && (<><p className="menu-label">Paper</p><div className="row">{[['graph', 'Graph, cm'], ['squared', 'Squared'], ['isometric', 'Isometric'], ['plain', 'Plain']].map(([b, l]) => <button key={b} className="btn" aria-pressed={page.background === b} onClick={() => paper(b)} data-testid={`paper-${b}`}>{l}</button>)}</div></>)}
+      {page && (<><p className="menu-label">Paper</p><div className="row">{[['graph', 'Graph, cm'], ['squared', 'Squared'], ['isometric', 'Isometric'], ['plain', 'Plain']].map(([b, l]) => <button key={b} className="btn" aria-pressed={paperOf(page.background).pattern === b} onClick={() => paper(b)} data-testid={`paper-${b}`}>{l}</button>)}</div></>)}
       {here && kitOut(kit) && <button className="btn" onClick={putAway} data-testid="kit-away">Put the instruments away</button>}
       <p className="muted small">Centimetres here are the board’s own: they match graph paper and zoom with the page, so they are not a promise about the size of this screen. The audience sees what you draw, not the instruments.</p>
     </>

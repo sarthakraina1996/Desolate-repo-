@@ -120,6 +120,7 @@ test('page addresses use plain names and ignore ones that are not ours', () => {
   assert.equal(toHash('/board/bb_ab12'), 'board-ab12');
   assert.equal(fromHash('#board-ab12'), '/board/bb_ab12');
   assert.equal(fromHash(toHash('/settings/display')), '/settings/display');
+  for (const p of ['/boards', '/templates']) assert.equal(fromHash(toHash(p)), p);
   assert.equal(fromHash(''), '/');
   assert.equal(fromHash('#web-w1'), null);
   assert.equal(toHash('/'), '');

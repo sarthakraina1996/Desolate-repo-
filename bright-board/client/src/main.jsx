@@ -17,6 +17,8 @@ import './styles/files.css';
 import './styles/groups.css';
 import './styles/start.css';
 import './styles/screens.css';
+import './styles/shell.css';
+import './styles/bench.css';
 import './styles/touch.css';
 import { ALONE } from './edition.js';
 import App from './App.jsx';

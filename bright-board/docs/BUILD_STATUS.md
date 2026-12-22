@@ -17,36 +17,38 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). breakout groups with their own boards, chat, help and collecting work; live captions with corrections. Not done: translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media, 10/10 groups and captions |
 | M4 Astra | Built, except what needs a real model. Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model; lesson and meeting templates with cards, actions and a timer; built-in 3D models and seven simulations; voice typing; class lists, webhooks, report keys and calendar feeds. Not done: a run against a real self-hosted model, a real Google call, measured handwriting and speech accuracy, embeddings, subject-expert review of models and simulations | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths, 9/9 templates, 9/9 simulations, 7/7 connections; benchmark without a model 55/55 run, 153 skipped |
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 15/15 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
-| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 24 browser suites with 0 accessibility rules broken; see Evidence |
+| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 25 browser suites with 0 accessibility rules broken; see Evidence |
 
-## The look (0.11.0)
+## The look (0.12.0)
 
-One idea runs through it: a whiteboard on a navy wall, drawn with the brand's own blue and red,
-Manrope and handwriting.
+Follows the user's UI concept of 45 screens (a PDF, not kept in the repository): Board blue, Signal red,
+Ink, Teal, Mist, Sky and Midnight, Manrope for the interface and Caveat for handwriting on boards.
 
-- **Start page** (`pages/Home.jsx`, `pages/StartBoard.jsx`, `styles/start.css`): the whiteboard there
-  takes ink from pen, finger and mouse, several at once. New board opens with exactly that ink, at the
-  size it was written. It is kept for the browser tab until used, wiped or signed out. The latest board
-  is shown large, five templates open directly, and a live or same-day session is one press away.
-- **Sign-in, welcome, invitation**: the same board with a lesson being drawn on it.
-- **Every page**: a calmer bar without boxed buttons, page titles on the wall, flat grounds.
-- **On a board**: the dock is one tray. It used to run under the BR button at some widths (about 800,
-  1600 to 1680, and beside an open panel); `e2e/m5-start.js` now checks 12 widths both ways.
-- **Pages with one thing to say** (`BoardNote` in `ui/common.jsx`): waiting, ended, removed, checked in, a
-  link or recording that does not work, offline, a missing board. The message is written on the board.
-- **Dialogs**: the title and the buttons stay; only the middle scrolls (tested at 600 px high). Messages
-  appear at the lower left while a dialog is open, away from its buttons. Template, simulation and 3D
-  model galleries are wide, with four previews across.
-- **Presenting**: microphone, camera, screen, devices, recording and captions lie together in one tray, the
-  live count is beside the name, End is apart from the rest. On an upright tablet the bar takes two
-  lines; before, controls lay over the logo there. `e2e/m3-live.js` checks six widths. The side panel no
-  longer covers the tools on a narrow board. Pause chat and Remove are behind a "more" button per person.
-- **Astra**: after the first answer, what it reads and what it does take one line each and scroll sideways, so the
-  answer keeps more than half of the panel (`e2e/m4-astra.js`).
-- **Admin**: each tab has its own title; members have initials, and Active, Invited and Paused differ in colour.
-- **Live sessions, Save session, Live studio, Join, Replay, Profile**: same wall heading; a date leaf per
-  session; the board's picture where it is saved.
+- **Icons** (`ui/icon-paths.js`): 137 redrawn on one 24-unit grid with a 1.75 line, most of them from the
+  concept, the rest from Lucide (ISC, `licences/lucide.txt`, included in the package notices). Red marks the
+  part of an icon that acts.
+- **On a board** (`board/BoardScreen.jsx`, `styles/bench.css`): with one pane the board fills the window. The
+  tools float over it in one dock with names under them (Select, Pen, Highlight, Eraser, Shapes, Text,
+  Insert, Maths, Tools, four inks, Astra), Undo and Redo on the left, pages and Focus on the right. BR
+  starts at the left, or at the right for someone who writes with the left hand. The top bar has Split, Live
+  studio, Share and a "More" menu. A new board asks "What are we working on?"; a stroke that starts on
+  that offer is written, not lost.
+- **Boards** (`shared/paper.js`): white, cream, chalk green and midnight, each plain or with six patterns. Dark
+  boards show the four pens as chalk and lighten dark ink; the stored colours never change. Students,
+  recordings, exports and thumbnails show the same board.
+- **Pages** and **Pen settings** (`board/BoardPanels.jsx`, `board/Palette.jsx`): pictures of the pages with
+  duplicate, move and delete; five drawn pens, a stroke preview, width, colour, opacity, all live.
+- **Every other page** (`ui/Shell.jsx`, `styles/shell.css`): a menu at the side (a narrow rail on a small tablet, a
+  strip at the top below that), with pages of their own for My boards and Templates.
+- **Start page**: the board that takes ink, the board used last with Resume, four quick actions, recent
+  boards, ready-made ones.
+- **Sign-in and set-up**: a lesson on a board beside the form; three numbered steps.
 - Still true: 48 px targets, reduced motion, more contrast, contrast themes and interface scale.
+
+**In the concept, not built:** assignments and marking, classes and the lesson planner, a week calendar, a file
+centre with USB and scanning, a layers panel, sign-in by scanning with a phone, comments pinned to a 3D
+part from the audience, votes on sticky notes by the audience, a toolbar that moves to other edges, own grid
+spacing, notifications, and saving a board as a template.
 
 ## M1 requirement checklist
 
@@ -302,11 +304,11 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-22)
 
-- `npm test`: 280 tests, 280 pass. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
+- `npm test`: 284 tests, 284 pass. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
   `android/test.js` 22 (11 checks on Android 11 and on 15). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
   m3-stage 14, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 8, m4-research 8,
-  m4-sims 9, m4-templates 9, m5-claude 15, m5-keyboard 8, m5-start 13 (the start page's board), m5-writers 25 (two and four writers, a pinch, palms, two pens, the rubber
+  m4-sims 9, m4-templates 9, m5-claude 15, m5-keyboard 8, m5-start 13 (the start page's board), m5-board 8 (the offer on a new board, dark boards keep the stored ink, pages, pen settings, resizing with a fingertip), m5-writers 25 (two and four writers, a pinch, palms, two pens, the rubber
   end, a page turned while writing, places with their own colour, eraser and undo), m5-privacy 9 (licence, logo, limits, erasing,
   a member's copy, the operator page, a paused organisation, switches for one person). Earlier detail (13 maths engine tests, 4 geometry tests,
   maths in the audience scene; 8 preparation tests with a scripted model:
@@ -331,7 +333,8 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   audit export, live rooms, attendance, the audience stage and scene cleaning,
   media signalling and permissions, TURN credentials, recording rules, recording
   upload/links/email/delete, documents, XLSX reader, layouts, package, shapes).
-- Accessibility rules over every browser suite: 405 states, 0 rules broken, no touch target under 48.
+- Accessibility rules over every browser suite: 402 states, 0 rules broken, no touch target under 48
+  (two buttons read 47 while their dialog was still opening).
 - `npm run test:load`, 300 students and 40 teachers against one server on the same 4-core machine:
   nobody refused; sign-in 227 ms in the middle and 502 ms at the 95th percentile with 340 at once;
   ink reaches 300 screens in 5 ms at the 95th percentile, 54 ms while 40 boards of 2 MB are saved;

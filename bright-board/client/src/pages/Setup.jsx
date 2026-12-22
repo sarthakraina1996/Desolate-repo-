@@ -4,6 +4,7 @@ import { displaySnapshot } from '../lib/device.js';
 import { DESTINATION, listDrives } from '../lib/drives.js';
 import { loadDisplayProfile, saveDisplayProfile, DEVICE_TYPES, SCALES, applyScale } from '../lib/display.js';
 import { Icon, BRTile } from '../ui/icons.jsx';
+import AppShell from '../ui/Shell.jsx';
 import { PageHead, TopBar, Steps, Field, ErrorText, useAction, useRouter, Dialog } from '../ui/common.jsx';
 import { DIAGONALS, LAYOUTS, plan, describeLayout } from '@shared/layout.js';
 import { toProportional, clampToBounds, isDrag } from '@shared/launcher.js';
@@ -16,17 +17,16 @@ const LANGUAGES = [
 ];
 
 // Three-step first run: sign in (done), profile, display. Also reused for Settings → Displays.
-export default function Setup({ me, refresh, onSignOut, displayOnly }) {
+export default function Setup({ me, refresh, offline, onSignOut, displayOnly }) {
   const { go } = useRouter();
   const [step, setStep] = useState(displayOnly ? 2 : 1);
+  if (displayOnly) return <AppShell me={me} refresh={refresh} offline={offline} onSignOut={onSignOut} at="display"><DisplayStep me={me} refresh={refresh} onBack={() => go('/')} displayOnly /></AppShell>;
   return (
     <div className="shell">
-      <TopBar onHome={displayOnly ? () => go('/') : undefined}>
-        {displayOnly ? <button className="btn" onClick={() => go('/')}><Icon name="home" />Home</button> : <Steps current={step} />}
-      </TopBar>
+      <TopBar><Steps current={step} /></TopBar>
       {step === 1
         ? <ProfileStep me={me} refresh={refresh} onNext={() => setStep(2)} onSignOut={onSignOut} />
-        : <DisplayStep me={me} refresh={refresh} onBack={displayOnly ? () => go('/') : () => setStep(1)} displayOnly={displayOnly} />}
+        : <main className="content" style={{ maxWidth: '76rem' }}><DisplayStep me={me} refresh={refresh} onBack={() => setStep(1)} /></main>}
     </div>
   );
 }
@@ -52,7 +52,7 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
   };
   return (
     <main className="content narrow">
-      <PageHead kicker="Set up your workspace" title="How should we address you?" lead="Your name appears on boards you share with others." />
+      <PageHead side={<span className="chip">Step 2 of 3</span>} title="How should we address you?" lead="Your name appears on boards you share with others." />
       <form className="card profile-card" onSubmit={submit}>
         <div className="form-grid">
           <Field label="Display name"><input className="input" required maxLength={60} value={f.preferredName} onChange={set('preferredName')} autoComplete="nickname" /></Field>
@@ -67,7 +67,7 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
               {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           </Field>
-          <Field label="Writing hand" hint="BR starts on this side, within easy reach.">
+          <Field label="Writing hand" hint="The tools start on the other side, so your arm does not cover them.">
             <select className="select" value={f.writingHand} onChange={set('writingHand')}>
               <option value="right">Right</option><option value="left">Left</option>
             </select>
@@ -88,7 +88,7 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
         <hr className="hr" />
         <div className="spread">
           <button type="button" className="btn" onClick={async () => { await import('../lib/api.js').then((m) => m.post('/api/auth/logout')).catch(() => {}); onSignOut(); }}>Back</button>
-          <button className="btn primary lg" disabled={busy}><Icon name="next" />Set up display</button>
+          <button className="btn primary lg" disabled={busy}><Icon name="forward" />Set up display</button>
         </div>
       </form>
     </main>
@@ -132,8 +132,8 @@ function DisplayStep({ me, refresh, onBack, displayOnly }) {
   });
 
   return (
-    <main className="content" style={{ maxWidth: '85.5rem' }}>
-      <PageHead kicker="Display preferences" title="Set up this screen" lead="Confirm the diagonal size. We’ll suggest layouts that fit the available space." />
+    <>
+      <PageHead title="Set up this screen" side={!displayOnly && <span className="chip">Step 3 of 3</span>} lead="Confirm the diagonal size. We’ll suggest layouts that fit the available space." />
       <div className="display-grid">
         <section className="card">
           <h2 className="h2">Display details</h2>
@@ -193,11 +193,11 @@ function DisplayStep({ me, refresh, onBack, displayOnly }) {
       <ErrorText>{error}</ErrorText>
       <div className="spread" style={{ marginTop: '2.5rem' }}>
         <button className="btn" onClick={onBack}>Back</button>
-        <button className="btn primary lg" onClick={finish} disabled={busy}><Icon name="next" />{displayOnly ? 'Save display' : 'Open Bright Board'}</button>
+        <button className="btn primary lg" onClick={finish} disabled={busy}><Icon name="forward" />{displayOnly ? 'Save display' : 'Open Bright Board'}</button>
       </div>
       {calibrating && <Calibrate hand={me.user.profile?.writingHand} initial={p.launcher} onClose={() => setCalibrating(false)}
         onSave={(r) => { setP({ ...p, launcher: r.launcher, input: r.input }); setCalibrating(false); }} />}
-    </main>
+    </>
   );
 }
 

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { get } from '../lib/api.js';
 import { download } from '../lib/download.js';
 import { Icon } from '../ui/icons.jsx';
-import { PageHead, TopBar, ErrorText, LoadingState, useAction, useRouter, useToast } from '../ui/common.jsx';
+import AppShell from '../ui/Shell.jsx';
+import { PageHead, ErrorText, LoadingState, useAction, useRouter, useToast } from '../ui/common.jsx';
 
 export function DataMap({ map }) {
   return (
@@ -16,17 +17,15 @@ export function DataMap({ map }) {
   );
 }
 
-export default function YourData() {
+export default function YourData({ me, refresh, offline, onSignOut }) {
   const { go } = useRouter();
   const toast = useToast();
   const [d, setD] = useState(null);
   const { busy, error, run } = useAction();
   useEffect(() => { run(async () => setD(await get('/api/me/privacy'))); }, [run]);
   return (
-    <div className="shell">
-      <TopBar onHome={() => go('/')}><button className="btn" onClick={() => go('/')}><Icon name="home" />Home</button></TopBar>
-      <main className="content">
-        <PageHead kicker={<>{d?.organisation || 'Your organisation'}</>} title={<>Your data and privacy</>} lead={<>What {d?.organisation || 'your organisation'} keeps about you in Bright Board, for how long, and a copy for yourself.</>} />
+    <AppShell me={me} refresh={refresh} offline={offline} onSignOut={onSignOut} at="data">
+        <PageHead title={<>Your data and privacy</>} lead={<>What {d?.organisation || 'your organisation'} keeps about you in Bright Board, for how long, and a copy for yourself.</>} />
         <ErrorText>{error}</ErrorText>
         {!d ? !error && <LoadingState /> : (
           <div className="stack" style={{ gap: '1.5rem', marginTop: '1.5rem' }}>
@@ -51,7 +50,6 @@ export default function YourData() {
             </section>
           </div>
         )}
-      </main>
-    </div>
+    </AppShell>
   );
 }

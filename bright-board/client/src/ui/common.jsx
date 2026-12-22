@@ -18,14 +18,16 @@ export function TopBar({ children, onHome }) {
   );
 }
 
-// The top of a page: where you are, on the same wall as the start page.
+// The top of a page: where you are, what it is for, and what you can do from here.
 export function PageHead({ kicker, title, lead, id, side, children }) {
   const Box = id ? 'div' : 'header'; // with an id it names a full-screen dialog, whose page already has its header
   return (
     <Box className={`page-head${side ? ' with-side' : ''}`}>
-      {kicker && <p className="kicker">{kicker}</p>}
-      <h1 className="h1" id={id}>{title}</h1>
-      {lead && <p className="lead">{lead}</p>}
+      <div>
+        {kicker && <p className="kicker">{kicker}</p>}
+        <h1 className="h1" id={id}>{title}</h1>
+        {lead && <p className="lead">{lead}</p>}
+      </div>
       {side && <div className="page-side">{side}</div>}
       {children}
     </Box>
@@ -55,12 +57,12 @@ export function BoardNote({ kicker, title, mark = 'line', children, actions }) {
 }
 
 export function Steps({ current }) {
-  const steps = ['Sign in', 'Profile', 'Display'];
+  const steps = ['Sign in', 'Your profile', 'Display'];
   return (
     <nav className="steps" aria-label="Setup progress">
       {steps.map((s, i) => (
         <span key={s} className={`step${i < current ? ' done' : ''}`} aria-current={i === current ? 'step' : undefined}>
-          {i >= current && <span>{i + 1}</span>}<span className="lbl">{s}</span>
+          <i>{i < current ? <Icon name="check" size={16} /> : i + 1}</i><span className="lbl">{s}</span>
         </span>
       ))}
     </nav>

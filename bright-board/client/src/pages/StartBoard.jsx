@@ -8,6 +8,7 @@ import { uid } from '@shared/board-model.js';
 const keyFor = (id) => `bb-start-ink:${id}`;
 export const forgetStartInk = (id) => sessionStorage.removeItem(keyFor(id));
 const read = (id) => { try { const s = JSON.parse(sessionStorage.getItem(keyFor(id))); return Array.isArray(s) ? s : []; } catch { return []; } };
+export const startInk = read;
 const narrow = () => matchMedia('(max-width: 48rem)').matches;
 
 // A marker as it lies on the tray: cap on when it is put down, off while it is in use.
@@ -24,8 +25,8 @@ export function Marker({ colour, open }) {
   );
 }
 
-export default function StartBoard({ user, title, canWrite, busy, onNew, toast }) {
-  const [ink, setInk] = useState(() => (canWrite ? read(user) : []));
+export default function StartBoard({ user, busy, onOpen, toast }) {
+  const [ink, setInk] = useState(() => read(user));
   const [colour, setColour] = useState(QUICK_COLOURS[0].hex);
   const [, draw] = useState(0);
   const live = useRef(new Map()); // pointerId → the stroke it is writing, so several people can
@@ -74,17 +75,16 @@ export default function StartBoard({ user, title, canWrite, busy, onNew, toast }
 
   return (
     <div className="sb">
-      <div className={`sb-face${written ? ' written' : ''}${canWrite ? ' can' : ''}`} ref={box}
-        {...(canWrite ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, 'data-testid': 'start-board' } : {})}>
+      <div className={`sb-face${written ? ' written' : ''} can`} ref={box}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-testid="start-board">
         <p className="sb-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <div className="sb-title">
-          <h1 className="sb-hello">{title}</h1>
+          <p className="sb-hello">Pick up a pen</p>
           <svg className="sb-line" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 14 C70 5 150 4 214 9 S340 17 396 7" /></svg>
         </div>
-        {canWrite && <p className="sb-hint">Pick up a pen and start. Your writing goes with you onto the full board.</p>}
+        <p className="sb-hint">Start here. Your writing goes with you onto the full board.</p>
         <svg className="sb-ink" aria-hidden="true">{all.map((s) => <path key={s.id} d={strokePath(s)} fill={s.color} />)}</svg>
       </div>
-      {canWrite && (
         <div className="sb-tray">
           <div className="sb-pens" role="group" aria-label="Pens">
             {QUICK_COLOURS.map((c) => (
@@ -94,9 +94,8 @@ export default function StartBoard({ user, title, canWrite, busy, onNew, toast }
             ))}
             <button className="btn ghost sb-wipe" disabled={!ink.length} onClick={wipe}><Icon name="eraser" />Wipe</button>
           </div>
-          <button className="btn primary lg sb-new" disabled={busy} onClick={() => onNew(ink)}><Icon name="plus" />New board</button>
+          <button className="btn sb-new" disabled={busy || !ink.length} aria-label="Continue full screen" title="Continue full screen" onClick={() => onOpen(ink)}><Icon name="maximize" /><span className="lbl">Continue full screen</span></button>
         </div>
-      )}
     </div>
   );
 }

@@ -35,17 +35,17 @@ export function TemplateStrip({ workspace, onPick, disabled }) {
   );
 }
 
-export function TemplatesDialog({ workspace, onPick, onClose }) {
-  const [group, setGroup] = useState(workspace === 'corporate' ? 'corporate' : 'education');
+export function TemplateGallery({ workspace, onPick, everything }) {
+  const [group, setGroup] = useState(everything ? 'all' : workspace === 'corporate' ? 'corporate' : 'education');
   const [q, setQ] = useState('');
   const all = useMemo(() => TEMPLATES.map((t) => ({ ...t, view: preview(t.build()) })), []);
   const needle = q.trim().toLowerCase();
-  const shown = all.filter((t) => (needle ? `${t.name} ${t.about}`.toLowerCase().includes(needle) : t.group === group || t.group === 'both')).sort((a, b) => (a.group === 'both') - (b.group === 'both'));
+  const shown = all.filter((t) => (needle ? `${t.name} ${t.about}`.toLowerCase().includes(needle) : group === 'all' || t.group === group || t.group === 'both')).sort((a, b) => (a.group === 'both') - (b.group === 'both'));
   return (
-    <Dialog title="Templates" wide="gallery" onClose={onClose}>
+    <>
       <div className="tpl-top">
         <div className="seg" role="group" aria-label="Kind of template">
-          {[['education', 'Lessons'], ['corporate', 'Meetings']].map(([k, l]) => <button key={k} aria-pressed={!needle && group === k} onClick={() => { setGroup(k); setQ(''); }}>{l}</button>)}
+          {[...(everything ? [['all', 'All']] : []), ['education', 'Lessons'], ['corporate', 'Meetings']].map(([k, l]) => <button key={k} aria-pressed={!needle && group === k} onClick={() => { setGroup(k); setQ(''); }}>{l}</button>)}
         </div>
         <input className="input" type="search" placeholder="Search templates" aria-label="Search templates" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
@@ -58,8 +58,12 @@ export function TemplatesDialog({ workspace, onPick, onClose }) {
         ))}
         {!shown.length && <p className="muted">No template matches that. Try another word.</p>}
       </div>
-    </Dialog>
+    </>
   );
+}
+
+export function TemplatesDialog({ workspace, onPick, onClose }) {
+  return <Dialog title="Templates" wide="gallery" onClose={onClose}><TemplateGallery workspace={workspace} onPick={onPick} /></Dialog>;
 }
 
 export function ActionsDialog({ board, onGo, onClose }) {

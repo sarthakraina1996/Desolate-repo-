@@ -3,6 +3,7 @@
 import { getStroke } from 'perfect-freehand';
 import { shapeOutline, shapePath } from '@shared/shapes.js';
 import { objectBounds } from '@shared/board-model.js';
+import { paperOf } from '@shared/paper.js';
 import { isBlock, blockHit } from '@shared/cards.js';
 
 export const TOOL_STYLE = {
@@ -111,5 +112,12 @@ export const PAPER = {
   // One board centimetre is 40 units; the ruler and compass measure in the same centimetres.
   graph: { size: 40, el: (c) => `<path d="M8 0V40M16 0V40M24 0V40M32 0V40M0 8H40M0 16H40M0 24H40M0 32H40" fill="none" stroke="${c}" stroke-width="0.35"/><path d="M40 0H0V40" fill="none" stroke="${c}" stroke-width="1.1"/>` },
   isometric: { size: 34.641, h: 20, el: (c) => `<path d="M0 0L34.641 20M0 20L34.641 0M0 0V20M17.3205 0V20" fill="none" stroke="${c}" stroke-width="0.7"/>` },
+  // Five lines and the room between two staves.
+  music: { size: 48, h: 132, el: (c) => `<path d="M0 36H48M0 50H48M0 64H48M0 78H48M0 92H48" stroke="${c}" stroke-width="1"/>` },
   plain: null,
 };
+// The page itself, for anything that draws one: its colour, whether it is dark, and its pattern.
+export function paperArt(background) {
+  const p = paperOf(background), pat = PAPER[p.pattern];
+  return { ...p, pat: pat && { size: pat.size, h: pat.h || pat.size, svg: pat.el(p.line) } };
+}

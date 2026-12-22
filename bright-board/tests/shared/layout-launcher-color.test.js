@@ -47,8 +47,8 @@ test('launcher: 6 px separates a tap from a drag; writing hand picks the default
   assert.equal(isDrag({ x: 0, y: 0 }, { x: 4, y: 4 }), false);
   assert.equal(isDrag({ x: 0, y: 0 }, { x: 5, y: 5 }), true);
   const b = { width: 1600, height: 900 };
-  assert.ok(defaultPosition('left', b, 74).x < 100);
-  assert.ok(defaultPosition('right', b, 74).x > 1400);
+  assert.ok(defaultPosition('left', b, 74).x > 1400);
+  assert.ok(defaultPosition('right', b, 74).x < 100);
   assert.equal(dock({ x: 30, y: 400 }, b, 74).x, MARGIN);
 });
 

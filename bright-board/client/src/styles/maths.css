@@ -63,7 +63,7 @@
 .maths-result .small { margin: 0; }
 
 .eq-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; min-height: 6rem; padding: 1.125rem; border-radius: 1.125rem; border: 1px solid var(--line); background: #fff radial-gradient(#dfe6f3 1px, transparent 1px) 0 0 / 18px 18px; overflow-x: auto; }
-.symbols { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.375rem; }
+.symbols { display: grid; grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr)); gap: 0.375rem; }
 .symbols .key { padding: 0; min-width: 0; }
 
 .graph-view { width: 100%; height: auto; }
@@ -122,20 +122,7 @@
   .maths-panel { width: min(26rem, calc(100% - 1.5rem)); }
 }
 
-/* The dock keeps every tool on narrower screens: words go first, then the quick colours. */
-@media (max-width: 85rem) {
-  .dock .lbl-wide { display: none; }
-  .dock .tool:has(.lbl-wide) { padding: 0; width: var(--touch); }
-}
-@media (max-width: 89rem) {
-  .board-screen.with-panel .dock-tools { gap: 0.25rem; }
-  .board-screen.with-panel .dock-sep { display: none; }
-}
-@media (max-width: 82rem) {
-  .board-screen.with-panel .quick-colours .swatch:not(.rainbow) { display: none; }
-}
 @media (max-width: 70rem) {
-  .board-screen.with-panel .dock, .board-screen.with-panel .dock-tools { gap: 0.125rem; }
   .maths-panel { width: 21.5rem; }
   .maths-panel .live-tab { font-size: 0.75rem; }
 }

@@ -235,7 +235,7 @@ try {
     const br = page.locator('.launcher');
     const b0 = await br.boundingBox();
     await page.mouse.move(b0.x + 32, b0.y + 32); await page.mouse.down();
-    await page.mouse.move(b0.x - 300, b0.y - 200, { steps: 10 }); await page.mouse.up();
+    await page.mouse.move(b0.x + 300, b0.y - 200, { steps: 10 }); await page.mouse.up();
     const b1 = await br.boundingBox();
     assert.ok(Math.abs(b1.x - b0.x) > 200, 'moved');
     await page.locator('.launcher-menu').waitFor({ state: 'detached', timeout: 500 }).catch(() => {});
@@ -262,7 +262,7 @@ try {
     await page.getByLabel('HEX / RGB').fill('#11786f');
     await page.waitForTimeout(200);
     await page.screenshot({ path: `${out}/05b-palette.png` });
-    await page.getByRole('button', { name: 'Apply colour' }).click();
+    await page.keyboard.press('Escape');
     await draw([[400, 60], [500, 70], [560, 120]]);
     const fills = await page.locator('svg.ink > g > path[fill]:not(.live)').evaluateAll((els) => els.map((e) => e.getAttribute('fill')));
     assert.ok(fills.includes('#11786F'));
@@ -284,7 +284,7 @@ try {
   });
 
   await step('Import a real XLSX: tabs, formula bar and verified total', async () => {
-    await page.getByRole('button', { name: 'Import' }).click();
+    await page.getByRole('button', { name: 'More', exact: true }).click(); await page.getByRole('button', { name: 'Import' }).click();
     await page.locator('input[type=file][accept*=".pdf"]').setInputFiles(path.join(root, 'samples', 'Rollout budget.xlsx'));
     const wb = page.locator('.pane', { hasText: 'Rollout budget.xlsx' });
     await wb.getByRole('tab', { name: 'Delhi' }).waitFor();
@@ -319,7 +319,7 @@ try {
   await step('Close and reopen offline: app shell and board load from this device', async () => {
     await page.goto(base);
     await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 15000 }).catch(async () => { await page.reload(); await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 15000 }); });
-    await page.getByText('Dispersion of light').waitFor();
+    await page.getByRole('button', { name: 'Open Dispersion of light' }).waitFor();
     await ctx.setOffline(true);
     await page.goto(boardUrl);
     await page.getByText(/Offline\. Boards on this device stay available/).waitFor();

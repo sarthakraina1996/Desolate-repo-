@@ -7,9 +7,13 @@ import { kvGet, kvSet } from '../lib/idb.js';
 import { deviceId } from '../lib/device.js';
 import { toProportional, fromProportional, clampToBounds, defaultPosition, isDrag, menuPlacement, dock } from '@shared/launcher.js';
 
-const SIZE = 64;
+// As large as the cards beside it, so it grows with the display's own scale.
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const sizeNow = () => Math.round(4.25 * rem());
 
-export default function Launcher({ stage, userId, hand, initial, groups, workspace, open, setOpen }) {
+export default function Launcher({ stage, userId, hand, initial, groups, favourites = [], workspace, open, setOpen }) {
+  const [SIZE, setSize] = useState(sizeNow);
+  const home = (b) => defaultPosition(hand, b, SIZE, { left: 0.75 * rem(), right: 0.75 * rem(), bottom: 0.375 * rem() });
   const [pos, setPos] = useState(null);
   const [tab, setTab] = useState(0);
   const [menuPos, setMenuPos] = useState(null);
@@ -27,26 +31,27 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
       const b = bounds();
       const prop = saved || initial;
       stage.current.__launcherProp = prop || null;
-      setPos(prop ? fromProportional(prop, b, SIZE) : defaultPosition(hand, b, SIZE));
+      setPos(prop ? fromProportional(prop, b, SIZE) : home(b));
     });
     return () => { alive = false; };
-  }, [key]);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep inside the board when the window or panes resize. Until someone moves it, it stays in its
   // own corner, clear of the tools.
   useEffect(() => {
     if (!stage.current) return;
     const ro = new ResizeObserver(() => {
+      setSize(sizeNow());
       setPos((p) => {
         if (!p) return p;
         const b = bounds();
         const prop = stage.current.__launcherProp;
-        return prop ? fromProportional(prop, b, SIZE) : defaultPosition(hand, b, SIZE);
+        return prop ? fromProportional(prop, b, SIZE) : home(b);
       });
     });
     ro.observe(stage.current);
     return () => ro.disconnect();
-  }, [stage, hand]);
+  }, [stage, hand, SIZE]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const persist = useCallback((p) => {
     const prop = toProportional(p, bounds(), SIZE);
@@ -79,7 +84,7 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); byKey.current = !open; setOpen(!open); return; }
     if (e.key === 'Escape') { setOpen(false); return; }
     // Back to its own corner, forgetting where it was put.
-    if (e.key === 'Home') { e.preventDefault(); stage.current.__launcherProp = null; setPos(defaultPosition(hand, bounds(), SIZE)); kvSet(key, null).catch(() => {}); return; }
+    if (e.key === 'Home') { e.preventDefault(); stage.current.__launcherProp = null; setPos(home(bounds())); kvSet(key, null).catch(() => {}); return; }
     const step = e.shiftKey ? 48 : 12;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (d && pos) {
@@ -91,13 +96,20 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
 
   useLayoutEffect(() => {
     if (!open || !menu.current || !pos) { setMenuPos(null); return; }
-    const m = menu.current.getBoundingClientRect();
-    setMenuPos(menuPlacement(pos, SIZE, { width: m.width, height: m.scrollHeight }, bounds()));
-  }, [open, pos, tab]);
+    const m = { width: menu.current.offsetWidth, scrollHeight: menu.current.scrollHeight + 2 };
+    // Opened from the toolbar it stands over the button that was pressed; otherwise beside BR.
+    const s = stage.current.getBoundingClientRect();
+    const from = open.tab ? { x: open.x - s.left, y: open.y - s.top } : pos;
+    const low = !open.tab && pos.y + SIZE > s.height - 1.5 * SIZE; // down among the tools: open above them
+    if (low) setMenuPos({ x: Math.max(12, Math.min(s.width - m.width - 12, pos.x)), y: Math.max(12, pos.y - 20 - m.scrollHeight), maxHeight: pos.y - 32 });
+    else if (!open.tab) setMenuPos(menuPlacement(from, SIZE, { width: m.width, height: m.scrollHeight }, bounds()));
+    else setMenuPos({ x: Math.max(12, Math.min(s.width - m.width - 12, from.x + open.size / 2 - m.width / 2)), y: Math.max(12, from.y - 20 - m.scrollHeight), maxHeight: from.y - 32 });
+  }, [open, pos, tab, SIZE]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const i = open?.tab ? groups.findIndex((x) => x.label === open.tab) : -1; if (i >= 0) setTab(i); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!open) return;
-    const close = (e) => { if (!menu.current?.contains(e.target) && !btn.current?.contains(e.target)) setOpen(false); };
+    const close = (e) => { if (!menu.current?.contains(e.target) && !btn.current?.contains(e.target) && !e.target.closest?.('[data-launcher-toggle]')) setOpen(false); };
     const esc = (e) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus(); } };
     window.addEventListener('pointerdown', close);
     window.addEventListener('keydown', esc);
@@ -110,14 +122,17 @@ export default function Launcher({ stage, userId, hand, initial, groups, workspa
   const g = groups[tab] || groups[0];
   return (
     <>
-      <BRTile size={SIZE} className="launcher" role="button" tabIndex={0} aria-label="Bright Board tools. Drag, or press the arrow keys, to move. Home puts it back." aria-haspopup="dialog" aria-expanded={open}
+      <BRTile size={SIZE} className="launcher" role="button" tabIndex={0} aria-label="Bright Board tools. Drag, or press the arrow keys, to move. Home puts it back." aria-haspopup="dialog" aria-expanded={!!open}
         ref={btn} style={{ left: pos.x, top: pos.y }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey} />
       {open && (
         <div ref={menu} className="launcher-menu" role="dialog" aria-label="Tools"
           style={menuPos ? { left: menuPos.x, top: menuPos.y, maxHeight: menuPos.maxHeight } : { visibility: 'hidden', left: 0, top: 0 }}>
-          <div className="spread" style={{ marginBottom: '0.75rem' }}>
-            <h2 className="h3">Writing &amp; session tools</h2>
-            <span className="chip">{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>
+          <div className="spread">
+            <h2 className="h2">All tools</h2>
+            <button className="btn icon-only round" aria-label="Close tools" onClick={() => { setOpen(false); btn.current?.focus({ preventScroll: true }); }}><Icon name="close" size={20} /></button>
+          </div>
+          <div className="fav-row" role="group" aria-label="Favourites">
+            {favourites.map((it) => <button key={it.label} className="tile" aria-pressed={it.pressed ?? undefined} disabled={it.disabled} onClick={() => { it.run(); setOpen(false); }}><Icon name={it.icon} />{it.label}</button>)}
           </div>
           <div className="launcher-tabs" role="tablist" aria-label="Tool groups" onKeyDown={(e) => {
             const d = { ArrowLeft: groups.length - 1, ArrowRight: 1 }[e.key];
