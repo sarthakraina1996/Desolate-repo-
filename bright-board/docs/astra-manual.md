@@ -3,6 +3,24 @@
 This is the help Astra searches when you ask how Bright Board works. It describes what this
 version actually does.
 
+## Devices
+
+Bright Board is made for tablets, laptops and classroom panels. On a phone the board does not open;
+a phone can join a live class, check in, watch a recording and, for an administrator, manage people.
+
+## Installing on a computer or a panel
+
+There is a Windows installer and an Android package for tablets and panels. Both open as a whiteboard
+with no account and no connection. On Windows you can also set up a school or company on that
+computer; on Android, Connect on the home page opens your organisation's own server. Boards made
+without an account stay on that one device, so save the ones you need with Save.
+
+## Backing up an organisation
+
+On the Windows computer that holds the organisation, choose Back up Bright Board in the Start menu.
+It makes a dated folder in Documents, Bright Board backups, while Bright Board keeps running. The
+backup leaves out the server's secret, which has to be kept separately.
+
 ## Pens and colours
 
 Pick Pen, Highlight, Eraser, Shapes, Text or Select in the dock at the bottom of the board. The

@@ -12,12 +12,12 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Milestone | Status | Notes |
 |---|---|---|
 | M0 baseline | Done | Workspace, pinned deps, tokens, secure config, SQL migrations, test harness, compatibility matrix below |
-| M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA + touch emulation only | 25/25 E2E steps |
+| M1 local end-to-end path | Done for laptop (web/PWA); Android is PWA, a package and touch emulation; no device test | 25/25 E2E steps |
 | M2 admin, cloud saves, conflicts, documents | Done, tested against stand-ins only for Drive, OneDrive, Google and Microsoft sign-in. PPTX, DXF, IFC and 3D models open on the device; old Office, OpenDocument, DWG, Revit and STEP are refused with the way round | E2E 9/9 sync, 12/12 documents, 11/11 admin, 9/9 files, 8/8 drives; `npm audit` clean |
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). breakout groups with their own boards, chat, help and collecting work; live captions with corrections. Not done: translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media, 10/10 groups and captions |
 | M4 Astra | Built, except what needs a real model. Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model; lesson and meeting templates with cards, actions and a timer; built-in 3D models and seven simulations; voice typing; class lists, webhooks, report keys and calendar feeds. Not done: a run against a real self-hosted model, a real Google call, measured handwriting and speech accuracy, embeddings, subject-expert review of models and simulations | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths, 9/9 templates, 9/9 simulations, 7/7 connections; benchmark without a model 55/55 run, 153 skipped |
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 15/15 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
-| M5 hardening and packaging | Not started | |
+| M5 hardening and packaging | Packaging done, not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones. Not done: accessibility audit, load tests, privacy review, physical devices, fleet and licence controls, OpenAPI contract, code signing | 14/14 under Wine, 22 Android checks in Robolectric, 7/7 phone rule; 11 unit tests |
 
 ## M1 requirement checklist
 
@@ -159,6 +159,34 @@ something needs the server.
 Not yet seen: a real Claude answer, web search, dictation or reading aloud inside the published
 page; those ran only against stand-ins.
 
+## M5 packaging
+
+`docs/setup.md` is the guide for the people who install it; it goes inside the Windows package.
+
+| Part | Status | Where |
+|---|---|---|
+| Tablets and big screens only | Done. A phone gets a message in place of the board, and still joins live classes, checks in, watches recordings and opens Admin. A screen is a phone when its short side is under 600 and it calls itself mobile, except 16:9 screens from 500 up, which are panels | `client/src/lib/phone.js`, `pages/BigScreen.jsx` |
+| Edition with no account | Done. `npm run build:device`; the Claude edition's bridge without Claude. Boards stay on the device | `client/device/`, `client/alone.js`, `client/src/claude/bridge.js` |
+| Windows installer | Done, unsigned. For one person, no administrator; Node 22.24.0 inside, checked against nodejs.org's hash; opens in an Edge window with its own profile; listens on this computer only until told otherwise; updates over an open one; the uninstaller keeps boards unless told twice | `desktop/` |
+| Android package | Done, signed with a test key only. Android 11+, no Google services; pages inside the app; saves into Downloads; camera and microphone only for Bright Board; https servers only | `android/` |
+| First-run setup | Done. On the computer itself, with a one-time key from the launcher, once; the owner then turns on two-step verification | `services/accounts.js` `setUp`, `pages/Welcome.jsx` |
+| A server without mail | Done. `BB_MAIL_TRANSPORT=none`: activation secrets by hand, no email sign-in | `server/mail.js` |
+| HTTPS without a proxy | Done. `BB_TLS_CERT` and `BB_TLS_KEY`, or `BB_TLS_PFX` | `server/app.js` |
+| Backup and restore | Done. While the server runs; SHA-256 for every file; the secret is left out; a restore checks everything first and moves the old data aside. The database is copied before an update changes it (last five) | `server/backup.js`, `server/cli/backup.js`, `server/db.js` |
+| Licence notices | Done. Made from the installed packages; the build stops if one declares no licence | `scripts/notices.js` |
+
+Things to know:
+
+- Android does not stop a phone from installing the file by hand; only a store does. On a phone the
+  app opens to a message and nothing else.
+- An Android app can be updated only by one signed with the same key. The test build has to be
+  removed before the real one is installed, which removes its boards unless Android is told to keep
+  them: save them first.
+- Android's WebView has no screen sharing, speech recognition or reading aloud, and Google refuses its
+  sign-in there, so the app signs in with email or an organisation ID.
+- Wine is not Windows and Robolectric's WebView shows no pages. Nothing here has run on a real
+  Windows computer, tablet or panel.
+
 ## Commands
 
 ```bash
@@ -180,6 +208,19 @@ npm run e2e
 ```bash
 npm run demo
 ```
+
+```bash
+npm run package:windows
+```
+
+```bash
+npm run package:android
+```
+
+Both write to `packages/` (not committed). Windows needs `makensis`; Android needs a JDK and an
+Android SDK, or the tools named in `android/build.js`. `npm run test:windows` (needs Wine) and
+`npm run test:android` (needs Robolectric, see `android/test.js`) check what was built.
+Signing keys come from outside: `BB_SIGN` for Windows, `BB_KEYSTORE` for Android.
 
 `npm run dev` runs the API with `--watch` and Vite on http://localhost:5180.
 `npm run bootstrap-admin -- --org-code <code> --org-name "<name>" --name "<owner>" --email <owner email>`
@@ -213,7 +254,8 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-22)
 
-- `npm test`: 231 tests, 231 pass. Every browser suite passed on this build: m1-flow 25, m2-admin 11,
+- `npm test`: 242 tests, 242 pass. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9,
+  `android/test.js` 22 (11 checks on Android 11 and on 15). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
   m3-stage 13, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 8, m4-research 8,
   m4-sims 9, m4-templates 9, m5-claude 15. Earlier detail (13 maths engine tests, 4 geometry tests,
@@ -338,7 +380,9 @@ sent to Google.
 | Target | Status |
 |---|---|
 | Chromium desktop (Windows 11 laptop / OPS class) | Tested in headless Chromium at 1366×768, 1920×1080, 3840×2160 |
-| Android 11+ panel | Installable PWA; touch, pen and palm rejection tested by emulation only. No native wrapper and no device test |
+| Windows 10 and 11, 64-bit | Installer tested under Wine only |
+| Android 11+ tablet or panel | Package built and its code run in Robolectric; pages tested in Chromium with a tablet's size and touch. No device test |
+| Phones | Not supported for the board, by design; joining a live class is |
 | Firefox, Safari | Not tested |
 | Physical pen latency, 60 Hz ink | Not measured; needs hardware |
 
@@ -397,7 +441,9 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
   an EPUB chapter. Nothing runs: the handler is stripped and the CSP blocks
   inline script anyway.
 - The demo's MFA step needs an authenticator app (or `oathtool --totp -b`).
-- No Windows installer or Android package (M5).
+- The Windows and Android packages are unsigned test builds and have not run on real hardware.
+- No automatic updates, fleet or licence controls, load test, accessibility audit, privacy review or
+  OpenAPI contract yet (rest of M5).
 - Live media is a mesh: every person connects to every sender, which suits a
   class with a few cameras on, not a large one. No SFU (such as LiveKit) and no
   TURN server are set up; without TURN, devices behind strict NAT do not
@@ -431,8 +477,6 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
   letters, or non-linear equations solved together; "tested with numbers" is not
   a proof. Typeset maths needs a formula in the notation the panel accepts.
   Handwritten maths is a rough draft (see the checklist).
-- Phone width (390 px) is checked for layout only; the board is designed for a
-  laptop or panel.
 - The Astra service runs one request at a time on CPU unless `ASTRA_GPU=auto`.
 
 ## Next task
@@ -444,7 +488,8 @@ GGUF file: download one where huggingface.co is reachable, then
 reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
 Try Drive, OneDrive, Moodle or OneRoster and a speech server with the
-owner's own test accounts. Then M5 hardening and packaging. Resume with:
+owner's own test accounts. Install the two packages on a real Windows 11 computer, a tablet
+and a panel. Then the rest of M5: accessibility, load, privacy, OpenAPI. Resume with:
 
 ```bash
 cd bright-board && npm install && npm run build && npm test && npm run e2e

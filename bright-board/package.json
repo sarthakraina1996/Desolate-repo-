@@ -11,6 +11,8 @@
     "dev": "node scripts/dev.js",
     "build": "vite build --config client/vite.config.js",
     "build:device": "vite build --config client/device/vite.config.js",
+    "test:android": "node android/test.js",
+    "test:windows": "node --disable-warning=ExperimentalWarning e2e/m5-windows.js",
     "package:android": "npm run build:device && node android/build.js",
     "package:windows": "npm run build && npm run build:device && node desktop/windows/build.js",
     "build:claude": "vite build --config client/claude/vite.config.js",
