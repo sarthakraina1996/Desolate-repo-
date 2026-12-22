@@ -14,6 +14,9 @@ import { createAttendance } from './services/attendance.js';
 import { createAstra } from './services/astra.js';
 import { createPrep } from './services/prep.js';
 import { createSpeech, MAX_AUDIO } from './services/speech.js';
+import { createDrives, PIECE } from './services/drives.js';
+import { Readable } from 'node:stream';
+import { can } from '../shared/roles.js';
 import { MIME } from '../shared/package.js';
 import { createMailer } from './mail.js';
 import { openDatabase, later } from './db.js';
@@ -30,6 +33,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const attendance = createAttendance({ db, config, accounts, live });
   const recordings = createRecordings({ db, config, accounts, live, mailer });
   const astra = createAstra({ db, config, accounts, storage, fetchImpl, provider: astraProvider });
+  const drives = createDrives({ config, db, storage, can, audit: accounts.audit, fetchImpl });
   const speech = createSpeech(config.speech, { storage, fetchImpl });
   const prep = createPrep({ db, config, accounts, storage, live, attendance, astra });
   const app = express();
@@ -301,6 +305,29 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.get('/api/live/shares/:sid/preview', requireUser, (req, res) => res.json(recordings.preview(req.user, req.params.sid)));
   app.post('/api/live/shares/:sid/email', requireUser, limit(10, 60_000), wrap(async (req, res) => res.json(await recordings.email(req.user, req.params.sid, req.body || {}))));
   // ---------- Astra ----------
+  // ---------- a person's own drive ----------
+  const drive = (path, method, n, fn, ...mw) => app[method](`/api/drives/:drive${path}`, requireUser, limit(n, 60_000), ...mw, wrap(async (req, res) => res.json(await fn(req))));
+  app.get('/api/drives', requireUser, (req, res) => res.json(drives.list(req.user)));
+  app.post('/api/drives/:drive/connect', requireUser, limit(20, 60_000), (req, res) => res.json({ url: drives.start(req.user, req.params.drive, req.body?.returnTo) }));
+  app.get('/api/drives/:drive/callback', limit(20, 60_000), wrap(async (req, res) => {
+    const r = await drives.callback(req.user, req.params.drive, req.query);
+    const q = new URLSearchParams({ drive: req.params.drive, ...(r.error ? { drive_error: r.error } : r.changed ? { drive_changed: '1' } : {}) });
+    res.redirect(302, `${r.next}?${q}`);
+  }));
+  drive('/disconnect', 'post', 20, (req) => drives.disconnect(req.user, req.params.drive));
+  drive('/files', 'get', 60, (req) => drives.files(req.user, req.params.drive));
+  drive('/boards/:board', 'get', 120, (req) => drives.boardFile(req.user, req.params.drive, req.params.board));
+  drive('/boards/:board/link', 'post', 60, (req) => drives.link(req.user, req.params.drive, String(req.body?.fileId || ''), req.params.board));
+  drive('/uploads', 'post', 60, (req) => drives.begin(req.user, req.params.drive, req.body || {}));
+  drive('/uploads/:id', 'get', 120, (req) => drives.progress(req.user, req.params.drive, req.params.id));
+  drive('/uploads/:id', 'put', 600, (req) => drives.piece(req.user, req.params.drive, req.params.id, Number(req.query.offset), req.body), express.raw({ type: 'application/octet-stream', limit: PIECE }));
+  app.get('/api/drives/:drive/files/:id', requireUser, limit(60, 60_000), wrap(async (req, res) => {
+    const { file, response } = await drives.open(req.user, req.params.drive, req.params.id);
+    res.set('Content-Type', 'application/octet-stream');
+    if (file.size) res.set('Content-Length', String(file.size));
+    Readable.fromWeb(response.body).on('error', () => res.destroy()).pipe(res);
+  }));
+
   app.get('/api/voice/status', requireUser, wrap(async (req, res) => res.json(await speech.status(req.user))));
   app.post('/api/voice/transcribe', requireUser, limit(60, 60_000), express.raw({ type: 'audio/wav', limit: MAX_AUDIO }), wrap(async (req, res) => res.json(await speech.transcribe(req.user, req.body, { lang: String(req.query.lang || ''), words: decodeURIComponent(String(req.get('x-words') || '')) }))));
   app.get('/api/astra/status', requireUser, wrap(async (req, res) => res.json(await astra.status(req.user))));
@@ -429,6 +456,6 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     return server.listen(...args);
   };
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, prep, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, prep, drives, mailer, config };
   return app;
 }

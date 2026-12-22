@@ -10,6 +10,7 @@ import { BoardPane, PdfPane, ImagePane, WorkbookPane, DocumentPane, EmptyPane, u
 import Launcher from './Launcher.jsx';
 import Palette from './Palette.jsx';
 import SaveSession from './SaveSession.jsx';
+import { driveReturn, backupIfDue } from '../lib/drives.js';
 import { importFile, imageObject } from './importers.js';
 import { thumbnailOf } from './exports.js';
 import { LAYOUTS, paneRects, plan, DIVIDER, layoutOpts, ARRANGEMENTS, SPLITS } from '@shared/layout.js';
@@ -56,7 +57,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const u = me.user;
   const { go } = useRouter();
   const toast = useToast();
-  const store = useBoard(u.id, boardId);
+  const store = useBoard(u.id, boardId, { onClosed: (id) => { if (!offline) backupIfDue(u, id).catch(() => {}); } });
   const board = store.board;
   const sync = useSyncStatus(boardId);
   // Tell the person once when another device's save turned this board into two.
@@ -74,7 +75,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [views, setViews] = useState({});
   const [profile, setProfile] = useState(null);
   const [focus, setFocus] = useState(false);
-  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(() => !!driveReturn());
   const [splitOpen, setSplitOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   // Presenting live: the session this board is shown in, and the presenter's side panel.
@@ -142,6 +143,8 @@ export default function BoardScreen({ me, boardId, offline }) {
 
   useEffect(() => { if (board) store.setThumbnailSource(() => thumbnailOf(board)); }, [board]);
   useEffect(() => { if (store.status === 'ready' && store.recovered) toast(`Recovered ${store.recovered} unsaved edit${store.recovered === 1 ? '' : 's'}`); }, [store.status]);
+  // Back from connecting a drive: say how it went, once the board is up, and tidy the address.
+  useEffect(() => { const r = store.status === 'ready' && driveReturn(); if (r) { toast(r.text, undefined, r.ok ? undefined : 8000); go(`/board/${boardId}`, { replace: true }); } }, [store.status]);
   useEffect(() => { if (board) document.title = `${board.title} · Bright Board`; return () => { document.title = 'Bright Board'; }; }, [board?.title]);
 
   // ---------- layout ----------

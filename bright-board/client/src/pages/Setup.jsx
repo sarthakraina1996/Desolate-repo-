@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { put } from '../lib/api.js';
 import { displaySnapshot } from '../lib/device.js';
+import { DESTINATION, listDrives } from '../lib/drives.js';
 import { loadDisplayProfile, saveDisplayProfile, DEVICE_TYPES, SCALES, applyScale } from '../lib/display.js';
 import { Icon, BRTile } from '../ui/icons.jsx';
 import { TopBar, Steps, Field, ErrorText, useAction, useRouter, Dialog } from '../ui/common.jsx';
@@ -42,6 +43,8 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
     sharedDevice: !!p.sharedDevice,
   });
   const { busy, error, run } = useAction();
+  const [drives, setDrives] = useState([]);
+  useEffect(() => { if (u.permissions?.includes('storage.cloud')) listDrives().then((l) => setDrives(Object.entries(DESTINATION).map(([v, id]) => [v, l.find((d) => d.id === id)]).filter(([, d]) => d?.configured && d.allowed)), () => {}); }, []);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const submit = (e) => {
     e.preventDefault();
@@ -75,8 +78,7 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
             <select className="select" value={f.saveDestination} onChange={set('saveDestination')}>
               <option value="device">This device</option>
               {me.user.permissions?.includes('storage.org') && <option value="organisation">This device + {me.user.tenant?.name || 'organisation'} server</option>}
-              <option value="google-drive" disabled>Google Drive (not connected)</option>
-              <option value="onedrive" disabled>OneDrive (not connected)</option>
+              {drives.map(([v, d]) => <option key={v} value={v} disabled={!d.connected}>This device + {d.label}{d.connected ? '' : ' (connect it from the home screen first)'}</option>)}
             </select>
           </Field>
         </div>

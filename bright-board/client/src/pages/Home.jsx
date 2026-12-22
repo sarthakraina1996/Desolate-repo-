@@ -3,6 +3,8 @@ import { post } from '../lib/api.js';
 import { listBoards, deleteBoard, storageEstimate, requestPersistence } from '../lib/idb.js';
 import { createBoard, openPackage, isPackage } from '../lib/boards.js';
 import { subscribe, statusOf, STATE_LABEL, pull, forgetLocally, deleteRemote } from '../lib/sync.js';
+import { DESTINATION, DRIVES, driveReturn, backupIfDue, useBackups } from '../lib/drives.js';
+import { DriveDialog } from '../board/Drives.jsx';
 import { loadDisplayProfile } from '../lib/display.js';
 import { Icon, BRTile } from '../ui/icons.jsx';
 import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo } from '../ui/common.jsx';
@@ -11,7 +13,7 @@ import { can, ROLE_LABELS } from '@shared/roles.js';
 const ACCEPT = '.brightboard,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
 const TYPE_ICON = { board: 'board', pdf: 'paper', image: 'image', workbook: 'data', document: 'book' };
 
-export default function Home({ me, offline, onSignOut }) {
+export default function Home({ me, refresh, offline, onSignOut }) {
   const { go } = useRouter();
   const toast = useToast();
   const u = me.user;
@@ -26,6 +28,10 @@ export default function Home({ me, offline, onSignOut }) {
 
   const load = () => listBoards(u.id).then(setBoards, () => setBoards([]));
   const [, setTick] = useState(0);
+  const mayDrive = u.permissions?.includes('storage.cloud');
+  const backups = useBackups();
+  const [drive, setDrive] = useState(() => { const r = driveReturn(); return r ? { start: r.drive } : null; });
+  useEffect(() => { const r = driveReturn(); if (r) { toast(r.text, undefined, r.ok ? undefined : 8000); go('/', { replace: true }); } }, []);
   const orgAllowed = u.permissions?.includes('storage.org');
   useEffect(() => { load(); storageEstimate().then(setStorage); loadDisplayProfile(u.id, { online: !offline }); }, [u.id]);
   // Server boards arrive in the background; refresh the list when one lands or changes state.
@@ -38,7 +44,7 @@ export default function Home({ me, offline, onSignOut }) {
     requestPersistence();
     const profile = await loadDisplayProfile(u.id, { online: false });
     const storage = orgAllowed && u.profile?.saveDestination === 'organisation' ? 'org' : 'device';
-    const b = await createBoard(u.id, { workspace, layout: files.length ? 'two' : profile.layout, files, storage });
+    const b = await createBoard(u.id, { workspace, layout: files.length ? 'two' : profile.layout, files, storage, backup: mayDrive ? DESTINATION[u.profile?.saveDestination] : null });
     go(`/board/${b.id}`);
   });
   const openFiles = (list) => {
@@ -91,7 +97,10 @@ export default function Home({ me, offline, onSignOut }) {
         <section className="card" style={{ marginTop: '2rem' }}>
           <div className="spread" style={{ flexWrap: 'wrap' }}>
             <h2 className="h2">Recent boards</h2>
+            <div className="row home-find">
+            {mayDrive && <button className="btn" disabled={offline} onClick={() => setDrive({})}><Icon name="cloud" />Your drives</button>}
             <input className="input" style={{ maxWidth: '22rem', minHeight: '3rem' }} type="search" placeholder="Search boards" aria-label="Search boards" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
           </div>
           {boards === null ? <p className="muted" style={{ padding: '2rem 0' }}>Loading…</p>
             : shown.length === 0 ? (
@@ -118,6 +127,7 @@ export default function Home({ me, offline, onSignOut }) {
                           <Icon name="cloud" size={14} />{b.remoteAccess === 'view' ? 'View only' : STATE_LABEL[statusOf(b.id)?.state] || 'Server'}
                         </span>
                       )}
+                      {b.backup && DRIVES[b.backup] && <DriveChip board={b} state={backups(b.id)} onRetry={() => backupIfDue(u, b.id).catch(() => {})} />}
                       <button className="btn ghost icon-only" style={{ marginLeft: 'auto', minHeight: '2.5rem', width: '2.5rem' }} aria-label={`Delete ${b.title}`} onClick={() => setConfirmDelete(b)}><Icon name="trash" size={20} /></button>
                     </div>
                   </article>
@@ -132,6 +142,7 @@ export default function Home({ me, offline, onSignOut }) {
         </section>
       </main>
       {dragging && <div className="drop-overlay"><div><Icon name="files" size={40} /><b>Drop to open on a new board</b></div></div>}
+      {drive && <DriveDialog me={me} refresh={refresh} start={drive.start} onClose={() => setDrive(null)} onOpen={(b) => { setDrive(null); toast(`Opened ${b.title}`); go(`/board/${b.id}`); }} />}
       {confirmDelete && (
         <Dialog title="Delete this board?" onClose={() => setConfirmDelete(null)} footer={<>
           <button className="btn" onClick={() => setConfirmDelete(null)}>Keep it</button>
@@ -154,6 +165,12 @@ export default function Home({ me, offline, onSignOut }) {
       )}
     </div>
   );
+}
+
+function DriveChip({ board, state, onRetry }) {
+  const name = DRIVES[board.backup];
+  if (state?.state === 'failed') return <button className="sync-chip sync-failed" title={state.error} onClick={state.code === 'drive_changed' ? undefined : onRetry}><Icon name="cloud" size={14} />{state.code === 'drive_changed' ? `${name}: open to resolve` : `${name}: try again`}</button>;
+  return <span className={`sync-chip ${state?.state === 'saved' ? 'sync-synced' : ''}`}><Icon name="cloud" size={14} />{state?.state === 'saving' ? `Saving ${Math.round(state.progress * 100)}%` : name}</span>;
 }
 
 export function fmtBytes(n) {

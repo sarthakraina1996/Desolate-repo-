@@ -10,7 +10,9 @@ import { summarise } from '../lib/boards.js';
 
 const CHECKPOINT_MS = 5000;
 
-export function useBoard(owner, id) {
+export function useBoard(owner, id, { onClosed } = {}) {
+  const closed = useRef(null);
+  closed.current = onClosed;
   const [state, setState] = useState({ status: 'loading' });
   const boardRef = useRef(null);
   const history = useRef(new Map());
@@ -83,7 +85,7 @@ export function useBoard(owner, id) {
       clearInterval(t);
       window.removeEventListener('pagehide', save);
       document.removeEventListener('visibilitychange', hide);
-      save();
+      save().then(() => closed.current?.(id));
     };
   }, [state.status, save]);
 

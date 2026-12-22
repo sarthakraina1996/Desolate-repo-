@@ -4,10 +4,11 @@ import { fmtTime } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { Field, ErrorText, useAction, useToast } from '../ui/common.jsx';
 import { buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
+import { DriveRows } from './Drives.jsx';
 import { EXTENSION } from '@shared/package.js';
 
 // Save session: the board is always kept on this device; this screen names it, writes a
-// portable .brightboard copy and exports pages. Cloud drives stay off until connected.
+// portable .brightboard copy and exports pages. Drives stay off until connected and chosen.
 export default function SaveSession({ board, me, store, onClose, offline }) {
   const toast = useToast();
   const sync = useSyncStatus(board.id);
@@ -82,16 +83,7 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
                 ? <button className="linkbtn" onClick={() => toggleServer(false)} title="Stops syncing. The server copy stays until you delete it.">Stop syncing</button>
                 : <button className="linkbtn" onClick={() => toggleServer(true)}>Keep on server</button>)}
             </div>
-            <div className="listrow">
-              <Icon name="cloud" />
-              <div className="grow"><b>Google Drive</b><div className="sub">Optional backup · not connected on this server</div></div>
-              <button className="linkbtn" disabled title="Needs a Google Drive client ID configured by your administrator.">Connect</button>
-            </div>
-            <div className="listrow">
-              <Icon name="cloud" />
-              <div className="grow"><b>OneDrive</b><div className="sub">Optional backup · not connected on this server</div></div>
-              <button className="linkbtn" disabled title="Needs a OneDrive client ID configured by your administrator.">Connect</button>
-            </div>
+            {me.user.permissions?.includes('storage.cloud') && <DriveRows board={board} me={me} store={store} offline={offline} rename={rename} />}
             <div className="well" style={{ marginTop: '1.25rem' }}>
               <b>Private by default</b>
               <p className="small muted" style={{ marginTop: '0.25rem' }}>Nothing leaves this device until you choose a server or drive for this board. Bright Board files hold your board, notes and originals, never passwords or sign-in tokens.</p>
@@ -129,8 +121,8 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
             ))}
             <div className="listrow">
               <Icon name="studio" />
-              <div className="grow"><b>Session replay</b><div className="sub">Recording arrives with Live studio (M3)</div></div>
-              <span className="small muted">Not available</span>
+              <div className="grow"><b>Session replay</b><div className="sub">Recordings are shared from Live, separately from this copy</div></div>
+              <span className="small muted">Not included</span>
             </div>
             <p className="muted small" style={{ marginTop: '1rem' }}>Attendance, private messages and answer keys stay out of the {board.workspace === 'corporate' ? 'participant' : 'student'} copy. {notesCount} note{notesCount === 1 ? '' : 's'} on this board.</p>
             <div className="row" style={{ flexWrap: 'wrap', marginTop: '1.25rem' }}>

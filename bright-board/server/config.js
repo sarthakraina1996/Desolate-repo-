@@ -140,6 +140,12 @@ export function loadConfig(env = process.env, overrides = {}) {
         maxTokens: 700,
       },
     },
+    // Saving to a person's own drive. Separate from sign-in, with its own consent. Redirect URI
+    // to register: ${BB_PUBLIC_URL}/api/drives/google/callback and .../microsoft/callback
+    drives: {
+      ...(env.BB_DRIVE_GOOGLE_CLIENT_ID && env.BB_DRIVE_GOOGLE_CLIENT_SECRET ? { google: { clientId: env.BB_DRIVE_GOOGLE_CLIENT_ID, clientSecret: env.BB_DRIVE_GOOGLE_CLIENT_SECRET } } : {}),
+      ...(env.BB_DRIVE_MICROSOFT_CLIENT_ID && env.BB_DRIVE_MICROSOFT_CLIENT_SECRET ? { microsoft: { clientId: env.BB_DRIVE_MICROSOFT_CLIENT_ID, clientSecret: env.BB_DRIVE_MICROSOFT_CLIENT_SECRET, tenant: (env.BB_DRIVE_MICROSOFT_TENANT || 'common').replace(/[^\w.-]/g, '') } } : {}),
+    },
     speech: {
       // A Whisper-compatible speech server you run (whisper.cpp server, faster-whisper…), for
       // voice typing and captions on browsers that cannot do it on the device. Same rule as Astra:

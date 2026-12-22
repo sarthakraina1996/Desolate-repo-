@@ -564,6 +564,10 @@ function Organisation({ me, members, refresh, onChanged }) {
               <span>Allow talking inside breakout groups<div className="small muted">Hosts choose each time. Off: groups work by chat and a shared board, which hosts can always read.</div></span>
             </label>
             <label className="check">
+              <input type="checkbox" checked={settings.cloudDrives} disabled={busy} onChange={(e) => saveSettings({ cloudDrives: e.target.checked })} data-testid="cloud-drives" />
+              <span>Allow saving to a person’s own Google Drive or OneDrive<div className="small muted">Each person connects their own and chooses which boards go there. Off: existing connections stop working here.</div></span>
+            </label>
+            <label className="check">
               <input type="checkbox" checked={settings.voice} disabled={busy} onChange={(e) => saveSettings({ voice: e.target.checked })} data-testid="voice-on" />
               <span>Allow voice typing and spoken captions<div className="small muted">Speech is read on the person’s device, or on your own speech server if one is set up. Audio is never stored.</div></span>
             </label>
