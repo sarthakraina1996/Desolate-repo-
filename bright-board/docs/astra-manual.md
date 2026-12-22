@@ -25,8 +25,9 @@ backup leaves out the server's secret, which has to be kept separately.
 
 Pick Pen, Highlight, Eraser, Shapes, Text or Select in the dock at the bottom of the board. The
 four quick colours sit beside the tools; the rainbow button opens the full palette with recent
-colours. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. Only a pen or the mouse draws; a resting palm is
-ignored on touch screens.
+colours. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. A finger draws until a pen is
+used; from then on one finger moves the page and a resting palm is ignored. A panel that reports its
+pen as touch cannot tell the two apart. Two fingers zoom and move the page.
 
 ## Shape correction
 

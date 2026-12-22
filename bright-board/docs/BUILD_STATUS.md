@@ -442,6 +442,10 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 
 ## Known gaps
 
+- Two people cannot write on one whiteboard at once: two touches are always a pinch, which moves the
+  page and drops the first stroke, and one surface holds one stroke at a time. On two panes, each can
+  write on their own. The requirements ask for simultaneous writers (§4).
+- The rubber end of a pen draws; it does not erase.
 - Never tried against the real service: Google and Microsoft sign-in, Google
   Drive, OneDrive, OneRoster and Moodle servers, webhooks to a real system, a
   speech server, a real microphone.
@@ -518,7 +522,7 @@ reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
 Try Drive, OneDrive, Moodle or OneRoster and a speech server with the
 owner's own test accounts. Install the two packages on a real Windows 11 computer, a tablet
-and a panel, get signing certificates for both, and have people who use a screen reader or a keyboard
+and a panel and go through `docs/device-checklist.md`, get signing certificates for both, and have people who use a screen reader or a keyboard
 try it. Resume with:
 
 ```bash
