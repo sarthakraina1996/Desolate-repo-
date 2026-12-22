@@ -20,7 +20,8 @@ import { isBlock, cleanBlock, blockBounds, moveBlock } from './cards.js';
 
 export const BACKGROUNDS = ['dots', 'plain', 'squared', 'ruled', 'graph', 'isometric'];
 export const TOOLS = ['pen', 'pencil', 'fountain', 'marker', 'highlighter'];
-export const PANE_TYPES = ['board', 'pdf', 'image', 'workbook', 'empty'];
+export const PANE_TYPES = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim', 'empty'];
+const INKED = ['pdf', 'image', 'document', 'slides', 'drawing']; // files with a layer of notes over them
 
 export const uid = (p = 'o') => `${p}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 
@@ -44,7 +45,7 @@ export function newBoard({ title = 'Untitled board', workspace = 'education', la
 // Where a pane keeps the objects for its current page.
 export function layerOf(pane, page = pane.page) {
   if (pane.type === 'board') return pane.pages[page]?.objects;
-  if (pane.type === 'pdf' || pane.type === 'image' || pane.type === 'document') {
+  if (INKED.includes(pane.type)) {
     pane.annotations ||= {};
     return (pane.annotations[page] ||= []);
   }

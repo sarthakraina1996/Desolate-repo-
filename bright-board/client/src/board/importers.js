@@ -17,13 +17,27 @@ const KIND = [
   [/\.(svg)$/i, 'image/svg+xml', 'image'],
   [/\.xlsx$/i, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'workbook'],
   [/\.xlsm$/i, 'application/vnd.ms-excel.sheet.macroEnabled.12', 'workbook'],
+  [/\.pptx$/i, 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'slides'],
+  [/\.dxf$/i, 'image/vnd.dxf', 'drawing'],
+  [/\.stl$/i, 'model/stl', 'model'],
+  [/\.obj$/i, 'model/obj', 'model'],
+  [/\.glb$/i, 'model/gltf-binary', 'model'],
+  [/\.gltf$/i, 'model/gltf+json', 'model'],
+  [/\.ifc$/i, 'application/x-step', 'model'],
   [/\.csv$/i, 'text/csv', 'workbook'],
   [/\.tsv$/i, 'text/tab-separated-values', 'workbook'],
 ];
 
-const LATER = {
-  doc: 'Legacy .doc files', odt: 'OpenDocument text files', pptx: 'PowerPoint decks', ppt: 'PowerPoint decks', odp: 'OpenDocument presentations', xls: 'legacy .xls workbooks', ods: 'OpenDocument spreadsheets',
-  rvt: 'Revit models', dwg: 'DWG drawings', ifc: 'IFC models', obj: '3D models', glb: '3D models', gltf: '3D models', stl: '3D models',
+// Formats that no reader here can open faithfully, and what to do instead.
+const REFUSED = {
+  ppt: 'Old .ppt decks cannot be read here. Open it in PowerPoint, save it as .pptx, and open that.',
+  pps: 'Old .pps shows cannot be read here. Save it as .pptx and open that.', odp: 'OpenDocument decks cannot be read here. Save it as .pptx or PDF and open that.', key: 'Keynote decks cannot be read here. Export it as PowerPoint or PDF and open that.',
+  doc: 'Old .doc files cannot be read here. Save it as .docx or PDF and open that.', odt: 'OpenDocument text cannot be read here. Save it as .docx or PDF and open that.',
+  xls: 'Old .xls workbooks cannot be read here. Save it as .xlsx and open that.', ods: 'OpenDocument spreadsheets cannot be read here. Save it as .xlsx and open that.',
+  dwg: 'DWG is a closed format that needs a paid reader. In your CAD app, save it as DXF (or export a PDF) and open that.',
+  rvt: 'Revit files can only be read by Revit or Autodesk’s cloud, and Bright Board does not send your model there. In Revit, export IFC, DXF or PDF and open that.', rfa: 'Revit families can only be read by Revit. Export IFC, DXF or PDF and open that.',
+  step: 'STEP files need a CAD kernel that is not part of Bright Board. Export STL, GLB or OBJ and open that.', stp: 'STEP files need a CAD kernel that is not part of Bright Board. Export STL, GLB or OBJ and open that.',
+  skp: 'SketchUp files cannot be read here. Export GLB, OBJ, STL or IFC and open that.', fbx: 'FBX files cannot be read here. Export GLB and open that.', '3ds': 'Old 3DS files cannot be read here. Export GLB or OBJ and open that.',
 };
 
 export function classify(file) {
@@ -31,7 +45,7 @@ export function classify(file) {
   const d = documentType(file.name);
   if (d) return { mime: d.mime, kind: 'document' };
   const ext = (/\.([a-z0-9]+)$/i.exec(file.name)?.[1] || '').toLowerCase();
-  if (LATER[ext]) return { error: `${LATER[ext]} need a converter that is not part of this build yet. Export a PDF from the original app and open that instead.` };
+  if (REFUSED[ext]) return { error: REFUSED[ext] };
   return { error: `${file.name} is not a format Bright Board can open.` };
 }
 
@@ -93,6 +107,20 @@ export async function importFile(owner, file, { onProgress = () => {}, signal } 
     const { convertDocument } = await import('./documents.js');
     const d = await convertDocument(hash, bytes, file.name, { onProgress, signal });
     pane = { id: uid('pane'), type: 'document', title: d.title && d.format === 'epub' ? d.title.slice(0, 120) : title, source, page: 0, pageCount: d.sections.length, annotations: {} };
+  } else if (c.kind === 'slides') {
+    onProgress('Reading the slides on this device…');
+    const d = await (await import('./FilePanes.jsx')).openSlides(hash, bytes);
+    pane = { id: uid('pane'), type: 'slides', title, source, page: 0, pageCount: d.slides.length, annotations: {} };
+  } else if (c.kind === 'drawing') {
+    onProgress('Reading the drawing on this device…');
+    await (await import('./FilePanes.jsx')).openDrawing(hash, bytes);
+    pane = { id: uid('pane'), type: 'drawing', title, source, page: 0, annotations: {} };
+  } else if (c.kind === 'model') {
+    onProgress('Reading the model on this device…');
+    const m = await (await import('../model/load.js')).loadModel(bytes, file.name);
+    m.close?.();
+    m.root.traverse((o) => o.geometry?.dispose());
+    pane = { id: uid('pane'), type: 'model', title, source, page: 0 };
   } else {
     // Parse once now so a damaged or protected workbook is reported before it becomes a pane.
     await readWorkbook(bytes, file.name);

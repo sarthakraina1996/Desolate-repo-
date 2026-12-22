@@ -42,6 +42,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tesseract.js": "7.0.0",
+    "three": "0.188.0",
+    "web-ifc": "0.0.81",
     "ws": "8.23.4"
   },
   "devDependencies": {

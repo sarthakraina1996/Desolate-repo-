@@ -6,11 +6,12 @@ import { openPdf, readWorkbook } from './importers.js';
 import { convertDocument } from './documents.js';
 import { sectionText } from '@shared/documents.js';
 import { Dialog } from '../ui/common.jsx';
+import { MeasureLayer, measureObjects } from './FilePanes.jsx';
 import { BACKGROUNDS, layerOf, newPage } from '@shared/board-model.js';
 import { getter, displayCell, verifyCell, colName, refOf, parseRange } from '@shared/workbook.js';
 
 const PDF_SCALE = 1.5; // world units per PDF point
-const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', empty: 'plus' };
+const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'screen', drawing: 'ruler', model: 'model', sim: 'play', empty: 'plus' };
 const BG_LABEL = { dots: 'Dots', plain: 'Plain', squared: 'Squared', ruled: 'Ruled', graph: 'Graph paper (cm)', isometric: 'Isometric' };
 
 // Pane frame: header with title, page controls and a menu; content below.
@@ -78,6 +79,21 @@ export function fitView(content, box, pad = 24) {
   return { zoom: z, x: (box.width - content.width * z) / 2, y: Math.max(pad, (box.height - content.height * z) / 2) };
 }
 
+// Fits a page when it opens, and again when the pane changes size, unless the person has zoomed or
+// moved it since.
+export function useFit(size, box, view, setView) {
+  const last = useRef(null);
+  useEffect(() => {
+    if (!size || !box.width) return;
+    const same = view && last.current && ['x', 'y', 'zoom'].every((k) => Math.abs(view[k] - last.current[k]) < 1e-6);
+    if (view && !same) return;
+    const v = fitView(size, box);
+    if (view && v.zoom === view.zoom && v.x === view.x && v.y === view.y) return;
+    last.current = v;
+    setView(v);
+  }, [size, box.width, box.height, view, setView]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 // ---------- whiteboard ----------
 export function BoardPane(props) {
   const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra } = props;
@@ -113,7 +129,7 @@ export function BoardPane(props) {
   );
 }
 
-function ZoomChip({ view, setView, onFit }) {
+export function ZoomChip({ view, setView, onFit }) {
   return (
     <div className="zoom-chip" onPointerDown={(e) => e.stopPropagation()}>
       <button aria-label="Zoom out" onClick={() => setView({ ...view, zoom: Math.max(ZOOM.min, view.zoom / 1.25) })}>−</button>
@@ -236,6 +252,7 @@ export function PdfPane(props) {
   const [doc, setDoc] = useState(null);
   const [error, setError] = useState('');
   const [size, setSize] = useState(null);
+  const [measuring, setMeasuring] = useState(false);
   const key = `${pane.id}:${pane.page}`;
   const view = views[key];
   const setView = useCallback((v) => setViews((s) => ({ ...s, [key]: v })), [key, setViews]);
@@ -259,13 +276,15 @@ export function PdfPane(props) {
     return () => { alive = false; };
   }, [doc, pane.page]);
 
-  useEffect(() => { if (size && box.width && !view) setView(fitView(size, box)); }, [size, box.width, view, setView]);
+  useFit(size, box, view, setView);
 
   const goPage = (n) => store.change(() => { pane.page = n; });
   const objects = layerOf(pane, pane.page);
   const menu = (
     <>
       <button className="menu-item" onClick={() => setView(fitView(size, box))}>Fit page</button>
+      <button className="menu-item" disabled={!size} onClick={() => setMeasuring(true)}>Measure on this plan</button>
+      <button className="menu-item" disabled={!size} onClick={async () => { const vp = size.page.getViewport({ scale: PDF_SCALE * 2 }); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await size.page.render({ canvasContext: c.getContext('2d'), viewport: vp, canvas: c }).promise; const blob = await new Promise((r) => c.toBlob(r, 'image/png')); props.toBoard(new File([blob], `${pane.title} page ${pane.page + 1}.png`, { type: 'image/png' }), size, objects); }}>Put this page on a whiteboard</button>
       <button className="menu-item" onClick={() => size && setView({ zoom: (box.width - 48) / size.width, x: 24, y: 24 })}>Fit width</button>
       <button className="menu-item" disabled={!objects.length} onClick={() => store.apply({ kind: 'remove', pane: pane.id, page: pane.page, ids: objects.map((o) => o.id) })}>Clear notes on this page</button>
       {menuExtra}
@@ -279,6 +298,7 @@ export function PdfPane(props) {
             <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
               apply={store.apply} undo={store.undo} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={size} underlay={<PdfCanvas page={size.page} size={size} zoom={view.zoom} />} />
+            {measuring && <Measuring pane={pane} store={store} view={view} box={box} close={() => setMeasuring(false)} />}
             <ZoomChip view={view} setView={setView} onFit={() => setView(fitView(size, box))} />
           </>
         )}
@@ -305,12 +325,21 @@ function PdfCanvas({ page, size, zoom }) {
   return <canvas ref={ref} className="pdf-page" style={{ width: size.width, height: size.height }} />;
 }
 
+// A plan's scale is set by marking a known length on it, page by page.
+function Measuring({ pane, store, view, box, close }) {
+  const page = pane.page || 0;
+  const scale = pane.scale && (pane.scale.page || 0) === page ? pane.scale : null;
+  return <MeasureLayer key={page} view={view} box={box} scale={scale} onClose={close} onScale={(s) => store.change((b) => { b.panes.find((p) => p.id === pane.id).scale = page ? { ...s, page } : s; })}
+    onKeep={(pts, text) => store.apply({ kind: 'add', pane: pane.id, page, objects: measureObjects(pts, text, view.zoom) })} />;
+}
+
 // ---------- image ----------
 export function ImagePane(props) {
   const { pane, store, tool, active, onActivate, views, setViews, toast, menuExtra } = props;
   const body = useRef(null);
   const box = useSize(body);
   const [img, setImg] = useState(null);
+  const [measuring, setMeasuring] = useState(false);
   const [error, setError] = useState('');
   const key = `${pane.id}:0`;
   const view = views[key];
@@ -326,11 +355,13 @@ export function ImagePane(props) {
     });
     return () => { alive = false; };
   }, [pane.source.hash, store.mediaUrl]);
-  useEffect(() => { if (img && box.width && !view) setView(fitView(img, box)); }, [img, box.width, view, setView]);
+  useFit(img, box, view, setView);
   const objects = layerOf(pane, 0);
   const menu = (
     <>
       <button className="menu-item" onClick={() => setView(fitView(img, box))}>Fit image</button>
+      <button className="menu-item" disabled={!img} onClick={() => setMeasuring(true)}>Measure on this picture</button>
+      <button className="menu-item" disabled={!img} onClick={async () => props.toBoard(new File([await (await fetch(img.url)).blob()], pane.source.name, { type: pane.source.mime }), img, objects)}>Put this picture on a whiteboard</button>
       <button className="menu-item" disabled={!objects.length} onClick={() => store.apply({ kind: 'remove', pane: pane.id, page: 0, ids: objects.map((o) => o.id) })}>Clear notes</button>
       {menuExtra}
     </>
@@ -343,6 +374,7 @@ export function ImagePane(props) {
             <Surface paneId={pane.id} page={0} objects={objects} view={view} setView={setView} tool={tool} apply={store.apply} undo={store.undo}
               paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={img} underlay={<img src={img.url} alt={pane.title} draggable={false} style={{ width: img.width, height: img.height, display: 'block' }} />} />
+            {measuring && <Measuring pane={pane} store={store} view={view} box={box} close={() => setMeasuring(false)} />}
             <ZoomChip view={view} setView={setView} onFit={() => setView(fitView(img, box))} />
           </>
         )}
@@ -351,7 +383,7 @@ export function ImagePane(props) {
   );
 }
 
-function PaneError({ message }) {
+export function PaneError({ message }) {
   return <div className="pane-loading"><div className="notice warn" style={{ maxWidth: '26rem' }}><Icon name="warning" /><span>{message}</span></div></div>;
 }
 

@@ -85,6 +85,16 @@ async function paneSources(store, pane, which, selection, boardId) {
   } else if (pane.type === 'document') {
     const secs = which === 'all' ? Array.from({ length: Math.min(pane.pageCount || 1, MAX_SECTIONS) }, (_, i) => i) : [pane.page];
     for (const s of await docSections(store, pane, secs)) add(s.page, `${pane.title} · ${s.title || `section ${s.page + 1}`}`, [s.text, count(pageText(layerOf(pane, s.page)))].filter(Boolean).join('\n'));
+  } else if (pane.type === 'slides' || pane.type === 'drawing') {
+    const { openSlides, openDrawing } = await import('../board/FilePanes.jsx');
+    const bytes = new Uint8Array(await (await fetch(await store.mediaUrl(pane.source.hash))).arrayBuffer());
+    if (pane.type === 'slides') {
+      const { slides } = await openSlides(pane.source.hash, bytes);
+      slides.slice(0, MAX_SECTIONS).forEach((s, i) => { if (which === 'all' || i === pane.page) add(i, `${pane.title} · slide ${i + 1}: ${s.title}`.slice(0, 160), [s.text, s.notes && `Speaker notes: ${s.notes}`, count(pageText(layerOf(pane, i)))].filter(Boolean).join('\n')); });
+    } else {
+      const { drawingText } = await import('@shared/dxf.js');
+      add(0, pane.title, [drawingText(await openDrawing(pane.source.hash, bytes)), count(pageText(layerOf(pane, 0)))].filter(Boolean).join('\n'));
+    }
   } else if (pane.type === 'workbook') {
     for (const s of await workbookSources(store, pane)) add(0, `${pane.title} · ${s.range}`, s.text, s.range);
   } else if (pane.type === 'image') {

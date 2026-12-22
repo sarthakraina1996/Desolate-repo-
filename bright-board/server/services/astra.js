@@ -27,7 +27,7 @@ import { now } from '../db.js';
 
 const fail = (status, code, message, extra) => { throw new AppError(status, code, message, extra); };
 export const ORG_ASTRA_DEFAULTS = { astra: true, astraCloud: false, astraLibrary: true, astraWeb: false };
-const PANE_KINDS = ['board', 'pdf', 'image', 'workbook', 'document'];
+const PANE_KINDS = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim'];
 const MAX_TEXT = 400_000;
 
 const REQUEST = {

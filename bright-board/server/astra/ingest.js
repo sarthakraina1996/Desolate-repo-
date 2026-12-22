@@ -4,6 +4,8 @@
 // PDFs go through pdf.js with scripting and eval off, Word through mammoth, HTML is reduced to
 // text. Section and page numbers follow the same rules as the board, so a citation can open the
 // right place. Handwriting and pictures are not read here.
+import { readPptx } from '../../shared/pptx.js';
+import { readDxf, drawingText } from '../../shared/dxf.js';
 import { pageText, stripHtml, pickSheet, workbookBlocks } from '../../shared/astra-text.js';
 import { documentType, safeUnzip, readEpubPackage, textSections, splitByHeadings, mergeTiny } from '../../shared/documents.js';
 import { readXlsx, readDelimited } from '../../shared/workbook.js';
@@ -99,6 +101,10 @@ export async function extractBoard(parsed, limits = INGEST_LIMITS) {
       } else if (pane.type === 'document') {
         const secs = await documentSections(m.bytes, pane.source.name || pane.title);
         secs.slice(0, limits.sections).forEach((s, i) => add(pane, i, `${pane.title} · ${s.title || `section ${i + 1}`}`, [stripHtml(s.html), notesOn(pane, i)].filter(Boolean).join('\n')));
+      } else if (pane.type === 'slides') {
+        readPptx(new Uint8Array(m.bytes)).slides.slice(0, limits.sections).forEach((s, i) => add(pane, i, `${pane.title} · slide ${i + 1}: ${s.title}`, [s.text, notesOn(pane, i)].filter(Boolean).join('\n')));
+      } else if (pane.type === 'drawing') {
+        add(pane, 0, pane.title, [drawingText(readDxf(new Uint8Array(m.bytes))), notesOn(pane, 0)].filter(Boolean).join('\n'));
       } else if (pane.type === 'workbook') {
         for (const b of await workbookText(m.bytes, pane.source.name || '', pane.sheet, pane.title)) add(pane, 0, `${pane.title} · ${b.range}`, b.text, b.range);
       } else if (pane.type === 'image') {

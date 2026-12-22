@@ -27,8 +27,8 @@ export const TOOLS = {
   },
   show_file_page: {
     label: 'Show a file page', noun: 'page turn',
-    summary: 'Turns a PDF or document pane to a page (counted from 1).',
-    targets: ['pdf', 'document'],
+    summary: 'Turns a PDF, document or slides pane to a page (counted from 1).',
+    targets: ['pdf', 'document', 'slides'],
     schema: {
       type: 'object', additionalProperties: false, required: ['tool', 'pane', 'page'],
       properties: { tool: { const: 'show_file_page' }, pane: PANE, page: { type: 'integer', minimum: 1, maximum: 100000 } },

@@ -1,0 +1,46 @@
+// Choosing a built-in 3D model or a simulation, or opening a model file.
+import { useEffect, useState } from 'react';
+import { Dialog } from '../ui/common.jsx';
+import { Icon } from '../ui/icons.jsx';
+import { MODELS } from './library.js';
+import { createViewer } from './engine.js';
+
+const pics = new Map();
+export default function ModelLibrary({ onPick, onFile, onClose }) {
+  const [, tick] = useState(0);
+  // Previews are the models themselves, drawn once each on one small hidden view.
+  useEffect(() => {
+    let alive = true, view = null;
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;width:240px;height:160px';
+    document.body.append(host);
+    (async () => {
+      try {
+        for (const m of MODELS) {
+          if (!alive) break;
+          if (pics.has(m.id)) continue;
+          view ||= createViewer(host);
+          view.set({ root: m.build() });
+          pics.set(m.id, (await view.picture('#f3f6fc')).toDataURL('image/png'));
+          tick((n) => n + 1);
+          await new Promise((r) => setTimeout(r, 10));
+        }
+      } catch { /* no 3D here: the cards show their icon, and opening one explains why */ }
+      view?.dispose(); host.remove();
+    })();
+    return () => { alive = false; };
+  }, []);
+  return (
+    <Dialog title="3D models" wide onClose={onClose} footer={<button className="btn" onClick={onFile}><Icon name="files" />Open a model file</button>}>
+      <p className="muted small" style={{ marginBottom: '1rem' }}>Made by Bright Board and simplified for teaching. Turn them, cut through them, pull them apart, or start a quiz. Files: GLB, STL, OBJ and IFC.</p>
+      <div className="tpl-grid">
+        {MODELS.map((m) => (
+          <button key={m.id} className="tpl" onClick={() => onPick(m)} data-testid={`model-${m.id}`}>
+            <span className="mpic">{pics.has(m.id) ? <img src={pics.get(m.id)} alt="" /> : <Icon name="model" size={36} />}</span>
+            <b>{m.name}</b><span>{m.subject}. {m.note}</span>
+          </button>
+        ))}
+      </div>
+    </Dialog>
+  );
+}

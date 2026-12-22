@@ -5,6 +5,7 @@
 // chat, answer keys) lives under private/ and is left out of student or guest copies.
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 import { cleanObject, BACKGROUNDS, uid } from './board-model.js';
+import { cleanExtra } from './pane-extra.js';
 
 export const FORMAT = 'brightboard';
 export const VERSION = 1;
@@ -14,7 +15,7 @@ export const LIMITS = { maxFiles: 5000, maxEntry: 250 * 1024 * 1024, maxTotal: 1
 
 const PATH_RE = /^(manifest\.json|panes\/[A-Za-z0-9_-]{1,64}\/(page|annotations)-\d{1,5}\.json|media\/[a-f0-9]{64}\.[a-z0-9]{1,8}|thumbnails\/[a-z0-9-]{1,40}\.png|private\/[a-z0-9-]{1,40}\.json)$/;
 const EXT = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx', 'application/vnd.ms-excel.sheet.macroEnabled.12': 'xlsm', 'text/csv': 'csv', 'text/tab-separated-values': 'tsv' };
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx', 'application/vnd.ms-excel.sheet.macroEnabled.12': 'xlsm', 'text/csv': 'csv', 'text/tab-separated-values': 'tsv', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'image/vnd.dxf': 'dxf', 'model/stl': 'stl', 'model/obj': 'obj', 'model/gltf-binary': 'glb', 'model/gltf+json': 'gltf', 'application/x-step': 'ifc' };
 
 export async function sha256(bytes) {
   const d = await globalThis.crypto.subtle.digest('SHA-256', bytes);
@@ -33,7 +34,7 @@ export async function writePackage(board, { media = new Map(), thumbnails = {}, 
   };
   const panes = [];
   for (const pane of board.panes) {
-    const meta = { id: pane.id, type: pane.type, title: pane.title, ...(pane.locked ? { locked: true } : {}) };
+    const meta = { id: pane.id, type: pane.type, title: pane.title, ...(pane.locked ? { locked: true } : {}), ...cleanExtra(pane) };
     if (pane.type === 'board') {
       meta.page = pane.page;
       meta.pages = [];
@@ -153,11 +154,13 @@ export async function readPackage(bytes, limits = LIMITS) {
       }));
       if (!pages.length) pages.push({ id: uid('pg'), background: 'dots', objects: [] });
       panes.push({ ...base, type: 'board', page: Math.min(Math.max(0, p.page | 0), pages.length - 1), pages });
-    } else if (['pdf', 'image', 'workbook', 'document'].includes(p.type) && p.source && /^[a-f0-9]{64}$/.test(p.source.hash) && media.has(p.source.hash)) {
+    } else if ((p.type === 'model' && cleanExtra(p).builtin) || (p.type === 'sim' && cleanExtra(p).sim)) {
+      panes.push({ ...base, type: p.type, ...cleanExtra(p) });
+    } else if (['pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model'].includes(p.type) && p.source && /^[a-f0-9]{64}$/.test(p.source.hash) && media.has(p.source.hash)) {
       const annotations = {};
       for (const a of p.annotations || []) annotations[a.page | 0] = clean(json(a.file).objects);
       const src = { hash: p.source.hash, name: String(p.source.name || '').slice(0, 200), mime: String(p.source.mime || '').slice(0, 100), size: Number(p.source.size) || 0 };
-      panes.push({ ...base, type: p.type, source: src, page: p.page | 0, pageCount: p.pageCount | 0 || undefined, sheet: p.sheet ? String(p.sheet).slice(0, 100) : undefined, annotations });
+      panes.push({ ...base, type: p.type, source: src, page: p.page | 0, pageCount: p.pageCount | 0 || undefined, sheet: p.sheet ? String(p.sheet).slice(0, 100) : undefined, annotations, ...cleanExtra(p) });
     }
   }
   if (!panes.length) throw new PackageError('This Bright Board file has no pages.');

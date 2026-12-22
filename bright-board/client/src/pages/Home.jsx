@@ -8,7 +8,7 @@ import { Icon, BRTile } from '../ui/icons.jsx';
 import { TopBar, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo } from '../ui/common.jsx';
 import { can, ROLE_LABELS } from '@shared/roles.js';
 
-const ACCEPT = '.brightboard,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
+const ACCEPT = '.brightboard,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
 const TYPE_ICON = { board: 'board', pdf: 'paper', image: 'image', workbook: 'data', document: 'book' };
 
 export default function Home({ me, offline, onSignOut }) {
@@ -78,7 +78,7 @@ export default function Home({ me, offline, onSignOut }) {
           </button>
           <button className="action-card" onClick={() => fileInput.current.click()} disabled={busy}>
             <span className="ic"><Icon name="files" size={28} /></span>
-            <span><b>Open a file</b><span>PDF, image, workbook, Word, EPUB or .brightboard</span></span>
+            <span><b>Open a file</b><span>PDF, slides, Word, workbook, drawing, 3D model or .brightboard</span></span>
           </button>
           <button className="action-card" onClick={() => go('/live')} disabled={offline}>
             <span className="ic"><Icon name="studio" size={28} /></span>

@@ -13,7 +13,7 @@ import SaveSession from './SaveSession.jsx';
 import { importFile, imageObject } from './importers.js';
 import { thumbnailOf } from './exports.js';
 import { LAYOUTS, paneRects, plan, DIVIDER, layoutOpts, ARRANGEMENTS, SPLITS } from '@shared/layout.js';
-import { newBoardPane, uid, BACKGROUNDS } from '@shared/board-model.js';
+import { newBoardPane, uid, BACKGROUNDS, clone, transformObject } from '@shared/board-model.js';
 import { QUICK_COLOURS } from '@shared/color.js';
 import { LayoutThumb } from '../pages/Setup.jsx';
 import { get as apiGet, post as apiPost } from '../lib/api.js';
@@ -32,17 +32,20 @@ import { boundsOf, freeSpot } from '../astra/place.js';
 import { fitCard } from '@shared/cards.js';
 import { unionBounds } from './ink.js';
 import Timer from './Timer.jsx';
+import { SlidesPane, DrawingPane } from './FilePanes.jsx';
 import { onOpenMaths, requestSelection } from './selection.js';
 import { getKit, setKit } from '../maths/kit.js';
 import { defaultInstrument } from '../maths/Instruments.jsx';
 
 const MathsPanel = lazy(() => import('../maths/MathsPanel.jsx'));
 const TemplatesDialog = lazy(() => import('./Templates.jsx').then((m) => ({ default: m.TemplatesDialog })));
+const ModelPane = lazy(() => import('../model/ModelPane.jsx'));
+const ModelLibrary = lazy(() => import('../model/ModelLibrary.jsx'));
 const ActionsDialog = lazy(() => import('./Templates.jsx').then((m) => ({ default: m.ActionsDialog })));
 
-const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
+const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
 const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penKind: 'pen', highlightWidth: 22, autoShape: 'hold', textSize: 32, font: 'hand' };
-const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane, document: DocumentPane };
+const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane, document: DocumentPane, slides: SlidesPane, drawing: DrawingPane, model: ModelPane };
 
 export default function BoardScreen({ me, boardId, offline }) {
   const u = me.user;
@@ -320,7 +323,10 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [dialog, setDialog] = useState(null); // 'templates' | 'actions'
   const [timer, setTimer] = useState(false);
   const boardPaneInUse = () => (activePane?.type === 'board' ? activePane : visible.find((p) => p.type === 'board'));
+  const waiting = useRef(null); // a page to show in full once its pane is on screen again
+  useEffect(() => { const w = waiting.current; if (w && !L?.maximised) { waiting.current = null; setTimeout(() => showAll(...w), 80); } }, [L?.maximised]); // eslint-disable-line react-hooks/exhaustive-deps
   const showAll = (pane, page, objects) => {
+    if (L.maximised && L.maximised !== pane.id) { waiting.current = [pane, page, objects]; return; }
     const b = unionBounds(objects), s = surfaceSize(pane.id);
     const zoom = Math.max(0.2, Math.min(1, (s.width - 48) / b.w, (s.height - 48) / b.h));
     setViews((v) => ({ ...v, [`${pane.id}:${page.id}`]: { zoom, x: (s.width - b.w * zoom) / 2 - b.x * zoom, y: Math.max(24, (s.height - b.h * zoom) / 2) - b.y * zoom } }));
@@ -346,6 +352,23 @@ export default function BoardScreen({ me, boardId, offline }) {
     store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects: [{ ...card, ...at }] });
     setTool({ tool: 'select' });
     setTimeout(() => requestSelection(pane.id, pane.page, [card.id]), 30);
+  };
+  // A page of a file, a drawing or a view of a model as a picture on a whiteboard page, with the
+  // notes written over it. This is also how such a page reaches a live audience.
+  const toBoard = async (file, size, notes = []) => {
+    try {
+      const o = await imageObject(u.id, file, { x: 0, y: 0 }, 1e6);
+      const w = size?.width || Math.min(1200, o.w), k = w / o.w;
+      const pic = { ...o, x: 60, y: 60, w, h: o.h * k };
+      const objects = [pic, ...notes.map((n) => transformObject({ ...clone(n), id: uid('n') }, { dx: 60, dy: 60 }))];
+      let pane = boardPaneInUse() || board.panes.find((p) => p.type === 'board');
+      if (!pane) { pane = newBoardPane(); placePane(pane); await new Promise((r) => setTimeout(r, 50)); }
+      const page = pane.pages[pane.page];
+      if (!page.objects.length) store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects });
+      else store.apply({ kind: 'page.add', pane: pane.id, index: pane.page + 1, page: { id: uid('pg'), background: 'plain', objects } });
+      setTimeout(() => { const p = store.board.panes.find((x) => x.id === pane.id); if (p) showAll(p, p.pages[p.page], objects); }, 60);
+      toast('Added to the whiteboard.', { label: 'Undo', run: () => store.undo(pane.id) });
+    } catch (e) { setImportError(e.message); }
   };
   const goToCard = (r) => {
     setDialog(null);
@@ -488,7 +511,7 @@ export default function BoardScreen({ me, boardId, offline }) {
           [o[i], o[j]] = [o[j], o[i]];
         })}>Swap with the next pane</button>
       )}
-      {pane.type !== 'empty' && pane.type !== 'workbook' && (
+      {pane.type !== 'empty' && !['workbook', 'sim'].includes(pane.type) && (
         <button className="menu-item" onClick={() => store.change((b) => { const p = b.panes.find((x) => x.id === pane.id); p.locked = !p.locked; })}>
           {pane.locked ? 'Unlock writing' : 'Lock this pane'}
         </button>
@@ -530,6 +553,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Template', icon: 'template', run: () => setDialog('templates') },
       { label: 'Sticky note', icon: 'sticky', run: () => addNote('Write here') },
       { label: 'File', icon: 'files', run: () => { importTarget.current = null; fileInput.current.click(); } },
+      { label: '3D model', icon: 'model', run: () => setDialog('models') },
       { label: 'Image', icon: 'image', run: () => imageInput.current.click(), disabled: !board.panes.some((p) => p.type === 'board') },
       { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
       { label: 'Equation', icon: 'equation', run: () => openMathsPanel('equation') },
@@ -626,10 +650,10 @@ export default function BoardScreen({ me, boardId, offline }) {
             const View = PANE_VIEW[pane.type];
             return (
               <div key={pane.id} className="pane-slot" style={style}>
-                <View pane={pane} store={store} tool={tool} active={activePane?.id === pane.id} maximised={L.maximised === pane.id}
+                <Suspense fallback={<div className="pane-loading"><div className="spinner" /></div>}><View pane={pane} store={store} tool={tool} active={activePane?.id === pane.id} maximised={L.maximised === pane.id}
                   onActivate={() => { if (L.active !== pane.id) store.change((b) => { b.layout.active = pane.id; }); }}
-                  views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version}
-                  presenting={presenting && presented?.id === pane.id ? presentingProps : null} />
+                  views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version} toBoard={toBoard}
+                  presenting={presenting && presented?.id === pane.id ? presentingProps : null} /></Suspense>
               </div>
             );
           })}
@@ -765,6 +789,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       {recShare && <RecordingsDialog sessionId={recShare.sessionId} openShare={recShare.recordingId} onClose={() => setRecShare(null)} />}
       <Suspense fallback={null}>
         {dialog === 'templates' && <TemplatesDialog workspace={workspace} onPick={useTemplate} onClose={() => setDialog(null)} />}
+        {dialog === 'models' && <ModelLibrary onClose={() => setDialog(null)} onFile={() => { setDialog(null); importTarget.current = null; fileInput.current.click(); }} onPick={(m) => { setDialog(null); placePane({ id: uid('pane'), type: 'model', title: m.name, builtin: m.id }); }} />}
         {dialog === 'actions' && <ActionsDialog board={board} onGo={goToCard} onClose={() => setDialog(null)} />}
       </Suspense>
       {timer && <Timer onClose={() => setTimer(false)} onDone={() => toast('Time is up')} />}
