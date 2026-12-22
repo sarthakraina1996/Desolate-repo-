@@ -114,6 +114,8 @@ try {
     assert.match(req.messages[1].content, /<sources>[\s\S]*<\/sources>/);
     assert.ok(req.response_format.json_schema.schema.properties.citations.items.enum.length >= 1);
     await shot(teacher, 'm4-astra-answer.png');
+    const room = await teacher.evaluate(() => document.querySelector('.astra-body').clientHeight / document.querySelector('.astra-panel').clientHeight);
+    assert.ok(room > 0.5, `the answer has only ${Math.round(room * 100)}% of the panel`);
   });
 
   await step('Add to board puts an editable text card on the page, and Undo removes it', async () => {

@@ -10,11 +10,21 @@ import { Icon } from '../ui/icons.jsx';
 import { PageHead, TopBar, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
 import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS, can } from '@shared/roles.js';
 
-const STATUS_CHIP = { active: '', invited: '', suspended: 'grey', cancelled: 'red', expired: 'red' };
+const STATUS_CHIP = { active: 'green', invited: 'amber', suspended: 'grey', cancelled: 'red', expired: 'red' };
 const STATUS_LABEL = { active: 'Active', invited: 'Invited', suspended: 'Paused', cancelled: 'Cancelled', expired: 'Expired' };
 const WS = { education: 'Education', corporate: 'Corporate', both: 'Both' };
 
 // Administration is divided by the switches an administrator can lose.
+// What each tab is for, said at the top of the page.
+const HEAD = {
+  members: ['People & permissions', 'Create IDs, choose what each person can do, and pause or remove access.'],
+  requests: ['Access requests', 'People who confirmed their email and asked to join. Approving creates their member ID.'],
+  org: ['Organisation', 'Names, sign-in, features and storage for everyone here.'],
+  attendance: ['Attendance', 'From live joins and in-person check-ins, timed by the server. Guests and public viewers are not counted.'],
+  connections: ['Connections', 'Link your learning or business systems. Class lists are always shown to you before anything changes, and passwords are never read or sent.'],
+  privacy: ['Privacy', 'What is kept, for how long, and how to export or erase it.'],
+  audit: ['Audit log', 'Security and membership events. Codes, tokens and passwords are never recorded.'],
+};
 export const mayTab = (u, k) => can(u, k === 'audit' || k === 'attendance' ? 'audit.view' : k === 'members' || k === 'requests' ? 'members.manage' : 'policy.manage');
 
 export default function Admin({ me, refresh }) {
@@ -47,7 +57,7 @@ export default function Admin({ me, refresh }) {
         <span className="btn lite"><Icon name="user" />Admin</span>
       </TopBar>
       <main className="content">
-        <PageHead kicker={<>Organisation / Access</>} title={<>People &amp; permissions</>} lead={<>{u.tenant?.name} · {u.isOwner ? 'Primary admin' : 'Admin'} · {u.displayName}</>}>
+        <PageHead kicker={<>{u.tenant?.name} · Admin</>} title={HEAD[tab][0]} lead={HEAD[tab][1]}>
           <div className="page-tabs" role="tablist">
             {[['members', 'Members'], ['requests', `Requests${requests.length ? ` (${requests.length})` : ''}`], ['org', 'Organisation'], ['attendance', 'Attendance'], ['connections', 'Connections'], ['privacy', 'Privacy'], ['audit', 'Audit log']].filter(([k]) => mayTab(u, k)).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} className="page-tab" onClick={() => setTab(k)}>{l}</button>
@@ -69,12 +79,12 @@ export default function Admin({ me, refresh }) {
                   <tbody>
                     {(members || []).map((m) => (
                       <tr key={m.id}>
-                        <td><b>{m.displayName}</b><div className="small muted">{m.memberId}{m.email ? ` · ${m.email}` : ''}</div></td>
+                        <td><div className="who"><span className="avatar" aria-hidden="true">{m.displayName.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span><span><b>{m.displayName}</b><span className="small muted">{m.memberId}{m.email ? ` · ${m.email}` : ''}</span></span></div></td>
                         <td>{ROLE_LABELS[m.role]}{m.isOwner ? ' · owner' : ''}</td>
                         <td>{WS[m.workspace]}</td>
                         <td><span className={`chip ${STATUS_CHIP[m.status] || ''}`}>{STATUS_LABEL[m.status] || m.status}</span>
                           {m.status === 'invited' && m.invitation?.state === 'expired' && <div className="small muted">Invite expired</div>}</td>
-                        <td style={{ textAlign: 'right' }}><button className="btn ghost icon-only" aria-label={`Manage ${m.displayName}`} onClick={() => setSelected(m)}><Icon name="dots" /></button></td>
+                        <td style={{ textAlign: 'right' }}><button className="btn ghost icon-only" title="Manage" aria-label={`Manage ${m.displayName}`} onClick={() => setSelected(m)}><Icon name="dots" /></button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -641,10 +651,8 @@ function Requests({ requests, admin, onDone }) {
   });
   return (
     <section className="card" style={{ marginTop: '1.5rem' }}>
-      <h2 className="h2">Access requests</h2>
-      <p className="muted" style={{ marginTop: '0.375rem' }}>People who confirmed their email and asked to join. Approving creates their member ID.</p>
       <ErrorText>{error}</ErrorText>
-      {requests.length === 0 ? <p className="muted" style={{ padding: '2rem 0 0.5rem' }}>No pending requests.</p> : requests.map((r) => (
+      {requests.length === 0 ? <p className="muted" style={{ padding: '2rem 0 0.5rem' }}>No one is waiting.</p> : requests.map((r) => (
         <div key={r.id} className="listrow" style={{ flexWrap: 'wrap' }}>
           <div className="grow"><b>{r.name}</b><div className="sub">{r.email} · {r.provider} · {fmtTime(r.createdAt)}</div>{r.note && <div className="sub">“{r.note}”</div>}</div>
           <select className="select" style={{ width: 'auto', minHeight: '3rem' }} aria-label={`Role for ${r.name}`} value={role[r.id] || 'participant'} onChange={(e) => setRole({ ...role, [r.id]: e.target.value })}>
@@ -671,10 +679,6 @@ function Audit() {
   return (
     <section className="card" style={{ marginTop: '1.5rem' }}>
       <div className="spread" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-        <div>
-          <h2 className="h2">Audit log</h2>
-          <p className="muted" style={{ marginTop: '0.375rem' }}>Security and membership events. Codes, tokens and passwords are never recorded.</p>
-        </div>
         <div className="row audit-export">
           <label className="field small">From<input className="input" type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
           <label className="field small">To<input className="input" type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>

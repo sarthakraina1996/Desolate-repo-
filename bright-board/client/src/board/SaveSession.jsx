@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSyncStatus, STATE_LABEL, setStorage, versions as loadVersions, restoreVersion } from '../lib/sync.js';
-import { fmtTime } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
-import { Field, ErrorText, useAction, useModal, useToast } from '../ui/common.jsx';
-import { buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
+import { PageHead, Field, ErrorText, useAction, useModal, useToast, fmtTime } from '../ui/common.jsx';
+import { thumbnailOf, buildPackage, download, safeName, pageSvg, svgToPng } from './exports.js';
 import { can } from '@shared/roles.js';
 import { ALONE, CLAUDE, DEVICE, STORE } from '../edition.js';
 import { DriveRows } from './Drives.jsx';
@@ -57,24 +56,26 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
 
   const box = useRef(null);
   const close = useRef(onClose); close.current = onClose;
+  const picture = useMemo(() => { try { return thumbnailOf(board); } catch { return null; } }, [board]);
   const leave = useCallback(() => close.current(), []);
   useModal(box, leave, { screen: true });
   return (
     <div ref={box} tabIndex={-1} className="save-screen" role="dialog" aria-modal="true" aria-labelledby="save-title">
       <div className="content" style={{ maxWidth: '78rem' }}>
-        <p className="kicker">{board.workspace === 'corporate' ? 'Workshop' : 'Lesson'} / {me.user.profile?.subject || me.user.tenant?.name}</p>
-        <h1 className="h1" id="save-title">Save session</h1>
-        <p className="lead">Keep an editable board and choose what {board.workspace === 'corporate' ? 'participants' : 'students'} receive.</p>
+        <PageHead kicker={<>{board.workspace === 'corporate' ? 'Workshop' : 'Lesson'} · {me.user.profile?.subject || me.user.tenant?.name}</>} id="save-title" title="Save session"
+          lead={<>Keep an editable board and choose what {board.workspace === 'corporate' ? 'participants' : 'students'} receive.</>}
+          side={<button className="btn ghost icon-only" onClick={() => { rename(); onClose(); }} aria-label="Close"><Icon name="close" /></button>} />
         <div className="display-grid">
           <section className="card">
             <h2 className="h2">Storage</h2>
+            {picture && <span className="board-thumb save-thumb"><img src={picture} alt="" /></span>}
             <div style={{ margin: '1.5rem 0 0.5rem' }}>
               <Field label="Session name"><input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onBlur={rename} /></Field>
             </div>
             <div className="listrow">
               <Icon name="board" />
               <div className="grow"><b>This device</b><div className="sub">Saved automatically · a .brightboard copy goes to your Downloads</div></div>
-              <span className="linkbtn" style={{ cursor: 'default' }}>Selected</span>
+              <span className="chip green"><Icon name="check" size={16} />Saved here</span>
             </div>
             {!DEVICE && <div className="listrow" data-testid="org-storage">
               <Icon name="cloud" />
@@ -123,13 +124,13 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
               <div key={p.id} className="listrow">
                 <Icon name={p.type === 'board' ? 'pen' : p.type === 'pdf' ? 'paper' : p.type === 'image' ? 'image' : { document: 'book', slides: 'screen', drawing: 'ruler', model: 'model', sim: 'play' }[p.type] || 'data'} />
                 <div className="grow"><b>{p.title}</b><div className="sub">{p.type === 'board' ? `Whiteboard · ${p.pages.length} page${p.pages.length > 1 ? 's' : ''}` : p.type === 'pdf' ? `PDF · ${p.pageCount} pages · original + notes` : p.type === 'image' ? 'Image · original + notes' : p.type === 'document' ? `Document · ${p.pageCount || 1} sections · original + notes` : p.type === 'slides' ? `Slides · ${p.pageCount || 1} · original + notes` : p.type === 'drawing' ? 'Drawing · original + notes' : p.type === 'model' ? (p.builtin ? 'Built-in 3D model' : '3D model · original file') : p.type === 'sim' ? 'Simulation and its settings' : 'Workbook · original file'}</div></div>
-                <span className="linkbtn" style={{ cursor: 'default' }}>Included</span>
+                <span className="chip green"><Icon name="check" size={16} />Included</span>
               </div>
             ))}
             {!ALONE && <div className="listrow">
               <Icon name="studio" />
               <div className="grow"><b>Session replay</b><div className="sub">Recordings are shared from Live, separately from this copy</div></div>
-              <span className="small muted">Not included</span>
+              <span className="chip grey">Not included</span>
             </div>}
             <p className="muted small" style={{ marginTop: '1rem' }}>Attendance, private messages and answer keys stay out of the {board.workspace === 'corporate' ? 'participant' : 'student'} copy. {notesCount} note{notesCount === 1 ? '' : 's'} on this board.</p>
             <div className="row" style={{ flexWrap: 'wrap', marginTop: '1.25rem' }}>

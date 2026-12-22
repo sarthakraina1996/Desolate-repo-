@@ -42,7 +42,7 @@ export function TemplatesDialog({ workspace, onPick, onClose }) {
   const needle = q.trim().toLowerCase();
   const shown = all.filter((t) => (needle ? `${t.name} ${t.about}`.toLowerCase().includes(needle) : t.group === group || t.group === 'both')).sort((a, b) => (a.group === 'both') - (b.group === 'both'));
   return (
-    <Dialog title="Templates" wide onClose={onClose}>
+    <Dialog title="Templates" wide="gallery" onClose={onClose}>
       <div className="tpl-top">
         <div className="seg" role="group" aria-label="Kind of template">
           {[['education', 'Lessons'], ['corporate', 'Meetings']].map(([k, l]) => <button key={k} aria-pressed={!needle && group === k} onClick={() => { setGroup(k); setQ(''); }}>{l}</button>)}

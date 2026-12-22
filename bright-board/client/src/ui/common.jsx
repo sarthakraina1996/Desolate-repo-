@@ -2,7 +2,7 @@ import { ALONE } from '../edition.js';
 import { fromHash, toHash } from '../claude/route.js';
 import { useEffect, useId, useRef, useState, useCallback, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon } from './icons.jsx';
+import { Icon, BRTile } from './icons.jsx';
 
 export function Wordmark({ onClick }) {
   const inner = <span className="wordmark">Bright <b>Board</b></span>;
@@ -19,14 +19,38 @@ export function TopBar({ children, onHome }) {
 }
 
 // The top of a page: where you are, on the same wall as the start page.
-export function PageHead({ kicker, title, lead, children }) {
+export function PageHead({ kicker, title, lead, id, side, children }) {
+  const Box = id ? 'div' : 'header'; // with an id it names a full-screen dialog, whose page already has its header
   return (
-    <header className="page-head">
+    <Box className={`page-head${side ? ' with-side' : ''}`}>
       {kicker && <p className="kicker">{kicker}</p>}
-      <h1 className="h1">{title}</h1>
+      <h1 className="h1" id={id}>{title}</h1>
       {lead && <p className="lead">{lead}</p>}
+      {side && <div className="page-side">{side}</div>}
       {children}
-    </header>
+    </Box>
+  );
+}
+
+// A page with one thing to say, written on the board: waiting, ended, checked in, a link that does
+// not work. `mark` is what the pen draws under it: a line, a tick, or a wave that keeps going.
+const MARKS = {
+  line: 'M4 20 C 70 8 150 26 236 12', tick: 'M96 14 L114 32 L150 -8',
+  wave: 'M4 14 C 24 -6 44 -6 62 14 S 100 34 120 14 S 158 -6 178 14 S 216 34 236 14',
+};
+export function BoardNote({ kicker, title, mark = 'line', children, actions }) {
+  return (
+    <main className="wall note-page">
+      <div className="sb">
+        <div className="sb-face" aria-live="polite">
+          {kicker && <p className="note-kicker">{kicker}</p>}
+          <h1 className="note-title">{title}</h1>
+          <svg className={`note-mark ${mark}`} viewBox="0 -10 240 46" {...(mark === 'wave' ? { role: 'status', 'aria-label': 'Waiting' } : { 'aria-hidden': true })}><path pathLength="1" d={MARKS[mark]} /></svg>
+          {children && <div className="note-text">{children}</div>}
+        </div>
+        <div className="sb-tray"><div className="note-actions">{actions}</div><BRTile size={44} /></div>
+      </div>
+    </main>
   );
 }
 
@@ -100,17 +124,25 @@ export function Dialog({ title, children, onClose, wide, labelledBy: given, foot
   const labelledBy = given || auto;
   const ref = useRef(null);
   useModal(ref, onClose);
+  // Words longer than the window can be scrolled with the keyboard even when nothing in them takes the focus.
+  const body = useRef(null);
+  useEffect(() => {
+    const el = body.current;
+    const see = () => { if (el.scrollHeight > el.clientHeight + 1 && !el.querySelector('button, input, select, textarea, a[href]')) el.tabIndex = 0; else el.removeAttribute('tabindex'); };
+    const o = new ResizeObserver(see); o.observe(el);
+    return () => o.disconnect();
+  }, []);
   // Drawn at the top of the page, so whatever opened it cannot clip, move or scale it. A form in
   // it belongs to it alone, never to a form around the button that opened it.
   return createPortal(
     <div className="scrim" onSubmit={(e) => e.stopPropagation()} onPointerDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
       <div ref={ref} className={`dialog${wide ? ' wide' : ''}${typeof wide === 'string' ? ` ${wide}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1}>
-        <div className="spread" style={{ marginBottom: '1.25rem' }}>
+        <div className="dialog-head">
           <h2 className="h2" id={labelledBy}>{title}</h2>
           {onClose && <button className="btn ghost icon-only" data-close onClick={onClose} aria-label="Close"><Icon name="close" /></button>}
         </div>
-        {children}
-        {footer && <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1.75rem' }}>{footer}</div>}
+        <div className="dialog-body" ref={body}>{children}</div>
+        {footer && <div className="dialog-foot">{footer}</div>}
       </div>
     </div>, document.body);
 }

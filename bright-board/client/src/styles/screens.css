@@ -1,0 +1,144 @@
+/* The rest of the app, in the same hand as the start page. */
+
+/* ---------- dialogs: the title and the buttons stay, the middle scrolls ---------- */
+.dialog { display: flex; flex-direction: column; overflow: hidden; padding: 0; max-height: 100%; }
+.dialog-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.25rem 0.875rem 2rem; }
+.dialog-head .h2 { min-width: 0; overflow-wrap: anywhere; }
+.dialog-head .btn { flex: none; }
+.dialog-body { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0.375rem 2rem 2rem; }
+.dialog-body:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; }
+.dialog-foot { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; padding: 1rem 2rem 1.25rem; border-top: 1px solid var(--line); background: #fff; }
+.dialog.roomy { width: min(64rem, 100%); }
+.dialog.gallery { width: min(82rem, 100%); }
+.dialog.gallery .tpl-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 1.75rem 1.5rem; }
+.dialog.gallery .tpl { padding: 0; border: 0; border-radius: 0.875rem; background: none; }
+.dialog.gallery .tpl:hover { box-shadow: none; }
+.dialog.gallery .tpl > svg, .dialog.gallery .mpic { border: 1px solid var(--field); border-bottom-width: 0.3125rem; border-radius: 0.875rem; margin-bottom: 0.5rem; transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease), transform var(--t) var(--ease); }
+.dialog.gallery .tpl > svg { padding: 0.5rem; }
+.dialog.gallery .tpl:hover > svg, .dialog.gallery .tpl:hover .mpic { border-color: var(--blue); box-shadow: 0 0.75rem 1.5rem #182d5a24; transform: translateY(-2px); }
+.dialog.gallery .tpl b { font-size: 1.0625rem; }
+.dialog.gallery .tpl-top { position: sticky; top: -0.375rem; z-index: 1; margin: -0.375rem 0 1rem; padding: 0.375rem 0 0.75rem; background: #fff; }
+/* A message never lies over the title or the buttons of what is open: those are at the top and on the right. */
+body:has(.dialog, .save-screen, .studio-scrim, .launcher-menu, .palette) .toast { left: 1.5rem; bottom: 1.75rem; transform: none; max-width: min(24rem, calc(100% - 3rem)); }
+
+/* ---------- one thing to say, on the board ---------- */
+.note-page { flex: 1; display: grid; place-items: center; padding: clamp(1.5rem, 5vh, 4rem) clamp(1rem, 4vw, 4rem); }
+.note-page .sb { width: min(64rem, 100%); min-height: clamp(22rem, 58vh, 36rem); }
+.note-page .sb-face { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2.5rem clamp(1.25rem, 6cqw, 5rem); }
+.note-kicker { margin: 0 0 1.25rem; font-size: 1.0625rem; color: var(--soft); overflow-wrap: anywhere; }
+.note-kicker b { color: var(--text); }
+.note-title { margin: 0; font-family: var(--hand); font-weight: 700; font-size: clamp(2.5rem, 7.5cqw, 4.75rem); line-height: 1; color: var(--blue); text-wrap: balance; overflow-wrap: anywhere; }
+.note-mark { width: min(15rem, 60%); height: 2.875rem; margin: 0.75rem 0 1.25rem; fill: none; stroke: var(--red); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.note-mark path { stroke-dasharray: 1; animation: draw 700ms 200ms var(--ease) backwards; }
+.note-mark.tick { stroke: var(--green); stroke-width: 7; }
+.note-mark.wave { stroke: var(--blue); }
+.note-mark.wave path { stroke-dasharray: 0.35 0.65; animation: along 2.4s linear infinite; }
+@keyframes along { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.note-text { max-width: 34rem; font-size: 1.125rem; line-height: 1.5; color: var(--soft); }
+.note-text p { margin: 0; }
+.note-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: var(--touch); }
+.room-screen > .note-page { overflow: auto; }
+@media (prefers-reduced-motion: reduce) { .note-mark.wave path { stroke-dasharray: none; animation: none; } }
+
+/* ---------- page heads ---------- */
+.page-head.with-side { padding-right: 10rem; }
+.page-side { position: absolute; right: 0; top: 2rem; display: flex; align-items: center; }
+.page-side .btn { background: #ffffff1f; color: #fff; --accent: #fff; }
+.page-side .btn svg { color: #fff; }
+.page-side .btn:hover { background: #ffffff33; }
+.studio .page-head { margin-bottom: 0; }
+.studio-scrim .studio-grid { margin-top: 1.5rem; }
+.studio-scrim .studio { margin-top: 2.5rem; }
+.save-screen .content { margin-top: 2.5rem; }
+.save-thumb { margin-top: 1.25rem; aspect-ratio: 16 / 8; }
+.replay-main { margin-top: 2.5rem; }
+.replay-main .page-head { margin-bottom: 0.75rem; }
+.profile-card { padding: 2.25rem; }
+
+/* ---------- the presenter's bar: what people hear and see lies together in a tray ---------- */
+.live-tools { display: inline-flex; align-items: center; gap: 0.125rem; padding: 0.1875rem; border-radius: 1rem; background: #edf1f8; flex: none; }
+.live-tools .media-controls, .live-tools .rec-controls { gap: 0.125rem; }
+.live-tools:empty, .live-tools:not(:has(button)) { display: none; }
+.topbar .live-tools .btn { border-color: transparent; }
+.topbar .live-tools .btn:not([aria-pressed='true']):not(.on) { background: transparent; }
+.topbar .live-tools .btn:not(:disabled):hover { background: #fff; }
+.topbar .live-tools .btn.on, .topbar .live-tools .btn[aria-pressed='true'] { background: #fff; color: var(--blue); box-shadow: 0 1px 3px #182d5a33; }
+.live-tools .rec-pill { min-height: 2.5rem; }
+.topbar .btn.end-live:not(.primary):not(.lite):not([aria-pressed='true']) { background: #fdeeee; color: var(--red); }
+.topbar .btn.end-live:not(.primary):not(.lite):not([aria-pressed='true']):not(:disabled):hover { background: var(--red); color: #fff; }
+.board-top .live-pill { flex: none; margin-left: 0.75rem; }
+.live-pill { box-shadow: none; }
+
+/* ---------- people in the room ---------- */
+.btn.hand-up { border-color: transparent; background: #fff4d6; color: #7a5300; border-radius: 999px; }
+.btn.sm.hand-up { padding: 0 0.875rem; }
+.person .grow { min-width: 6rem; }
+.btn.hand-up:hover { background: #ffe9ae; }
+.person { border-bottom: 1px solid var(--line); }
+.person:last-of-type { border-bottom: 0; }
+
+/* ---------- Astra: once it has answered, the answer has the room ---------- */
+.astra-compose.one-line .astra-scope, .astra-compose.one-line .astra-commands {
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -0.875rem; padding: 0.1875rem 0.875rem;
+  mask-image: linear-gradient(90deg, #0000, #000 0.875rem calc(100% - 2.25rem), #0000);
+}
+.astra-compose.one-line .astra-chip { flex: none; }
+
+/* ---------- live sessions ---------- */
+.live-list { padding: 1.75rem 2rem; }
+.live-list .listrow:last-child { border-bottom: 0; padding-bottom: 0; }
+.live-list.now { border-color: #f0c4c5; box-shadow: inset 0.3125rem 0 0 var(--red), var(--shadow-card); }
+.date-tile { flex: none; width: 3.5rem; height: 3.75rem; display: grid; grid-template-rows: 1.25rem 1fr; border-radius: 0.75rem; overflow: hidden; background: var(--lite); text-align: center; }
+.date-tile i { font-style: normal; font-weight: 700; font-size: 0.75rem; line-height: 1.25rem; background: var(--blue); color: #fff; }
+.date-tile b { align-self: center; font-size: 1.375rem; line-height: 1; font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+.date-tile.past { background: #f0f2f7; }
+.date-tile.past i { background: var(--soft); }
+.date-tile.past b { color: var(--soft); }
+.session-ic { width: 3.5rem; height: 3.75rem; }
+
+/* ---------- people & permissions ---------- */
+.who { display: flex; align-items: center; gap: 0.875rem; }
+.who > span:last-child { display: grid; min-width: 0; }
+.who .avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; }
+.chip.amber { background: #fff4d6; color: #7a5300; }
+.table td .btn.ghost svg { color: var(--soft); }
+.table td .btn.ghost:hover svg { color: var(--blue); }
+.perm-groups { display: block; columns: 2; column-gap: 1.5rem; }
+.perm-group { break-inside: avoid; margin-bottom: 1.25rem; }
+
+/* ---------- review and prepare ---------- */
+.prep .menu-label { padding-left: 0; font-size: 0.9375rem; font-weight: 700; color: var(--text); }
+.astra-panel .menu-label { padding-left: 0; }
+.prep .page-head .lead { margin-bottom: 0; }
+
+@media (max-width: 48rem) {
+  .dialog-head { padding: 1rem 0.75rem 0.625rem 1.25rem; }
+  .dialog-body { padding: 0.25rem 1.25rem 1.25rem; }
+  .dialog-foot { padding: 0.75rem 1.25rem 1rem; }
+  .perm-groups { columns: 1; }
+  .live-list { padding: 1.25rem; }
+  .live-list .listrow { flex-wrap: wrap; }
+  .profile-card { padding: 1.25rem; }
+  .page-head.with-side { padding-right: 4rem; }
+  .note-page .sb { min-height: 20rem; }
+}
+@media (forced-colors: active) { .note-mark { stroke: CanvasText; } .live-tools { border: 1px solid ButtonText; } }
+
+/* An upright tablet has height to spare: the live bar takes a second line for its controls. */
+@media (max-width: 58rem) {
+  .board-top.live { height: auto; flex-wrap: wrap; gap: 0.25rem 1rem; padding-block: 0.375rem; }
+  .board-top.live .top-left { flex: 1 1 100%; }
+  .board-top.live .title-input { display: block; max-width: none; }
+  .board-top.live .top-right { flex: 1 1 100%; justify-content: space-between; }
+}
+/* Over a narrow board, the panel stops above the tools instead of covering them. */
+@media (max-width: 64rem) {
+  .board-body, .room-body { position: relative; }
+  .live-panel { position: absolute; top: 0.75rem; }
+}
+@media (max-width: 64rem) and (min-width: 48.01rem) and (min-height: 700.01px) { .board-body > .live-panel { bottom: 6rem; } }
+.page-head { clip-path: inset(0 -100vmax 1px); margin-bottom: calc(2rem - 1px); }
+/* Three dots are easy to miss at icon weight. */
+.btn[aria-label^='More for'] svg, .btn[aria-label^='Manage '] svg { stroke-width: 3; color: var(--soft); }
+.btn[aria-label^='More for']:hover svg, .btn[aria-label^='Manage ']:hover svg { color: var(--blue); }
+@media (min-width: 70rem) { .board-top .btn.end-live { margin-left: 0.75rem; } }

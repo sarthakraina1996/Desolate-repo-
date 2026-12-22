@@ -33,7 +33,7 @@ export default function ModelLibrary({ onPick, onFile, onClose, sims, onSim }) {
     return () => { alive = false; };
   }, [sims]);
   if (sims) return (
-    <Dialog title="Simulations" wide onClose={onClose}>
+    <Dialog title="Simulations" wide="gallery" onClose={onClose}>
       <p className="muted small" style={{ marginBottom: '1rem' }}>Change a value or drag on the drawing, and read the result. Each one has questions to predict first.</p>
       <div className="tpl-grid">
         {SIMS.map((s) => (
@@ -46,7 +46,7 @@ export default function ModelLibrary({ onPick, onFile, onClose, sims, onSim }) {
     </Dialog>
   );
   return (
-    <Dialog title="3D models" wide onClose={onClose} footer={<button className="btn" onClick={onFile}><Icon name="files" />Open a model file</button>}>
+    <Dialog title="3D models" wide="gallery" onClose={onClose} footer={<button className="btn" onClick={onFile}><Icon name="files" />Open a model file</button>}>
       <p className="muted small" style={{ marginBottom: '1rem' }}>Made by Bright Board and simplified for teaching. Turn them, cut through them, pull them apart, or start a quiz. Files: GLB, STL, OBJ and IFC.</p>
       <div className="tpl-grid">
         {MODELS.map((m) => (

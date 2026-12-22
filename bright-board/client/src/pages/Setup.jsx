@@ -52,11 +52,9 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
   };
   return (
     <main className="content narrow">
-      <form className="card" style={{ padding: '3rem' }} onSubmit={submit}>
-        <p className="kicker">Set up your workspace</p>
-        <h1 className="h1">How should we address you?</h1>
-        <p className="lead">Your name appears on boards you share with others.</p>
-        <div className="form-grid" style={{ marginTop: '2.25rem' }}>
+      <PageHead kicker="Set up your workspace" title="How should we address you?" lead="Your name appears on boards you share with others." />
+      <form className="card profile-card" onSubmit={submit}>
+        <div className="form-grid">
           <Field label="Display name"><input className="input" required maxLength={60} value={f.preferredName} onChange={set('preferredName')} autoComplete="nickname" /></Field>
           <Field label="Organisation · assigned by admin"><input className="input" readOnly value={u.tenant?.name || ''} /></Field>
           <Field label="Default workspace" hint={u.workspaces.length < 2 ? 'Your access includes this workspace only.' : undefined}>

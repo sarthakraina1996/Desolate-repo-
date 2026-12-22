@@ -9,7 +9,6 @@ import { AttendanceDialog, AttendanceReport, CheckinDialog } from '../live/Atten
 import { CalendarDialog } from './Connections.jsx';
 import { RecordingsDialog } from '../live/Delivery.jsx';
 
-const STATUS = { live: ['Live now', 'red'], scheduled: ['Scheduled', ''], ended: ['Ended', 'grey'] };
 const EXPIRY = [[1, '1 hour'], [8, '8 hours'], [24, '1 day'], [168, '7 days'], [720, '30 days']];
 
 export default function Live({ me, offline }) {
@@ -44,26 +43,27 @@ export default function Live({ me, offline }) {
         {host && <button className="btn primary" onClick={() => setCreating(true)} disabled={offline}><Icon name="plus" />New session</button>}
       </TopBar>
       <main className="content">
-        <PageHead kicker={<>{u.tenant?.name} · Live studio</>} title={<>Live sessions</>} lead={<>{host ? 'Private classrooms and meetings for your organisation. People join with their own account; guests only through a link you create.' : 'Sessions you are invited to appear here. Join when the host starts.'}</>} />
+        <PageHead kicker={<>{u.tenant?.name} · Live studio</>} title={<>Live sessions</>} lead={<>{host ? 'Private classrooms and meetings. People join with their own account; guests only through a link you create.' : 'Sessions you are invited to appear here. Join when the host starts.'}</>} />
         <ErrorText>{error}</ErrorText>
         {sessions === null ? <p className="muted" style={{ padding: '2rem 0' }}>Loading…</p>
           : sessions.length === 0 ? (
             <section className="card empty" style={{ marginTop: '2rem' }}>
-              <div className="icon-ring"><Icon name="studio" /></div>
+              <div className="empty-boards" aria-hidden="true"><i /><i /><i /></div>
               <p className="h3">No sessions yet</p>
               <p className="muted">{host ? 'Schedule one, or open a board and choose Live studio to present it.' : 'When a host schedules a session for your class or team, it shows up here.'}</p>
+              {host && <button className="btn primary" style={{ marginTop: '0.75rem' }} onClick={() => setCreating(true)} disabled={offline}><Icon name="calendar" />Schedule a session</button>}
             </section>
           ) : ['live', 'scheduled', 'ended'].filter((k) => groups[k]).map((k) => (
-            <section key={k} className="card live-list">
+            <section key={k} className={`card live-list${k === 'live' ? ' now' : ''}`}>
               <h2 className="h2">{k === 'live' ? 'Live now' : k === 'scheduled' ? 'Coming up' : 'Recently ended'}</h2>
               {groups[k].map((s) => (
                 <div key={s.id} className="listrow">
-                  <span className="session-ic"><Icon name={s.kind === 'meeting' ? 'decision' : 'lesson'} /></span>
+                  <DateTile session={s} />
                   <span className="grow">
                     <b>{s.title}</b>
                     <span className="sub">{[s.host.id === u.id ? 'You host' : `Hosted by ${s.host.name}`, s.scheduledFor && fmtTime(s.scheduledFor), s.groups?.length ? s.groups.join(', ') : s.audience === 'org' ? 'Whole organisation' : s.audience === 'links' ? 'Link only' : ''].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span className={`chip ${STATUS[s.status][1]}`}>{STATUS[s.status][0]}</span>
+                  {s.status === 'live' && <span className="live-pill"><span className="dot" />Live now</span>}
                   {prep.preps[s.id] && (
                     <button className="btn" onClick={() => go(prep.preps[s.id].owner === false ? `/prepare/${prep.preps[s.id].id}` : `/review/${prep.preps[s.id].sourceId}`)} data-testid="session-prep">
                       <Icon name={s.kind === 'meeting' ? 'tasks' : 'lesson'} />{prep.preps[s.id].status === 'approved' ? (s.kind === 'meeting' ? 'Agenda ready' : 'Lesson ready') : `Preparing · ${prep.preps[s.id].approved}/${prep.preps[s.id].total}`}
@@ -91,6 +91,14 @@ export default function Live({ me, offline }) {
       {recordings && <RecordingsDialog sessionId={recordings.id} onClose={() => setRecordings(null)} />}
     </div>
   );
+}
+
+// The day a session is on, like a leaf of a calendar; what kind it is when it has no day.
+function DateTile({ session: s }) {
+  const d = s.scheduledFor || (s.status === 'ended' && s.endedAt);
+  if (!d || s.status === 'live') return <span className="session-ic"><Icon name={s.kind === 'meeting' ? 'decision' : 'lesson'} /></span>;
+  const at = new Date(d);
+  return <span className={`date-tile${s.status === 'ended' ? ' past' : ''}`} aria-hidden="true"><i>{at.toLocaleDateString(undefined, { month: 'short' })}</i><b>{at.getDate()}</b></span>;
 }
 
 export function SessionForm({ me, policy, session, defaults, boardId, onClose, onSaved, submitLabel }) {

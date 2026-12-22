@@ -111,7 +111,7 @@ without asking.
 
 ## Live sessions
 
-Live studio starts a private room for a class or team. People wait until a host admits them.
+Live studio starts a private room for a class or team. People wait until a host admits them. In the panel's People tab, the three dots beside a name pause that person's chat or remove them.
 The side panel has Chat, Q&A, People and Polls. Hosts can pause someone's chat or remove them.
 The audience sees only the presented whiteboard page, drawn from board data: tools, panels, chat
 and notes are never part of what they see.

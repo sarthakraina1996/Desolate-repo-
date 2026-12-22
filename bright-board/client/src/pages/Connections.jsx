@@ -34,8 +34,7 @@ export function Connections() {
   return (
     <div className="stack" style={{ marginTop: '1.5rem', gap: '1.5rem' }}>
       <section className="card">
-        <h2 className="h2">Connections</h2>
-        <p className="muted" style={{ marginTop: '0.375rem' }}>Link Bright Board to your learning or business systems. Class lists are always shown to you before anything changes, and passwords are never read or sent.</p>
+        <h2 className="h2">Add a system</h2>
         <div className="connect-kinds">
           {Object.entries(KIND).map(([k, [name, text, icon]]) => <button key={k} className="connect-kind" onClick={() => setAdding(k)}><Icon name={icon} size={28} /><span><b>{name}</b><span>{text}</span></span></button>)}
         </div>

@@ -8,7 +8,7 @@ import { usePhone, phoneMayOpen } from './lib/phone.js';
 import { START_KEY, takeSetupKey } from './pages/Welcome.jsx';
 import BigScreen from './pages/BigScreen.jsx';
 import { Icon } from './ui/icons.jsx';
-import { Router, useRouter, ToastHost, LoadingState, OfflineBanner } from './ui/common.jsx';
+import { Router, useRouter, ToastHost, LoadingState, BoardNote, OfflineBanner } from './ui/common.jsx';
 import SignIn from './pages/SignIn.jsx';
 import Invite from './pages/Invite.jsx';
 import Setup from './pages/Setup.jsx';
@@ -110,16 +110,13 @@ function Session() {
   if (!me) return fallback;
 
   if (me.state === 'error') {
-    return <main className="state"><h1 className="h3">Bright Board could not start</h1><p className="muted">{me.message}</p><button className="btn primary" onClick={refresh}>Try again</button></main>;
+    return <div className="shell"><BoardNote title="Bright Board could not start" actions={<button className="btn primary" onClick={refresh}>Try again</button>}><p>{me.message}</p></BoardNote></div>;
   }
   if (me.state === 'offline-signed-out') {
     return (
-      <main className="state">
-        <div className="icon-ring"><span className="sr-only">Offline</span></div>
-        <h1 className="h2">You are offline</h1>
-        <p className="muted" style={{ maxWidth: '28rem' }}>Sign in once while connected to use Bright Board offline on this device. Shared devices always need a connection to sign in.</p>
-        <button className="btn primary" onClick={refresh}>Try again</button>
-      </main>
+      <div className="shell"><BoardNote title="You are offline" actions={<button className="btn primary" onClick={refresh}>Try again</button>}>
+        <p>Sign in once while connected to use Bright Board offline on this device. Shared devices always need a connection to sign in.</p>
+      </BoardNote></div>
     );
   }
   // A scanned check-in code comes back here after sign-in.

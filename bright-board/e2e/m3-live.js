@@ -79,7 +79,7 @@ try {
     await teacher.mouse.up();
     await teacher.getByRole('button', { name: 'Live studio' }).click();
     const studio = teacher.getByRole('dialog', { name: 'Live studio' });
-    await studio.getByText('Presenter view / Private').waitFor();
+    await studio.getByText('Presenter view, private to you').waitFor();
     await studio.getByRole('img', { name: /Audience view of/ }).waitFor();
     await studio.getByText('Present in a scheduled session').waitFor();
     await shot(teacher, 'm3-03-studio.png');
@@ -142,6 +142,22 @@ try {
     const fits = await teacher.evaluate(() => { const d = document.querySelector('.dock'); const p = document.querySelector('.live-panel'); return d.scrollWidth <= d.clientWidth + 1 && d.getBoundingClientRect().right <= p.getBoundingClientRect().left; });
     await shot(teacher, 'm3-04b-presenting-1366.png');
     assert.ok(fits, 'dock overflows beside the live panel at 1366');
+    // The bar keeps every live control on screen, side by side, from a small tablet to a big panel.
+    for (const width of [834, 1024, 1180, 1366, 1600, 1920]) {
+      await teacher.setViewportSize({ width, height: 800 });
+      await teacher.waitForTimeout(120);
+      const bad = await teacher.evaluate(() => {
+        const els = [...document.querySelectorAll('.board-top .wordmark, .board-top .live-pill, .board-top button')].filter((e) => !e.parentElement.closest('.wordmark') && !e.querySelector('.wordmark'))
+          .map((e) => ({ n: e.getAttribute('aria-label') || e.textContent, r: e.getBoundingClientRect() })).filter((e) => e.r.width);
+        const out = els.filter((e) => e.r.left < 0 || e.r.right > innerWidth).map((e) => `${e.n} is off the screen`);
+        els.forEach((x, i) => els.slice(i + 1).forEach((y) => {
+          if (Math.min(x.r.right, y.r.right) - Math.max(x.r.left, y.r.left) > 1 && Math.min(x.r.bottom, y.r.bottom) - Math.max(x.r.top, y.r.top) > 1) out.push(`${x.n} lies over ${y.n}`);
+        }));
+        return out.join('; ');
+      });
+      await shot(teacher, `m3-04c-bar-${width}.png`);
+      assert.equal(bad, '', `live bar at ${width}: ${bad}`);
+    }
     await teacher.setViewportSize({ width: 1600, height: 1000 });
     await panel.locator('.person', { hasText: 'Asha Iyer' }).getByRole('button', { name: 'Lower' }).click();
     await asha.getByRole('button', { name: 'Raise hand' }).waitFor();
@@ -154,6 +170,7 @@ try {
     await ben.getByRole('heading', { name: 'Waiting for the host to let you in' }).waitFor();
     await panel.getByRole('button', { name: 'Admit Ben Das' }).click();
     await ben.getByTestId('live-pill').waitFor();
+    await panel.getByRole('button', { name: 'More for Ben Das' }).click();
     await panel.locator('.person', { hasText: 'Ben Das' }).getByRole('button', { name: 'Remove Ben Das' }).click();
     await teacher.getByRole('dialog', { name: 'Remove Ben Das?' }).getByRole('button', { name: 'Remove from session' }).click();
     await ben.getByRole('heading', { name: 'You left the session' }).waitFor();

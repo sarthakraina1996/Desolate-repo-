@@ -73,6 +73,14 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
   useEffect(() => { const on = () => setShort(SHORT.matches); SHORT.addEventListener('change', on); return () => SHORT.removeEventListener('change', on); }, []);
   useEffect(() => { setChoosing(false); }, [items.length]);
   const folded = short && items.length > 0 && !choosing;
+  // Once there is an answer, the choices keep to one line each and scroll sideways; what is chosen stays in view.
+  const choices = useRef(null);
+  useEffect(() => {
+    choices.current?.querySelectorAll('.astra-chip[aria-checked="true"]').forEach((el) => {
+      const row = el.parentElement;
+      row.scrollLeft = el.offsetLeft - row.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+    });
+  }, [items.length, scope, command, folded]);
 
   // Prefer the selection when there is one; fall back when it goes away.
   useEffect(() => { if (selection) setScope('selection'); else setScope((s) => (s === 'selection' ? 'page' : s)); }, [!!selection]);
@@ -190,7 +198,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
         {busy && <div className="astra-busy" role="status"><span className="spinner" aria-hidden="true" />{web ? 'Preparing a public query…' : MATHS.has(command) ? 'Working it out…' : command === 'search' ? 'Finding passages…' : 'Astra is reading…'}</div>}
       </div>
       {!denied && (
-        <div className="astra-compose">
+        <div className={`astra-compose${items.length ? ' one-line' : ''}`} ref={choices}>
           {!folded && <div className="astra-scope" role="radiogroup" aria-label="What Astra reads">
             {Object.entries(SCOPES).filter(([k]) => (!ALONE || k !== 'library') && (k !== 'web' || status?.web?.reason !== 'person_off')).map(([k, l]) => (
               <button key={k} role="radio" aria-checked={scope === k} className="astra-chip" data-testid={`astra-scope-${k}`}

@@ -2,7 +2,7 @@
 // shows only what the audience may see; the side panel holds chat, questions, people and polls.
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
-import { Wordmark, LoadingState, Spinner, Dialog, useToast } from '../ui/common.jsx';
+import { Wordmark, BoardNote, LoadingState, Dialog, useToast } from '../ui/common.jsx';
 import { post } from '../lib/api.js';
 import { useLiveRoom } from '../lib/live.js';
 import LivePanel from './LivePanel.jsx';
@@ -58,12 +58,7 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
   const end = (title, text) => (
     <div className="shell">
       <header className="topbar"><Wordmark onClick={onHome} /></header>
-      <main className="state">
-        <div className="icon-ring"><Icon name="studio" /></div>
-        <h1 className="h2">{title}</h1>
-        <p className="muted" style={{ maxWidth: '30rem' }}>{text}</p>
-        {onHome && <button className="btn primary" onClick={onHome}>{homeLabel}</button>}
-      </main>
+      <BoardNote title={title} actions={onHome && <button className="btn primary" onClick={onHome}>{homeLabel}</button>}><p>{text}</p></BoardNote>
     </div>
   );
 
@@ -76,12 +71,11 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
     const w = room.waiting;
     return (
       <div className="shell">
-        <header className="topbar"><Wordmark onClick={onHome} /><button className="btn" onClick={() => { room.leave(); onHome?.(); }}>Leave</button></header>
-        <main className="state">
-          <Spinner label="Waiting" />
-          <h1 className="h2">{w.reason === 'not_started' ? 'The session has not started yet' : 'Waiting for the host to let you in'}</h1>
-          <p className="muted" style={{ maxWidth: '30rem' }}><b>{w.session?.title}</b> with {w.session?.host}. {w.reason === 'not_started' ? 'Keep this page open. You join as soon as the host starts and lets you in.' : 'Keep this page open. The host has been told you are here.'}</p>
-        </main>
+        <header className="topbar"><Wordmark onClick={onHome} /></header>
+        <BoardNote kicker={<><b>{w.session?.title}</b> with {w.session?.host}</>} title={w.reason === 'not_started' ? 'The session has not started yet' : 'Waiting for the host to let you in'} mark="wave"
+          actions={<button className="btn" onClick={() => { room.leave(); onHome?.(); }}><Icon name="signout" />Leave</button>}>
+          <p>{w.reason === 'not_started' ? 'Keep this page open. You join as soon as the host starts and lets you in.' : 'Keep this page open. The host has been told you are here.'}</p>
+        </BoardNote>
       </div>
     );
   }
@@ -103,12 +97,14 @@ export default function Room({ getTicket, onHome, homeLabel = 'Back to home', me
           <RecIndicator rec={s?.rec} />
         </div>
         <div className="row">
-          <MediaControls media={media} room={room} compact onDevices={() => setDevices(true)} />
-          <RecordControls recording={recording} room={room} compact />
-          {host && <CaptionSwitch room={room} />}
+          <div className="live-tools">
+            <MediaControls media={media} room={room} compact onDevices={() => setDevices(true)} />
+            <RecordControls recording={recording} room={room} compact />
+            {host && <CaptionSwitch room={room} compact />}
+          </div>
           {!host && <button className="btn" aria-pressed={!!handUp} onClick={() => room.send({ t: 'hand', up: !handUp })}><Icon name="user" />{handUp ? 'Lower hand' : 'Raise hand'}</button>}
           {host && !isLive && <button className="btn primary" onClick={() => post(`/api/live/sessions/${s.id}/start`).catch((e) => toast(e.message))}><Icon name="studio" />Start session</button>}
-          {room.you?.role === 'host' && isLive && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End session</button>}
+          {room.you?.role === 'host' && isLive && <button className="btn end-live" onClick={() => setConfirmEnd(true)}>End session</button>}
           <button className="btn" aria-pressed={panel} onClick={() => setPanel(!panel)}><Icon name="chat" />Panel</button>
           <button className="btn" onClick={() => { room.leave(); onHome?.(); }}><Icon name="signout" />Leave</button>
         </div>

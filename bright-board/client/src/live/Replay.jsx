@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { get } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
-import { Wordmark, LoadingState, useRouter } from '../ui/common.jsx';
+import { Wordmark, BoardNote, PageHead, LoadingState, useRouter } from '../ui/common.jsx';
 import { fmtDuration, fmtBytes } from './Recording.jsx';
 
 export default function Replay({ token }) {
@@ -21,18 +21,11 @@ export default function Replay({ token }) {
       <header className="topbar"><Wordmark onClick={() => go('/')} /></header>
       {!info && !error && <LoadingState page label="Opening the recording" />}
       {error && (
-        <main className="state">
-          <div className="icon-ring"><Icon name={error.code === 'signed_out' ? 'lock' : 'warning'} /></div>
-          <h1 className="h2">{error.code === 'signed_out' ? 'Sign in to watch' : 'This recording is not available'}</h1>
-          <p className="muted" style={{ maxWidth: '30rem' }}>{error.message}</p>
-          {error.code === 'signed_out' && <button className="btn primary" onClick={signIn}>Sign in</button>}
-        </main>
+        <BoardNote title={error.code === 'signed_out' ? 'Sign in to watch' : 'This recording is not available'} actions={error.code === 'signed_out' && <button className="btn primary" onClick={signIn}>Sign in</button>}><p>{error.message}</p></BoardNote>
       )}
       {info && (
         <main className="replay-main">
-          <p className="kicker">{info.org} · Recording</p>
-          <h1 className="h1">{info.title}</h1>
-          <p className="muted">{info.session} · {fmtDuration(info.durationMs)} · recorded {new Date(info.recordedAt).toLocaleDateString()}</p>
+          <PageHead kicker={<>{info.org} · Recording</>} title={info.title} lead={<>{info.session} · {fmtDuration(info.durationMs)} · recorded {new Date(info.recordedAt).toLocaleDateString()}</>} />
           <video className="replay-video" src={src} controls playsInline data-testid="replay-video" aria-label={`Recording: ${info.title}`} controlsList={info.allowDownload ? undefined : 'nodownload'} />
           <div className="row spread-row">
             <span className="small muted"><Icon name="clock" size={16} style={{ verticalAlign: '-3px' }} /> This link works until {new Date(info.expiresAt).toLocaleString()}.</span>

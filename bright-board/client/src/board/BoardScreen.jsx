@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
-import { Wordmark, useRouter, useToast, Dialog, ErrorText, LoadingState, OfflineBanner, timeAgo } from '../ui/common.jsx';
+import { Wordmark, useRouter, useToast, Dialog, ErrorText, LoadingState, BoardNote, OfflineBanner, timeAgo } from '../ui/common.jsx';
 import { kvGet, kvSet, getMedia } from '../lib/idb.js';
 import { pendingFiles, isPackage } from '../lib/boards.js';
 import { loadDisplayProfile } from '../lib/display.js';
@@ -562,11 +562,9 @@ export default function BoardScreen({ me, boardId, offline }) {
   if (store.status === 'loading') return <LoadingState page label="Opening board" />;
   if (store.status !== 'ready') {
     return (
-      <main className="state">
-        <h1 className="h2">{store.status === 'missing' ? 'Board not found on this device' : 'This board could not be opened'}</h1>
-        <p className="muted">{store.status === 'missing' ? 'It may have been deleted, or it belongs to another account on this display.' : store.message}</p>
-        <button className="btn primary" onClick={() => go('/')}>Back to home</button>
-      </main>
+      <div className="shell"><BoardNote title={store.status === 'missing' ? 'Board not found on this device' : 'This board could not be opened'} actions={<button className="btn primary" onClick={() => go('/')}><Icon name="home" />Back to home</button>}>
+        <p>{store.status === 'missing' ? 'It may have been deleted, or it belongs to another account on this display.' : store.message}</p>
+      </BoardNote></div>
     );
   }
 
@@ -688,26 +686,30 @@ export default function BoardScreen({ me, boardId, offline }) {
         <header className={`topbar board-top${liveId ? ' live' : ''}`}>
           <div className="row top-left">
             <Wordmark onClick={async () => { await store.save(); go('/'); }} />
+            {liveId && <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {room.people.filter((p) => p.state === 'in').length}</span>}
             <input className="title-input" aria-label="Board title" value={board.title} maxLength={120}
               onChange={(e) => store.change((b) => { b.title = e.target.value; })} />
           </div>
           <div className="row top-right">
+            {liveId && (
+              <div className="live-tools">
+                <MediaControls media={media} room={room} compact onDevices={() => setDevicesOpen(true)} />
+                <RecordControls recording={recording} room={room} compact />
+                <CaptionSwitch room={room} compact />
+              </div>
+            )}
             {liveId ? <button className="btn" onClick={() => setShareOut(true)} data-testid="audience-view" aria-label="Audience" title="Audience view"><Icon name="web" /><span className="tb-lbl">Audience</span></button>
               : <span className="btn lite ws-chip"><Icon name="board" />{workspace === 'corporate' ? 'Corporate' : 'Education'}</span>}
             <button className="btn" onClick={() => { importTarget.current = null; fileInput.current.click(); }} aria-label="Import" title="Import"><Icon name="files" /><span className="tb-lbl">Import</span></button>
             <button className="btn" onClick={() => setSplitOpen(true)} aria-haspopup="dialog" aria-label="Split" title="Split"><Icon name="split" /><span className="tb-lbl">Split</span></button>
             {liveId ? (
               <>
-                <MediaControls media={media} room={room} compact onDevices={() => setDevicesOpen(true)} />
-                <RecordControls recording={recording} room={room} compact />
-                <CaptionSwitch room={room} compact />
-                <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {room.people.filter((p) => p.state === 'in').length}</span>
                 <button className="btn" aria-pressed={panel.open && !astra.open && !maths.open} onClick={() => { const covered = astra.open || maths.open; setAstra((a) => ({ ...a, open: false })); setMaths((m) => ({ ...m, open: false })); setPanel((p) => ({ ...p, open: covered ? true : !p.open })); }} aria-label="Panel" title="Panel"><Icon name="chat" /><span className="tb-lbl">Panel</span></button>
-                {room.you?.role === 'host' && <button className="btn danger" onClick={() => setConfirmEnd(true)}>End</button>}
               </>
             ) : !ALONE && <button className="btn" onClick={() => setStudioOpen(true)} disabled={!canHost || offline} aria-label="Live studio" title={canHost ? 'Live studio' : 'Your account cannot run live sessions'}><Icon name="studio" /><span className="tb-lbl keep">Live studio</span></button>}
             {mayAstra && <button className="btn" aria-pressed={astra.open} onClick={() => (astra.open ? setAstra((a) => ({ ...a, open: false })) : openAstra())} aria-label="Astra" title="Astra" data-testid="open-astra"><Icon name="astra" /><span className="tb-lbl">Astra</span></button>}
             <button className="btn primary" onClick={() => setSaveOpen(true)} aria-label={ALONE ? "Save" : "Share"} title={ALONE ? "Save" : "Share"}><Icon name={ALONE ? "save" : "share"} /><span className="tb-lbl keep">{ALONE ? "Save" : "Share"}</span></button>
+            {liveId && room.you?.role === 'host' && <button className="btn end-live" onClick={() => setConfirmEnd(true)}>End</button>}
           </div>
         </header>
       )}

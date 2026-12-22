@@ -83,6 +83,14 @@ try {
     await dlg.getByTestId('member-quota').fill('64');
     await dlg.getByLabel('Export pages as pictures').uncheck();
     await p.screenshot({ path: `${out}/m2-20-member.png` });
+    // On a short screen the middle scrolls; the name and Save changes never leave it.
+    const size = p.viewportSize();
+    await p.setViewportSize({ width: 1280, height: 600 });
+    for (const to of [0, 1e5]) {
+      const r = await dlg.evaluate((d, y) => { const b = d.querySelector('.dialog-body'); b.scrollTop = y; const at = (s) => d.querySelector(s).getBoundingClientRect(); return { scrolls: b.scrollHeight > b.clientHeight, top: at('.dialog-head').top, foot: at('.dialog-foot').bottom, h: innerHeight }; }, to);
+      assert.ok(r.scrolls && r.top >= 0 && r.foot <= r.h, `title or buttons left the screen: ${JSON.stringify(r)}`);
+    }
+    await p.setViewportSize(size);
     await dlg.getByTestId('member-save').click();
     await toast(p, 'Changes saved');
     const u = row("SELECT * FROM users WHERE member_id = 'T-0001'");

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { get, post } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
-import { Wordmark, LoadingState, Field, ErrorText, useAction, useRouter, fmtTime } from '../ui/common.jsx';
+import { Wordmark, BoardNote, PageHead, LoadingState, Field, ErrorText, useAction, useRouter, fmtTime } from '../ui/common.jsx';
 import Room from './Room.jsx';
 
 export default function Join({ token, me }) {
@@ -33,7 +33,7 @@ export default function Join({ token, me }) {
   if (error) {
     return (
       <div className="shell"><header className="topbar"><Wordmark /></header>
-        <main className="state"><div className="icon-ring"><Icon name="lock" /></div><h1 className="h2">This link does not work</h1><p className="muted">{error}</p></main>
+        <BoardNote title="This link does not work" actions={<button className="btn" onClick={() => go('/')}><Icon name="home" />Home</button>}><p>{error}</p></BoardNote>
       </div>
     );
   }
@@ -44,9 +44,8 @@ export default function Join({ token, me }) {
     <div className="shell">
       <header className="topbar"><Wordmark onClick={member ? () => go('/') : undefined} /></header>
       <main className="content narrow join-page">
-        <p className="kicker">{info.org} · {info.kind === 'meeting' ? 'Private meeting' : 'Private classroom'}</p>
-        <h1 className="h1">{info.title}</h1>
-        <p className="lead">Hosted by {info.host}{info.scheduledFor ? ` · ${fmtTime(info.scheduledFor)}` : ''}{info.status === 'live' ? ' · live now' : ''}</p>
+        <PageHead kicker={<>{info.org} · {info.kind === 'meeting' ? 'Private meeting' : 'Private classroom'}</>} title={info.title}
+          lead={<>Hosted by {info.host}{info.scheduledFor ? ` · ${fmtTime(info.scheduledFor)}` : ''}</>} side={info.status === 'live' && <span className="live-pill"><span className="dot" />Live now</span>} />
         <div className="card join-card">
           {sameOrg ? (
             <>

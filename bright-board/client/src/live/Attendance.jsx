@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { get, post } from '../lib/api.js';
 import { download } from '../lib/download.js';
 import { Icon } from '../ui/icons.jsx';
-import { Dialog, ErrorText, LoadingState, TopBar, useAction, useRouter, useToast, fmtDate } from '../ui/common.jsx';
+import { Dialog, BoardNote, ErrorText, LoadingState, TopBar, useAction, useRouter, useToast, fmtDate } from '../ui/common.jsx';
 
 export const STATUS = {
   present: ['Present', 'green'], late: ['Late', ''], partial: ['Partial', 'grey'], absent: ['Absent', 'red'], excused: ['Excused', 'grey'],
@@ -45,7 +45,7 @@ export function AttendanceDialog({ sessionId, onClose }) {
   const exp = (format) => run(() => download(`/api/live/sessions/${sessionId}/attendance/export?format=${format}`, `attendance.${format}`));
   const s = r?.session;
   return (
-    <Dialog title="Attendance" wide onClose={onClose} footer={<>
+    <Dialog title="Attendance" wide="roomy" onClose={onClose} footer={<>
       <button className="btn" disabled={busy || !r} onClick={() => exp('csv')}><Icon name="download" />CSV</button>
       <button className="btn" disabled={busy || !r} onClick={() => exp('xlsx')}><Icon name="download" />Excel</button>
       <button className="btn primary" onClick={onClose}>Done</button>
@@ -174,27 +174,14 @@ export function CheckinPage({ sessionId, code }) {
   return (
     <div className="shell">
       <TopBar onHome={() => go('/')} />
-      <main className="content narrow">
-        <section className="card checkin-card" aria-live="polite">
-          {state.status === 'working' && <LoadingState label="Checking you in" />}
-          {state.status === 'done' && (
-            <>
-              <div className="icon-ring ok"><Icon name="check" /></div>
-              <h1 className="h2">{state.already ? 'You are already checked in' : 'You are checked in'}</h1>
-              <p className="muted">{state.title} · {clock(state.at)}</p>
-              <button className="btn primary" onClick={() => go(`/live/${sessionId}`)}>Open the session</button>
-            </>
-          )}
-          {state.status === 'failed' && (
-            <>
-              <div className="icon-ring warn"><Icon name="warning" /></div>
-              <h1 className="h2">Check-in did not work</h1>
-              <p className="muted">{state.message}</p>
-              <button className="btn" onClick={() => go('/live')}>Live sessions</button>
-            </>
-          )}
-        </section>
-      </main>
+      {state.status === 'working' ? <LoadingState page label="Checking you in" />
+        : state.status === 'done' ? (
+          <BoardNote title={state.already ? 'You are already checked in' : 'You are checked in'} mark="tick" actions={<button className="btn primary" onClick={() => go(`/live/${sessionId}`)}>Open the session</button>}>
+            <p>{state.title} · {clock(state.at)}</p>
+          </BoardNote>
+        ) : (
+          <BoardNote title="Check-in did not work" actions={<button className="btn" onClick={() => go('/live')}>Live sessions</button>}><p>{state.message}</p></BoardNote>
+        )}
     </div>
   );
 }
@@ -213,10 +200,9 @@ export function AttendanceReport({ embedded = false }) {
   return (
     <section className={embedded ? 'att-report' : 'card att-report'} style={embedded ? undefined : { marginTop: '1.5rem' }}>
       <div className="spread" style={{ alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          {!embedded && <h2 className="h2">Attendance</h2>}
-          <p className="muted" style={{ marginTop: '0.375rem' }}>{embedded ? 'Sessions you host or co-host. ' : ''}From live joins and in-person check-ins, timed by the server. Guests and public viewers are not counted.</p>
-        </div>
+        {embedded && <div>
+          <p className="muted" style={{ marginTop: '0.375rem' }}>Sessions you host or co-host. From live joins and in-person check-ins, timed by the server. Guests and public viewers are not counted.</p>
+        </div>}
         <div className="row audit-export">
           <label className="field small">From<input className="input" type="date" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></label>
           <label className="field small">To<input className="input" type="date" value={q.to} onChange={(e) => setQ({ ...q, to: e.target.value })} /></label>

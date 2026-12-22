@@ -19,7 +19,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 15/15 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 24 browser suites with 0 accessibility rules broken; see Evidence |
 
-## The look (0.10.0)
+## The look (0.11.0)
 
 One idea runs through it: a whiteboard on a navy wall, drawn with the brand's own blue and red,
 Manrope and handwriting.
@@ -32,6 +32,20 @@ Manrope and handwriting.
 - **Every page**: a calmer bar without boxed buttons, page titles on the wall, flat grounds.
 - **On a board**: the dock is one tray. It used to run under the BR button at some widths (about 800,
   1600 to 1680, and beside an open panel); `e2e/m5-start.js` now checks 12 widths both ways.
+- **Pages with one thing to say** (`BoardNote` in `ui/common.jsx`): waiting, ended, removed, checked in, a
+  link or recording that does not work, offline, a missing board. The message is written on the board.
+- **Dialogs**: the title and the buttons stay; only the middle scrolls (tested at 600 px high). Messages
+  appear at the lower left while a dialog is open, away from its buttons. Template, simulation and 3D
+  model galleries are wide, with four previews across.
+- **Presenting**: microphone, camera, screen, devices, recording and captions lie together in one tray, the
+  live count is beside the name, End is apart from the rest. On an upright tablet the bar takes two
+  lines; before, controls lay over the logo there. `e2e/m3-live.js` checks six widths. The side panel no
+  longer covers the tools on a narrow board. Pause chat and Remove are behind a "more" button per person.
+- **Astra**: after the first answer, what it reads and what it does take one line each and scroll sideways, so the
+  answer keeps more than half of the panel (`e2e/m4-astra.js`).
+- **Admin**: each tab has its own title; members have initials, and Active, Invited and Paused differ in colour.
+- **Live sessions, Save session, Live studio, Join, Replay, Profile**: same wall heading; a date leaf per
+  session; the board's picture where it is saved.
 - Still true: 48 px targets, reduced motion, more contrast, contrast themes and interface scale.
 
 ## M1 requirement checklist
@@ -317,7 +331,7 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   audit export, live rooms, attendance, the audience stage and scene cleaning,
   media signalling and permissions, TURN credentials, recording rules, recording
   upload/links/email/delete, documents, XLSX reader, layouts, package, shapes).
-- Accessibility rules over every browser suite: 383 states, 0 rules broken, no touch target under 48.
+- Accessibility rules over every browser suite: 405 states, 0 rules broken, no touch target under 48.
 - `npm run test:load`, 300 students and 40 teachers against one server on the same 4-core machine:
   nobody refused; sign-in 227 ms in the middle and 502 ms at the 95th percentile with 340 at once;
   ink reaches 300 screens in 5 ms at the 95th percentile, 54 ms while 40 boards of 2 MB are saved;

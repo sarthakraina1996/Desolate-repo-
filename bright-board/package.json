@@ -1,6 +1,6 @@
 {
   "name": "bright-board",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Bright Board by BrainADZ Live: an installable, local-first interactive whiteboard for education and corporate teams",
   "private": true,
   "type": "module",

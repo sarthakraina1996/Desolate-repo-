@@ -193,6 +193,7 @@ function Questions({ room, questions }) {
 function People({ room, waiting, inRoom }) {
   const [confirm, setConfirm] = useState(null);
   const [sheet, setSheet] = useState(null);
+  const [more, setMore] = useState(null); // whose actions are open
   const live = room.session?.status === 'live';
   return (
     <div className="people">
@@ -231,17 +232,19 @@ function People({ room, waiting, inRoom }) {
               <b>{p.name}{self ? ' (you)' : ''}</b>
               <span className="sub">{[ROLE[p.role], p.guest ? 'Not verified' : '', p.muted ? 'Chat paused' : '', room.isHost && p.devices > 1 ? `${p.devices} devices` : ''].filter(Boolean).join(' · ')}</span>
             </span>
-            {p.hand && <span className="hand-up" title={`Hand raised at ${clock(p.hand)}`}><Icon name="user" size={16} />Hand</span>}
-            {room.isHost && !self && (
-              <span className="person-actions">
-                {p.hand && <button className="btn sm" onClick={() => room.send({ t: 'hand', subject: p.subject, up: false })}>Lower</button>}
-                {p.role !== 'host' && p.role !== 'cohost' && (
-                  <>
+            {p.hand && (room.isHost && !self
+              ? <button className="btn sm hand-up" title={`Hand raised at ${clock(p.hand)}`} onClick={() => room.send({ t: 'hand', subject: p.subject, up: false })}>Lower hand</button>
+              : <span className="hand-up" title={`Hand raised at ${clock(p.hand)}`}><Icon name="user" size={16} />Hand</span>)}
+            {room.isHost && !self && p.role !== 'host' && p.role !== 'cohost' && (
+              <>
+                <button className="btn sm ghost icon-only" aria-expanded={more === p.subject} aria-label={`More for ${p.name}`} title="Pause chat or remove" onClick={() => setMore(more === p.subject ? null : p.subject)}><Icon name="dots" size={20} /></button>
+                {more === p.subject && (
+                  <span className="person-actions">
                     <button className="btn sm" onClick={() => room.send({ t: 'mute', subject: p.subject, on: !p.muted })}>{p.muted ? 'Resume chat' : 'Pause chat'}</button>
                     <button className="btn sm danger" onClick={() => setConfirm(p)} aria-label={`Remove ${p.name}`}>Remove</button>
-                  </>
+                  </span>
                 )}
-              </span>
+              </>
             )}
           </div>
         );

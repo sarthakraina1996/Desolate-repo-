@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { get, post, patch } from '../lib/api.js';
 import { Icon } from '../ui/icons.jsx';
-import { useAction, useModal, ErrorText, fmtTime } from '../ui/common.jsx';
+import { PageHead, useAction, useModal, ErrorText, fmtTime } from '../ui/common.jsx';
 import AudienceStage from './AudienceStage.jsx';
 import { buildScene } from './scene.js';
 import { SessionForm } from '../pages/Live.jsx';
@@ -35,14 +35,8 @@ export default function Studio({ me, board, pane, frame, mediaUrl, onStarted, on
   return (
     <div ref={box} tabIndex={-1} className="studio-scrim" role="dialog" aria-modal="true" aria-labelledby="studio-title">
       <div className="studio">
-        <div className="spread studio-head">
-          <div>
-            <p className="kicker">Presenter view / Private</p>
-            <h1 className="h1" id="studio-title">Live studio</h1>
-            <p className="lead">Review the audience view before starting. Your private panels stay hidden.</p>
-          </div>
-          <button className="btn ghost icon-only" onClick={onClose} aria-label="Close live studio"><Icon name="close" /></button>
-        </div>
+        <PageHead kicker="Presenter view, private to you" id="studio-title" title="Live studio" lead="Check what your audience will see, then start. Your private panels stay hidden."
+          side={<button className="btn ghost icon-only" onClick={onClose} aria-label="Close live studio"><Icon name="close" /></button>} />
         <div className="studio-grid">
           <section className="card preview-card" aria-label="Audience preview">
             <header className="preview-head"><Icon name="board" size={20} /><b>Audience preview</b><span className="muted">/</span><span>Not live</span></header>
