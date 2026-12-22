@@ -3,6 +3,7 @@
 // cannot end up in it. Every field is copied from an allow-list, and the receiving side cleans
 // it again before drawing.
 import { BACKGROUNDS, cleanMaths } from '../../../shared/board-model.js';
+import { isBlock, cleanBlock } from '../../../shared/cards.js';
 
 const r1 = (n) => Math.round(n * 10) / 10;
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -52,6 +53,7 @@ export function cleanObject(o) {
     return { id, type: 'image', media: o.media.slice(0, 128), x: r1(n(o.x)), y: r1(n(o.y)), w: r1(Math.max(1, n(o.w, 1))), h: r1(Math.max(1, n(o.h, 1))) };
   }
   if (o.type === 'math' || o.type === 'graph') return cleanMaths(o, id, color(o.color));
+  if (isBlock(o)) return cleanBlock(o, id);
   return null;
 }
 

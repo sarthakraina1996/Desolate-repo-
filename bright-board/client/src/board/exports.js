@@ -2,6 +2,7 @@
 // built in the browser from local data; nothing is uploaded.
 import { writePackage } from '@shared/package.js';
 import { layerOf } from '@shared/board-model.js';
+import { isBlock, blockSvg } from '@shared/cards.js';
 import { getMedia } from '../lib/idb.js';
 import { strokePath, shapeSvg, unionBounds, PAPER } from './ink.js';
 import { ensureMaths, mathsEngine, mathsSvg } from '../maths/render.js';
@@ -58,6 +59,7 @@ export async function pageSvg(pane, owner, { pad = 48 } = {}) {
   const parts = [];
   if (objects.some((o) => o.type === 'math' || o.type === 'graph')) await ensureMaths();
   for (const o of objects) {
+    if (isBlock(o)) { parts.push(blockSvg(o)); continue; }
     if (o.type === 'math' || o.type === 'graph') { parts.push(mathsSvg(o)); continue; }
     if (o.type === 'stroke') parts.push(`<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"${o.tool === 'highlighter' ? ' style="mix-blend-mode:multiply"' : ''}/>`);
     else if (o.type === 'shape') {
@@ -99,6 +101,7 @@ export function thumbnailOf(board) {
   const b = unionBounds(vec);
   const pad = 24;
   const parts = vec.map((o) => {
+    if (isBlock(o)) return blockSvg(o);
     if (o.type === 'math' || o.type === 'graph') return mathsSvg(o);
     if (o.type === 'stroke') return `<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"/>`;
     if (o.type === 'shape') { const s = shapeSvg(o); return s.ellipse ? `<ellipse cx="${s.ellipse.cx}" cy="${s.ellipse.cy}" rx="${s.ellipse.rx}" ry="${s.ellipse.ry}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>` : `<path d="${s.d}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>`; }

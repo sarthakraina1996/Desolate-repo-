@@ -12,6 +12,7 @@ import './styles/live.css';
 import './styles/astra.css';
 import './styles/prep.css';
 import './styles/maths.css';
+import './styles/blocks.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);

@@ -2,6 +2,7 @@
 // from sanitised document HTML, and workbook cells in row blocks with their exact ranges. Ink and
 // pictures are counted, never guessed at.
 import { displayCell, colName } from './workbook.js';
+import { isBlock, blockText } from './cards.js';
 
 export const ROWS_PER_BLOCK = 25;
 export const MAX_ROWS = 400;
@@ -15,7 +16,8 @@ export const stripHtml = (html) => String(html).replace(/<(script|style)[\s\S]*?
 export function pageText(objects, ids = null) {
   const list = (objects || []).filter((o) => !ids || ids.includes(o.id));
   const texts = list.map((o) => (o.type === 'text' ? { o, t: String(o.text).trim() } : o.type === 'math' ? { o, t: String(o.src || '').trim() }
-    : o.type === 'graph' ? { o, t: `Graph: ${o.fns.map((f) => (/=/.test(f.src) ? f.src : `y = ${f.src}`)).join('; ')}${Object.keys(o.params || {}).length ? ` (${Object.entries(o.params).map(([k, v]) => `${k} = ${v}`).join(', ')})` : ''}` } : null))
+    : o.type === 'graph' ? { o, t: `Graph: ${o.fns.map((f) => (/=/.test(f.src) ? f.src : `y = ${f.src}`)).join('; ')}${Object.keys(o.params || {}).length ? ` (${Object.entries(o.params).map(([k, v]) => `${k} = ${v}`).join(', ')})` : ''}` }
+      : isBlock(o) ? { o, t: blockText(o) } : null))
     .filter((x) => x?.t).sort((a, b) => (a.o.y - b.o.y) || (a.o.x - b.o.x));
   const ink = list.filter((o) => o.type === 'stroke' || o.type === 'shape').length;
   const images = list.filter((o) => o.type === 'image').length;

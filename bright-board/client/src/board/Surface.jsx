@@ -12,6 +12,8 @@ import { useKit, setKit, kitOut } from '../maths/kit.js';
 import Instruments, { Guide } from '../maths/Instruments.jsx';
 import GraphScrub from '../maths/GraphScrub.jsx';
 import { CM } from '@shared/units.js';
+import { isBlock, blockSvg, carried, follow, settle, fitCard, route, TINTS } from '@shared/cards.js';
+import { BlockBar, removeOp } from './Blocks.jsx';
 import { primitives, nearRulerEdge, rulerSnap, protractorAngle, polar, cmText, norm360 } from '@shared/geometry.js';
 
 const HOLD_MS = 450;
@@ -36,6 +38,7 @@ export default function Surface({
   const [marquee, setMarquee] = useState(null);
   const [drag, setDrag] = useState(null); // live transform of the selection
   const [editing, setEditing] = useState(null); // text being typed
+  const [linking, setLinking] = useState(null); // the card a new line starts from
   // Share the selection with panels that can work on it (Astra); clear it when the page changes.
   useEffect(() => { setSelection([]); }, [page]);
   useEffect(() => { reportSelection(paneId, page, selection); }, [paneId, page, selection]);
@@ -61,7 +64,7 @@ export default function Surface({
   useEffect(() => { if (tool.tool !== 'laser') laserHide(); }, [tool.tool]);
   useEffect(() => () => clearTimeout(laserOff.current), []);
 
-  useEffect(() => { setSelection([]); setEditing(null); }, [page, paneId, tool.tool]);
+  useEffect(() => { setSelection([]); setEditing(null); setLinking(null); }, [page, paneId, tool.tool]);
 
   const wanted = useSelectionRequest();
   useEffect(() => { if (wanted && wanted.pane === paneId && wanted.page === page && tool.tool === 'select') setSelection(wanted.ids); }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -107,13 +110,13 @@ export default function Surface({
       if (editing || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
       if ((e.key === 'Delete' || e.key === 'Backspace') && selection.length) {
         e.preventDefault();
-        apply({ kind: 'remove', pane: paneId, page, ids: selection });
+        apply(removeOp(paneId, page, objects, selection));
         setSelection([]);
-      } else if (e.key === 'Escape' && selection.length) setSelection([]);
+      } else if (e.key === 'Escape') { setLinking(null); if (selection.length) setSelection([]); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, selection, editing, apply, paneId, page]);
+  }, [active, selection, editing, apply, paneId, page, objects]);
 
   const clearHold = () => { if (g.current?.holdTimer) clearTimeout(g.current.holdTimer); };
 
@@ -187,8 +190,14 @@ export default function Surface({
     } else if (t.tool === 'eraser') {
       g.current = { kind: 'erase', ids: new Set() };
       eraseAt(w);
+    } else if (t.tool === 'select' && linking) {
+      const a = objects.find((o) => o.id === linking), z = [...objects].reverse().find((o) => o.type === 'card' && o.id !== linking && hits(o, w.x, w.y, 4 / viewRef.current.zoom));
+      setLinking(null);
+      if (!a || !z) return;
+      if (objects.some((o) => o.type === 'link' && [o.from, o.to].includes(a.id) && [o.from, o.to].includes(z.id))) { toast?.('Those two are already connected'); return; }
+      apply({ kind: 'add', pane: paneId, page, objects: [route({ id: uid('l'), type: 'link', from: a.id, to: z.id, side: 'v', x1: 0, y1: 0, x2: 0, y2: 0, color: '#8FA3CC', width: 2.5, arrow: true }, a, z)] });
     } else if (t.tool === 'select') {
-      const b = unionBounds(selected);
+      const b = selected.length === 1 && selected[0].type === 'zone' ? null : unionBounds(selected);
       if (b && w.x >= b.x && w.y >= b.y && w.x <= b.x + b.w && w.y <= b.y + b.h) {
         g.current = { kind: 'move', start: w };
         setDrag({ dx: 0, dy: 0, sx: 1, sy: 1, ox: b.x, oy: b.y });
@@ -200,18 +209,32 @@ export default function Surface({
     } else if (t.tool === 'text') {
       // Keep the browser's mousedown from moving focus away from the editor that opens now.
       e.preventDefault();
-      const hit = [...objects].reverse().find((o) => o.type === 'text' && hits(o, w.x, w.y, 4 / viewRef.current.zoom));
+      const hit = [...objects].reverse().find((o) => ['text', 'card', 'zone'].includes(o.type) && hits(o, w.x, w.y, 4 / viewRef.current.zoom));
+      if (hit && hit.type !== 'text') { editBlock(hit); g.current = null; return; }
       setEditing(hit ? { id: hit.id, x: hit.x, y: hit.y, text: hit.text, size: hit.size, color: hit.color, font: hit.font, existing: hit }
         : { id: uid('t'), x: w.x, y: w.y + t.textSize * 0.8, text: '', size: t.textSize, color: t.color, font: t.font });
       g.current = null;
     }
   };
 
+  // Cards and column titles are edited in place.
+  const editBlock = (o) => setEditing(o.type === 'zone' ? { id: o.id, x: o.x + 14, y: o.y + 10 + 18, w: o.w - 28, h: 30, text: o.title, size: 18, color: TINTS[o.tint].ink, font: 'sans', existing: o, block: true, line: true }
+    : { id: o.id, x: o.x + 8, y: o.y + 8 + o.size, w: o.w - 16, h: Math.max(o.h - 16, o.size * 2.7), text: o.text, size: o.size, color: o.tint === 'navy' ? '#182742' : TINTS[o.tint].ink, font: 'sans', existing: o, block: true });
+  // Two quick taps open a card. The browser's own double-click needs the same element under both
+  // presses, and a pressed card is redrawn, so taps are counted here (pen and touch included).
+  const lastTap = useRef(null);
+  const tapped = () => {
+    const id = selection.length === 1 && selected[0] && (selected[0].type === 'card' || selected[0].type === 'zone') ? selected[0].id : null;
+    const again = id && lastTap.current?.id === id && Date.now() - lastTap.current.at < 450;
+    lastTap.current = id && !again ? { id, at: Date.now() } : null;
+    if (again) editBlock(selected[0]);
+  };
+
   const eraseAt = (w) => {
     const r = 12 / viewRef.current.zoom;
     const s = g.current;
     let changed = false;
-    for (const o of objects) if (!s.ids.has(o.id) && hits(o, w.x, w.y, r)) { s.ids.add(o.id); changed = true; }
+    for (const o of objects) if (o.type !== 'zone' && !s.ids.has(o.id) && hits(o, w.x, w.y, r)) { s.ids.add(o.id); changed = true; }
     if (changed) setErasing(new Set(s.ids));
   };
 
@@ -277,7 +300,7 @@ export default function Surface({
       const b = s.bounds;
       const sx = Math.max(0.05, (w.x - b.x) / b.w), sy = Math.max(0.05, (w.y - b.y) / b.h);
       const k = e.shiftKey ? null : Math.max(sx, sy);
-      setDrag({ dx: 0, dy: 0, sx: k ?? sx, sy: k ?? sy, ox: b.x, oy: b.y });
+      setDrag({ scale: true, dx: 0, dy: 0, sx: k ?? sx, sy: k ?? sy, ox: b.x, oy: b.y });
     }
   };
 
@@ -291,7 +314,7 @@ export default function Surface({
     if (s.kind === 'rule' || s.kind === 'ray') { setGuide(null); if (e.type !== 'pointercancel') finishGuided(s); return; }
     if (s.kind === 'ink') finishInk(s, e.type === 'pointercancel');
     else if (s.kind === 'erase') {
-      if (s.ids.size) apply({ kind: 'remove', pane: paneId, page, ids: [...s.ids] });
+      if (s.ids.size) apply(removeOp(paneId, page, objects, [...s.ids]));
       setErasing(new Set());
     } else if (s.kind === 'marquee') {
       setMarquee((m) => {
@@ -299,8 +322,15 @@ export default function Surface({
         return null;
       });
     } else if ((s.kind === 'move' || s.kind === 'scale') && drag) {
-      const moved = drag.dx || drag.dy || drag.sx !== 1 || drag.sy !== 1;
-      if (moved) apply({ kind: 'update', pane: paneId, page, before: selected, after: selected.map((o) => transformObject(o, drag)) });
+      // A tap that slips a pixel or two is still a tap.
+      const slip = selected.every(isBlock) && !drag.scale && Math.hypot(drag.dx, drag.dy) * viewRef.current.zoom < 4;
+      const moved = !slip && (drag.dx || drag.dy || drag.sx !== 1 || drag.sy !== 1);
+      if (slip && !readOnly) tapped();
+      if (moved) {
+        // Columns restack and lines follow in the same step.
+        const change = settle(objects, moving.map((o) => transformObject(o, drag)));
+        if (change.after.length) apply({ kind: 'update', pane: paneId, page, ...change });
+      }
       setDrag(null);
     }
   };
@@ -371,6 +401,13 @@ export default function Surface({
     setEditing((ed) => {
       if (!ed) return null;
       const text = ed.text.replace(/\s+$/, '');
+      if (ed.block) {
+        const now = objects.find((o) => o.id === ed.id);
+        const next = now && (now.type === 'zone' ? { ...now, title: text.replace(/\s+/g, ' ').slice(0, 120) } : fitCard({ ...now, text: text.slice(0, 2000) }, now.kind === 'node' || !now.text ? now.h : Math.min(now.h, 56)));
+        const change = next && settle(objects, [next]);
+        if (change?.after.length) apply({ kind: 'update', pane: paneId, page, ...change });
+        return null;
+      }
       const obj = { id: ed.id, type: 'text', x: ed.x, y: ed.y, text, size: ed.size, color: ed.color, font: ed.font };
       if (ed.existing) {
         if (!text) apply({ kind: 'remove', pane: paneId, page, ids: [ed.id] });
@@ -378,7 +415,7 @@ export default function Surface({
       } else if (text) apply({ kind: 'add', pane: paneId, page, objects: [obj] });
       return null;
     });
-  }, [apply, paneId, page]);
+  }, [apply, paneId, page, objects]);
 
   const startScale = (e) => {
     e.stopPropagation();
@@ -386,12 +423,17 @@ export default function Surface({
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
     const b = unionBounds(selected);
     g.current = { kind: 'scale', bounds: b };
-    setDrag({ dx: 0, dy: 0, sx: 1, sy: 1, ox: b.x, oy: b.y });
+    setDrag({ scale: true, dx: 0, dy: 0, sx: 1, sy: 1, ox: b.x, oy: b.y });
   };
 
   const v = view;
+  // What moves: the selection, and whatever stands in a selected column.
+  const moving = !drag ? [] : drag.scale ? selected.filter((o) => o.type !== 'link') : carried(objects, selection);
+  const shifted = moving.map((o) => transformObject(o, drag));
+  const lines = drag ? follow(objects, shifted) : [];
+  const lifted = drag ? [...moving, ...lines].map((o) => o.id) : null;
   const pattern = PAPER[paper];
-  const selBounds = unionBounds(drag ? selected.map((o) => transformObject(o, drag)) : selected);
+  const selBounds = unionBounds(drag ? shifted.filter((o) => selection.includes(o.id)) : selected);
   const cursor = { pen: 'crosshair', highlighter: 'crosshair', shapes: 'crosshair', eraser: 'cell', select: 'default', text: 'text', hand: 'grab', laser: 'none' }[tool.tool] || 'default';
 
   return (
@@ -413,8 +455,8 @@ export default function Surface({
         )}
         {pattern && <rect width="100%" height="100%" fill={`url(#paper-${paneId})`} />}
         <g transform={`translate(${v.x} ${v.y}) scale(${v.zoom})`}>
-          <Objects objects={objects} hidden={erasing} moving={drag ? selection : null} mediaUrl={mediaUrl} editingId={editing?.id} />
-          {drag && selected.map((o) => <ObjectEl key={o.id} o={transformObject(o, drag)} mediaUrl={mediaUrl} />)}
+          <Objects objects={objects} hidden={erasing} moving={lifted} mediaUrl={mediaUrl} editingId={editing?.id} />
+          {drag && [...shifted, ...lines].map((o) => <ObjectEl key={o.id} o={o} mediaUrl={mediaUrl} />)}
           <path ref={live} className="live" />
           <g ref={laserEl} className="laser" style={{ display: 'none' }} pointerEvents="none" data-testid="local-laser">
             <circle r={13 / v.zoom} fill="#e5162b" fillOpacity="0.28" />
@@ -443,13 +485,17 @@ export default function Surface({
         <GraphScrub key={selected[0].id} graph={selected[0]} view={v} height={host.current?.clientHeight || 0} onEdit={() => openMaths('graph')}
           change={(next, merge) => { const now = objects.find((o) => o.id === next.id); if (now) apply({ kind: 'update', pane: paneId, page, before: [now], after: [next] }, { merge }); }} />
       )}
+      {linking && <div className="link-hint" role="status">Choose the card to connect to<button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setLinking(null)}>Cancel</button></div>}
+      {selected.length > 0 && selected.every(isBlock) && !drag && !marquee && !editing && !linking && !readOnly && tool.tool === 'select' && (
+        <BlockBar selected={selected} objects={objects} view={v} width={host.current?.clientWidth || 0} height={host.current?.clientHeight || 0} pane={paneId} page={page} apply={apply} select={setSelection} edit={editBlock} startLink={setLinking} />
+      )}
       {editing && (
-        <textarea className="text-editor" autoFocus value={editing.text} aria-label="Text on board"
-          style={{ left: v.x + editing.x * v.zoom, top: v.y + (editing.y - editing.size) * v.zoom, fontSize: editing.size * v.zoom, color: editing.color, fontFamily: editing.font === 'sans' ? 'var(--font)' : 'var(--hand)' }}
+        <textarea className={`text-editor${editing.block ? ' in-card' : ''}`} autoFocus onFocus={(e) => { if (editing.block) e.target.select(); }} value={editing.text} aria-label="Text on board"
+          style={{ left: v.x + editing.x * v.zoom, top: v.y + (editing.y - editing.size) * v.zoom, fontSize: editing.size * v.zoom, ...(editing.block ? { width: editing.w * v.zoom, height: editing.h * v.zoom } : {}), color: editing.color, fontFamily: editing.font === 'sans' ? 'var(--font)' : 'var(--hand)' }}
           onChange={(e) => setEditing({ ...editing, text: e.target.value })}
           onPointerDown={(e) => e.stopPropagation()}
           onBlur={commitText}
-          onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); commitText(); } e.stopPropagation(); }} />
+          onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey || editing.line))) { e.preventDefault(); commitText(); } e.stopPropagation(); }} />
       )}
     </div>
   );
@@ -476,6 +522,7 @@ export function ObjectEl({ o, mediaUrl }) {
       </text>
     );
   }
+  if (isBlock(o)) return <g data-block={o.type} data-id={o.id} dangerouslySetInnerHTML={{ __html: blockSvg(o) }} />;
   if (o.type === 'image') return <MediaImage o={o} mediaUrl={mediaUrl} />;
   if (o.type === 'math' || o.type === 'graph') return <MathsEl o={o} />;
   return null;

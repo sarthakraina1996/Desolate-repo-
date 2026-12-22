@@ -32,7 +32,7 @@ export function boundsOf(o) {
     const lines = String(o.text).split('\n');
     return { x: o.x, y: o.y - o.size, w: textWidth(lines, o.size), h: lines.length * o.size * 1.2 };
   }
-  if (o.type === 'image' || o.type === 'math' || o.type === 'graph') return { x: o.x, y: o.y, w: o.w, h: o.h };
+  if (o.type === 'image' || o.type === 'math' || o.type === 'graph' || o.type === 'card' || o.type === 'zone') return { x: o.x, y: o.y, w: o.w, h: o.h };
   const pts = o.type === 'stroke' ? o.points.map(([x, y]) => ({ x, y })) : o.type === 'shape' ? shapeOutline(o.shape, 8) : [];
   if (!pts.length) return null;
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);

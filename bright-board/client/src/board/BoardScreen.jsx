@@ -28,12 +28,17 @@ import { useRecording, RecordControls, ReviewDialog, RecoveryNotice, RecordingSo
 import { RecordingsDialog } from '../live/Delivery.jsx';
 import { can } from '@shared/roles.js';
 import AstraPanel from '../astra/AstraPanel.jsx';
-import { boundsOf } from '../astra/place.js';
-import { onOpenMaths } from './selection.js';
+import { boundsOf, freeSpot } from '../astra/place.js';
+import { fitCard } from '@shared/cards.js';
+import { unionBounds } from './ink.js';
+import Timer from './Timer.jsx';
+import { onOpenMaths, requestSelection } from './selection.js';
 import { getKit, setKit } from '../maths/kit.js';
 import { defaultInstrument } from '../maths/Instruments.jsx';
 
 const MathsPanel = lazy(() => import('../maths/MathsPanel.jsx'));
+const TemplatesDialog = lazy(() => import('./Templates.jsx').then((m) => ({ default: m.TemplatesDialog })));
+const ActionsDialog = lazy(() => import('./Templates.jsx').then((m) => ({ default: m.ActionsDialog })));
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.epub,.txt,.md,.markdown';
 const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penKind: 'pen', highlightWidth: 22, autoShape: 'hold', textSize: 32, font: 'hand' };
@@ -311,6 +316,44 @@ export default function BoardScreen({ me, boardId, offline }) {
     setKit({ ...(here ? {} : { pane: pane.id, ruler: null, protractor: null, compass: null }), [k]: out ? null : defaultInstrument(k, frameFor(pane.id)) });
     if (!out) setTool({ tool: 'pen' });
   };
+  // ---------- templates, notes and actions ----------
+  const [dialog, setDialog] = useState(null); // 'templates' | 'actions'
+  const [timer, setTimer] = useState(false);
+  const boardPaneInUse = () => (activePane?.type === 'board' ? activePane : visible.find((p) => p.type === 'board'));
+  const showAll = (pane, page, objects) => {
+    const b = unionBounds(objects), s = surfaceSize(pane.id);
+    const zoom = Math.max(0.2, Math.min(1, (s.width - 48) / b.w, (s.height - 48) / b.h));
+    setViews((v) => ({ ...v, [`${pane.id}:${page.id}`]: { zoom, x: (s.width - b.w * zoom) / 2 - b.x * zoom, y: Math.max(24, (s.height - b.h * zoom) / 2) - b.y * zoom } }));
+  };
+  // A template fills the page if it is empty, else it gets a page of its own.
+  const useTemplate = (t) => {
+    setDialog(null);
+    const pane = boardPaneInUse();
+    if (!pane) { toast('Add a whiteboard pane to use a template on.'); return; }
+    const objects = t.build();
+    const page = pane.pages[pane.page];
+    if (!page.objects.length) store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects });
+    else store.apply({ kind: 'page.add', pane: pane.id, index: pane.page + 1, page: { id: uid('pg'), background: page.background, objects } });
+    showAll(pane, pane.pages[pane.page], objects);
+    setTool({ tool: 'select' });
+    toast(`${t.name} added. Drag cards to move them; double-click one to write.`, { label: 'Undo', run: () => store.undo(pane.id) });
+  };
+  const addNote = (text, extra = {}) => {
+    const pane = boardPaneInUse();
+    if (!pane) { toast('Add a whiteboard pane to put a note on.'); return; }
+    const card = fitCard({ id: uid('c'), type: 'card', kind: 'note', x: 0, y: 0, w: 220, h: 0, text, tint: 'yellow', size: 20, ...extra }, 120);
+    const at = freeSpot(pane.pages[pane.page].objects, frameFor(pane.id), card);
+    store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects: [{ ...card, ...at }] });
+    setTool({ tool: 'select' });
+    setTimeout(() => requestSelection(pane.id, pane.page, [card.id]), 30);
+  };
+  const goToCard = (r) => {
+    setDialog(null);
+    const pane = byId.get(r.pane);
+    store.change((b) => { const p = b.panes.find((x) => x.id === r.pane); p.page = r.page; b.layout.active = p.id; if (!visible.includes(pane)) { const o = b.layout.order; o.splice(o.indexOf(p.id), 1); o.unshift(p.id); } });
+    setTool({ tool: 'select' });
+    setTimeout(() => { showAll(pane, pane.pages[r.page], pane.pages[r.page].objects); requestSelection(r.pane, r.page, [r.id]); }, 60);
+  };
   const presenting = !!liveId && room.status === 'in' && room.isHost;
   const pub = useRef({ scene: '', frame: '', media: new Set(), timer: 0, ink: 0, inkNext: null, laser: 0, laserNext: undefined });
   const publish = useCallback(() => {
@@ -479,11 +522,13 @@ export default function BoardScreen({ me, boardId, offline }) {
   const T = (t, icon, label, extra = {}) => ({ label, icon, run: () => setTool({ tool: t }), pressed: isActiveBoardTool(t), ...extra });
   const sessionItems = workspace === 'corporate'
     ? [['timer', 'Timer'], ['vote', 'Vote'], ['decision', 'Decision'], ['tasks', 'Actions'], ['chat', 'Chat'], ['studio', 'Studio']]
-    : [['rollcall', 'Roll call'], ['quiz', 'Quiz'], ['chat', 'Chat'], ['timer', 'Timer'], ['homework', 'Homework'], ['studio', 'Studio']];
+    : [['rollcall', 'Roll call'], ['quiz', 'Quiz'], ['chat', 'Chat'], ['timer', 'Timer'], ['homework', 'Homework'], ['tasks', 'Actions'], ['studio', 'Studio']];
   const activeBoardPane = activePane?.type === 'board' ? activePane : null;
   const groups = [
     { label: 'Write', items: [T('pen', 'pen', 'Pen'), T('highlighter', 'highlight', 'Highlight'), T('eraser', 'eraser', 'Eraser'), T('shapes', 'shapes', 'Shapes'), T('text', 'text', 'Text'), T('select', 'select', 'Select'), T('hand', 'grip', 'Move view'), { label: 'Colour', icon: 'palette', run: () => setPalette(true) }] },
     { label: 'Insert', items: [
+      { label: 'Template', icon: 'template', run: () => setDialog('templates') },
+      { label: 'Sticky note', icon: 'sticky', run: () => addNote('Write here') },
       { label: 'File', icon: 'files', run: () => { importTarget.current = null; fileInput.current.click(); } },
       { label: 'Image', icon: 'image', run: () => imageInput.current.click(), disabled: !board.panes.some((p) => p.type === 'board') },
       { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
@@ -509,6 +554,8 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
     ] },
     { label: 'Session', items: sessionItems.map(([icon, label]) => {
+      const own = { timer: () => setTimer(true), tasks: () => setDialog('actions'), decision: () => addNote('Decision:', { kind: 'task', tint: 'navy' }), homework: () => addNote('Homework:', { tint: 'blue' }) }[icon];
+      if (own) return { label, icon, run: own };
       const tab = { chat: 'chat', quiz: 'polls', vote: 'polls', rollcall: 'people', studio: null }[icon];
       if (tab === undefined) return { label, icon, disabled: true, hint: 'Not part of this build yet', run: () => {} };
       if (!canHost) return { label, icon, disabled: true, hint: 'Your account cannot run live sessions', run: () => {} };
@@ -716,6 +763,11 @@ export default function BoardScreen({ me, boardId, offline }) {
       {canHost && <RecoveryNotice recording={recording} />}
       {recording.review && <ReviewDialog meta={recording.review} onClose={recording.closeReview} onSaved={(id) => { const sid = recording.review.sessionId; recording.closeReview(); setRecShare({ sessionId: sid, recordingId: id }); }} />}
       {recShare && <RecordingsDialog sessionId={recShare.sessionId} openShare={recShare.recordingId} onClose={() => setRecShare(null)} />}
+      <Suspense fallback={null}>
+        {dialog === 'templates' && <TemplatesDialog workspace={workspace} onPick={useTemplate} onClose={() => setDialog(null)} />}
+        {dialog === 'actions' && <ActionsDialog board={board} onGo={goToCard} onClose={() => setDialog(null)} />}
+      </Suspense>
+      {timer && <Timer onClose={() => setTimer(false)} onDone={() => toast('Time is up')} />}
       {saveOpen && <SaveSession board={board} me={me} store={store} offline={offline} onClose={() => setSaveOpen(false)} />}
     </div>
   );

@@ -13,8 +13,10 @@
 //         math   { id, type:'math', x, y, w, h, size, color, src, tex, mark? }  typeset maths; src is
 //                the plain text it came from, mark 'ok'|'bad' is a check of the working
 //         graph  { id, type:'graph', x, y, w, h, fns:[{ src, color }], params:{ a:1 }, view, angle, points }
+//         card, zone, link: see cards.js
 
 import { arcPoints } from './shapes.js';
+import { isBlock, cleanBlock, blockBounds, moveBlock } from './cards.js';
 
 export const BACKGROUNDS = ['dots', 'plain', 'squared', 'ruled', 'graph', 'isometric'];
 export const TOOLS = ['pen', 'pencil', 'fountain', 'marker', 'highlighter'];
@@ -51,6 +53,7 @@ export function layerOf(pane, page = pane.page) {
 
 // ---------- operations ----------
 // { kind:'add', pane, page, objects }
+// { kind:'batch', pane, ops }  several edits to different objects as one step
 // { kind:'remove', pane, page, ids }  (stores removed objects + positions for undo)
 // { kind:'replace', pane, page, remove:[ids], add:[objects] }
 // { kind:'update', pane, page, before:[objects], after:[objects] }
@@ -62,7 +65,7 @@ export function apply(board, op) {
   switch (op.kind) {
     case 'add': {
       const layer = layerOf(pane, op.page);
-      if (layer) layer.push(...op.objects.map(clone));
+      if (layer) layer.splice(op.at ?? layer.length, 0, ...op.objects.map(clone));
       break;
     }
     case 'remove': {
@@ -114,6 +117,7 @@ export function apply(board, op) {
 export function inverse(board, op) {
   const pane = board.panes.find((p) => p.id === op.pane);
   switch (op.kind) {
+    case 'batch': return { kind: 'batch', pane: op.pane, page: op.page, ops: op.ops.map((o) => inverse(board, o)).reverse() };
     case 'add': return { kind: 'remove', pane: op.pane, page: op.page, ids: op.objects.map((o) => o.id) };
     case 'remove': {
       const layer = layerOf(pane, op.page) || [];
@@ -136,6 +140,7 @@ export function inverse(board, op) {
 // 'restore' puts removed objects back at their original stacking positions.
 const baseApply = apply;
 export function applyOp(board, op) {
+  if (op.kind === 'batch') { for (const o of op.ops) applyOp(board, o); return board; }
   if (op.kind === 'restore') {
     const pane = board.panes.find((p) => p.id === op.pane);
     const layer = pane && layerOf(pane, op.page);
@@ -192,6 +197,7 @@ export function cleanObject(o) {
     return { id: id(o.id), type: 'image', x, y, w, h, media: o.media };
   }
   if (o.type === 'math' || o.type === 'graph') return cleanMaths(o, id(o.id), color);
+  if (isBlock(o)) return cleanBlock(o, id(o.id));
   return null;
 }
 
@@ -247,6 +253,7 @@ function cleanShape(s) {
 }
 
 export function objectBounds(o) {
+  if (isBlock(o)) return blockBounds(o);
   if (o.type === 'stroke') {
     let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
     for (const [x, y] of o.points) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; }
@@ -281,6 +288,7 @@ export function objectBounds(o) {
 export function transformObject(o, { dx = 0, dy = 0, sx = 1, sy = 1, ox = 0, oy = 0 }) {
   const X = (x) => ox + (x - ox) * sx + dx;
   const Y = (y) => oy + (y - oy) * sy + dy;
+  if (isBlock(o)) return moveBlock(o, X, Y, sx, sy);
   const c = clone(o);
   if (c.type === 'stroke') c.points = c.points.map(([x, y, p, t]) => [X(x), Y(y), p, t]);
   else if (c.type === 'text') { c.x = X(c.x); c.y = Y(c.y); c.size = Math.max(6, c.size * Math.sqrt(Math.abs(sx * sy))); }

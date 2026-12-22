@@ -88,6 +88,21 @@ Draw out from the protractor's centre to make an angle. Points catch on line end
 Students in a live session see what you draw, not the instruments. Maths works offline and needs no
 model.
 
+## Templates, cards and actions
+
+Open the BR launcher, Insert, then Template. Lessons has a lesson plan, know-want-learned, Cornell
+notes, compare, story map, lab report, a Class 10 convex lens and a timetable. Meetings has Kanban,
+SWOT, timeline, agenda, decisions and actions, org chart, retrospective, effort and impact, who does
+what, retail launch, training plan and sales pipeline. Mind map, brainstorm and process map are in
+both. A template fills an empty page, or gets a new page if yours has something on it.
+
+With Select, drag a card to move it. Columns restack by themselves and lines follow their boxes.
+Double-tap a card or a column title to write. The bar under a selected card changes its colour,
+owner, due date and status, adds a vote, connects it to another card or adds one. Select several
+notes to sort them by colour or group them in a box. Session, then Actions, lists every card with an
+owner, date or status, marks what is late and downloads it as CSV. Sticky note, Homework, Decision
+and Timer are in the launcher too. Nothing is sent to anyone.
+
 ## Astra scopes
 
 Astra only reads what you choose: the selection, the current page, the current pane, the whole

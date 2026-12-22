@@ -3,6 +3,7 @@
 import { getStroke } from 'perfect-freehand';
 import { shapeOutline, shapePath } from '@shared/shapes.js';
 import { objectBounds } from '@shared/board-model.js';
+import { isBlock, blockHit } from '@shared/cards.js';
 
 export const TOOL_STYLE = {
   pen: { thinning: 0.55, smoothing: 0.55, streamline: 0.45 },
@@ -76,7 +77,9 @@ function polylineOf(o) {
 // Does a circle of radius r at (x, y) touch the object?
 export function hits(o, x, y, r) {
   const b = objectBounds(o);
+  if (o.type === 'link') return blockHit(o, x, y, r);
   if (x < b.x - r || y < b.y - r || x > b.x + b.w + r || y > b.y + b.h + r) return false;
+  if (isBlock(o)) return blockHit(o, x, y, r);
   if (o.type !== 'stroke' && o.type !== 'shape') return true;
   const pl = polylineOf(o);
   const tol = r + (o.width || 2) / 2;
