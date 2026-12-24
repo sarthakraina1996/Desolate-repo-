@@ -1,6 +1,6 @@
 // Touch apps. Each one is drawn on a canvas that becomes the screen of a 3D display,
 // so a tap on the model is a tap in the app.
-import { live, MENU, drawArt, font, block, rr, mix, inkOn, ARTS } from './content.js';
+import { live, MENU, drawArt, font, block, rr, mix, inkOn, ARTS, backdrop, standArt } from './content.js';
 
 const INK = '#17181c';
 const SOFT = '#6a6d77';
@@ -23,7 +23,7 @@ class App {
   hit(x, y, w, h, label, fn) {
     this.hits.push({ x, y, w, h, label, fn });
   }
-  button(x, y, w, h, label, fn, { bg = live.colour, ink = inkOn(bg), r = h / 2, size = h * 0.4, weight = 650, off = false } = {}) {
+  button(x, y, w, h, label, fn, { bg = live.colour, ink = inkOn(bg), r = Math.min(18, h * 0.2), size = h * 0.38, weight = 650, off = false } = {}) {
     const c = this.c;
     c.globalAlpha = off ? 0.35 : 1;
     c.fillStyle = bg;
@@ -114,19 +114,18 @@ export class OrderApp extends App {
   }
   start(c, w, h, t) {
     const k = live.colour;
-    c.fillStyle = k;
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = mix(k, '#ffffff', 0.18);
-    c.beginPath();
-    c.arc(w / 2, h * 0.52, 320 + Math.sin(t * 1.5) * 8, 0, 7);
-    c.fill();
-    const i = Math.floor(t / 2.6) % MENU.length;
-    drawArt(c, MENU[i].art, w / 2, h * 0.52 + Math.sin(t * 2) * 8, 540, t);
-    c.fillStyle = inkOn(k);
-    block(c, 'Order here', 48, 80, w - 96, 130, { weight: 800, align: 'center', max: 130 });
-    this.text(live.brand, w / 2, 258, 42, { align: 'center', col: inkOn(k), max: w - 80 });
-    const p = 1 + Math.sin(t * 3.4) * 0.018;
-    this.button(w / 2 - 250 * p, 1040, 500 * p, 128, 'Touch to start', () => (this.page = 'menu'), { bg: inkOn(k), ink: inkOn(k) === '#ffffff' ? k : '#fff', size: 50 });
+    const ink = inkOn(k);
+    backdrop(c, w, h, k, 0.5, 0.55, 0.74);
+    const loop = t / 3.4;
+    const i = Math.floor(loop) % MENU.length;
+    c.globalAlpha = Math.min(1, (loop % 1) * 6, (1 - (loop % 1)) * 6);
+    standArt(c, MENU[i].art, w / 2, h * 0.775, w * 0.86, h * 0.44);
+    c.globalAlpha = 0.86;
+    this.text(live.brand, 52, 92, 34, { col: ink, max: w - 100 });
+    c.globalAlpha = 1;
+    c.fillStyle = ink;
+    block(c, 'Order and pay here', 52, 140, w - 140, 240, { weight: 620, max: 104, lead: 1.02 });
+    this.button(52, 1090, w - 104, 124, 'Touch to start', () => (this.page = 'menu'), { bg: ink, ink: ink === '#ffffff' ? '#17181c' : '#fff', size: 44 });
   }
   bar(title, back) {
     const c = this.c;
@@ -146,7 +145,7 @@ export class OrderApp extends App {
       const out = live.soldOut.has(m.id);
       const n = this.cart[m.id] || 0;
       c.fillStyle = n ? mix(live.colour, '#ffffff', 0.88) : '#f3f3f4';
-      rr(c, x, y, 324, 290, 28);
+      rr(c, x, y, 324, 290, 14);
       c.fill();
       c.globalAlpha = out ? 0.3 : 1;
       drawArt(c, m.art, x + 162, y + 92, 168, n ? t : 0);
@@ -187,7 +186,7 @@ export class OrderApp extends App {
       const x = 44 + i * 322;
       const on = this.pay === p;
       c.fillStyle = on ? mix(live.colour, '#ffffff', 0.86) : '#f3f3f4';
-      rr(c, x, 940, 310, 130, 26);
+      rr(c, x, 940, 310, 130, 14);
       c.fill();
       if (on) {
         c.strokeStyle = live.colour;
@@ -217,7 +216,7 @@ export class OrderApp extends App {
       c.translate(w / 2, 520 + Math.sin(t * 3) * 26);
       c.rotate(-0.1);
       c.fillStyle = INK;
-      rr(c, -210, -130, 420, 260, 28);
+      rr(c, -210, -130, 420, 260, 14);
       c.fill();
       c.fillStyle = '#d9b25e';
       rr(c, -165, -40, 70, 54, 10);
@@ -327,23 +326,16 @@ export class KioskApp extends App {
   }
   home(c, w, h, t) {
     const k = live.colour;
-    c.fillStyle = k;
-    c.fillRect(0, 0, w, 560);
-    c.fillStyle = mix(k, '#ffffff', 0.16);
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2 + t * 0.06;
-      c.beginPath();
-      c.moveTo(w / 2, 600);
-      c.arc(w / 2, 600, 760, a, a + Math.PI / 14);
-      c.save();
-      c.clip();
-      c.fillRect(0, 0, w, 560);
-      c.restore();
-    }
-    c.fillStyle = inkOn(k);
-    this.text('Welcome to', 48, 130, 44, { col: inkOn(k) });
-    c.fillStyle = inkOn(k);
-    block(c, live.brand, 48, 160, w - 96, 300, { weight: 800, max: 150 });
+    const ink = inkOn(k);
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, w, 560);
+    c.clip();
+    backdrop(c, w, 760, k, 0.75, 0.3, 0.9);
+    c.restore();
+    this.text('Welcome to', 48, 130, 42, { col: ink });
+    c.fillStyle = ink;
+    block(c, live.brand, 48, 158, w - 96, 270, { weight: 620, max: 116, lead: 1.02 });
     const tiles = [
       ['Products', 'products', this.icBag],
       ['Offers', 'offers', this.icTag],
@@ -353,21 +345,17 @@ export class KioskApp extends App {
     tiles.forEach(([n, p, ic], i) => {
       const x = 36 + (i % 2) * 332;
       const y = 500 + Math.floor(i / 2) * 300;
-      c.fillStyle = '#00000014';
-      rr(c, x + 4, y + 8, 316, 280, 36);
-      c.fill();
       c.fillStyle = '#ffffff';
-      rr(c, x, y, 316, 280, 36);
+      rr(c, x, y, 316, 280, 14);
       c.fill();
-      c.fillStyle = mix(k, '#ffffff', 0.85);
-      c.beginPath();
-      c.arc(x + 158, y + 112, 78, 0, 7);
-      c.fill();
+      c.strokeStyle = '#d9dade';
+      c.lineWidth = 2;
+      c.stroke();
       c.save();
       c.translate(x + 158, y + 112);
       c.strokeStyle = k;
       c.fillStyle = k;
-      c.lineWidth = 9;
+      c.lineWidth = 5;
       c.lineJoin = c.lineCap = 'round';
       ic(c);
       c.restore();
@@ -412,7 +400,7 @@ export class KioskApp extends App {
     this.head('Products');
     const [a, name] = ARTS[this.item];
     c.fillStyle = mix(live.colour, '#ffffff', 0.86);
-    rr(c, 36, 206, w - 72, 560, 40);
+    rr(c, 36, 206, w - 72, 560, 14);
     c.fill();
     drawArt(c, a, w / 2, 470, 420, t);
     this.text(name, w / 2, 730, 54, { weight: 750, align: 'center' });
@@ -420,7 +408,7 @@ export class KioskApp extends App {
       const x = 36 + (i % 3) * 220;
       const y = 800 + Math.floor(i / 3) * 170;
       c.fillStyle = i === this.item ? live.colour : '#f1f1f3';
-      rr(c, x, y, 208, 156, 26);
+      rr(c, x, y, 208, 156, 14);
       c.fill();
       drawArt(c, b, x + 104, y + 78, 124, 0);
       this.hit(x, y, 208, 156, 'Show ' + n, () => (this.item = i));
@@ -429,7 +417,7 @@ export class KioskApp extends App {
   offers(c, w, h, t) {
     this.head('Today’s offer');
     c.fillStyle = mix(live.colour, '#ffffff', 0.86);
-    rr(c, 36, 206, w - 72, 900, 40);
+    rr(c, 36, 206, w - 72, 900, 14);
     c.fill();
     drawArt(c, live.art, w / 2, 520 + Math.sin(t * 1.6) * 8, 520, t);
     c.fillStyle = INK;
@@ -458,7 +446,7 @@ export class KioskApp extends App {
       const y = 220 + i * 140;
       const on = this.want[o];
       c.fillStyle = on ? mix(live.colour, '#ffffff', 0.85) : '#f3f3f4';
-      rr(c, 36, y, w - 72, 122, 26);
+      rr(c, 36, y, w - 72, 122, 14);
       c.fill();
       c.fillStyle = on ? live.colour : '#ffffff';
       rr(c, 66, y + 36, 50, 50, 14);
@@ -498,17 +486,17 @@ function star(c, x, y, r) {
 
 /* ---------- wayfinding ---------- */
 const SHOPS = [
-  { id: 'coffee', n: 'Coffee bar', x: 400, y: 60, w: 190, h: 150, d: [495, 210], k: '#f3c58b' },
-  { id: 'books', n: 'Bookshop', x: 600, y: 60, w: 170, h: 150, d: [685, 210], k: '#b9d3f2' },
-  { id: 'cinema', n: 'Cinema', x: 780, y: 60, w: 260, h: 150, d: [910, 210], k: '#d3c2ee' },
-  { id: 'kids', n: 'Kids’ play', x: 1050, y: 60, w: 190, h: 250, d: [1050, 265], k: '#ffd6d6' },
-  { id: 'shoes', n: 'Shoes', x: 400, y: 325, w: 150, h: 130, d: [475, 325], k: '#c9e6cd' },
-  { id: 'phones', n: 'Mobiles', x: 560, y: 325, w: 150, h: 130, d: [635, 325], k: '#f7e2a4' },
-  { id: 'fashion', n: 'Fashion', x: 780, y: 325, w: 190, h: 130, d: [875, 325], k: '#f4c1d5' },
-  { id: 'atm', n: 'ATM', x: 1140, y: 390, w: 100, h: 110, d: [1140, 445], k: '#cfd6df' },
-  { id: 'food', n: 'Food court', x: 400, y: 570, w: 310, h: 110, d: [555, 570], k: '#ffcf9f' },
-  { id: 'lift', n: 'Lift', x: 780, y: 570, w: 110, h: 110, d: [835, 570], k: '#cfd6df' },
-  { id: 'wash', n: 'Washrooms', x: 900, y: 570, w: 170, h: 110, d: [985, 570], k: '#bfe6e6' },
+  { id: 'coffee', n: 'Coffee bar', x: 400, y: 60, w: 190, h: 150, d: [495, 210], k: '#e6dccf' },
+  { id: 'books', n: 'Bookshop', x: 600, y: 60, w: 170, h: 150, d: [685, 210], k: '#d9e0ea' },
+  { id: 'cinema', n: 'Cinema', x: 780, y: 60, w: 260, h: 150, d: [910, 210], k: '#dcd9e6' },
+  { id: 'kids', n: 'Kids’ play', x: 1050, y: 60, w: 190, h: 250, d: [1050, 265], k: '#ebdfda' },
+  { id: 'shoes', n: 'Shoes', x: 400, y: 325, w: 150, h: 130, d: [475, 325], k: '#d9e4dd' },
+  { id: 'phones', n: 'Mobiles', x: 560, y: 325, w: 150, h: 130, d: [635, 325], k: '#e8e3d2' },
+  { id: 'fashion', n: 'Fashion', x: 780, y: 325, w: 190, h: 130, d: [875, 325], k: '#e9dce0' },
+  { id: 'atm', n: 'ATM', x: 1140, y: 390, w: 100, h: 110, d: [1140, 445], k: '#dadde3' },
+  { id: 'food', n: 'Food court', x: 400, y: 570, w: 310, h: 110, d: [555, 570], k: '#eaddcd' },
+  { id: 'lift', n: 'Lift', x: 780, y: 570, w: 110, h: 110, d: [835, 570], k: '#dadde3' },
+  { id: 'wash', n: 'Washrooms', x: 900, y: 570, w: 170, h: 110, d: [985, 570], k: '#d6e2e4' },
 ];
 const NODES = { a: [495, 267], b: [635, 267], c: [745, 267], d: [910, 267], e: [1050 - 45, 267], f: [745, 512], g: [555, 512], h: [835, 512], i: [985, 512], j: [1095, 512], k: [1095, 445] };
 export class WayApp extends App {
@@ -537,7 +525,7 @@ export class WayApp extends App {
     c.fillStyle = '#e9ebee';
     c.fillRect(0, 0, w, h);
     c.fillStyle = '#ffffff';
-    rr(c, 388, 44, 866, 652, 26);
+    rr(c, 388, 44, 866, 652, 14);
     c.fill();
     for (const s of SHOPS) {
       const on = this.dest === s;
@@ -616,10 +604,10 @@ export class WayApp extends App {
       c.fill();
       if (this.phone) {
         c.fillStyle = '#17181cd9';
-        rr(c, 388, 44, 866, 652, 26);
+        rr(c, 388, 44, 866, 652, 14);
         c.fill();
         c.fillStyle = '#fff';
-        rr(c, 621, 120, 400, 470, 40);
+        rr(c, 621, 120, 400, 470, 14);
         c.fill();
         qr(c, 671, 170, 300);
         this.text('Scan to take the route', 821, 540, 31, { weight: 600, align: 'center' });

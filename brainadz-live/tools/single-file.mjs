@@ -22,7 +22,7 @@ delete files['img/share.jpg'];
 const js = await build({ entryPoints: [join(root, 'js/main.js')], bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', charset: 'utf8' });
 let code = js.outputFiles[0].text;
 // every path the scripts build at run time goes through this map
-code = code.replace(/`img\/[^`]*`|"(?:\.\.\/)?img\/[^"]*"/g, (m) => `__f[${m}]`).replaceAll('url(img/lineup.webp)', files['img/lineup.webp'] ? `url(${files['img/lineup.webp']})` : '');
+code = code.replace(/`img\/[^`]*`|"(?:\.\.\/)?img\/[^"]*"/g, (m) => `__f[${m}]`);
 const css = readFileSync(join(root, 'css/site.css'), 'utf8').replace(/url\((['"]?)\.\.\/([^)'"]+)\1\)/g, (m, q, p) => `url(${files[p] || p})`);
 let html = readFileSync(join(root, 'index.html'), 'utf8');
 html = html

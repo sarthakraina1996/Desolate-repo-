@@ -1,5 +1,7 @@
 import { APPS, CLIENTS, ACTION, INDUSTRIES } from './data.js';
-import { $, el, go, remote, quote } from './ui.js';
+import { $, el, remote, quote, enquire } from './ui.js';
+import { picsReady } from './content.js';
+import { rooms } from './rooms.js';
 import { story } from './story.js';
 import { touch } from './touch.js';
 import { range } from './range.js';
@@ -44,26 +46,38 @@ strip.addEventListener('keydown', (e) => {
     move(e.key === 'ArrowRight' ? 1 : -1);
   }
 });
-const bar = $('bar');
-const paint = () => bar.classList.toggle('solid', scrollY > innerHeight * 0.75);
-addEventListener('scroll', paint, { passive: true });
-paint();
+/* menu */
+const flip = (btn, box, on) => {
+  box.classList.toggle('open', on);
+  btn.setAttribute('aria-expanded', String(on));
+};
+const burger = $('burger');
+const nav = $('nav');
+const sol = $('sol');
+burger.onclick = () => flip(burger, nav, !nav.classList.contains('open'));
+sol.onclick = () => flip(sol, sol.parentElement, !sol.parentElement.classList.contains('open'));
+nav.addEventListener('click', (e) => e.target.closest('a') && (flip(burger, nav, false), flip(sol, sol.parentElement, false)));
+document.addEventListener('pointerdown', (e) => !nav.contains(e.target) && flip(sol, sol.parentElement, false));
+addEventListener('keydown', (e) => e.key === 'Escape' && (flip(sol, sol.parentElement, false), flip(burger, nav, false)));
+document.querySelectorAll('[data-ask]').forEach((x) => (x.onclick = () => enquire(x.dataset.ask)));
 quote();
 
-await Promise.race([document.fonts.load('700 40px "Jost Variable"', 'A₹'), new Promise((r) => setTimeout(r, 2500))]);
+await Promise.race([Promise.all([document.fonts.load('700 40px "Inter Variable"', 'A₹'), picsReady]), new Promise((r) => setTimeout(r, 2500))]);
 remote();
 touch();
 const sys = systems();
+const site = {};
 const gl = document.createElement('canvas').getContext('webgl2');
+rooms((id) => site.range?.choose(id));
 if (!gl) {
-  $('c-story').parentElement.style.background = 'linear-gradient(90deg, #a3141a 35%, #a3141a40 70%), url(img/lineup.webp) 100% 50% / cover';
+  $('lobby').append(el('img', { src: 'img/rooms/hero.webp', alt: '' }));
   $('top').style.height = '100vh';
   $('caps').hidden = $('ticks').hidden = true;
   $('c-story').remove();
-  document.querySelectorAll('.pin canvas,.stagebox canvas,.led>canvas,.cafe>canvas').forEach((c) => c.replaceWith(el('p', { className: 'nojs', textContent: 'This browser cannot show 3D. Try Chrome, Edge or Safari with graphics acceleration on.' })));
+  safe(cms);
+  document.querySelectorAll('.pin canvas,.stagebox canvas,.led>canvas').forEach((c) => c.replaceWith(el('p', { className: 'nojs', textContent: 'This browser cannot show 3D. Try Chrome, Edge or Safari with graphics acceleration on.' })));
 } else {
   gl.getExtension('WEBGL_lose_context')?.loseContext();
-  const site = {};
   site.range = safe(range);
   const pick = (id) => site.range?.choose(id);
   site.story = safe(() => story(pick));

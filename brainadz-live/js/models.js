@@ -12,12 +12,12 @@ const cache = {};
 const once = (k, fn) => (cache[k] ??= fn());
 const std = (color, roughness = 0.5, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 export const M = {
-  get black() { return once('black', () => std('#131418', 0.32, 0.25)); },
-  get glossy() { return once('glossy', () => std('#08090b', 0.12, 0.2)); },
-  get silver() { return once('silver', () => std('#cfd3d9', 0.28, 0.85)); },
+  get black() { return once('black', () => std('#17181b', 0.42, 0.35)); },
+  get glossy() { return once('glossy', () => std('#0a0b0d', 0.1, 0.0)); },
+  get silver() { return once('silver', () => std('#c3c6cb', 0.3, 0.95)); },
   get steel() { return once('steel', () => std('#9aa0a8', 0.42, 0.8)); },
   get dark() { return once('dark', () => std('#2a2c33', 0.55, 0.45)); },
-  get white() { return once('white', () => std('#f4f4f2', 0.38, 0.02)); },
+  get white() { return once('white', () => std('#eeeeec', 0.45, 0.0)); },
   get grey() { return once('grey', () => std('#b9bcc2', 0.6, 0.1)); },
   get red() { return once('red', () => std('#c82026', 0.4, 0.05)); },
   get gold() { return once('gold', () => std('#c99b45', 0.3, 0.8)); },
@@ -599,7 +599,7 @@ B.table = ({ inch = 15.6, touch = true, finish = 'black', map }) => {
   add(head, plate(w, h, 0.024, 0.008, frame, [w - 0.01, h - 0.01]), 0, 0, 0);
   const face = add(head, new T.Group(), 0, 0, 0);
   const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.008, z: 0.0125, touch, map, faceMat: front, reach: 0.42 });
-  electronics(face, parts, { z: 0.0, at: [0, 0.02], s: 0.5, spread: 0.5, reach: 0.5 });
+  electronics(face, parts, { z: -0.0065, at: [0, 0.02], s: 0.5, spread: 0.5, reach: 0.5 });
   const stand = box(0.05, 0.16, 0.005, frame);
   add(head, stand, 0, -h / 2 + 0.085, -0.045).rotation.x = 0.45;
   rearDoor(head, parts, w - 0.008, h - 0.008, -0.0105, [0, 0], finish === 'white' ? M.white : M.dark, 0.38);
@@ -796,21 +796,6 @@ export function cabinet({ w, h, cols, rows, face, outdoor = false, reach = 1, ma
   }
   finish(parts);
   return { root, parts };
-}
-
-// flat architect-style figure for scale, 1.7 m
-export function person(color = '#8d9097', h = 1.7) {
-  const s = new T.Shape();
-  const pts = [[-0.1, 0], [-0.02, 0], [0.0, 0.72], [0.02, 0], [0.1, 0], [0.13, 0.78], [0.125, 0.98], [0.15, 1.0], [0.2, 0.8], [0.245, 0.82], [0.205, 1.28], [0.15, 1.42], [0.062, 1.46], [0.05, 1.52], [-0.05, 1.52], [-0.062, 1.46], [-0.15, 1.42], [-0.205, 1.28], [-0.245, 0.82], [-0.2, 0.8], [-0.15, 1.0], [-0.125, 0.98], [-0.13, 0.78]];
-  s.setFromPoints(new T.CatmullRomCurve3(pts.map(([x, y]) => new T.Vector3(x, y, 0)), true, 'centripetal').getPoints(150).map((q) => new T.Vector2(q.x, q.y)));
-  const g = new T.Group();
-  const m = std(color, 0.9);
-  const b = new T.Mesh(new T.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.006, bevelSegments: 2 }), m);
-  const hd = new T.Mesh(new T.ExtrudeGeometry(new T.Shape().absellipse(0, 1.6, 0.082, 0.105, 0, Math.PI * 2), { depth: 0.012, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.006, bevelSegments: 2 }), m);
-  b.castShadow = hd.castShadow = true;
-  g.add(b, hd);
-  g.scale.setScalar(h / 1.7);
-  return g;
 }
 
 function finish(parts) {

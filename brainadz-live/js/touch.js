@@ -139,7 +139,7 @@ export function touch() {
       const X = Math.round(((q.p[0] - L) / (R - L)) * 1080);
       const Y = Math.round(((q.p[1] - T0) / (B - T0)) * 1920);
       q.xy = [X, Y];
-      c.font = '700 17px "Jost Variable", sans-serif';
+      c.font = '700 17px "Inter Variable", sans-serif';
       const s = `${X}, ${Y}`;
       const tw = c.measureText(s).width + 20;
       const bx = Math.min(R - tw, q.p[0] + cw * 0.9);

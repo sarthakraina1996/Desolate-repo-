@@ -1,9 +1,9 @@
 // LED lab: walk from the far side of the street to a single lamp, and compare two pitches side by side.
-import { ledMaterial, cabinet, applyExplode, person, box, M, T } from './models.js';
+import { ledMaterial, cabinet, applyExplode, box, M, T } from './models.js';
 import { Stage, feedTexture, lerp, clamp, damp, smooth, calm } from './stage.js';
 import { Feed, live } from './content.js';
 import { PITCHES } from './data.js';
-import { $, el, press, addQuote } from './ui.js';
+import { $, el, press, enquire } from './ui.js';
 
 export function led() {
   const sec = $('led');
@@ -29,22 +29,44 @@ export function led() {
   let labels = [];
 
   const std = (c, r = 0.9, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  const windows = (lit) => {
+  // rendered building fronts, each picture 26 × 24 m
+  const loader = new T.TextureLoader();
+  const fronts = {};
+  const front = (kind, day, w, h, slide = 0) => {
+    const key = kind + (day ? '-day' : '-night');
+    fronts[key] ||= loader.load(`img/street/${key}.webp`);
+    const t = fronts[key].clone();
+    t.colorSpace = T.SRGBColorSpace;
+    t.wrapS = t.wrapT = T.MirroredRepeatWrapping;
+    t.anisotropy = 8;
+    t.repeat.set(w / 26, h / 24);
+    t.offset.x = 0.5 - w / 52 + slide;
+    return t;
+  };
+  // asphalt and paving: fine grain, plus joints for the pavement
+  const ground = (tone, spread, joints) => {
     const c = document.createElement('canvas');
-    c.width = c.height = 512;
+    c.width = c.height = 256;
     const x = c.getContext('2d');
-    x.fillStyle = lit ? '#1a1d29' : '#737d8d';
-    x.fillRect(0, 0, 512, 512);
-    let s = 11;
-    for (let i = 0; i < 8; i++)
-      for (let j = 0; j < 8; j++) {
-        s = (s * 16807) % 2147483647;
-        x.fillStyle = lit ? (s % 5 < 2 ? '#ffd98c' : '#2a3145') : s % 3 ? '#4c617c' : '#5a708c';
-        x.fillRect(i * 64 + 10, j * 64 + 12, 44, 40);
+    const im = x.createImageData(256, 256);
+    let s = 7;
+    for (let i = 0; i < im.data.length; i += 4) {
+      s = (s * 16807) % 2147483647;
+      const v = tone + ((s % 100) / 100 - 0.5) * spread;
+      im.data.set([v, v, v * 1.02, 255], i);
+    }
+    x.putImageData(im, 0, 0);
+    if (joints) {
+      x.fillStyle = `rgba(0,0,0,.28)`;
+      for (let i = 0; i < 4; i++) {
+        x.fillRect(0, i * 64, 256, 1.5);
+        x.fillRect(i * 64, 0, 1.5, 256);
       }
+    }
     const t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace;
     t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.anisotropy = 8;
     return t;
   };
 
@@ -74,32 +96,31 @@ export function led() {
     wall = put(new T.Mesh(new T.PlaneGeometry(W, H), mat), 0, base + H / 2, 0);
     if (out) {
       const day = !S.night;
-      const wt = windows(!day);
-      const facade = (w, h, d, x, z) => {
-        const t = wt.clone();
-        t.repeat.set(w / 14, h / 14);
-        const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ map: t }));
-        return put(m, x, h / 2, z - d / 2);
+      const building = (kind, w, h, d, x, z, slide) => {
+        const f = new T.MeshBasicMaterial({ map: front(kind, day, w, h, slide) });
+        const e = new T.MeshBasicMaterial({ map: front(kind, day, d, h, slide), color: day ? '#b4bac6' : '#ffffff' });
+        const r = new T.MeshBasicMaterial({ color: '#555a63' });
+        return put(new T.Mesh(new T.BoxGeometry(w, h, d), [e, e, r, r, f, f]), x, h / 2, z - d / 2);
       };
-      facade(W + 5, base + H + 7, 9, 0, -0.35);
-      facade(12, 17, 10, -(W / 2 + 11), -5);
-      facade(14, 30, 12, W / 2 + 12.5, -9);
-      facade(10, 42, 10, -(W / 2 + 25), -20);
-      facade(11, 24, 10, W / 2 + 27, -14);
+      building('glass', W + 6.5, base + H + 9.2, 9, 0, -0.35, 0);
+      building('stone', 15.6, 16.5, 10, -(W / 2 + 13), -3, 0);
+      building('stone', 18.2, 26.4, 12, W / 2 + 14.5, -6, 0.1);
+      building('glass', 16, 44, 10, -(W / 2 + 24), -26, 0.2);
+      building('glass', 18, 34, 10, W / 2 + 34, -20, 0.4);
       put(box(W + 0.4, H + 0.4, 0.34, M.black), 0, base + H / 2, -0.18);
-      // shopfront under the wall
-      put(flat(W + 5.02, 3.5, day ? '#3a4457' : '#ffdf9e'), 0, 1.75, -0.34);
-      for (let i = -3; i <= 3; i++) put(flat(0.2, 3.5, day ? '#d8dbe2' : '#2a2d38'), (i * (W + 4)) / 6, 1.75, -0.33);
-      put(flat(W + 5.02, 0.5, live.colour), 0, 3.6, -0.32);
-      const road = put(flat(200, 60, day ? '#70747d' : '#15171f'), 0, 0, 25);
+      const rt = ground(day ? 104 : 34, day ? 34 : 14);
+      rt.repeat.set(66, 20);
+      const road = put(flat(200, 60, '#ffffff', rt), 0, 0, 25);
       road.rotation.x = -Math.PI / 2;
-      const walk = put(flat(200, 6, day ? '#c3c5ca' : '#2a2d38'), 0, 0.02, 2.5);
+      const wt = ground(day ? 186 : 58, 16, true);
+      wt.repeat.set(83, 2.5);
+      const walk = put(flat(200, 6, '#ffffff', wt), 0, 0.02, 2.5);
       walk.rotation.x = -Math.PI / 2;
+      put(box(200, 0.14, 0.2, new T.MeshBasicMaterial({ color: day ? '#a4a6aa' : '#33353b' })), 0, 0, 5.6);
       for (let i = -9; i <= 9; i++) {
         const l = put(flat(2.4, 0.18, day ? '#f3f3f3' : '#8f93a0'), i * 5, 0.03, 12);
         l.rotation.x = -Math.PI / 2;
       }
-      [[-3.4, 2.2], [-2.8, 2.3], [1.6, 3], [4.4, 1.6], [5, 1.8]].forEach(([x, z]) => put(person(day ? '#3a3e49' : '#0a0b0f', 1.62 + ((x * 7) % 3) * 0.04), x, 0, z));
       st.renderer.setClearColor(0, 0);
     } else {
       const gc = document.createElement('canvas');
@@ -135,7 +156,6 @@ export function led() {
       put(mirror, 0, -(base + H / 2), 0);
       const fl = put(new T.Mesh(new T.PlaneGeometry(26, 40), new T.MeshBasicMaterial({ color: '#0d0f15', transparent: true, opacity: 0.86 })), 0, 0, 18);
       fl.rotation.x = -Math.PI / 2;
-      [[-1.9, 1.7], [-1.35, 1.9], [2.2, 1.4]].forEach(([x, z]) => put(person('#07080b', 1.7 - Math.abs(x) * 0.03), x, 0, z));
     }
     // the cabinet for the second view
     const mods = out ? [3, 6] : [2, 3];
@@ -200,9 +220,9 @@ export function led() {
     $('ledsay').textContent = cabv
       ? 'Every LED wall is made of cabinets like this one. Drag to turn it.'
       : 'P2 means the dots are 2 mm apart. The closer people stand, the smaller the pitch you need. Slide to walk in, all the way to a single lamp.';
-    sec.style.setProperty('--near', cabv ? 0 : clamp(1.5 - d / Math.max(W, H)));
+    sec.style.setProperty('--near', cabv ? 0 : Math.max(S.place === 'out' ? 0.85 : 0, clamp(1.5 - d / Math.max(W, H))));
     const day = S.place === 'out' && !S.night;
-    sec.style.background = cabv ? '#1c1f29' : S.place === 'in' ? '#0b0c10' : day ? 'linear-gradient(#4f9be6,#b9dcf6 62%)' : 'linear-gradient(#070b1c,#24305c 62%)';
+    sec.style.background = cabv ? '#1c1f29' : S.place === 'in' ? '#0b0c10' : day ? 'linear-gradient(#5b8fc4,#c9dbe8 58%,#dfe6ea)' : 'linear-gradient(#070a14,#1d2437 62%)';
     $('sky').textContent = S.night ? 'Switch to day' : 'Switch to night';
     $('nitl').textContent = `${S.nits.toLocaleString('en-IN')} nits`;
   }
@@ -246,9 +266,7 @@ export function led() {
     more.onclick = step(1);
   }
   $('ledq').onclick = () => {
-    addQuote(`LED wall P${S.a}, ${S.place === 'in' ? 'indoor' : 'outdoor'}, ${W.toFixed(2)} × ${H.toFixed(2)} m`);
-    $('ledq').textContent = 'Added to your quote';
-    setTimeout(() => ($('ledq').textContent = 'Add to my quote'), 1800);
+    enquire(`LED wall P${S.a}, ${S.place === 'in' ? 'indoor' : 'outdoor'}, ${W.toFixed(2)} × ${H.toFixed(2)} m`);
   };
   let yaw = 0.7;
   let yawTo = 0.7;

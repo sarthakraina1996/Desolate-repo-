@@ -3,37 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BrainADZ Live</title>
-<meta name="claude:search" content="Interactive 3D website for a digital display company. Visitors type a brand name and every standee, kiosk and LED wall on the page shows it, then touch the kiosks, open them up layer by layer, compare LED pixel pitches from P1.5 to P6 and publish to a small cafe with the CMS. Bold red, navy and white. Also a product showroom or digital signage catalogue.">
-<meta name="description" content="Touch and non-touch digital displays, LED walls, kiosks and the software that runs them. Try every one of them here, in 3D.">
+<title>BrainADZ Live | Digital Signage and Software</title>
+<meta name="claude:search" content="Interactive website for a digital signage and software company. Photo-real rooms with live standees, kiosks and LED walls that show the name a visitor types, 3D products that open up layer by layer, LED pixel pitches from P1.5 to P6, and a cafe run from a signage CMS. Clean navy and white. Also a product showroom or digital signage catalogue.">
+<meta name="description" content="Digital standees, kiosks, LED walls, teaching boards and the software that runs them. Try each one here, look inside it, and send an enquiry.">
 <meta property="og:title" content="BrainADZ Live">
-<meta property="og:description" content="Type your brand name and every standee, kiosk and LED wall on the page shows it.">
-<meta property="og:image" content="https://www.brainadzlive.com/img/share.jpg">
-<meta name="theme-color" content="#c82026">
+<meta property="og:description" content="Smart displays and the software that runs them. Type your brand name and see it on every screen.">
+<meta property="og:image" content="https://brainadzlive.com/img/share.jpg">
+<meta name="theme-color" content="#193175">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
-<a class="skip" href="#displays">Skip to the displays</a>
+<a class="skip" href="#displays">Skip to the products</a>
 
 <header id="bar">
-  <a href="#top" class="logo" aria-label="BrainADZ Live, back to top"><img src="img/logo-white.svg" alt="" class="w"><img src="img/logo.svg" alt="" class="c"></a>
-  <nav aria-label="Main">
-    <a href="#displays">Displays</a><a href="#led">LED walls</a><a href="#cms">CMS</a><a href="#software">Software</a><a href="#work">Our work</a>
+  <a href="#top" class="logo" aria-label="BrainADZ Live, back to top"><img src="img/logo.svg" alt="" width="84" height="51"></a>
+  <button type="button" id="burger" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav aria-label="Main" id="nav">
+    <a href="#top">Home</a>
+    <div class="drop"><button type="button" aria-expanded="false" id="sol">Solutions</button>
+      <div class="menu">
+        <div><b>On this page</b><a href="#displays">Digital Signage Products</a><a href="#standees">Standees in detail</a><a href="#led">LED walls, P1.5 to P6</a><a href="#cms">Cloud Signage Software</a><a href="#software">CRM, ERP and POS</a></div>
+        <div><b>More solutions</b><a href="https://brainadzlive.com/software-services">Software Services</a><a href="https://brainadzlive.com/software-platforms">Software Platforms</a><a href="https://brainadzlive.com/industries">Industries</a><a href="https://brainadzlive.com/demos">Demos</a></div>
+      </div></div>
+    <a href="https://brainadzlive.com/about-us">About</a><a href="https://brainadzlive.com/consulting">Consulting</a><a href="#quote">Contact</a><a href="https://brainadzlive.com/blog">Blog</a><a href="https://brainadzlive.com/case-studies">Case Studies</a>
   </nav>
-  <a class="btn small" href="#quote">Get a quote <span id="qcount" hidden></span></a>
+  <a class="tel" href="tel:+919211293332">+91 92112 93332</a>
+  <a class="btn small" href="#quote">Enquire now <span id="qcount" hidden></span></a>
 </header>
 
 <main>
 <section id="top" class="story" aria-label="Introduction">
   <div class="pin">
-    <canvas id="c-story" aria-label="3D line-up of BrainADZ Live displays, all showing the name you type"></canvas>
-    <div class="tip" id="storytip" aria-hidden="true"></div>
+    <canvas id="c-story" aria-label="3D model of a floor standee that comes apart as you scroll"></canvas>
+    <div class="lobby" id="lobby"></div>
     <div class="hero" id="hero">
-      <h1>Every screen on this page is live.</h1>
-      <p>Type your brand name. The standees, kiosks and LED wall change as you type, the way our real ones do.</p>
+      <h1>Smart displays, and the software that runs them</h1>
+      <p>Type your brand name. Every screen in this room changes, the way our real ones do.</p>
       <form id="heroform">
         <label for="hbrand">Your brand name</label>
         <div class="field"><input id="hbrand" name="brand" maxlength="22" autocomplete="off" placeholder="Your brand" enterkeyhint="done"></div>
@@ -42,6 +50,40 @@
     </div>
     <div class="caps" id="caps"></div>
     <ol class="ticks" id="ticks" aria-label="Parts of the standee"></ol>
+  </div>
+</section>
+
+<section class="intro">
+  <div class="wrap two">
+    <div>
+      <h2>Smarter Business. Real Impact.</h2>
+      <p>BrainADZ Live helps businesses build connected digital ecosystems through software engineering, intelligent platforms, cloud capabilities and advanced digital signage solutions.</p>
+      <div class="figs">
+        <p><b>3,500+</b>digital installations</p><p><b>12+</b>industries served</p><p><b>360°</b>end-to-end delivery</p><p><b>24/7</b>support approach</p>
+      </div>
+    </div>
+    <img src="img/about.webp" width="1448" height="1086" alt="A-frame standee and touch kiosks in a reception area" loading="lazy">
+  </div>
+</section>
+
+<section id="displays" class="range">
+  <div class="wrap head">
+    <h2>Smart Display Products Built for Modern Businesses</h2>
+    <p>Pick a product. Drag to turn it, tap a touch screen to use it, and pull the slider to look inside.</p>
+  </div>
+  <div class="wrap"><div class="list" id="plist" role="group" aria-label="Choose a product"></div></div>
+  <div class="wrap grid">
+    <div class="stagebox">
+      <canvas id="c-range" tabindex="0" aria-label="3D model of the chosen display"></canvas>
+      <div class="labels" id="rlabels" aria-hidden="true"></div>
+      <div class="note" id="rnote" role="status"></div>
+      <div class="stagebar">
+        <label class="slide" for="open"><span>Look inside</span><input type="range" id="open" min="0" max="100" value="0"></label>
+        <button type="button" class="btn dark" id="step">Step up to it</button>
+      </div>
+      <div class="sr" id="rhits" role="group" aria-label="Buttons on the display's screen"></div>
+    </div>
+    <div class="panel" id="ppanel"></div>
   </div>
 </section>
 
@@ -61,25 +103,12 @@
   </div>
 </section>
 
-<section id="displays" class="range">
+<section id="standees" class="standees">
   <div class="wrap head">
-    <h2>Walk up to any of them</h2>
-    <p>Drag to look around. Tap a touch screen to use it. Pull the slider to open the body.</p>
+    <h2>Which standee fits your space</h2>
+    <p>Each one at work, with the facts most people ask us for. Every screen here is live.</p>
   </div>
-  <div class="wrap grid">
-    <div class="list" id="plist" role="group" aria-label="Choose a display"></div>
-    <div class="stagebox">
-      <canvas id="c-range" tabindex="0" aria-label="3D model of the chosen display"></canvas>
-      <div class="labels" id="rlabels" aria-hidden="true"></div>
-      <div class="note" id="rnote" role="status"></div>
-      <div class="stagebar">
-        <label class="slide" for="open"><span>Look inside</span><input type="range" id="open" min="0" max="100" value="0"></label>
-        <button type="button" class="btn dark" id="step">Step up to it</button>
-      </div>
-      <div class="sr" id="rhits" role="group" aria-label="Buttons on the display's screen"></div>
-    </div>
-    <div class="panel" id="ppanel"></div>
-  </div>
+  <div class="wrap" id="rooms"></div>
 </section>
 
 <section id="led" class="led" data-place="in">
@@ -104,7 +133,7 @@
         <div class="stepper" id="lh"><span>Wall height</span><button type="button" aria-label="Shorter">–</button><b></b><button type="button" aria-label="Taller">+</button></div>
         <div class="stepper only-out"><button type="button" id="sky" class="wide">Switch to night</button></div>
         <div class="stepper only-out"><label for="nits" id="nitl">Brightness</label><input type="range" id="nits" min="800" max="6000" step="100" value="5500"></div>
-        <button type="button" class="btn small" id="ledq">Add to my quote</button>
+        <button type="button" class="btn small" id="ledq">Enquire about this wall</button>
       </div>
     </div>
   </div>
@@ -113,8 +142,8 @@
 
 <section id="cms" class="cms">
   <div class="wrap head">
-    <h2>Now run the whole café from here</h2>
-    <p>This is how our CMS works. Make a design, pick the screens, choose a time and publish. Then pull the internet cable and see what happens.</p>
+    <h2>Cloud Signage Software for Central Content Management</h2>
+    <p>This café is yours to run. Make a design, pick the screens, choose a time and publish. Then unplug the internet and watch the screens carry on.</p>
   </div>
   <div class="wrap grid">
     <form class="studio" id="studio">
@@ -127,85 +156,94 @@
         <label class="up" for="sfile">Use my own photo<input type="file" id="sfile" accept="image/*"></label>
       </fieldset>
       <fieldset><legend>When</legend><div class="seg" id="when" role="group" aria-label="When it plays"></div></fieldset>
-      <button class="btn big" type="submit" id="publish">Publish to 6 screens</button>
+      <button class="btn big" type="submit" id="publish">Publish to 7 screens</button>
       <p class="fine" id="pubsay" role="status">Tap a screen in the café to include it or leave it out.</p>
     </form>
-    <div class="cafe">
-      <canvas id="c-cms" aria-label="3D café with six connected screens"></canvas>
+    <div class="cafecol">
+    <div class="cafe" id="cafe">
+      
       <div class="labels" id="clabels"></div>
       <div class="cafebar">
         <label class="slide" for="clock"><span id="clockv">13:00</span><input type="range" id="clock" min="360" max="1380" step="5" value="780"></label>
         <button type="button" class="btn" id="cable" aria-pressed="false">Unplug the internet</button>
       </div>
     </div>
+    <ul class="net" id="net" aria-label="Screens and their status"></ul>
+    </div>
   </div>
-  <div class="wrap"><ul class="net" id="net" aria-label="Screens and their status"></ul></div>
+  <div class="wrap">
+    <div class="cando"><p><b>Media library</b>Videos, images and campaign files in one place</p><p><b>Playlists and schedules</b>Set what plays, and when</p><p><b>Screens by location</b>Group displays by branch, floor or zone</p><p><b>Remote publishing</b>No one has to visit each screen</p></div>
+    <p class="acts"><button type="button" class="btn" data-ask="Cloud Signage Software">Enquire now</button><a class="link" href="https://brainadzlive.com/software-platforms/cloud-signage-software">Read more about the software</a></p></div>
 </section>
 
 <section id="software" class="soft">
   <div class="wrap head">
-    <h2>One order moves through everything</h2>
-    <p>The screens are the front of it. Behind them, billing, stock, customers and content share one platform. Place an order and follow it.</p>
+    <h2>Our Softwares</h2>
+    <p>CRM, ERP and POS billing work with the screens as one platform. Place an order and follow it through all of them.</p>
     <div class="orders" id="orders"></div>
   </div>
   <div class="wrap flow" id="flow"></div>
-  <div class="wrap shelf">
-    <h3>Software we have built</h3>
-    <div id="apps"></div>
+  <div class="wrap services">
+    <div><h3>Build Smarter Digital Solutions with BrainADZ Live</h3><p>From custom software development to enterprise platforms, built around your workflow.</p></div>
+    <ul><li><a href="https://brainadzlive.com/software-services/software-development">Software Development</a></li><li><a href="https://brainadzlive.com/software-services/mobile-app-development">Mobile App Development</a></li><li><a href="https://brainadzlive.com/software-services/application-modernization">Application Modernization</a></li><li><a href="https://brainadzlive.com/software-services/web-app-development">Web App Development</a></li><li><a href="https://brainadzlive.com/software-services/enterprise-software-solutions">Enterprise Software Solutions</a></li><li><a href="https://brainadzlive.com/software-services/api-integration">API Integration</a></li><li><a href="https://brainadzlive.com/software-services/crm-development">CRM Development</a></li><li><a href="https://brainadzlive.com/software-services/erp-development">ERP Development</a></li><li><a href="https://brainadzlive.com/software-services/ui-ux-design">UI/UX Design</a></li><li><a href="https://brainadzlive.com/software-services/saas-development">SaaS Development</a></li><li><a href="https://brainadzlive.com/software-services/cloud-consulting">Cloud Consulting</a></li></ul>
   </div>
+  <div class="wrap"><details class="shelf"><summary>Apps we have already built</summary><div id="apps"></div></details></div>
 </section>
 
 <section id="work" class="work">
-  <div class="wrap head"><h2>Out in the real world</h2>
-    <div class="arrows"><button type="button" id="aprev" aria-label="Previous photos">‹</button><button type="button" id="anext" aria-label="More photos">›</button></div></div>
+  <div class="wrap head"><h2>Installed and running</h2>
+    <div class="arrows"><button type="button" id="aprev" aria-label="Previous photos"></button><button type="button" id="anext" aria-label="More photos"></button></div></div>
   <div class="strip" id="strip" tabindex="0" aria-label="Photos of installed displays"></div>
-  <div class="wrap inds"><h3>Pick your business, see the display</h3><div id="inds"></div></div>
+  <div class="wrap"><h2 class="brands">Brands That Trust <span>BrainADZ Live</span></h2><ul class="clients" id="clients"></ul></div>
+</section>
+
+<section id="industries" class="inds">
+  <div class="wrap head"><h2>Industries We Serve</h2><p>Pick yours to see the display we would start with.</p></div>
+  <div class="wrap" id="inds"></div>
 </section>
 
 <section id="why" class="why">
-  <div class="wrap">
-    <h2>500+ clients. 3,000 screens running.</h2>
-    <div class="figs">
-      <p><b>22</b> industries served</p><p><b>98%</b> customer satisfaction</p><p><b>35%</b> better operational efficiency</p><p><b>30%</b> faster response time</p><p><b>25%</b> cost saved</p>
-    </div>
-    <ul class="clients" id="clients"></ul>
-    <div class="helps">
-      <div><h3>Before it goes live</h3><p>Set-up, staff training and on-site installation support come free with your order, anywhere in India.</p></div>
-      <div><h3>After it goes live</h3><p>Help desk 24 hours, 7 days a week. On-site support for hardware. Software updates and bug fixes at no charge.</p></div>
-      <div><h3>Made in India</h3><p>Built from the ground up for Indian users, to global standards. If you need a custom size, body or feature, we design it.</p></div>
-    </div>
+  <div class="wrap helps">
+    <h2>We stay with you after the screens go up</h2>
+    <div><h3>Before it goes live</h3><p>Set-up, staff training and on-site installation support come free with your order, anywhere in India.</p></div>
+    <div><h3>After it goes live</h3><p>Help desk 24 hours, 7 days a week. On-site support for hardware. Software updates and bug fixes at no charge.</p></div>
+    <div><h3>Made around you</h3><p>If you need a custom size, body, colour or feature, we design it. Built in India to global standards.</p></div>
   </div>
 </section>
 
-<img class="lineup" src="img/lineup.webp" width="2400" height="1030" alt="The BrainADZ Live range in a red studio: an A-frame, a floor standee, an LED wall, a wayfinding table, an ordering kiosk, a charging kiosk and a teaching board" loading="lazy">
 <section id="quote" class="quote">
   <div class="wrap two">
     <div>
-      <h2>Tell us what you need</h2>
-      <p>Your list is below. Send it on WhatsApp or by email and our team will reply with a price.</p>
+      <h2>Tell Us about Your Requirement</h2>
+      <p>Choose the products and share a few details. Our team will help you plan the right setup and reply with a price.</p>
       <ul class="qlist" id="qlist"></ul>
+      <p class="talk">Prefer to talk? <a href="tel:+919211293332">+91 92112 93332</a></p>
     </div>
     <form id="qform">
-      <div class="row"><label for="qname">Your name</label><input id="qname" autocomplete="name"></div>
-      <div class="row"><label for="qcity">City</label><input id="qcity" autocomplete="address-level2"></div>
-      <div class="row"><label for="qnote">Anything else</label><textarea id="qnote" rows="3"></textarea></div>
-      <div class="send"><a class="btn white" id="qwa" target="_blank" rel="noopener" href="https://wa.me/919211293332">Send on WhatsApp</a><a class="btn line" id="qmail" href="mailto:corpsales@brainADZlive.com">Send by email</a><button type="button" class="btn line" id="qcopy">Copy the list</button></div>
+      <div class="pair"><div class="row"><label for="qname">Full name</label><input id="qname" autocomplete="name"></div>
+      <div class="row"><label for="qcomp">Company</label><input id="qcomp" autocomplete="organization"></div>
+      <div class="row"><label for="qphone">Phone number</label><input id="qphone" type="tel" autocomplete="tel"></div>
+      <div class="row"><label for="qcity">City</label><input id="qcity" autocomplete="address-level2"></div></div>
+      <div class="row"><label for="qnote">Requirement details</label><textarea id="qnote" rows="4" placeholder="Where will it go, how many screens, by when"></textarea></div>
+      <div class="send"><a class="btn" id="qwa" target="_blank" rel="noopener" href="https://wa.me/919211293332">Send on WhatsApp</a><a class="btn line" id="qmail" href="mailto:corpsales@brainadzlive.com">Send by email</a><button type="button" class="btn line" id="qcopy">Copy</button></div>
       <p class="fine" id="qsay" role="status"></p>
     </form>
-  </div>
-  <div class="wrap offices">
-    <div><h3>Call us</h3><p><a href="tel:+919211293332">+91 92112 93332</a> Sarthak Raina<br><a href="tel:+919911078143">+91 99110 78143</a> Rakesh Singh<br><a href="tel:+919211366484">+91 92113 66484</a> Anand Upadhyay<br><a href="mailto:corpsales@brainADZlive.com">corpsales@brainADZlive.com</a></p></div>
-    <div><h3>Delhi, head office</h3><p>Apex Square 3, UGF, Plot 6, Pocket B-3, Sector 17, Dwarka, New Delhi 110075</p></div>
-    <div><h3>Mumbai</h3><p>911, 9th Floor, IJMIMA Complex, Off Link Road, Mindspace, Malad West, Mumbai 400064</p></div>
-    <div><h3>Dubai</h3><p>Wood Leads Technical Services LLC (Hamdan Abid), Warehouse No. 8, Ras Al Khor Indl Area 1, Dubai</p></div>
   </div>
 </section>
 </main>
 
 <footer>
-  <div class="wrap">
-    <img src="img/logo-white.svg" alt="BrainADZ Live. From Vision to Visibility" width="190">
-    <p>Also from BrainADZ: <a href="https://www.brainadz.marketing">BrainADZ Marketing</a>, campaigns, design and film. <a href="https://www.brainadzexhibits.com">BrainADZ Exhibits</a>, exhibition stalls in India and abroad.</p>
+  <div class="wrap offices">
+    <div><h3>Delhi, head office</h3><p>Apex Square 3, UGF, Plot 6, Pocket B-3, Sector 17, Dwarka, New Delhi 110075</p></div>
+    <div><h3>Mumbai</h3><p>911, 9th Floor, IJMIMA Complex, Off Link Road, Mindspace, Malad West, Mumbai 400064</p></div>
+    <div><h3>Dubai</h3><p>Wood Leads Technical Services LLC (Hamdan Abid), Warehouse No. 8, Ras Al Khor Indl Area 1</p></div>
+    <div><h3>Thailand</h3><p>96/26, Manthana 2, Soi Si Dan 22, Bang Kaew, Bang Phli, Samut Prakan 10540</p></div>
+  </div>
+  <div class="wrap foot">
+    <img src="img/logo-white.svg" alt="BrainADZ Live. From Vision to Visibility" width="150">
+    <p><a href="mailto:corpsales@brainadzlive.com">corpsales@brainadzlive.com</a><a href="tel:+919211293332">+91 92112 93332</a><a href="tel:+919211366484">+91 92113 66484</a></p>
+    <p><a href="https://www.linkedin.com/company/brainadz-live/">LinkedIn</a><a href="https://www.instagram.com/brainadz.live/">Instagram</a><a href="https://www.facebook.com/brainadzlive">Facebook</a><a href="https://www.youtube.com/@BrainADZLive">YouTube</a></p>
+    <p><a href="https://brainadzlive.com/privacy-policy">Privacy Policy</a><a href="https://brainadzlive.com/terms-and-conditions">Terms &amp; Conditions</a><a href="https://brainadzlive.com/return-policy">Return Policy</a></p>
     <p class="fine">The café, its menu, the mall map and the orders on this page are samples. Viewing distances for LED pitch are rules of thumb; we confirm them at your site.</p>
   </div>
 </footer>
@@ -217,7 +255,7 @@
   <div class="dots" id="rcol" role="group" aria-label="Colour"></div>
   <div class="arts" id="rart" role="group" aria-label="Picture"></div>
   <label class="up" for="rfile">Use my own photo<input type="file" id="rfile" accept="image/*"></label>
-  <nav aria-label="Go to"><a href="#displays">Displays</a><a href="#led">LED walls</a><a href="#cms">CMS</a><a href="#software">Software</a><a href="#work">Our work</a><a href="#quote">Quote</a></nav>
+  <nav aria-label="Go to"><a href="#displays">Products</a><a href="#standees">Standees</a><a href="#led">LED walls</a><a href="#cms">CMS</a><a href="#software">Software</a><a href="#quote">Enquire</a></nav>
 </div>
 <noscript><style>.pin canvas{display:none}</style><p class="nojs">Turn on JavaScript to use the live displays. Call +91 92112 93332 for a catalogue.</p></noscript>
 </body>

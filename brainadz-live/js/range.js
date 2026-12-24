@@ -1,17 +1,26 @@
 // The showroom: pick a display, turn it, touch it, open it.
-import { build, applyExplode, dispose, person, T } from './models.js';
-import { Stage, feedTexture, lerp, clamp, damp, calm } from './stage.js';
+import { build, applyExplode, dispose, box, T } from './models.js';
+import { Stage, contact, feedTexture, lerp, clamp, damp, calm } from './stage.js';
 import { Feed } from './content.js';
 import { OrderApp, KioskApp, WayApp, BoardApp, drawReceipt } from './apps.js';
 import { PRODUCTS, byId } from './data.js';
-import { $, el, press, addQuote, productLine } from './ui.js';
+import { $, el, press, enquire, productLine } from './ui.js';
 
 export function range() {
   const st = new Stage($('c-range'), { fov: 28, floor: 0.2 });
   const cv = st.canvas;
   const apps = { order: new OrderApp(), kiosk: new KioskApp(), way: new WayApp(), board: new BoardApp() };
-  const man = person('#a4a7ae');
+  // height scale beside the display
+  const man = new T.Group();
+  const line = new T.MeshBasicMaterial({ color: '#8d9097' });
+  const pole = box(0.004, 1, 0.004, line);
+  const caps = [box(0.09, 0.004, 0.004, line), box(0.09, 0.004, 0.004, line)];
+  for (const o of [pole, ...caps]) o.castShadow = o.receiveShadow = false;
+  man.add(pole, ...caps);
   st.scene.add(man);
+  const tall = el('span', { className: 'dim' });
+  let ground = null;
+  let ruled = true;
 
   let P = PRODUCTS[0];
   let opt = {};
@@ -35,7 +44,7 @@ export function range() {
   /* list */
   const list = $('plist');
   PRODUCTS.forEach((p) => {
-    const b = el('button', { type: 'button', textContent: p.name, onclick: () => choose(p.id) });
+    const b = el('button', { type: 'button', onclick: () => choose(p.id) }, el('img', { src: `img/products/${p.id}.webp`, alt: '', width: 160, height: 160 }), el('span', { textContent: p.name }));
     b.dataset.id = p.id;
     list.append(b);
   });
@@ -58,16 +67,15 @@ export function range() {
     dl.replaceChildren(...rows.map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))));
   }
   function drawPanel() {
-    const kids = [el('h3', { textContent: P.name }), el('p', { textContent: P.say })];
+    const kids = [el('h3', { textContent: P.full }), el('p', { textContent: P.say })];
     if (P.sizes.length > 1) kids.push(seg('Size', P.sizes, () => opt.size, (v) => (opt.size = v), (v) => v + '″'));
     if (P.grids) kids.push(seg('Screens', P.grids, () => opt.grid, (v) => (opt.grid = v), (v) => `${v} × ${v}`));
     if (P.touch.length > 1) kids.push(seg('Type', P.touch, () => opt.touch, (v) => (opt.touch = v), (v) => (v ? 'Touch' : 'Non-touch')));
     if (P.mounts) kids.push(seg('Mount', P.mounts, () => opt.mount, (v) => (opt.mount = v), (v) => (v === 'floor' ? 'Floor' : 'Wall')));
     if (P.finishes?.length > 1) kids.push(seg('Body', P.finishes, () => opt.finish, (v) => (opt.finish = v), (v) => v[0].toUpperCase() + v.slice(1)));
     kids.push(dl);
-    kids.push(el('button', { type: 'button', className: 'btn', textContent: 'Add to my quote', onclick: () => {
-      addQuote(productLine(P.id, opt.size, opt.touch) + (P.grids ? `, ${opt.grid} × ${opt.grid}` : '') + (opt.mount === 'wall' ? ', wall mount' : ''));
-      say('Added to your quote');
+    kids.push(el('button', { type: 'button', className: 'btn', textContent: 'Enquire now', onclick: () => {
+      enquire(productLine(P.id, opt.size, opt.touch) + (P.grids ? `, ${opt.grid} × ${opt.grid}` : '') + (opt.mount === 'wall' ? ', wall mount' : ''));
     } }));
     panel.replaceChildren(...kids);
     specs();
@@ -104,9 +112,19 @@ export function range() {
     });
     // scale figure to one side
     const half = (m.width || (P.wide ? (opt.size * 0.0254 * 0.87) : 0.55)) / 2;
-    man.position.set(-(half + 0.55), 0, P.id === 'wall' ? 0.2 : -0.1);
+    man.position.set(-(half + 0.2), 0, 0);
+    ruled = !['wall', 'table'].includes(P.id) && opt.mount !== 'wall';
+    pole.scale.y = m.height;
+    pole.position.y = m.height / 2;
+    caps[1].position.y = m.height;
+    tall.textContent = `about ${m.height.toFixed(2)} m tall`;
+    $('rlabels').append(tall);
+    if (ground) st.scene.remove(ground);
+    ground = contact(half * 2 + 0.7, P.id === 'board' ? 1.6 : 1.0, 0.5);
+    st.scene.add(ground);
     specs();
     cv.classList.toggle('touching', !!app);
+    if (!near) $('step').textContent = app ? 'Step up to it' : 'Look closer';
   }
   function choose(id) {
     P = byId(id) || PRODUCTS[0];
@@ -278,8 +296,7 @@ export function range() {
       if (paper < 0.01 && !paperTo) m.receipt.mesh.visible = false;
     }
     const fade = clamp(1 - Math.max(zoom * 2, open * 5));
-    man.visible = fade > 0.05;
-    man.scale.setScalar(fade > 0.98 ? 1 : fade);
+    man.visible = ruled && fade > 0.5;
     // far view
     const asp = st.w / st.h;
     const H = m.close || Math.max(m.height, 1.75);
@@ -316,6 +333,11 @@ export function range() {
     look.lerpVectors(lookFar, look, z);
     st.camera.lookAt(look);
     st.camera.updateMatrixWorld();
+    if (man.visible) {
+      const q = st.project(v.set(man.position.x, m.height * 0.5, 0));
+      tall.style.transform = `translate(${Math.max(8, q.x - tall.offsetWidth - 10)}px,${q.y - 14}px)`;
+    }
+    tall.style.opacity = man.visible ? 1 : 0;
     // part labels
     const boxW = st.w;
     const used = [];
@@ -331,9 +353,10 @@ export function range() {
       const q = st.project(v);
       const lw = s.offsetWidth;
       const x = clamp(q.x - lw / 2, 8, boxW - lw - 8);
-      let y = q.y - 44;
-      for (let k = 0; k < 12 && used.some((u) => Math.abs(u.y - y) < 32 && x < u.x + u.w + 6 && x + lw + 6 > u.x); k++) y -= 33;
-      y = Math.max(8, y);
+      let y = Math.max(8, q.y - 44);
+      const hit = () => used.some((u) => Math.abs(u.y - y) < 32 && x < u.x + u.w + 6 && x + lw + 6 > u.x);
+      while (y > 40 && hit()) y -= 33;
+      for (let k = 0; k < 12 && hit(); k++) y += 33;
       used.push({ x, y, w: lw });
       s.style.transform = `translate(${x}px,${y}px)`;
       s.style.opacity = 1;

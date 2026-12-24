@@ -7,20 +7,22 @@ export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
 export const damp = (dt, rate) => 1 - Math.exp(-dt * rate);
 
+// a photo studio: large soft boxes, a bright ceiling and a darker floor
 function envScene() {
   const s = new T.Scene();
-  s.background = new T.Color('#8b8e96');
-  const lamp = (w, h, x, y, z, i) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(i, i, i), side: T.DoubleSide }));
+  s.background = new T.Color('#5d6066');
+  const lamp = (w, h, x, y, z, i, tint = '#ffffff') => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(i), side: T.DoubleSide }));
     m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
     s.add(m);
   };
-  lamp(6, 3, 0, 6, 2, 7);
-  lamp(1.4, 7, -6, 1, 3, 6);
-  lamp(1.4, 7, 6, 1, 2, 4);
-  lamp(8, 2, 0, 1, -7, 1.4);
-  lamp(30, 30, 0, -5, 0, 0.35);
+  lamp(9, 5, 0, 7, 1, 4.6);
+  lamp(2.6, 8, -7, 1.5, 3, 7, '#fff6ea');
+  lamp(0.7, 8, -5.4, 1.5, 6, 3);
+  lamp(2, 8, 7, 1.5, 1, 4, '#eef4ff');
+  lamp(10, 3, 0, 2, -8, 2);
+  lamp(30, 30, 0, -5, 0, 0.3);
   return s;
 }
 
@@ -29,25 +31,27 @@ export class Stage {
     this.canvas = canvas;
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(0, 0);
-    this.renderer.toneMapping = T.NoToneMapping;
+    this.renderer.toneMapping = T.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.02;
     this.maxDpr = dpr;
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(fov, 1, 0.02, 200);
     const pm = new T.PMREMGenerator(this.renderer);
     this.scene.environment = pm.fromScene(envScene(), 0.03).texture;
-    this.scene.environmentIntensity = 0.75;
+    this.scene.environmentIntensity = 0.95;
     pm.dispose();
-    this.key = new T.DirectionalLight('#ffffff', 2.1);
+    this.key = new T.DirectionalLight('#fff7ee', 1.5);
     this.key.position.set(-3, 6, 5);
     this.scene.add(this.key, this.key.target);
     if (shadows) {
       this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = T.PCFSoftShadowMap;
+      this.renderer.shadowMap.type = T.VSMShadowMap;
       this.key.castShadow = true;
       this.key.shadow.mapSize.set(1024, 1024);
-      this.key.shadow.radius = 5;
-      this.key.shadow.bias = -0.0006;
-      this.key.shadow.normalBias = 0.01;
+      this.key.shadow.radius = 14;
+      this.key.shadow.blurSamples = 20;
+      this.key.shadow.bias = -0.0004;
+      this.key.shadow.normalBias = 0.02;
       this.shadowBox(4);
       this.floor = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: floor }));
       this.floor.rotation.x = -Math.PI / 2;
@@ -125,6 +129,27 @@ export class Stage {
     const p = v.clone().project(this.camera);
     return { x: ((p.x + 1) / 2) * this.w, y: ((1 - p.y) / 2) * this.h, front: p.z < 1 };
   }
+}
+
+// soft contact shadow under a display, w × d metres
+let blob;
+export function contact(w, d, strength = 0.55) {
+  if (!blob) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 6, 64, 64, 63);
+    g.addColorStop(0, '#000000ff');
+    g.addColorStop(0.45, '#00000088');
+    g.addColorStop(1, '#00000000');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    blob = new T.CanvasTexture(c);
+  }
+  const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: blob, transparent: true, opacity: strength, depthWrite: false, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.003;
+  return m;
 }
 
 // texture that follows a Feed / App canvas

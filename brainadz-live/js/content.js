@@ -3,7 +3,7 @@
 
 export const RED = '#c82026';
 export const NAVY = '#233e85';
-export const FONT = '"Jost Variable", Jost, Futura, "Century Gothic", sans-serif';
+export const FONT = '"Inter Variable", "Helvetica Neue", Arial, sans-serif';
 
 export const DEFAULTS = {
   tpl: 'offer',
@@ -49,7 +49,7 @@ export function inkOn(hex) {
 
 /* ---------- text ---------- */
 export function font(c, size, weight = 700) {
-  c.font = `${weight} ${size}px ${FONT}`;
+  c.font = `${Math.min(weight, 640)} ${size}px ${FONT}`;
 }
 // Largest size at which the text wraps into the box. Returns {size, lines}.
 export function fit(c, text, w, h, { max = 400, min = 8, weight = 750, lead = 0.98 } = {}) {
@@ -98,262 +98,112 @@ export function rr(c, x, y, w, h, r) {
   c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
 }
 
-/* ---------- illustrations, each drawn in a -50..50 box ---------- */
-const P = (c, fill, fn) => {
-  c.fillStyle = fill;
-  c.beginPath();
-  fn();
-  c.fill();
+/* ---------- photographs: rendered in Blender, transparent background ---------- */
+const PHOTOS = {
+  latte: 'img/food/latte.webp',
+  burger: 'img/food/burger.webp',
+  fries: 'img/food/fries.webp',
+  thali: 'img/food/thali.webp',
+  dosa: 'img/food/dosa.webp',
+  kulfi: 'img/food/kulfi.webp',
+  chair: 'img/food/chair.webp',
+  silk: 'img/food/silk.webp',
+  diya: 'img/food/diya.webp',
 };
-export const art = {
-  latte(c, t = 0) {
-    // glass
-    c.save();
-    c.beginPath();
-    c.moveTo(-23, -34);
-    c.lineTo(23, -34);
-    c.lineTo(17, 44);
-    c.quadraticCurveTo(16, 48, 12, 48);
-    c.lineTo(-12, 48);
-    c.quadraticCurveTo(-16, 48, -17, 44);
-    c.closePath();
-    c.fillStyle = '#ffffff55';
-    c.fill();
-    c.clip();
-    const g = c.createLinearGradient(0, -22, 0, 48);
-    g.addColorStop(0, '#5b2f18');
-    g.addColorStop(0.35, '#8d5328');
-    g.addColorStop(0.62, '#d9a56c');
-    g.addColorStop(1, '#f8ead4');
-    c.fillStyle = g;
-    c.fillRect(-30, -22 + Math.sin(t * 1.6) * 0.8, 60, 80);
-    // milk swirls
-    c.strokeStyle = '#fff3df';
-    c.lineWidth = 4;
-    c.globalAlpha = 0.7;
-    for (let i = 0; i < 3; i++) {
-      c.beginPath();
-      for (let y = -6; y < 34; y += 2) c.lineTo(-12 + i * 12 + Math.sin(y * 0.16 + t * 1.2 + i * 2) * 6, y);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-    // ice
-    [[-14, -24, 0.3], [5, -28, -0.25], [-4, -10, 0.7]].forEach(([x, y, a], i) => {
-      c.save();
-      c.translate(x + 5, y + 6 + Math.sin(t * 1.6 + i) * 1.4);
-      c.rotate(a + Math.sin(t + i) * 0.08);
-      c.fillStyle = '#ffffff9c';
-      rr(c, -8, -8, 16, 16, 3);
-      c.fill();
-      c.fillStyle = '#ffffffaa';
-      rr(c, -6, -6, 6, 4, 2);
-      c.fill();
-      c.restore();
-    });
-    c.fillStyle = '#ffffff60';
-    c.fillRect(-18, -34, 5, 84);
-    c.restore();
-    c.save();
-    c.translate(6, -34);
-    c.rotate(0.24);
-    c.fillStyle = '#17181c';
-    c.fillRect(-2, -20, 4.5, 30);
-    c.restore();
-    c.strokeStyle = '#ffffffcc';
-    c.lineWidth = 1.6;
-    c.beginPath();
-    c.ellipse(0, -34, 23, 4, 0, 0, 7);
-    c.stroke();
-  },
-  burger(c, t = 0) {
-    const lift = (Math.sin(t * 1.5) * 0.5 + 0.5) * 5;
-    P(c, '#b9682a', () => c.roundRect(-40, 24, 80, 16, [5, 5, 14, 14]));
-    P(c, '#d98a3d', () => c.roundRect(-40, 22, 80, 8, 4));
-    P(c, '#f6efdc', () => c.roundRect(-39, 11, 78, 12, 4));
-    P(c, '#d9b98a', () => {
-      for (let i = 0; i < 6; i++) c.ellipse(-30 + i * 12, 17, 3.5, 1.4, 0, 0, 7);
-    });
-    P(c, '#ffc531', () => {
-      c.moveTo(-42, 8 - lift * 0.3);
-      c.lineTo(42, 8 - lift * 0.3);
-      c.lineTo(28, 14);
-      c.lineTo(16, 9);
-      c.lineTo(4, 17);
-      c.lineTo(-10, 9);
-      c.lineTo(-24, 15);
-    });
-    P(c, '#d5332b', () => c.roundRect(-36, 0 - lift * 0.5, 34, 7, 3));
-    P(c, '#e2463a', () => c.roundRect(2, 0 - lift * 0.5, 34, 7, 3));
-    c.fillStyle = '#5da832';
-    c.beginPath();
-    c.moveTo(-44, -2 - lift);
-    for (let i = 0; i <= 11; i++) c.quadraticCurveTo(-44 + i * 8 - 4, (i % 2 ? 7 : 4) - lift, -44 + i * 8, -1 - lift);
-    c.lineTo(42, -7 - lift);
-    c.lineTo(-42, -7 - lift);
-    c.fill();
-    c.save();
-    c.translate(0, -lift * 1.6);
-    const g = c.createLinearGradient(0, -44, 0, -4);
-    g.addColorStop(0, '#efae58');
-    g.addColorStop(1, '#c4702b');
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(-41, -6);
-    c.bezierCurveTo(-42, -56, 42, -56, 41, -6);
-    c.quadraticCurveTo(41, -3, 37, -3);
-    c.lineTo(-37, -3);
-    c.quadraticCurveTo(-41, -3, -41, -6);
-    c.fill();
-    c.fillStyle = '#fff2d2';
-    [[-22, -24, 0.5], [-8, -35, 0.2], [9, -31, -0.4], [22, -22, -0.7], [-2, -22, 0], [13, -17, 0.4], [-15, -14, -0.3]].forEach(([x, y, a]) => {
-      c.beginPath();
-      c.ellipse(x, y, 3, 1.7, a, 0, 7);
-      c.fill();
-    });
-    c.restore();
-  },
-  fries(c, t = 0) {
-    for (let i = 0; i < 9; i++) {
-      c.save();
-      c.translate(-26 + i * 6.5, 4);
-      c.rotate((i - 4) * 0.055 + Math.sin(t * 1.4 + i) * 0.02);
-      const h = 38 + ((i * 37) % 17);
-      c.fillStyle = i % 2 ? '#ffd257' : '#f4b62f';
-      rr(c, -3.4, -h, 6.8, h + 8, 1.6);
-      c.fill();
-      c.restore();
-    }
-    P(c, '#ffffff', () => {
-      c.moveTo(-34, -8);
-      c.quadraticCurveTo(0, 12, 34, -8);
-      c.lineTo(26, 46);
-      c.lineTo(-26, 46);
-    });
-    P(c, '#c82026', () => {
-      c.moveTo(-32, 6);
-      c.quadraticCurveTo(0, 26, 32, 6);
-      c.lineTo(26, 46);
-      c.lineTo(-26, 46);
-    });
-  },
-  dosa(c, t = 0) {
-    P(c, '#f2f3f0', () => c.ellipse(0, 16, 48, 24, 0, 0, 7));
-    P(c, '#d8dbd4', () => c.ellipse(0, 16, 40, 18, 0, 0, 7));
-    P(c, '#f2f3f0', () => c.ellipse(0, 15, 39, 17, 0, 0, 7));
-    c.save();
-    c.translate(-2, 5);
-    c.rotate(-0.16);
-    const g = c.createLinearGradient(0, -14, 0, 14);
-    g.addColorStop(0, '#f3b660');
-    g.addColorStop(0.5, '#d58330');
-    g.addColorStop(1, '#a95a1c');
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(-46, 4);
-    c.quadraticCurveTo(-44, -13, -30, -13);
-    c.lineTo(38, -9);
-    c.quadraticCurveTo(49, -4, 44, 8);
-    c.quadraticCurveTo(0, 18, -40, 13);
-    c.closePath();
-    c.fill();
-    c.strokeStyle = '#8f4a1677';
-    c.lineWidth = 1;
-    for (let i = 0; i < 5; i++) {
-      c.beginPath();
-      c.moveTo(-38, -7 + i * 4);
-      c.quadraticCurveTo(0, -5 + i * 4.4, 40, -5 + i * 3);
-      c.stroke();
-    }
-    c.restore();
-    [[-22, 28, '#ffffff', '#f3efe2'], [0, 32, '#fff', '#d9572a'], [22, 28, '#fff', '#5da832']].forEach(([x, y, a, b], i) => {
-      P(c, a, () => c.ellipse(x, y, 9.5, 6, 0, 0, 7));
-      P(c, b, () => c.ellipse(x, y - 0.5 + Math.sin(t * 2 + i) * 0.2, 7.4, 4.2, 0, 0, 7));
-    });
-  },
-  thali(c, t = 0) {
-    P(c, '#9aa1ab', () => c.ellipse(0, 6, 48, 40, 0, 0, 7));
-    P(c, '#dfe3e8', () => c.ellipse(0, 4, 47, 39, 0, 0, 7));
-    P(c, '#c3c9d1', () => c.ellipse(0, 4, 41, 33, 0, 0, 7));
-    [[-24, -10, '#d9572a'], [0, -19, '#e8b13a'], [24, -10, '#5b8f31'], [30, 11, '#fff8ea']].forEach(([x, y, k], i) => {
-      P(c, '#f3f5f7', () => c.ellipse(x, y, 11.5, 9.5, 0, 0, 7));
-      P(c, k, () => c.ellipse(x, y, 9, 7.2, 0, 0, 7));
-      P(c, '#ffffff66', () => c.ellipse(x - 3 + Math.sin(t + i) * 1.5, y - 2, 2.6, 1.2, 0, 0, 7));
-    });
-    P(c, '#fffdf6', () => c.ellipse(-20, 14, 14, 10, 0.2, 0, 7));
-    P(c, '#e2ab62', () => c.ellipse(9, 16, 17, 13, 0, 0, 7));
-    P(c, '#b36c2b', () => {
-      [[3, 11], [13, 14], [8, 21], [16, 21], [-1, 18]].forEach(([x, y]) => {
-        c.moveTo(x, y);
-        c.ellipse(x, y, 2.4, 1.8, 0, 0, 7);
-      });
-    });
-  },
-  kulfi(c, t = 0) {
-    c.save();
-    c.rotate(Math.sin(t * 1.2) * 0.07);
-    P(c, '#d9b27a', () => c.roundRect(-4, 20, 8, 28, 4));
-    const g = c.createLinearGradient(-18, 0, 18, 0);
-    g.addColorStop(0, '#ffb52c');
-    g.addColorStop(1, '#f28c18');
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(-13, -34);
-    c.quadraticCurveTo(0, -50, 13, -34);
-    c.lineTo(20, 20);
-    c.quadraticCurveTo(0, 28, -20, 20);
-    c.closePath();
-    c.fill();
-    P(c, '#ffd98a', () => c.roundRect(-10, -30, 5, 42, 3));
-    P(c, '#6fa23a', () => {
-      [[2, -22], [9, -6], [-1, 4], [8, 12], [0, -9]].forEach(([x, y], i) => {
-        c.moveTo(x, y);
-        c.ellipse(x, y, 2.6, 1.3, i, 0, 7);
-      });
-    });
-    c.restore();
-  },
-  shoe(c, t = 0) {
-    c.save();
-    c.rotate(-0.14 + Math.sin(t * 1.3) * 0.04);
-    P(c, '#ffffff', () => c.roundRect(-47, 17, 94, 13, [5, 10, 7, 7]));
-    P(c, '#d4d7dd', () => c.rect(-47, 25, 92, 2));
-    P(c, '#17181c', () => {
-      c.moveTo(-46, 18);
-      c.lineTo(-44, -18);
-      c.quadraticCurveTo(-34, -10, -22, -20);
-      c.quadraticCurveTo(-8, 2, 22, 4);
-      c.quadraticCurveTo(45, 6, 46, 18);
-    });
-    P(c, '#ffffff', () => {
-      c.moveTo(-36, 12);
-      c.quadraticCurveTo(-12, 16, 12, 1);
-      c.quadraticCurveTo(-8, 7, -28, -2);
-    });
-    c.strokeStyle = '#fff';
-    c.lineWidth = 2.4;
-    for (let i = 0; i < 4; i++) {
-      c.beginPath();
-      c.moveTo(-18 + i * 8, -14 + i * 5);
-      c.lineTo(-10 + i * 8, -18 + i * 5);
-      c.stroke();
-    }
-    c.restore();
-  },
-};
+const pics = {};
+export const picsReady = Promise.all(
+  Object.entries(PHOTOS).map(([k, src]) => {
+    const im = new Image();
+    im.src = src;
+    return im.decode().then(() => (pics[k] = im)).catch(() => {});
+  }),
+);
 export const ARTS = [
-  ['latte', 'Coffee'],
-  ['burger', 'Burger'],
-  ['thali', 'Thali'],
-  ['dosa', 'Dosa'],
-  ['kulfi', 'Kulfi'],
-  ['shoe', 'Sneaker'],
+  ['latte', 'Iced latte'],
+  ['burger', 'Paneer burger'],
+  ['thali', 'Lunch thali'],
+  ['dosa', 'Masala dosa'],
+  ['kulfi', 'Mango kulfi'],
+  ['chair', 'Lounge chair'],
 ];
-export function drawArt(c, name, x, y, size, t) {
+// draws the photo centred on x, y inside a square of the given size
+export function drawArt(c, name, x, y, size) {
+  const im = pics[name];
+  if (!im) return;
+  const k = size / Math.max(im.width, im.height);
+  c.drawImage(im, x - (im.width * k) / 2, y - (im.height * k) / 2, im.width * k, im.height * k);
+}
+// the photo standing on a surface: its lowest edge sits on y
+export function standArt(c, name, x, y, w, h) {
+  const im = pics[name];
+  if (!im) return;
+  const k = Math.min(w / im.width, h / im.height);
+  const iw = im.width * k;
+  const ih = im.height * k;
   c.save();
-  c.translate(x, y);
-  c.scale(size / 100, size / 100);
-  (art[name] || art.latte)(c, t);
+  c.translate(x, y - ih * 0.03);
+  c.scale(1, 0.13);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, iw * 0.62);
+  g.addColorStop(0, '#000000b0');
+  g.addColorStop(0.55, '#00000055');
+  g.addColorStop(1, '#00000000');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, iw * 0.62, 0, 7);
+  c.fill();
   c.restore();
+  c.drawImage(im, x - iw / 2, y - ih, iw, ih);
+}
+// seamless paper studio in the brand colour
+export function backdrop(c, w, h, colour, fx = 0.5, fy = 0.6, line = 0.78) {
+  c.fillStyle = mix(colour, '#000000', 0.28);
+  c.fillRect(0, 0, w, h);
+  const R = Math.max(w, h) * 0.75;
+  let g = c.createRadialGradient(w * fx, h * fy, 0, w * fx, h * fy, R);
+  g.addColorStop(0, mix(colour, '#ffffff', 0.2));
+  g.addColorStop(0.45, colour);
+  g.addColorStop(1, mix(colour, '#000000', 0.42));
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+  g = c.createLinearGradient(0, h * (line - 0.05), 0, h);
+  g.addColorStop(0, '#00000000');
+  g.addColorStop(0.18, '#00000026');
+  g.addColorStop(0.5, '#ffffff12');
+  g.addColorStop(1, '#00000030');
+  c.fillStyle = g;
+  c.fillRect(0, h * (line - 0.05), w, h);
+}
+// a photo filling the canvas, drifting slowly; tint multiplies the brand colour into it
+const tints = new Map();
+function cover(c, name, w, h, t, tint) {
+  let im = pics[name];
+  if (!im) {
+    c.fillStyle = mix(tint || '#3a1608', '#000000', 0.45);
+    c.fillRect(0, 0, w, h);
+    return;
+  }
+  if (tint) {
+    const key = name + tint;
+    if (!tints.has(key)) {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 640;
+      const x = cv.getContext('2d');
+      x.drawImage(im, 0, 0, 640, 640);
+      x.globalCompositeOperation = 'multiply';
+      x.fillStyle = mix(tint, '#ffffff', 0.12);
+      x.fillRect(0, 0, 640, 640);
+      x.globalCompositeOperation = 'screen';
+      x.fillStyle = mix(tint, '#000000', 0.78);
+      x.fillRect(0, 0, 640, 640);
+      if (tints.size > 12) tints.delete(tints.keys().next().value);
+      tints.set(key, cv);
+    }
+    im = tints.get(key);
+  }
+  const s = Math.max(w / im.width, h / im.height) * (1.14 + Math.sin(t * 0.16) * 0.06);
+  const dx = Math.sin(t * 0.21) * 0.5 + 0.5;
+  const dy = Math.cos(t * 0.17) * 0.5 + 0.5;
+  c.drawImage(im, (w - im.width * s) * dx, (h - im.height * s) * dy, im.width * s, im.height * s);
 }
 
 /* ---------- templates: draw(ctx, w, h, time, design) ---------- */
@@ -362,193 +212,114 @@ const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 export const templates = {
   offer(c, w, h, t, d) {
     const wide = w > h * 1.15;
+    const q = Math.min(w, h);
+    const loop = t % 10;
     const ink = inkOn(d.colour);
-    const loop = t % 9;
-    c.fillStyle = d.colour;
-    c.fillRect(0, 0, w, h);
-    const cx = wide ? w * 0.74 : w * 0.5;
-    const cy = wide ? h * 0.54 : h * 0.63;
-    const R = wide ? h * 0.44 : w * 0.47;
-    c.fillStyle = mix(d.colour, '#ffffff', 0.2);
-    c.beginPath();
-    c.arc(cx, cy, R * ease(loop * 1.4), 0, 7);
-    c.fill();
-    c.fillStyle = mix(d.colour, '#ffffff', 0.34);
-    c.beginPath();
-    c.arc(cx, cy, R * 0.72 * ease(loop * 1.4 - 0.2), 0, 7);
-    c.fill();
-    c.fillStyle = '#00000026';
-    c.beginPath();
-    c.ellipse(cx, cy + R * 0.78, R * 0.5, R * 0.09, 0, 0, 7);
-    c.fill();
-    const s = ease(loop * 1.3 - 0.3);
-    drawArt(c, d.art, cx, cy + (1 - s) * h * 0.4 + Math.sin(t * 1.5) * R * 0.02, R * 1.62, t);
-    const m = Math.min(w, h) * 0.075;
+    const m = q * 0.08;
+    backdrop(c, w, h, d.colour, wide ? 0.72 : 0.5, 0.58, wide ? 0.8 : 0.79);
+    const s = ease(loop * 0.9);
+    c.globalAlpha = s;
+    if (wide) standArt(c, d.art, w * 0.72, h * (0.93 + (1 - s) * 0.03), w * 0.5, h * 0.8);
+    else standArt(c, d.art, w * 0.5, h * (0.865 + (1 - s) * 0.02), w * 0.9, h * 0.53);
     c.fillStyle = ink;
-    const k = ease(loop * 1.5);
-    c.globalAlpha = k;
-    if (wide) block(c, d.headline, m - (1 - k) * m, h * 0.2, w * 0.46, h * 0.52, { weight: 800 });
-    else block(c, d.headline, m - (1 - k) * m, m * 2.3, w - m * 2, h * 0.235, { weight: 800 });
-    c.globalAlpha = 1;
-    font(c, Math.min(w, h) * 0.05, 600);
+    c.textBaseline = 'alphabetic';
     c.textAlign = 'left';
-    c.fillText(d.brand, m, m * 1.5);
-    // price disc
+    c.globalAlpha = 0.86;
+    font(c, q * 0.044, 550);
+    c.fillText(d.brand, m, m * 1.55);
+    const k = ease(loop * 1.1 - 0.15);
+    c.globalAlpha = k;
+    const b = wide
+      ? block(c, d.headline, m, h * 0.24, w * 0.4, h * 0.36, { weight: 620, lead: 1.02 })
+      : block(c, d.headline, m, m * 2.5, w - m * 2, h * 0.17, { weight: 620, lead: 1.02 });
     if (d.offer) {
-      const pr = (wide ? h * 0.19 : w * 0.185) * ease(loop * 1.6 - 1.1) * (1 + Math.sin(t * 3) * 0.02);
-      const px = wide ? w * 0.555 : w * 0.79;
-      const py = wide ? h * 0.8 : h * 0.87;
-      if (pr > 2) {
-        c.fillStyle = ink === '#ffffff' ? '#ffffff' : '#17181c';
-        c.beginPath();
-        c.arc(px, py, pr, 0, 7);
-        c.fill();
-        c.fillStyle = ink === '#ffffff' ? mix(d.colour, '#000000', 0.12) : '#ffffff';
-        block(c, d.offer, px - pr * 0.78, py - pr * 0.5, pr * 1.56, pr, { align: 'center', valign: 'middle', weight: 800, max: pr * 0.85 });
-      }
+      font(c, wide ? h * 0.13 : w * 0.125, 420);
+      c.globalAlpha = ease(loop * 1.1 - 0.5);
+      c.fillText(d.offer, m, b.bottom + (wide ? h * 0.15 : w * 0.125));
     }
-    if (!wide) {
-      font(c, w * 0.05, 600);
-      c.fillStyle = ink;
-      c.textAlign = 'left';
-      c.fillText('Today, at the counter', m, h - m * 1.1);
-    }
+    c.globalAlpha = 0.86;
+    font(c, q * 0.036, 500);
+    c.fillText(d.art === 'chair' ? 'In the showroom now' : 'Freshly made, all day', m, h - m * 0.85);
+    c.globalAlpha = 1;
   },
   ribbon(c, w, h, t, d) {
-    const deep = mix(d.colour, '#05070f', 0.72);
-    c.fillStyle = deep;
-    c.fillRect(0, 0, w, h);
-    const n = 9;
-    for (let i = 0; i < n; i++) {
-      const k = i / (n - 1);
-      const g = c.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, mix(d.colour, '#ffffff', 0.05 + k * 0.5));
-      g.addColorStop(0.55, mix(d.colour, '#05070f', 0.3 - k * 0.2));
-      g.addColorStop(1, mix(d.colour, '#ffffff', k * 0.75));
-      c.fillStyle = g;
-      c.globalAlpha = 0.32;
-      c.beginPath();
-      const L = 26;
-      for (let j = 0; j <= L; j++) {
-        const u = j / L;
-        const y = h * (0.12 + k * 0.62) + Math.sin(u * 4.2 + t * 0.55 + k * 2.6) * h * 0.17 + Math.cos(u * 2.1 - t * 0.35 + k) * h * 0.08;
-        c.lineTo(u * w, y);
-      }
-      for (let j = L; j >= 0; j--) {
-        const u = j / L;
-        const y = h * (0.2 + k * 0.66) + Math.sin(u * 3.6 + t * 0.48 + k * 3.1 + 0.7) * h * 0.19;
-        c.lineTo(u * w, y);
-      }
-      c.fill();
-    }
-    c.globalAlpha = 1;
+    cover(c, 'silk', w, h, t, d.colour);
+    const q = Math.min(w, h);
     c.fillStyle = '#fff';
-    const m = Math.min(w, h) * 0.08;
-    block(c, d.brand, m, h * 0.36, w - 2 * m, h * 0.28, { align: 'center', valign: 'middle', weight: 750, max: Math.min(w, h) * 0.3 });
+    block(c, d.brand, w * 0.1, h * 0.34, w * 0.8, h * 0.3, { align: 'center', valign: 'middle', weight: 600, max: q * 0.24 });
   },
   welcome(c, w, h, t, d) {
-    const ink = inkOn(d.colour);
-    c.fillStyle = d.colour;
+    cover(c, 'silk', w, h, t, d.colour);
+    const q = Math.min(w, h);
+    const m = q * 0.09;
+    const g = c.createLinearGradient(0, 0, 0, h * 0.6);
+    g.addColorStop(0, mix(d.colour, '#000000', 0.5) + 'cc');
+    g.addColorStop(1, '#00000000');
+    c.fillStyle = g;
     c.fillRect(0, 0, w, h);
-    const cx = w / 2;
-    const cy = h * 0.98;
-    c.fillStyle = mix(d.colour, '#ffffff', 0.13);
-    const R = Math.hypot(w, h);
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2 + t * 0.07;
-      c.beginPath();
-      c.moveTo(cx, cy);
-      c.arc(cx, cy, R, a, a + Math.PI / 18);
-      c.fill();
-    }
-    for (let i = 3; i > 0; i--) {
-      c.fillStyle = mix(d.colour, '#ffffff', 0.16 + (3 - i) * 0.17);
-      c.beginPath();
-      c.arc(cx, cy, Math.min(w, h) * (0.15 + i * 0.11 + Math.sin(t * 1.4 + i) * 0.012), 0, 7);
-      c.fill();
-    }
-    c.fillStyle = ink;
-    const m = Math.min(w, h) * 0.09;
-    font(c, Math.min(w, h) * 0.085, 500);
-    c.textAlign = 'center';
-    c.fillText('Welcome to', cx, h * 0.2);
-    block(c, d.brand, m, h * 0.235, w - 2 * m, h * 0.3, { align: 'center', weight: 800, max: Math.min(w, h) * 0.32 });
+    c.fillStyle = '#fff';
+    c.textAlign = 'left';
+    font(c, q * 0.07, 420);
+    c.fillText('Welcome to', m, h * 0.15);
+    block(c, d.brand, m, h * 0.15 + q * 0.055, w - 2 * m, h * 0.28, { weight: 620, max: q * 0.19, lead: 1.02 });
+    const now = new Date();
+    font(c, q * 0.13, 300);
+    c.fillText(now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }), m, h - m * 1.75);
+    font(c, q * 0.042, 500);
+    c.fillText(now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }), m, h - m * 1.0);
   },
   menu(c, w, h, t, d) {
-    c.fillStyle = '#14151a';
+    c.fillStyle = '#16171a';
     c.fillRect(0, 0, w, h);
-    const m = Math.min(w, h) * 0.07;
+    const q = Math.min(w, h);
+    const m = q * 0.075;
     const wide = w > h * 1.15;
-    c.fillStyle = d.colour;
-    const headH = wide ? h * 0.2 : h * 0.13;
-    c.fillRect(0, 0, w, headH);
-    c.fillStyle = inkOn(d.colour);
-    block(c, d.brand, m, headH * 0.22, w - 2 * m, headH * 0.6, { weight: 800, valign: 'middle' });
-    const cols = wide ? 2 : 1;
+    const cols = wide ? (w > h * 2 ? 3 : 2) : 1;
     const rows = Math.ceil(MENU.length / cols);
-    const hi = Math.floor(t / 2.4) % MENU.length;
+    const headH = wide ? h * 0.2 : h * 0.13;
+    c.fillStyle = '#fff';
+    block(c, d.brand, m, headH * 0.28, w * 0.66, headH * 0.5, { weight: 620, valign: 'middle' });
+    c.fillStyle = d.colour;
+    c.fillRect(m, headH - 2, w - 2 * m, Math.max(2, q * 0.006));
+    const hi = Math.floor(t / 2.8) % MENU.length;
+    const cw = (w - m * (cols + 1)) / cols;
+    const rh = (h - headH - m * 0.6) / rows;
     MENU.forEach((it, i) => {
-      const col = Math.floor(i / rows);
-      const cw = (w - m * (cols + 1)) / cols;
-      const x = m + col * (cw + m);
-      const rh = (h - headH - m) / rows;
-      const y = headH + m * 0.5 + (i % rows) * rh;
+      const x = m + Math.floor(i / rows) * (cw + m);
+      const y = headH + (i % rows) * rh;
       const out = live.soldOut.has(it.id);
-      if (i === hi && !out) {
-        c.fillStyle = '#ffffff14';
-        rr(c, x - m * 0.4, y + rh * 0.06, cw + m * 0.8, rh * 0.88, m * 0.4);
-        c.fill();
-      }
-      const s = Math.min(rh * 0.72, cw * 0.3);
-      c.globalAlpha = out ? 0.35 : 1;
-      drawArt(c, it.art, x + s / 2, y + rh / 2, s * (i === hi ? 1.06 : 0.94), i === hi ? t : 0);
+      const s = Math.min(rh * 0.86, cw * 0.36);
+      c.globalAlpha = out ? 0.3 : 1;
+      drawArt(c, it.art, x + s / 2, y + rh / 2, s * (i === hi && !out ? 1.05 : 0.95));
       c.fillStyle = '#fff';
       c.textAlign = 'left';
-      let fs = Math.min(rh * 0.26, cw * 0.088);
-      font(c, fs, 600);
-      c.fillText(it.name, x + s + m * 0.5, y + rh * 0.48);
-      font(c, fs * 1.05, 750);
-      c.fillStyle = out ? '#ffffff' : mix(d.colour, '#ffffff', 0.45);
-      c.fillText(out ? 'Sold out' : '₹' + it.price, x + s + m * 0.5, y + rh * 0.48 + fs * 1.2);
+      const fs = Math.min(rh * 0.21, cw * 0.085);
+      font(c, fs, 560);
+      c.fillText(it.name, x + s + m * 0.5, y + rh * 0.47);
+      font(c, fs, 420);
+      c.fillStyle = '#c9ccd2';
+      c.fillText(out ? 'Sold out' : '₹' + it.price, x + s + m * 0.5, y + rh * 0.47 + fs * 1.3);
       c.globalAlpha = 1;
+      if ((i + 1) % rows) {
+        c.fillStyle = '#ffffff1c';
+        c.fillRect(x, y + rh, cw, 1.5);
+      }
     });
   },
   festival(c, w, h, t, d) {
-    const deep = mix(d.colour, '#1a0508', 0.55);
-    c.fillStyle = deep;
-    c.fillRect(0, 0, w, h);
-    const cx = w / 2;
-    const cy = h * 0.5;
-    const R = Math.max(w, h) * 0.62;
-    const cols = ['#f7a21b', '#ffd04a', mix(d.colour, '#ffffff', 0.15), '#fff3d8', '#e2571e'];
-    for (let ring = 7; ring > 0; ring--) {
-      const r = (R * ring) / 7;
-      const n = 8 + ring * 4;
-      c.save();
-      c.translate(cx, cy);
-      c.rotate((ring % 2 ? 1 : -1) * t * 0.09);
-      c.fillStyle = cols[ring % cols.length];
-      for (let i = 0; i < n; i++) {
-        c.rotate((Math.PI * 2) / n);
-        c.beginPath();
-        c.ellipse(0, -r + R * 0.05, (r / n) * 2.5, R * 0.075, 0, 0, 7);
-        c.fill();
-      }
-      c.fillStyle = ring % 2 ? deep : mix(deep, d.colour, 0.5);
-      c.beginPath();
-      c.arc(0, 0, r - R * 0.045, 0, 7);
-      c.fill();
-      c.restore();
-    }
+    cover(c, 'diya', w, h, t);
     const q = Math.min(w, h);
-    c.fillStyle = deep;
-    c.beginPath();
-    c.arc(cx, cy, q * 0.37, 0, 7);
-    c.fill();
-    c.fillStyle = '#fff';
-    block(c, d.headline, cx - q * 0.29, cy - q * 0.2, q * 0.58, q * 0.26, { align: 'center', valign: 'middle', weight: 800 });
-    c.fillStyle = '#ffd04a';
-    block(c, d.offer || d.brand, cx - q * 0.24, cy + q * 0.09, q * 0.48, q * 0.13, { align: 'center', valign: 'middle', weight: 700 });
+    const g = c.createLinearGradient(0, 0, 0, h * 0.62);
+    g.addColorStop(0, '#140602ee');
+    g.addColorStop(0.6, '#14060288');
+    g.addColorStop(1, '#14060200');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    const m = q * 0.09;
+    c.fillStyle = '#fff4e2';
+    const b = block(c, d.headline, m, h * 0.09, w - 2 * m, h * 0.25, { align: 'center', weight: 560, max: q * 0.17, lead: 1.04 });
+    c.fillStyle = '#ffc46b';
+    if (d.offer) block(c, d.offer, m, b.bottom + q * 0.02, w - 2 * m, h * 0.11, { align: 'center', weight: 420, max: q * 0.1 });
   },
   photo(c, w, h, t, d) {
     if (!d.image) return templates.offer(c, w, h, t, d);
@@ -556,13 +327,15 @@ export const templates = {
     const z = 1.06 + Math.sin(t * 0.25) * 0.05;
     const s = Math.max(w / im.width, h / im.height) * z;
     c.drawImage(im, (w - im.width * s) / 2, (h - im.height * s) / 2, im.width * s, im.height * s);
-    const bh = h * (w > h ? 0.3 : 0.2);
-    c.fillStyle = d.colour;
-    c.fillRect(0, h - bh, w, bh);
-    c.fillStyle = inkOn(d.colour);
-    const m = Math.min(w, h) * 0.06;
-    block(c, d.headline, m, h - bh + bh * 0.2, w * (d.offer ? 0.62 : 0.88), bh * 0.62, { weight: 800, valign: 'middle' });
-    if (d.offer) block(c, d.offer, w * 0.68, h - bh + bh * 0.2, w * 0.32 - m, bh * 0.62, { weight: 800, align: 'right', valign: 'middle' });
+    const m = Math.min(w, h) * 0.08;
+    const g = c.createLinearGradient(0, h * 0.5, 0, h);
+    g.addColorStop(0, '#00000000');
+    g.addColorStop(1, '#000000d0');
+    c.fillStyle = g;
+    c.fillRect(0, h * 0.5, w, h * 0.5);
+    c.fillStyle = '#fff';
+    block(c, d.headline, m, h * 0.7, w * (d.offer ? 0.62 : 0.84), h * 0.22, { weight: 620, valign: 'bottom', max: Math.min(w, h) * 0.13 });
+    if (d.offer) block(c, d.offer, w * 0.66, h * 0.7, w * 0.34 - m, h * 0.22, { weight: 420, align: 'right', valign: 'bottom', max: Math.min(w, h) * 0.13 });
   },
 };
 export const TEMPLATE_NAMES = [

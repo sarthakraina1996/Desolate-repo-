@@ -11,7 +11,7 @@ export const el = (tag, props = {}, ...kids) => {
 export const press = (box, fn) => {
   for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(!!fn(b)));
 };
-export const COLOURS = [[RED, 'Red'], [NAVY, 'Navy'], ['#f7b01b', 'Yellow'], ['#0f8a5f', 'Green'], ['#e8562a', 'Orange'], ['#6b2fa0', 'Purple']];
+export const COLOURS = [[RED, 'Red'], [NAVY, 'Navy'], ['#1f5f4a', 'Green'], ['#b0692a', 'Copper'], ['#2b2e35', 'Graphite'], ['#57304f', 'Plum']];
 
 export function dots(box, get, set) {
   COLOURS.forEach(([k, n]) => {
@@ -100,10 +100,15 @@ export function addQuote(name) {
   else items.push({ name, qty: 1 });
   drawQuote();
 }
+// puts a product on the list and opens the enquiry form
+export function enquire(name) {
+  if (!items.some((i) => i.name === name)) addQuote(name);
+  go('quote');
+}
 function drawQuote() {
   const box = $('qlist');
   box.replaceChildren();
-  if (!items.length) box.append(el('li', { className: 'none', textContent: 'Nothing here yet. Add a display from the showroom, or just write to us.' }));
+  if (!items.length) box.append(el('li', { className: 'none', textContent: 'Nothing chosen yet. Add a product from the page, or just write to us.' }));
   items.forEach((it, i) => {
     const n = el('span', { textContent: it.qty });
     const less = el('button', { type: 'button', textContent: '–', ariaLabel: 'One less ' + it.name, onclick: () => (--it.qty < 1 && items.splice(i, 1), drawQuote()) });
@@ -121,17 +126,19 @@ function message() {
     'Hello BrainADZ Live, I would like a quote.',
     ...items.map((i) => `${i.qty} x ${i.name}`),
     v('qname') && 'Name: ' + v('qname'),
+    v('qcomp') && 'Company: ' + v('qcomp'),
+    v('qphone') && 'Phone: ' + v('qphone'),
     v('qcity') && 'City: ' + v('qcity'),
-    v('qnote') && 'Note: ' + v('qnote'),
+    v('qnote') && 'Requirement: ' + v('qnote'),
   ].filter(Boolean).join('\n');
 }
 function links() {
   const m = encodeURIComponent(message());
   $('qwa').href = 'https://wa.me/919211293332?text=' + m;
-  $('qmail').href = `mailto:corpsales@brainADZlive.com?subject=${encodeURIComponent('Quote request')}&body=${m}`;
+  $('qmail').href = `mailto:corpsales@brainadzlive.com?subject=${encodeURIComponent('Enquiry from the website')}&body=${m}`;
 }
 export function quote() {
-  ['qname', 'qcity', 'qnote'].forEach((i) => $(i).addEventListener('input', links));
+  ['qname', 'qcomp', 'qphone', 'qcity', 'qnote'].forEach((i) => $(i).addEventListener('input', links));
   $('qform').addEventListener('submit', (e) => e.preventDefault());
   $('qcopy').onclick = async () => {
     try {
