@@ -19,6 +19,21 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 34 browser suites, 0 accessibility rules broken at 0.19.0; the server kit on two Ubuntu versions; see Evidence |
 
+## Every shape, drawn by hand or chosen (0.22.0)
+
+- **Shapes opens two choices** (`board/ShapesPanel.jsx`): draw it yourself and the board corrects it, or choose one of 52 shapes and drag it out on the
+  board. The panel closes when the drawing starts; the choice is remembered. No new button is on the screen.
+- **The 52** (`shared/forms.js`): lines and arrows (9, one dashed), flat shapes (22), solids with their hidden edges dashed (9), signs and symbols (12).
+  Circles, squares, regular polygons and the like keep their proportions; Shift lets go of them, or gives equal sides to the others. A tap places one of
+  a good size. By keyboard: S, S again, the arrows, Enter, and Enter on the board.
+- **Drawn by hand**, these are now corrected as well (`detectNamed`): star (also in one go through the middle), six-pointed star, heart, cross, moon, drop,
+  semicircle, lightning, block arrows, and an even pentagon or hexagon. Undo or "Keep original" brings the drawing back. Solids, clouds, speech bubbles
+  and brackets are only chosen, not recognised. Holding the ordinary Pen still offers only the plain shapes.
+- They move, resize, rub out, print, save, travel in a package and show in a live class like the shapes before. The frame round a turned or square shape
+  now fits it closely. A board saved with the new shapes and opened in a version before 0.22 shows without them.
+- `tests/shared/forms.test.js` and `e2e/m9-shapes.js` check all of this. **Not checked:** how well it recognises real people's drawing on a panel; the
+  tests use drawings with an added wobble.
+
 ## New icons, and icons that move (0.21.0)
 
 - **The picture icons** (`ui/pics.jsx`, `styles/pics.css`): 87 pictures, drawn for Bright Board in full colour on a 48-unit grid. They are on everything a person
@@ -466,7 +481,7 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 - 0.21.0, `npm test`: 381 tests, 381 pass. All 35 browser suites pass; `e2e/m9-icons.js` 8/8 is new. Accessibility: 809 screen states, no rule
   broken, no target under 48 px. The Windows, Android, Google Play and
-  server packages were built again as 0.21.0 and hold the new icons: Windows 14/14 under Wine, Android 42/42 (Robolectric), KITRESULT.
+  server packages were built again as 0.21.0 and hold the new icons: Windows 14/14 under Wine, Android 42/42 (Robolectric), server kit 44/44 steps on clean Ubuntu 24.04 and 26.04.
 - 0.20.0, `npm test`: 381 tests, 381 pass (16 new: a restored server and its devices, backups that send only what is new, the kit's settings, warnings and
   questions). All 34 browser suites pass; `e2e/m8-restore.js` 8/8 is new. Windows 14/14 under Wine. Accessibility was not run again: only wording on the
   welcome page changed.

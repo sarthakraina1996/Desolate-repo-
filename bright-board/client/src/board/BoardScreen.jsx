@@ -10,6 +10,7 @@ import { useBoard } from './useBoard.js';
 import { BoardPane, PdfPane, ImagePane, WorkbookPane, DocumentPane, EmptyPane, useSize, fitView, Lead } from './Panes.jsx';
 import Launcher from './Launcher.jsx';
 import Palette from './Palette.jsx';
+import ShapesPanel, { FormPic } from './ShapesPanel.jsx';
 import { PaperPanel, PagesPanel, Starters } from './BoardPanels.jsx';
 import SaveSession from './SaveSession.jsx';
 import { driveReturn, backupIfDue } from '../lib/drives.js';
@@ -18,6 +19,7 @@ import { thumbnailOf } from './exports.js';
 import { LAYOUTS, paneRects, plan, DIVIDER, layoutOpts, ARRANGEMENTS, SPLITS } from '@shared/layout.js';
 import { layerOf, newBoardPane, uid, clone, transformObject, cleanObject as cleanBoardObject } from '@shared/board-model.js';
 import { QUICK_COLOURS, colourName } from '@shared/color.js';
+import { FORMS, isForm } from '@shared/forms.js';
 import { inkOn, paperOf } from '@shared/paper.js';
 import { LayoutThumb } from '../pages/Setup.jsx';
 import { get as apiGet, post as apiPost } from '../lib/api.js';
@@ -96,9 +98,11 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [tool, setToolState] = useState(DEFAULT_TOOL);
   const [recent, setRecent] = useState([]);
   const [palette, setPalette] = useState(false);
+  const [shapes, setShapes] = useState(false); // false, 'open', or 'keys' when the keyboard goes into it
+  const closeShapes = useCallback((back) => { setShapes(false); if (back) setTimeout(() => document.querySelector('.pane-slot .surface')?.focus({ preventScroll: true })); }, []);
   // The card open over a whiteboard: its pages or its background. And where the full-screen board puts its page controls.
   const [card, setCard] = useState(null);
-  const openCard = useCallback((kind, pane) => { setPalette(false); closeLook.current(); setCard({ kind, pane }); }, []);
+  const openCard = useCallback((kind, pane) => { setPalette(false); setShapes(false); closeLook.current(); setCard({ kind, pane }); }, []);
   const closeLook = useRef(() => {});
   const [pageCard, setPageCard] = useState(null);
   const [more, setMore] = useState(false);
@@ -543,7 +547,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       toast(onFile ? 'A copy lies on the page now. The page itself is unchanged.' : taken ? 'Added on a new page of the whiteboard.' : 'Added to the whiteboard.', { label: 'Undo', run: () => store.undo(pane.id) });
     } catch (e) { setImportError(e.message); }
   };
-  const lookUp = (start = {}) => { setCard(null); setPalette(false); setLook((l) => ({ ...start, n: (l?.n || 0) + 1 })); };
+  const lookUp = (start = {}) => { setCard(null); setPalette(false); setShapes(false); setLook((l) => ({ ...start, n: (l?.n || 0) + 1 })); };
   const cuttable = (p) => ['pdf', 'image', 'document', 'slides', 'drawing'].includes(p?.type);
   const startCutting = (p, first = null) => { setLook(null); firstPick.current = first; setCutting(p.id); };
   const firstPick = useRef(null); // what was chosen on the page before the cutting began
@@ -720,7 +724,8 @@ export default function BoardScreen({ me, boardId, offline }) {
       if (e.key === ' ' && document.activeElement?.matches('button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:focus-visible')) return;
       if (e.key === ' ' && !e.repeat) { e.preventDefault(); setToolState((t) => ({ ...t, spaceHeld: true })); return; }
       if (e.key === 'Escape' && focus) { setFocus(false); return; }
-      const map = { p: 'pen', h: 'highlighter', e: 'eraser', s: 'shapes', t: 'text', v: 'select', l: 'laser' };
+      if (e.key.toLowerCase() === 's') { setTool({ tool: 'shapes' }); setShapes((o) => (o ? 'keys' : 'open')); return; }
+      const map = { p: 'pen', h: 'highlighter', e: 'eraser', t: 'text', v: 'select', l: 'laser' };
       if (map[e.key.toLowerCase()]) setTool({ tool: map[e.key.toLowerCase()] });
       else if (e.key === 'f') setFocus((f) => !f);
       else if (e.key === 'c') cutHere();
@@ -833,7 +838,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   // Everything the board can do, under B, by what it is for.
   const groups = [
     { label: 'Write', icon: 'pen', tint: 'sky', text: 'Pens, shapes, text', items: [
-      T('pen', 'pen', 'Pen'), T('highlighter', 'highlight', 'Highlight'), T('eraser', 'eraser', 'Eraser'), T('shapes', 'shapes', 'Shapes'), T('text', 'text', 'Text'), T('select', 'select', 'Select'), T('laser', 'laser', 'Laser'), T('hand', 'pan', 'Move view'),
+      T('pen', 'pen', 'Pen'), T('highlighter', 'highlight', 'Highlight'), T('eraser', 'eraser', 'Eraser'), T('shapes', 'shapes', 'Shapes', { run: () => { setTool({ tool: 'shapes' }); setShapes('open'); } }), T('text', 'text', 'Text'), T('select', 'select', 'Select'), T('laser', 'laser', 'Laser'), T('hand', 'pan', 'Move view'),
       { label: 'Pen settings', icon: 'palette', run: () => setPalette(true) },
       { label: 'Together', icon: 'together', pressed: sharing, disabled: !activeBoardPane || !!activeBoardPane.locked || board.remoteAccess === 'view', hint: activeBoardPane ? 'Two to four people write side by side, each with a colour, an eraser and Undo of their own' : 'Choose a whiteboard first',
         run: () => { if (sharing) stopTogether(); else { if (!['pen', 'highlighter', 'shapes'].includes(tool.tool)) setTool({ tool: 'pen' }); startTogether(activeBoardPane.id); } } },
@@ -909,9 +914,10 @@ export default function BoardScreen({ me, boardId, offline }) {
   const saveIcon = { view: 'lock', error: 'warning', failed: 'warning', conflict: 'warning', offline: 'cloudOff', syncing: 'save' }[state] || 'cloudCheck';
   const loud = ['error', 'busy', 'view', 'offline', 'conflict', 'failed'].includes(state); // says so in words, not by its icon alone
   const saved = store.saveState.at ? `Saved on this device · ${timeAgo(store.saveState.at)}` : 'Saved on this device';
+  const pickShape = (id, keyed) => { setTool({ tool: 'shapes', form: id }); closeShapes(keyed); };
   const toolButton = (t, icon, label) => (
-    <button className="tool" aria-pressed={tool.tool === t} aria-label={label} {...(t === 'pen' ? { 'data-palette-toggle': true, title: 'Pen. Press again for its settings' } : {})}
-      onClick={() => { if (t === 'pen' && tool.tool === 'pen') setPalette(!palette); else { setTool({ tool: t }); setPalette(false); } }}><Pic name={icon} /><span className="lbl">{label}</span></button>
+    <button className="tool" aria-pressed={tool.tool === t} aria-label={label} {...(t === 'shapes' ? { 'data-shapes-toggle': true, 'aria-haspopup': 'dialog', 'aria-expanded': !!shapes, title: tool.form ? `Shapes: ${FORMS[tool.form]?.name}` : undefined } : {})} {...(t === 'pen' ? { 'data-palette-toggle': true, title: 'Pen. Press again for its settings' } : {})}
+      onClick={(e) => { if (t === 'shapes') { setTool({ tool: t }); setPalette(false); setShapes(shapes ? false : e.detail === 0 ? 'keys' : 'open'); return; } setShapes(false); if (t === 'pen' && tool.tool === 'pen') setPalette(!palette); else { setTool({ tool: t }); setPalette(false); } }}>{t === 'shapes' && tool.tool === t && isForm(tool.form) ? <FormPic id={tool.form} size={28} /> : <Pic name={icon} />}<span className="lbl">{label}</span></button>
   );
   // A game takes the whole board; closing it, or Back, brings the board again.
   const addGame = (title, game) => { const id = uid('pane'); placePane({ id, type: 'game', title, game }); store.change((b) => { b.layout.maximised = id; b.layout.active = id; }); };
@@ -924,8 +930,8 @@ export default function BoardScreen({ me, boardId, offline }) {
   // until it is put away. What is in the hand is always shown, so putting the tray away picks the pen up again.
   const trayName = !simple || focus ? null : sharing || (tool.tool !== 'pen' && !tray) ? 'Write' : tray;
   const trayGroup = groups.find((g) => g.label === trayName);
-  const putAway = () => { setTray(null); setPalette(false); if (sharing) stopTogether(); if (tool.tool !== 'pen') setTool({ tool: 'pen' }); };
-  const openTray = (label, keyed) => { if (label !== 'Write' && !sharing && tool.tool !== 'pen') setTool({ tool: 'pen' }); setPalette(false); setTray(label); if (keyed) setTimeout(() => document.querySelector('.tray .tool')?.focus()); };
+  const putAway = () => { setTray(null); setPalette(false); setShapes(false); if (sharing) stopTogether(); if (tool.tool !== 'pen') setTool({ tool: 'pen' }); };
+  const openTray = (label, keyed) => { if (label !== 'Write' && !sharing && tool.tool !== 'pen') setTool({ tool: 'pen' }); setPalette(false); setShapes(false); setTray(label); if (keyed) setTimeout(() => document.querySelector('.tray .tool')?.focus()); };
   const loudNow = loud || !!store.saveState.error;
   const needsTop = !simple || full || liveId || lesson.on || loudNow || (!ALONE && (board.marking || isWorkBoard(boardId)));
   const goHome = async () => { await store.save(); go('/'); };
@@ -1033,7 +1039,7 @@ export default function BoardScreen({ me, boardId, offline }) {
         {!focus && simple && (trayGroup || (full && shownPanes[0].pages.length > 1)) && (
           <nav className={`dock lean ${hand === 'left' ? 'left-hand' : 'right-hand'}`} aria-label="Board tools">
             {trayGroup && (
-              <div className="dock-card dock-tools tray" role="group" aria-label={trayGroup.label} onKeyDown={(e) => { if (e.key === 'Escape' && !palette && !more) { putAway(); document.querySelector('.launcher')?.focus(); } }}>
+              <div className="dock-card dock-tools tray" role="group" aria-label={trayGroup.label} onKeyDown={(e) => { if (e.key === 'Escape' && !palette && !shapes && !more) { putAway(); document.querySelector('.launcher')?.focus(); } }}>
                 {trayName === 'Write' ? <>
                   {toolButton('pen', 'pen', 'Pen')}
                   {toolButton('highlighter', 'highlight', 'Highlight')}
@@ -1090,6 +1096,7 @@ export default function BoardScreen({ me, boardId, offline }) {
         {card?.kind === 'pages' && cardPane && <PagesPanel pane={cardPane} version={store.version} store={store} onClose={() => setCard(null)} />}
         {card?.kind === 'lesson' && lesson.on && <LessonCard lesson={lesson} onQuiz={putQuiz} onEdit={async () => { await store.save(); go(`/lesson/${lesson.plan.id}`); }} onClose={() => setCard(null)} />}
         {look && <LookUpPanel key={look.n} start={look} toast={toast} onPut={putPart} onShow={setLarge} onPicture={setPicture} onAstra={mayAstra ? (words) => { setLook(null); openAstra({ scope: 'web', prompt: words }); } : null} onClose={() => setLook(null)} />}
+        {shapes && tool.tool === 'shapes' && !focus && <ShapesPanel form={isForm(tool.form) ? tool.form : null} onPick={pickShape} onClose={closeShapes} focusIn={shapes === 'keys'} />}
         {palette && <Palette tool={tool} setTool={setTool} dark={inkDark} recent={recent} onUsed={colourUsed} onClose={() => setPalette(false)} />}
         <Launcher onGroup={simple ? openTray : null} head={simple && <>
           <button className="btn ghost" aria-label="Bright Board home" onClick={goHome}><Pic name="home" size={28} />Home</button>

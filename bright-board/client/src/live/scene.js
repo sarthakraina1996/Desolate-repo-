@@ -2,6 +2,7 @@
 // board model, never from the screen, so tools, panels, chat, people, notes and notifications
 // cannot end up in it. Every field is copied from an allow-list, and the receiving side cleans
 // it again before drawing.
+import { FORMS, isForm } from '../../../shared/forms.js';
 import { cleanRich, FONTS } from '../../../shared/rich.js';
 import { BACKGROUNDS, cleanMaths } from '../../../shared/board-model.js';
 import { isBlock, cleanBlock } from '../../../shared/cards.js';
@@ -12,7 +13,7 @@ const COLOR = /^#[0-9a-f]{3,8}$/i;
 const color = (c) => (typeof c === 'string' && COLOR.test(c) ? c : '#223F86');
 const n = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const STROKE_TOOLS = ['pen', 'pencil', 'marker', 'brush', 'highlighter'];
-const SHAPE_KINDS = ['line', 'arrow', 'rect', 'ellipse', 'triangle', 'polygon', 'arc'];
+const SHAPE_KINDS = ['line', 'arrow', 'rect', 'ellipse', 'triangle', 'polygon', 'arc', 'form'];
 export { BACKGROUNDS };
 
 function points(list, max = 6000) {
@@ -25,7 +26,8 @@ function points(list, max = 6000) {
 
 function cleanShape(sh) {
   if (!sh || typeof sh !== 'object' || !SHAPE_KINDS.includes(sh.kind)) return null;
-  const out = { kind: sh.kind };
+  if (sh.kind === 'form' && !(isForm(sh.form) && FORMS[sh.form].draw && [sh.x, sh.y, sh.w, sh.h].every(Number.isFinite))) return null;
+  const out = { kind: sh.kind, ...(isForm(sh.form) ? { form: sh.form } : {}), ...(sh.dash === true ? { dash: true } : {}) };
   for (const [k, v] of Object.entries(sh)) {
     if (k === 'kind') continue;
     if (typeof v === 'number' && Number.isFinite(v)) out[k] = r1(v);

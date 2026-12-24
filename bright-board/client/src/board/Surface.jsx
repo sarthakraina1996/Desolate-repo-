@@ -8,7 +8,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } fr
 import { uid, transformObject } from '@shared/board-model.js';
 import { inkOn, onPaper } from '@shared/paper.js';
 import { describeObject } from '@shared/describe.js';
-import { detectShape, detectArrowHead, SNAP_CONFIDENCE } from '@shared/shapes.js';
+import { detectShape, detectNamed, detectArrowHead, shapeLines, linesPath, SNAP_CONFIDENCE } from '@shared/shapes.js';
+import { formFrom, formAt, isForm } from '@shared/forms.js';
 import { strokePath, strokeOutline, outlineToPath, shapeSvg, hits, inRect, unionBounds, paperArt } from './ink.js';
 import { reach } from '../lib/display.js';
 import { hasWritten, secondTouch, placeAt, restingTouch } from '@shared/touch.js';
@@ -194,13 +195,19 @@ export default function Surface({
   const setGhost = (s, res) => { s.ghost = res; setGhosts((list) => [...list.filter((x) => x.id !== s.stroke.id), ...(res ? [{ id: s.stroke.id, res }] : [])]); };
 
   const drawLive = (s) => {
+    if (s.form) {
+      const lines = shapeLines(s.shape, s.width);
+      s.el.setAttribute('d', linesPath(lines));
+      report.current.onLiveInk?.({ ...s.stroke, points: lines[0].map(([x, y]) => [x, y, 0.5, 0]) });
+      return;
+    }
     s.el.setAttribute('d', outlineToPath(strokeOutline(s.stroke, { last: false })));
     report.current.onLiveInk?.(s.stroke);
   };
 
   const armHold = (s) => {
     clearHold(s);
-    if (s.tool.autoShape !== 'hold' || s.tool.tool === 'highlighter') return;
+    if (s.form || s.tool.autoShape !== 'hold' || s.tool.tool === 'highlighter') return;
     s.holdTimer = setTimeout(() => {
       if (writers.current.get(s.pid) !== s) return;
       const res = detectShape(s.stroke.points.map(([x, y]) => ({ x, y })), { scale: viewRef.current.zoom });
@@ -224,12 +231,14 @@ export default function Surface({
     };
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     el.setAttribute('class', 'live');
-    el.setAttribute('fill', stroke.color);
-    el.setAttribute('fill-opacity', stroke.opacity);
+    // A shape that was chosen is drawn as itself from where the pen lands to where it is now.
+    const form = t.tool === 'shapes' && isForm(t.form) ? t.form : null, width = Math.max(2, t.width * 0.8);
+    if (form) for (const [k, v] of Object.entries({ fill: 'none', stroke: t.color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) el.setAttribute(k, v);
+    else { el.setAttribute('fill', stroke.color); el.setAttribute('fill-opacity', stroke.opacity); }
     el.style.mixBlendMode = hl && !dark ? 'multiply' : 'normal';
     live.current.append(el);
     // The tool and the page are those the stroke began with, whatever someone else changes meanwhile.
-    const s = { kind: 'ink', pid: e.pointerId, type: e.pointerType, page, place, tool: t, stroke, el, t0: e.timeStamp, at: Date.now(), travelled: 0, anchor: { x: e.clientX, y: e.clientY }, from: { x: e.clientX, y: e.clientY } };
+    const s = { kind: 'ink', pid: e.pointerId, type: e.pointerType, page, place, tool: t, stroke, el, form, width, start: w, shape: form && formFrom(form, w, w), t0: e.timeStamp, at: Date.now(), travelled: 0, anchor: { x: e.clientX, y: e.clientY }, from: { x: e.clientX, y: e.clientY } };
     writers.current.set(s.pid, s);
     drawLive(s);
     armHold(s);
@@ -363,7 +372,7 @@ export default function Surface({
     if (editing) { commitText(); return; }
 
     const w = toWorld(e);
-    if (kitHere && !g.current && (t.tool === 'pen' || t.tool === 'shapes')) {
+    if (kitHere && !g.current && (t.tool === 'pen' || (t.tool === 'shapes' && !t.form))) {
       const z = viewRef.current.zoom;
       // From the protractor's centre: a ray at a whole number of degrees.
       if (kit.protractor && Math.hypot(w.x - kit.protractor.x, w.y - kit.protractor.y) <= 26 / z) { g.current = { kind: 'ray', pid, place, color: t.color, at: kit.protractor }; return; }
@@ -439,6 +448,7 @@ export default function Surface({
     if (mine) {
       mine.travelled = Math.max(mine.travelled, Math.hypot(e.clientX - mine.from.x, e.clientY - mine.from.y));
       if (mine.kind === 'erase') { for (const ev of evs) eraseAt(mine, toWorld(ev)); return; }
+      if (mine.form) { mine.shape = formFrom(mine.form, mine.start, toWorld(e), e.shiftKey); drawLive(mine); return; }
       for (const ev of evs) {
         const w = toWorld(ev);
         mine.stroke.points.push([w.x, w.y, ev.pointerType === 'mouse' ? 0.5 : ev.pressure || 0.5, Math.round(ev.timeStamp - mine.t0)]);
@@ -571,6 +581,11 @@ export default function Surface({
     if (ghostShape) setGhost(s, null);
     report.current.onLiveInk?.(null, s.stroke.id);
     if (cancelled || !s.stroke.points.length) return;
+    if (s.form) {
+      const shape = s.travelled < 8 ? formAt(s.form, s.start, 160 / viewRef.current.zoom) : s.shape;
+      put(s.place, { kind: 'add', pane: paneId, page: s.page, objects: [{ id: uid('sh'), type: 'shape', shape, color: s.stroke.color, width: s.width }] });
+      return;
+    }
     const { stroke, tool: t, page: on } = s;
     put(s.place, { kind: 'add', pane: paneId, page: on, objects: [stroke] });
     // Puts back exactly what this change replaced. Undo would take whatever was written last,
@@ -578,7 +593,7 @@ export default function Surface({
     const keep = (made, before) => ({ label: 'Keep original', run: () => { if (objects.some((o) => o.id === made.id)) apply({ kind: 'replace', pane: paneId, page: on, remove: [made.id], add: before }); } });
     let res = ghostShape;
     if (!res && t.tool === 'shapes') {
-      res = detectShape(stroke.points.map(([x, y]) => ({ x, y })), { scale: viewRef.current.zoom });
+      res = detectNamed(stroke.points.map(([x, y]) => ({ x, y })), { scale: viewRef.current.zoom });
       if (!res || res.confidence < SNAP_CONFIDENCE * 0.9) { toast?.('Not recognised as a shape, kept as drawn'); return; }
     }
     if (res) {
@@ -586,7 +601,7 @@ export default function Surface({
       const shape = { id: uid('sh'), type: 'shape', shape: res.shape, color: stroke.color, width: Math.max(2, stroke.width * 0.8), raw: stroke };
       put(s.place, { kind: 'replace', pane: paneId, page: on, remove: [stroke.id], add: [shape] });
       if (res.shape.kind === 'line') recentLines.current = [...recentLines.current.filter((l) => Date.now() - l.at < 4000), { id: shape.id, at: Date.now() }];
-      toast?.(`${res.label} straightened`, keep(shape, [stroke]));
+      toast?.(`${res.label} ${res.tidy || 'straightened'}`, keep(shape, [stroke]));
       return;
     }
     // Two-stroke arrow: a small V drawn at the end of a recent straight line.
@@ -742,8 +757,8 @@ export default function Surface({
       if (t === 'select' && selected.length === 1) editOne(selected[0]);
       else if (t === 'text') { const p = freeSpot(tool.textSize * 1.4); setEditing({ id: uid('t'), x: p.x, y: p.y + tool.textSize * 0.8, text: '', size: tool.textSize, color: tool.color, font: tool.font }); }
       else if (t === 'shapes') {
-        const p = freeSpot(140), kind = e.shiftKey ? 'ellipse' : 'rect';
-        const shape = { id: uid('sh'), type: 'shape', shape: kind === 'rect' ? { kind, cx: p.x + 110, cy: p.y + 70, w: 220, h: 140, angle: 0 } : { kind, cx: p.x + 110, cy: p.y + 70, rx: 110, ry: 70, angle: 0 }, color: tool.color, width: Math.max(2, tool.width * 0.8) };
+        const p = freeSpot(tool.form ? 220 : 140), kind = e.shiftKey ? 'ellipse' : 'rect';
+        const shape = { id: uid('sh'), type: 'shape', shape: isForm(tool.form) ? formAt(tool.form, { x: p.x + 130, y: p.y + 110 }, 160) : kind === 'rect' ? { kind, cx: p.x + 110, cy: p.y + 70, w: 220, h: 140, angle: 0 } : { kind, cx: p.x + 110, cy: p.y + 70, rx: 110, ry: 70, angle: 0 }, color: tool.color, width: Math.max(2, tool.width * 0.8) };
         apply({ kind: 'add', pane: paneId, page, objects: [shape] });
         setTool?.({ tool: 'select' }); setSelection([shape.id]);
         setSaid(`${describeObject(shape)} added. The arrow keys move it, plus and minus resize it.`);

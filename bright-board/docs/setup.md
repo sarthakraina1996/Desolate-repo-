@@ -86,12 +86,12 @@ You need, before you start:
 Copy the file from your computer to the server. On Windows, in the folder where the file is, open
 Terminal and type this with your server's number in place of 203.0.113.10:
 
-    scp Bright-Board-0.21.0-server-linux-x64.run root@203.0.113.10:
+    scp Bright-Board-0.22.0-server-linux-x64.run root@203.0.113.10:
 
 Then go to the server and start it. If your host gave you a user other than root, use that name:
 
     ssh root@203.0.113.10
-    sudo bash Bright-Board-0.21.0-server-linux-x64.run
+    sudo bash Bright-Board-0.22.0-server-linux-x64.run
 
 It asks its questions one by one. A password is not shown while you type it, and is kept only on the
 server. If something is not right it stops, says what, and can simply be started again.

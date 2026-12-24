@@ -16,6 +16,7 @@
 //         card, zone, link: see cards.js
 
 import { arcPoints } from './shapes.js';
+import { FORMS, isForm } from './forms.js';
 import { isBlock, cleanBlock, blockBounds, moveBlock } from './cards.js';
 
 export { BACKGROUNDS } from './paper.js';
@@ -230,7 +231,7 @@ function cleanShape(s) {
   if (s.kind === 'line' || s.kind === 'arrow') {
     const v = ['x1', 'y1', 'x2', 'y2'].map((k) => num(s[k]));
     if (v.some((x) => x === null)) return null;
-    return { kind: s.kind, x1: v[0], y1: v[1], x2: v[2], y2: v[3], head: ['start', 'end', 'both'].includes(s.head) ? s.head : s.kind === 'arrow' ? 'end' : undefined };
+    return { kind: s.kind, x1: v[0], y1: v[1], x2: v[2], y2: v[3], head: ['start', 'end', 'both'].includes(s.head) ? s.head : s.kind === 'arrow' ? 'end' : undefined, ...(s.dash === true && s.kind === 'line' ? { dash: true } : {}) };
   }
   if (s.kind === 'ellipse') {
     const v = ['cx', 'cy', 'rx', 'ry'].map((k) => num(s[k]));
@@ -247,10 +248,15 @@ function cleanShape(s) {
     if (v.some((x) => x === null) || !(v[2] > 0)) return null;
     return { kind: 'arc', cx: v[0], cy: v[1], r: v[2], start: v[3] % 360, sweep: Math.max(-360, Math.min(360, v[4])) };
   }
+  if (s.kind === 'form') {
+    const v = ['x', 'y', 'w', 'h'].map((k) => num(s[k]));
+    if (v.some((x) => x === null) || !isForm(s.form) || !FORMS[s.form].draw) return null;
+    return { kind: 'form', form: s.form, x: v[0], y: v[1], w: Math.max(1, Math.abs(v[2])), h: Math.max(1, Math.abs(v[3])) };
+  }
   if (s.kind === 'polygon' && Array.isArray(s.points) && s.points.length >= 3 && s.points.length <= 64) {
     const pts = s.points.map((p) => [num(p?.[0]), num(p?.[1])]);
     if (pts.some(([x, y]) => x === null || y === null)) return null;
-    return { kind: 'polygon', points: pts };
+    return { kind: 'polygon', points: pts, ...(isForm(s.form) && FORMS[s.form].poly ? { form: s.form } : {}) };
   }
   return null;
 }
@@ -273,13 +279,15 @@ export function objectBounds(o) {
   if (o.type === 'shape') {
     const s = o.shape;
     if (s.kind === 'line' || s.kind === 'arrow') return { x: Math.min(s.x1, s.x2), y: Math.min(s.y1, s.y2), w: Math.abs(s.x2 - s.x1), h: Math.abs(s.y2 - s.y1) };
-    if (s.kind === 'ellipse') { const r = Math.max(s.rx, s.ry); return { x: s.cx - r, y: s.cy - r, w: 2 * r, h: 2 * r }; }
-    if (s.kind === 'rect') { const r = Math.hypot(s.w, s.h) / 2; return { x: s.cx - r, y: s.cy - r, w: 2 * r, h: 2 * r }; }
+    const a = ((s.rotation || 0) * Math.PI) / 180, c = Math.abs(Math.cos(a)), z = Math.abs(Math.sin(a));
+    if (s.kind === 'ellipse') { const p = Math.hypot(s.rx * c, s.ry * z), q = Math.hypot(s.rx * z, s.ry * c); return { x: s.cx - p, y: s.cy - q, w: 2 * p, h: 2 * q }; }
+    if (s.kind === 'rect') { const w = s.w * c + s.h * z, h = s.w * z + s.h * c; return { x: s.cx - w / 2, y: s.cy - h / 2, w, h }; }
     if (s.kind === 'arc') {
       const pts = arcPoints(s, 72);
       const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
       return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
     }
+    if (s.kind === 'form') return { x: s.x, y: s.y, w: s.w, h: s.h };
     if (s.kind === 'polygon') {
       const xs = s.points.map((p) => p[0]), ys = s.points.map((p) => p[1]);
       return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
@@ -305,6 +313,7 @@ export function transformObject(o, { dx = 0, dy = 0, sx = 1, sy = 1, ox = 0, oy 
     else if (s.kind === 'ellipse') { s.cx = X(s.cx); s.cy = Y(s.cy); s.rx *= Math.abs(sx); s.ry *= Math.abs(sy); }
     else if (s.kind === 'rect') { s.cx = X(s.cx); s.cy = Y(s.cy); s.w *= Math.abs(sx); s.h *= Math.abs(sy); }
     else if (s.kind === 'arc') { s.cx = X(s.cx); s.cy = Y(s.cy); s.r *= Math.sqrt(Math.abs(sx * sy)); }
+    else if (s.kind === 'form') { s.x = X(s.x); s.y = Y(s.y); s.w = Math.max(1, s.w * Math.abs(sx)); s.h = Math.max(1, s.h * Math.abs(sy)); }
     else if (s.kind === 'polygon') s.points = s.points.map(([x, y]) => [X(x), Y(y)]);
     if (c.raw) c.raw = transformObject(c.raw, { dx, dy, sx, sy, ox, oy });
   }

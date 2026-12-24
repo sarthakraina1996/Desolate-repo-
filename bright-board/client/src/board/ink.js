@@ -1,7 +1,7 @@
 // Ink geometry for rendering and hit-testing. Strokes are stored as raw samples
 // [x, y, pressure, t] in pane (world) coordinates and drawn as filled outlines.
 import { getStroke } from 'perfect-freehand';
-import { shapeOutline, shapePath } from '@shared/shapes.js';
+import { shapeLines, shapePath } from '@shared/shapes.js';
 import { objectBounds } from '@shared/board-model.js';
 import { paperOf } from '@shared/paper.js';
 import { isBlock, blockHit } from '@shared/cards.js';
@@ -69,10 +69,9 @@ const segDist = (px, py, ax, ay, bx, by) => {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 };
 
-function polylineOf(o) {
-  if (o.type === 'stroke') return o.points;
-  if (o.type === 'shape') return shapeOutline(o.shape, 48).map((p) => [p.x, p.y]);
-  return null;
+function linesOf(o) {
+  if (o.type === 'stroke') return [o.points];
+  return shapeLines(o.shape, o.width);
 }
 
 // Does a circle of radius r at (x, y) touch the object?
@@ -82,10 +81,11 @@ export function hits(o, x, y, r) {
   if (x < b.x - r || y < b.y - r || x > b.x + b.w + r || y > b.y + b.h + r) return false;
   if (isBlock(o)) return blockHit(o, x, y, r);
   if (o.type !== 'stroke' && o.type !== 'shape') return true;
-  const pl = polylineOf(o);
+  const pls = linesOf(o);
   const tol = r + (o.width || 2) / 2;
-  if (pl.length === 1) return Math.hypot(pl[0][0] - x, pl[0][1] - y) <= tol;
-  for (let i = 1; i < pl.length; i++) if (segDist(x, y, pl[i - 1][0], pl[i - 1][1], pl[i][0], pl[i][1]) <= tol) return true;
+  const pl = pls[0];
+  if (pls.length === 1 && pl.length === 1) return Math.hypot(pl[0][0] - x, pl[0][1] - y) <= tol;
+  for (const l of pls) for (let i = 1; i < l.length; i++) if (segDist(x, y, l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]) <= tol) return true;
   return false;
 }
 

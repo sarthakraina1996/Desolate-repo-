@@ -5,6 +5,8 @@
 // change behaviour. Anything small, scribbled or ambiguous returns null: handwriting and
 // equations are never converted silently.
 
+import { FORMS, formIn, formLines, dashes } from './forms.js';
+
 export const MIN_SCREEN_SIZE = 32;   // smaller marks are treated as writing
 export const SNAP_CONFIDENCE = 0.72; // below this the ghost is not offered
 
@@ -313,6 +315,37 @@ export function detectShape(points, { scale = 1, minScreenSize = MIN_SCREEN_SIZE
   return { kind: 'polygon', label: `${V.length}-sided polygon`, confidence: confidence * 0.9, shape: { kind: 'polygon', points: asPoints(V) } };
 }
 
+// ---------- the shapes with a name ----------
+// With Shapes in the hand a drawing is meant to be a shape, so it is also held against the stars,
+// hearts, crosses and arrows of shared/forms.js: both are fitted to a box, and the mean distance
+// from each to the other decides.
+const NAMED = ['star', 'star6', 'heart', 'cross', 'moon', 'drop', 'semicircle', 'lightning', 'right', 'left', 'up', 'down', 'pentagon', 'hexagon'];
+const STAR_IN_ONE = [0, 4, 8, 2, 6, 0].map((i) => FORMS.star.poly[i]); // drawn without lifting, through the middle
+const unit = (id) => shapeOutline(formIn(id, { x: 0, y: 0, w: FORMS[id].ratio || FORMS[id].tap, h: 1 })).map((p) => ({ x: p.x / (FORMS[id].ratio || FORMS[id].tap), y: p.y }));
+let models = null;
+const away = (A, B) => A.reduce((s, p) => { let m = Infinity; for (let i = 1; i < B.length; i++) m = Math.min(m, segDist(p, B[i - 1], B[i])); return s + m; }, 0) / A.length;
+export function detectNamed(points, opts = {}) {
+  const plain = detectShape(points, opts);
+  const pts = points.map((p) => ({ x: p.x, y: p.y })), box = bbox(pts), D = box.diag;
+  if (pts.length < 4 || D * (opts.scale || 1) < (opts.minScreenSize || MIN_SCREEN_SIZE) || box.width < 0.2 * D || box.height < 0.2 * D) return plain;
+  if (dist(pts[0], pts[pts.length - 1]) > 0.2 * D || pathLength(pts) < 1.9 * D) return plain;
+  const fit = (l) => l.map((p) => ({ x: (p.x - box.minX) / box.width, y: (p.y - box.minY) / box.height })), mine = fit(resample(pts, 96));
+  models ||= [...NAMED.map((id) => [id, unit(id)]), ['star', STAR_IN_ONE.map(([x, y]) => ({ x, y }))]].map(([id, l]) => ({ id, line: l, even: resample(l, 96) }));
+  const apart = (line, even) => (away(mine, line) + away(even, [...mine, mine[0]])) / 2;
+  let best = null;
+  for (const m of models) { const e = apart(m.line, m.even); if (!best || e < best.e) best = { id: m.id, e }; }
+  if (best.e > 0.045) return plain;
+  if (plain) {
+    const l = fit(shapeOutline(plain.shape)), e = apart(l, resample(l, 96)), sides = { pentagon: 5, hexagon: 6 }[best.id];
+    // Five or six sides that are nearly even become even; anything else has to fit well, and clearly better.
+    if (!(sides && plain.shape.points?.length === sides) && (best.e > 0.022 || best.e > e * 0.6)) return plain;
+  }
+  const f = FORMS[best.id], r = f.ratio;
+  let { width: w, height: h } = box;
+  if (r && Math.abs(Math.log(w / h / r)) < 0.3) { const k = Math.sqrt((w * h) / r); w = k * r; h = k; }
+  return { kind: best.id, label: f.name, confidence: 1 - (best.e / 0.045) * 0.2, tidy: 'tidied', shape: formIn(best.id, { x: (box.minX + box.maxX - w) / 2, y: (box.minY + box.maxY - h) / 2, w, h }) };
+}
+
 // Second stroke of a two-stroke arrow: a small "V" whose point sits at one end of a line and
 // opens back along it. Returns which line end gets the head.
 export function detectArrowHead(points, lines, { scale = 1 } = {}) {
@@ -370,9 +403,19 @@ export function shapeOutline(shape, steps = 64) {
     return pts;
   }
   if (shape.kind === 'arc') return arcPoints(shape, steps);
+  if (shape.kind === 'form') return formLines(shape)[0].map(([x, y]) => ({ x, y }));
   if (shape.kind === 'polygon') return [...shape.points, shape.points[0]].map(([x, y]) => ({ x, y }));
   return [];
 }
+
+// Every line of a shape, for what has to know more than its outline: touching it, and drawing it live.
+export function shapeLines(shape, width = 4) {
+  if (shape.kind === 'form') return formLines(shape, dashOf(width));
+  const line = shapeOutline(shape, 72).map((p) => [p.x, p.y]);
+  return shape.kind === 'arrow' ? [line, ...arrowHead(shape, Math.max(14, width * 4.5))] : shape.dash ? dashes(line, dashOf(width) * 1.25, dashOf(width)) : [line];
+}
+const dashOf = (width) => 6 + width * 1.6;
+export const linesPath = (lines) => lines.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${round(x)} ${round(y)}`).join('')).join('');
 
 export function arrowHead(shape, size) {
   const ang = Math.atan2(shape.y2 - shape.y1, shape.x2 - shape.x1);
@@ -398,6 +441,7 @@ export function shapePath(shape, width = 4) {
     const at = (deg) => `${round(shape.cx + shape.r * Math.cos((deg * Math.PI) / 180))} ${round(shape.cy + shape.r * Math.sin((deg * Math.PI) / 180))}`;
     return { d: `M${at(shape.start)}A${round(shape.r)} ${round(shape.r)} 0 ${Math.abs(shape.sweep) > 180 ? 1 : 0} ${shape.sweep > 0 ? 1 : 0} ${at(shape.start + shape.sweep)}` };
   }
+  if (shape.kind === 'form' || shape.dash) return { d: linesPath(shapeLines(shape, width)) };
   const pts = shapeOutline(shape);
   let d = pts.map((p, i) => `${i ? 'L' : 'M'}${round(p.x)} ${round(p.y)}`).join('');
   if (shape.kind === 'rect' || shape.kind === 'polygon') d += 'Z';

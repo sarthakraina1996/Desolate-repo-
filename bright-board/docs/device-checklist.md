@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.21.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.22.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -119,6 +119,7 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 | B7 | Open B, Insert, Template and drag a card with Select | Follow your hand, and stay where you drop it | |
 | B8 | Hand the board to a colleague who has not seen it. Ask them to put in a picture, then a second page, without help | Take them to B by themselves. Write down where they got stuck: ____ | |
 | B8a | Tap Pen, Eraser and Shapes one after the other, then open B. Look at the icons from the back row, on a light board and on a dark one | Move once at each tap, ring the chosen tool, and stay clear at that distance. Write down any icon you could not recognise: ____ | |
+| B8b | Tap Shapes and, under Draw it yourself, draw a circle, a star and a heart by hand. Then tap Shapes, choose Cube and Star and draw each by dragging a finger or pen | Correct the three you drew by hand, and draw the chosen ones where you drag. Write down any shape that was not recognised: ____ | |
 | B9 | In Lessons, tap a time in the week, write a title and choose Add and write it. Move a part by its handle with a finger, then Start lesson | Follow the finger, then show the part and its time at the top of the board, readable from the back row | |
 | B10 | In Lessons, rest a finger on a lesson for a moment, then drag it to another day. Then swipe over the week | Move the lesson with the finger and drop it where you let go; the swipe only scrolls | |
 | B11 | With a teacher and a student account on two devices: open B, Class, Homework, give the page to the class, and do it on the student's tablet | Give the student their own copy, with Hand in at the top | |
