@@ -29,8 +29,8 @@ and one touch opens one on a new board. Between them are your next lesson,
 and Resume board, which opens the board you used last; a class that is live now is shown there to join. In a school, a
 teacher also sees work waiting to be marked, and a student the work due next. Below are your recent boards. A file can
 also be dropped anywhere on the page. The menu at the side goes to My
-boards, Lessons (Agendas in a company), Templates, Live, Display settings and Your data, and to Admin
-for administrators. Your drives, for Google Drive and OneDrive, is on the My boards page.
+boards, Lessons (Agendas in a company), Templates, Live and Settings (the size and ink of this display), and to Admin
+for administrators. The round button under it, with your initial, holds your name, Your data and Sign out. Your drives, for Google Drive and OneDrive, is on the My boards page.
 
 ## Find a tool with B
 
@@ -39,7 +39,7 @@ press B and choose Write, Insert, Maths, Science, Activities, Class (Meeting in 
 come up in a tray at the bottom of the board, one group at a time. Close, at the end of the tray, puts them away and gives you the pen
 back. At the top of B are Home, the name of the board, and whether it is saved.
 
-- Write: pen, highlighter, eraser, colours, shapes, text, select, undo and redo; under More, laser, move view, pen settings and Together.
+- Write: pen, highlighter, eraser, colours, stroke width, shapes, text, select, undo and redo; under More, laser, move view, pen settings and Together.
 - Insert: file, image, template, sticky note, look up, cut out, dictate and a second whiteboard.
 - Maths: hands-on activities, calculator, solve, equation, graph, ruler, protractor and compass.
 - Science: experiments in chemistry, physics and biology, the periodic table and 3D models.
@@ -49,7 +49,7 @@ back. At the top of B are Home, the name of the board, and whether it is saved.
 - Astra: ask, summarise, write a quiz, diagram and research.
 
 To keep every tool on the screen, choose B, Board, Full toolbar. It is remembered on that display, and
-the same button takes it away again. B starts at the left, or at the right if you write
+the same button takes it away again. To move a tray, drag the dots at its left end; it stays where you put it on that display. B starts at the left, or at the right if you write
 with your left hand. Drag it to any corner. With a mouse, a right-click on the board opens it too. With the keyboard, focus it and use the arrow keys to
 move it; Escape closes it, and closes a tray.
 
@@ -99,7 +99,7 @@ duplicate, move, delete or add a page. Undo brings a deleted page back. With the
 
 On a big touch panel several people can write on one whiteboard at the same time: with their
 fingers, or with pens on a panel that tells its pens apart. The board knows two people from one hand
-by the distance between them, so set the real diagonal in Display settings, stand at least a
+by the distance between them, so set the real diagonal in Settings, stand at least a
 forearm apart, and zoom with one hand. They share the chosen tool and colour, and Undo takes back
 the last thing written by either. After a pen has been used, fingers move the page, so then
 everyone needs a pen. On a tablet or a laptop only pens can write together this way.
@@ -324,15 +324,21 @@ Lessons without a day wait above the week: drag them in. Two at the same time st
 with a red edge when you are connected; tap one to open Live. They are moved there, not in the week. List shows all plans one under the other, and this display remembers
 which you chose.
 
-A plan starts with five timed parts that add up to
-40 minutes. Tap a part to change its kind, name and minutes and to write a private note; drag its handle, or
-press the up and down arrows on it, to move it. If the parts do not add up to the length, Fit to 40 min shares the time out
-again. On the right are the title, class, subject, goal, day, the board to teach on and an exit quiz.
-Everything is saved as you write.
+A plan starts with five timed activities that add up to 40 minutes. They are listed on the left, each with the time it starts.
+Tap one and it is shown large on the right as the class will see it: a card with a few words and a picture. Edit activity, or a tap
+on the card, writes both. The name above the card changes what kind of activity it is, and the clock its minutes. Teacher notes,
+under the card, are for you alone and never on it. Drag the dots of an activity, or press the up and down arrows on them, to
+move it; Add activity adds one. If the activities do not add up to the length, Fit to 40 min shares the time out again. The title,
+class, goal, day and board are under the dots beside the title. A picture is made small when you add it, so that a plan opens fast;
+only pictures you add are used. Everything is saved as you write, and the arrows at the top take a change back.
+
+Quick quiz shows a card for each question. Tap a choice to mark what the class said; Show answer marks the right one, on this
+screen. Preview fills the screen with the cards one after the other; the arrow keys turn them. Annotate puts the card on
+the lesson's board, where you can write on it.
 
 Start lesson opens the board with the current part and its time at the top. The arrow goes to the next part;
 nothing moves on by itself, and time that runs over is shown in red. Tap the part to open the plan
-with your note. In a quiz part, Put the quiz on the board adds the questions without the answers. Show answers opens them on this
+with your note; Show it on the board puts its card there. In a quiz part, Put the quiz on the board adds the questions without the answers. Show answers opens them on this
 screen, so mind who can see it. Finish keeps how long each part took, for next time. On a board that is
 already open, use B, Class, Lesson plan.
 
@@ -387,7 +393,7 @@ pages, with Undo. Students never see drafts or answer keys.
 
 ## Your data and privacy
 
-Your data, in the menu at the side of the home page, shows what the organisation's server keeps about you, for how
+Your data, under the round button with your initial on the home page, shows what the organisation's server keeps about you, for how
 long, and your organisation's own notice. Take a copy downloads your records and every board you
 own. To be erased, ask an administrator. Boards kept only on your device are not on the server.
 

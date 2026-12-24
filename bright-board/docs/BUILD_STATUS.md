@@ -19,6 +19,23 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 34 browser suites, 0 accessibility rules broken at 0.19.0; the server kit on two Ubuntu versions; see Evidence |
 
+## The new icon set, and a lesson planned on the screen the class will see (0.23.0)
+
+- **Icons** (`ui/pics.jsx`, `ui/icons.jsx`, `styles/pics.css`): drawn again after the owner's icon sheet, one 24-unit grid, one line width, soft tints. The sheet came as
+  a picture, so the vectors are our own drawing of it; the tools it does not show follow the same style. Every one has a short movement when pointed at, touched, reached
+  by keyboard or chosen, the small line icons too. Nothing moves by itself; "reduce motion" stops it. The chosen tool stands on a pale tile, in blue.
+- **Lesson page** (`pages/Plan.jsx`), after the owner's design: the timed activities on the left, with the time each starts; on the right the card the class will see, with
+  Annotate, the questions one by one, Show answer and Full screen; Teacher notes under it, which are never on the card. Preview shows all cards.
+- **An activity can hold words and a picture for the class.** A picture is made small on the device (at most 90 kB of text, 400 kB in a plan). A display fetches only plans that
+  changed. Older versions open such a plan and drop its words and pictures when they save it.
+- **Annotate** puts the card on the lesson's board, once; the plan at the top of the board has Show it on the board.
+- **The frame of the app** (`ui/Shell.jsx`): a bar across the top, a slim menu, and one round button for Your data and Sign out. DM Sans, with Fraunces for the words of a card.
+- **Write tray**: stroke width, Redo, and dots to move a tray; it stays where it was put on that display.
+- **A plan made from an Astra draft** gives its quiz a place among the activities.
+- **Faults of 0.22.0 corrected:** a style of the shapes panel squeezed the forms with two columns (sign-up, setup, admin, live session) into narrow boxes. The address of Admin,
+  opened by someone who is not an administrator, gave an empty page; it is now the home page. No data was shown in either.
+- **Not checked:** a real panel, a real hand, and how the cards read from the back of a room.
+
 ## Every shape, drawn by hand or chosen (0.22.0)
 
 - **Shapes opens two choices** (`board/ShapesPanel.jsx`): draw it yourself and the board corrects it, or choose one of 52 shapes and drag it out on the

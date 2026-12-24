@@ -52,7 +52,7 @@ export default function ShapesPanel({ form, onPick, onClose, focusIn }) {
         {GROUPS.map(([g, name]) => (
           <section key={g} role="group" aria-label={name}>
             <h3>{name}</h3>
-            <div className="form-grid">{FORM_LIST.filter((f) => f.group === g).map((f) => <button key={f.id} {...radio(f.id)} aria-label={f.name} title={f.name}><FormPic id={f.id} /></button>)}</div>
+            <div className="form-pick">{FORM_LIST.filter((f) => f.group === g).map((f) => <button key={f.id} {...radio(f.id)} aria-label={f.name} title={f.name}><FormPic id={f.id} /></button>)}</div>
           </section>
         ))}
       </div>

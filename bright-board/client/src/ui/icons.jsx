@@ -1,14 +1,20 @@
 import I from './icon-paths.js';
 
-// Outlined icons on a 24-unit grid with 1.75 strokes and round joins. One small detail may be drawn
-// in var(--accent): brand red by default, white on a blue tile.
+// Outlined icons on a 24-unit grid with a 1.75 line and round ends. In a button each has a small movement of
+// its own, set off the way the picture icons are (styles/pics.css).
+const HOW = {
+  back: 'back prev undo', forth: 'next forward redo play external send signout share-out', turn: 'plus close', unwind: 'refresh history', shake: 'trash warning bell', pop: 'check cloudCheck verified',
+  hop: 'share upload up home lock', dip: 'download down', 'grow-all': 'maximize expand focus', write: 'pen pencil highlight homework', sway: 'hand leaf flag', look: 'search', blink: 'eye eyeOff live mic record astra captions',
+};
+const MOVE = Object.fromEntries(Object.entries(HOW).flatMap(([how, names]) => names.split(' ').map((n) => [n, how])));
 export const ICON_NAMES = Object.keys(I);
 
 export function Icon({ name, size = 24, label, className = '', style }) {
   const [main, accent] = I[name] || I.dots;
   return (
     <svg
-      className={'icon ' + className}
+      className={`icon mv mv-${MOVE[name] || 'tap'} ${className}`}
+      data-icon={name}
       viewBox="0 0 24 24"
       width={size}
       height={size}
@@ -24,7 +30,7 @@ export function Icon({ name, size = 24, label, className = '', style }) {
       focusable="false"
     >
       <path d={main} />
-      {accent ? <path d={accent} stroke="var(--accent, #c92026)" /> : null}
+      {accent ? <path d={accent} /> : null}
     </svg>
   );
 }

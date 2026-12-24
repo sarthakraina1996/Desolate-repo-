@@ -176,7 +176,8 @@ Other things decide too: who hosts a session, who a board is shared with, and th
 
 | Address | What it does | Who |
 | --- | --- | --- |
-| `GET /api/plans` | Your lesson plans and agendas | A member of an organisation; only the person who wrote it; needs “Run live sessions” |
+| `GET /api/plans` | Your lesson plans and agendas. light: those heavy with pictures come by id and version only | A member of an organisation; only the person who wrote it; needs “Run live sessions” |
+| `GET /api/plans/:id` | One of your plans, with its pictures | A member of an organisation; only the person who wrote it; needs “Run live sessions” |
 | `PUT /api/plans/:id` | Keep a plan. Refused with the newer one if another device saved first | A member of an organisation; only the person who wrote it; needs “Run live sessions” |
 | `DELETE /api/plans/:id` | Delete a plan | A member of an organisation; only the person who wrote it |
 

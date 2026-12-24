@@ -7,7 +7,8 @@ import { saveText } from '../lib/download.js';
 import { Icon } from '../ui/icons.jsx';
 import AppShell, { initials } from '../ui/Shell.jsx';
 import { PageHead, Dialog, Field, ErrorText, LoadingState, useAction, useRouter, useToast, fmtTime } from '../ui/common.jsx';
-import { PlanMenu, LessonTabs } from './Lessons.jsx';
+import { LessonTabs } from './Lessons.jsx';
+import { PlanMenu } from '../ui/Pop.jsx';
 import AssignDialog from './AssignDialog.jsx';
 import Papers from './Papers.jsx';
 import { cleanMark, markReady, scoreText, num, dueText, marksCsv, LIMIT } from '@shared/assignments.js';
@@ -84,7 +85,6 @@ function One({ me, refresh, offline, onSignOut, id }) {
   const [x, setX] = useState(null); // { assignment, people }
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
-  const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState(null);
   const action = useAction();
   const who = whoIn(path);
@@ -111,7 +111,7 @@ function One({ me, refresh, offline, onSignOut, id }) {
   return shell(
     <>
       <h1 className="sr-only">Assignment: {a.title}</h1>
-      <div className="plan-top">{back}<span className="small muted">{a.status === 'draft' ? 'Nobody has this yet' : a.status === 'closed' ? 'Closed' : `Given out ${fmtTime(a.givenAt)}`}</span><PlanMenu open={menu} setOpen={setMenu} items={items} /></div>
+      <div className="plan-top">{back}<span className="small muted">{a.status === 'draft' ? 'Nobody has this yet' : a.status === 'closed' ? 'Closed' : `Given out ${fmtTime(a.givenAt)}`}</span><PlanMenu items={items} /></div>
       <ErrorText>{action.error}</ErrorText>
       <div className={`plan-grid as-grid${person ? ' chosen' : ''}`}>
         <section className="card as-main" aria-labelledby="as-title-h">

@@ -61,6 +61,18 @@ test('an organisation that keeps nothing on the server keeps no plans; a paused 
   set('active');
 });
 
+test('a plan with pictures is kept whole, named only in the light list, and there is a limit to them all', async () => {
+  const p = make('Bees'), picture = `data:image/webp;base64,${'A'.repeat(80_000)}`; p.steps = p.steps.map((s) => ({ ...s, picture }));
+  const kept = await put(meera, p); assert.equal(kept.status, 200, JSON.stringify(kept.data));
+  const light = (await meera.get('/api/plans?light=1')).data.plans.find((x) => x.id === p.id); assert.deepEqual(light, { id: p.id, version: 1 });
+  const one = (await meera.get(`/api/plans/${p.id}`)).data; assert.equal(one.version, 1); assert.ok(one.plan.steps[0].picture.length > 80_000);
+  assert.equal((await ravi.get(`/api/plans/${p.id}`)).status, 404, 'only its owner'); assert.equal((await sam.get(`/api/plans/${p.id}`)).status, 403); assert.equal((await meera.get('/api/plans/nope')).status, 404);
+  const who = srv.db.prepare('SELECT id, tenant_id FROM users WHERE id = ?').get(ids.meera);
+  srv.db.prepare("INSERT INTO lesson_plans VALUES (?, ?, 'pl_heavy', 1, ?, '')").run(who.tenant_id, who.id, JSON.stringify({ x: 'A'.repeat(LIMIT.kept - 1000) }));
+  assert.equal((await put(meera, make('One more'))).data.error, 'too_big');
+  srv.db.prepare("DELETE FROM lesson_plans WHERE id = 'pl_heavy'").run(); await meera.del(`/api/plans/${p.id}`);
+});
+
 test('there is a limit to how many', async () => {
   const uidOf = srv.db.prepare('SELECT id, tenant_id FROM users WHERE id = ?').get(ids.ravi), add = srv.db.prepare("INSERT INTO lesson_plans VALUES (?, ?, ?, 1, '{}', '')");
   for (let i = 0; i < LIMIT.plans; i++) add.run(uidOf.tenant_id, uidOf.id, `pl_fill${i}`);

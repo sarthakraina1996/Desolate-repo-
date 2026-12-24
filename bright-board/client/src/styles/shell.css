@@ -1,32 +1,44 @@
-/* Everything around the boards: the places on the left, the top of each page, the start page and the
-   way in. */
-.shell.app { flex-direction: row; align-items: stretch; min-height: 100%; }
-.side { position: sticky; top: 0; z-index: 20; flex: none; align-self: flex-start; width: 15rem; height: 100dvh; display: flex; flex-direction: column; gap: 0.25rem; padding: 1.5rem 1rem 1rem; background: #fff; border-right: 1px solid var(--line); overflow-y: auto; }
-.side-mark { align-self: flex-start; min-height: var(--touch); padding: 0 0.75rem; border: 0; background: none; cursor: pointer; border-radius: 0.75rem; }
+/* Everything around the boards: the bar across the top, the places down the left as icons with their names
+   under them, the top of each page, the start page and the way in. */
+.shell.app { --top: 4.875rem; display: grid; grid-template: auto minmax(0, 1fr) / 5.875rem minmax(0, 1fr); align-items: start; min-height: 100%; }
+.app-top { grid-column: 1 / -1; position: sticky; top: 0; z-index: 30; height: var(--top); display: flex; align-items: center; gap: 1rem; padding: 0 1.5rem; background: #fff; border-bottom: 1px solid var(--line); }
+.side-mark { flex: none; min-width: var(--touch); display: flex; align-items: center; gap: 0.75rem; min-height: var(--touch); padding: 0; border: 0; background: none; cursor: pointer; border-radius: 0.5rem; }
 .side-mark .wordmark { font-size: 1.625rem; }
-.side-space { display: flex; align-items: center; gap: 0.75rem; min-height: var(--touch); margin: 0.75rem 0 1rem; padding: 0 0.875rem; border: 0; border-radius: 0.875rem; background: #f4f6fa; color: var(--ink); font-weight: 700; text-align: left; }
-.side-space > span { flex: 1; }
-.side-space, .side-space svg { flex: none; }
-.side-space svg { color: var(--blue); }
-button.side-space { cursor: pointer; }
-button.side-space:hover { background: var(--lite); }
-.side-list, .side-foot { display: grid; gap: 0.25rem; }
-.side-foot { margin-top: auto; padding-top: 1rem; }
-.side-item { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: var(--touch); padding: 0 0.875rem; border: 0; border-radius: 0.875rem; background: none; color: var(--soft); font-weight: 700; font-size: 0.9688rem; text-align: left; cursor: pointer; transition: background var(--t) var(--ease), color var(--t) var(--ease); }
+.crumbs { display: flex; align-items: center; min-width: 0; margin-left: 0.5rem; }
+.crumbs::before { content: ''; flex: none; width: 1px; height: 1.875rem; margin-right: 1rem; background: var(--line); }
+.crumbs > span { display: flex; align-items: center; min-width: 0; }
+.crumbs > span:first-child { flex: none; }
+.crumbs svg { flex: none; color: var(--muted); margin: 0 0.25rem; }
+.crumbs button { min-height: var(--touch); padding: 0 0.5rem; border: 0; border-radius: 0.5rem; background: none; color: var(--soft); font-weight: 600; cursor: pointer; }
+.crumbs button:hover { color: var(--blue); background: var(--lite); }
+.crumbs b { font-weight: 700; padding: 0 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-side { flex: none; display: flex; align-items: center; gap: 0.625rem; margin-left: auto; }
+.side-space { gap: 0.625rem; color: var(--ink); font-weight: 600; white-space: nowrap; }
+span.side-space { display: flex; align-items: center; color: var(--soft); }
+.side-space svg { flex: none; color: var(--blue); }
+.bar-line { flex: none; align-self: center; width: 1px; height: 1.75rem; background: var(--line); }
+
+.side { position: sticky; top: var(--top); z-index: 20; height: calc(100dvh - var(--top)); display: flex; flex-direction: column; gap: 0.5rem; padding: 0.875rem 0.5rem; background: #f9fafc; border-right: 1px solid var(--line); overflow-y: auto; scrollbar-width: none; }
+.side-list, .side-foot { display: grid; gap: 0.375rem; }
+.side-foot { margin-top: auto; justify-items: center; }
+.side-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3125rem; width: 100%; min-height: 4.25rem; padding: 0.375rem 0; border: 0; border-radius: 0.75rem; background: none; color: var(--soft); font-weight: 600; font-size: 0.8125rem; line-height: 1.15; text-align: center; cursor: pointer; transition: background var(--t) var(--ease), color var(--t) var(--ease); }
 .side-item svg { flex: none; }
-.side-item:hover:not(:disabled) { background: #f4f6fa; color: var(--ink); }
-.side-item[aria-current] { background: #e6eefc; color: var(--blue); }
+.side-item:hover:not(:disabled) { background: #eef1f6; color: var(--ink); }
+.side-item[aria-current] { background: #e7eeff; color: var(--blue); font-weight: 700; }
+.side-item[aria-current]::before { content: ''; position: absolute; left: -0.5rem; top: 0.875rem; bottom: 0.875rem; width: 4px; border-radius: 0 4px 4px 0; background: var(--blue); }
 .side-item:disabled { opacity: 0.45; cursor: not-allowed; }
-.side-user { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; padding: 0.875rem 0 0 0.375rem; border-top: 1px solid var(--line); min-width: 0; }
-.avatar { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #e6eefc; color: var(--blue); font-weight: 800; font-size: 0.8125rem; }
-.side-user .org-logo { max-width: 2.75rem; margin: 0; }
-.side-who { flex: 1; min-width: 0; line-height: 1.3; }
-.side-who > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-who b { font-size: 0.9375rem; }
-.side-who span { font-size: 0.8125rem; color: var(--muted); }
+.side-me { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.side-me:hover .avatar { box-shadow: 0 0 0 3px #f1d9c4; }
+.avatar { flex: none; display: grid; place-items: center; width: 2.625rem; height: 2.625rem; border-radius: 50%; background: #fbe3d0; color: #7a3d12; font-weight: 700; font-size: 0.875rem; }
+.side-me .org-logo { max-width: 3rem; max-height: 2.5rem; margin: 0; }
+/* The account menu opens beside the rail, not inside it. */
+.side-foot .menu { position: fixed; left: 6.5rem; right: auto; top: auto; bottom: 0.875rem; width: 17rem; }
+.side-who { display: grid; padding: 0.5rem 0.875rem 0.625rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--line); line-height: 1.4; }
+.side-who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-who span { font-size: 0.875rem; color: var(--muted); }
 .drop-area { min-height: 100%; }
 
-.content.page { flex: 1; width: auto; min-width: 0; max-width: 100rem; margin: 0 auto; padding: 1.75rem 2.25rem 3rem; }
+.content.page { width: 100%; min-width: 0; max-width: 100rem; margin: 0 auto; padding: 1.75rem 2.25rem 3rem; }
 
 /* ---------- the top of a page ---------- */
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.75rem; }
@@ -39,7 +51,7 @@ button.side-space:hover { background: var(--lite); }
 .page-tabs { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.5rem; }
 .page-tab { min-height: var(--touch); padding: 0 1.125rem; border: 0; border-radius: 0.875rem; background: none; color: var(--soft); font-weight: 700; cursor: pointer; white-space: nowrap; }
 .page-tab:hover { background: #e9eef8; color: var(--blue); }
-.page-tab[aria-selected='true'] { background: var(--blue); color: #fff; }
+.page-tab[aria-selected='true'] { background: #e7eeff; color: var(--blue); }
 .find { position: relative; display: block; width: 16rem; }
 .find svg { position: absolute; left: 0.875rem; top: 50%; transform: translateY(-50%); color: var(--blue); pointer-events: none; }
 .find input { display: block; width: 100%; min-height: var(--touch); padding: 0 0.875rem 0 2.875rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; font-size: 0.9688rem; }
@@ -112,40 +124,29 @@ button.side-space:hover { background: var(--lite); }
 @keyframes settle-b { from { opacity: 0; transform: rotate(8deg) translateY(2rem); } }
 .mini-dock { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: flex; gap: 0.25rem; padding: 0.5rem; border-radius: 1.25rem; background: #fff; box-shadow: var(--shadow-float), 0 1rem 2rem #182d5a24; }
 .mini-dock span { display: grid; justify-items: center; align-content: center; gap: 0.25rem; width: 4rem; height: 3.5rem; border-radius: 0.875rem; font-size: 0.6875rem; font-weight: 700; }
-.mini-dock svg { color: var(--blue); }
-.mini-dock .on { background: var(--blue); color: #fff; --accent: #fff; box-shadow: inset 0 -3px 0 -0px var(--red); }
-.mini-dock .on svg { color: #fff; }
+.mini-dock .on { background: #e8efff; color: var(--blue); }
+.mini-dock .on .pic { --p-n: var(--blue); }
 .signin-main { align-self: center; justify-self: center; width: min(31rem, 100%); padding: 3rem 2rem; }
 .signin-main .h1 { margin-bottom: 0.25rem; font-size: 2.25rem; color: var(--ink); }
 
-/* ---------- narrower: the places become a rail of icons with their names under them ---------- */
-@media (max-width: 80rem) {
-  .side { width: 6.5rem; padding: 1.25rem 0.5rem 0.75rem; }
-  .side-mark { align-self: center; padding: 0; }
-  .side-mark .wordmark { display: grid; font-size: 1.125rem; line-height: 1.05; text-align: left; }
-  .side-space { flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.625rem 0; font-size: 0.75rem; }
-  .side-space > span { flex: none; }
-  .side-space svg + span + svg { display: none; }
-  .side-item { flex-direction: column; justify-content: center; gap: 0.25rem; min-height: 3.875rem; padding: 0.375rem 0; font-size: 0.75rem; text-align: center; line-height: 1.2; }
-  .side-user { flex-direction: column; padding-left: 0; gap: 0.25rem; }
-  .side-who { display: none; }
-  .content.page { padding-inline: 1.75rem; }
-}
-@media (max-width: 80rem) and (max-height: 47rem) { .side-item { min-height: 3.375rem; } .side-user .avatar, .side-user .org-logo { display: none; } .side-space { margin: 0.375rem 0; } .side-user { margin-top: 0.25rem; padding-top: 0.25rem; } .side { padding-top: 0.75rem; } }
+/* ---------- narrower, and lower ---------- */
+@media (max-width: 80rem) { .content.page { padding-inline: 1.75rem; } }
+@media (max-height: 47rem) { .shell.app { --top: 4.25rem; } .side { padding-block: 0.5rem; } .side-item { min-height: 3.5rem; } .side-list, .side-foot { gap: 0.125rem; } }
 @media (max-width: 64rem) {
   .signin { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .signin-side { position: static; height: auto; min-height: 0; padding: 2rem; }
   .signin-side br, .signin-art { display: none; }
 }
 @media (max-width: 48rem) {
-  .shell.app { flex-direction: column; }
-  .side { position: sticky; width: 100%; height: auto; flex-direction: row; align-items: center; gap: 0; padding: 0.25rem 0.5rem; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-  .side-mark { padding: 0 0.5rem; }
-  .side-space, .side-user .avatar, .side-user .org-logo { display: none; }
-  .side-list, .side-foot { display: flex; gap: 0; margin: 0; padding: 0; }
-  .side-foot { margin-left: auto; }
-  .side-item { width: auto; min-width: 4rem; padding: 0 0.375rem; white-space: nowrap; font-size: 0.6875rem; }
-  .side-user { margin: 0; padding: 0; border: 0; }
+  .shell.app { --top: 4rem; display: block; }
+  .app-top { padding: 0 0.75rem; gap: 0.5rem; }
+  .side-mark .wordmark, .app-top:has(.saved-mark) .crumbs { display: none; }
+  .side { position: static; width: 100%; height: auto; flex-direction: row; align-items: center; gap: 0; padding: 0.25rem 0.5rem; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .side-list, .side-foot { display: flex; gap: 0; }
+  .side-foot { margin: 0 0 0 auto; align-items: center; }
+  .side-item { width: auto; min-width: 4rem; min-height: 3.5rem; padding: 0 0.375rem; white-space: nowrap; font-size: 0.75rem; }
+  .side-item[aria-current]::before { left: 0.875rem; right: 0.875rem; top: auto; bottom: 0; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
+  .side-foot .menu { left: auto; right: 0.75rem; top: 7.75rem; bottom: auto; }
   .content.page { width: 100%; padding: 1.25rem 1rem 2.5rem; }
   .page-head .h1 { font-size: 1.75rem; }
   .page-side { width: 100%; }

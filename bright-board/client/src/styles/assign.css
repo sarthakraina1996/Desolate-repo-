@@ -1,5 +1,5 @@
 /* Work given to classes: giving it, doing it and marking it. */
-.page-tabs .page-tab[aria-current='page'] { background: var(--blue); color: #fff; }
+.page-tabs .page-tab[aria-current='page'] { background: #e7eeff; color: var(--blue); }
 .chip.coral-chip { background: #ffe4de; color: #8c1f16; }
 .as-strip i.none { background: #dfe5ef; }
 .as-count { display: grid; justify-items: end; gap: 0.25rem; white-space: nowrap; }

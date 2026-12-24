@@ -77,7 +77,7 @@ function useEnd(lesson) {
   return { busy, end };
 }
 
-export function LessonCard({ lesson, onQuiz, onEdit, onClose }) {
+export function LessonCard({ lesson, onShow, onEdit, onClose }) {
   const { plan, run, setRun, stop } = lesson;
   const [answers, setAnswers] = useState(false);
   const now = Math.max(useNow(!!run.since), run.since || 0);
@@ -98,9 +98,10 @@ export function LessonCard({ lesson, onQuiz, onEdit, onClose }) {
                 <b>{s.title || 'Untitled part'}</b><span className="small">{here ? clockText(leftOf(run, s, now)) : `${s.minutes} min`}</span>
               </button>
               {here && s.note && <p className="run-note">{s.note}</p>}
+              {here && s.kind !== 'quiz' && (s.say || s.picture) && <div className="run-quiz"><button className="btn sm" onClick={() => onShow(s.id)}><Icon name="screen" size={18} />Show it on the board</button></div>}
               {here && s.kind === 'quiz' && ready > 0 && (
                 <div className="run-quiz">
-                  <button className="btn sm" onClick={onQuiz}><Icon name="quiz" size={18} />Put the quiz on the board</button>
+                  <button className="btn sm" onClick={() => onShow(s.id)}><Icon name="quiz" size={18} />Put the quiz on the board</button>
                   <button className="btn sm ghost" aria-expanded={answers} onClick={() => setAnswers(!answers)}><Icon name={answers ? 'eyeOff' : 'eye'} size={18} />{answers ? 'Hide answers' : 'Show answers'}</button>
                   {answers && <ol className="run-answers">{quizAnswers(plan).map((a, k) => <li key={k}><b>{a.letter}</b> {a.answer}</li>)}</ol>}
                 </div>

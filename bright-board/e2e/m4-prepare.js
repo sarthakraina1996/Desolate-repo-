@@ -183,7 +183,7 @@ try {
   await step('The approved draft becomes a lesson plan: its parts, goal and quiz', async () => {
     await teacher.goBack(); await teacher.getByRole('button', { name: 'Make a lesson plan' }).click();
     await teacher.getByTestId('plan-total').waitFor(); await teacher.getByText('Explain how a convex lens forms an image').first().waitFor();
-    assert.ok((await teacher.getByTestId('step').count()) >= 2); await teacher.getByRole('button', { name: /Exit quiz.*question/ }).waitFor();
+    assert.ok((await teacher.getByTestId('step').count()) >= 2); await teacher.locator('.step-open').filter({ hasText: /quiz/i }).first().click(); await teacher.waitForTimeout(500); await shot(teacher, 'm6-from-draft.png'); await teacher.getByTestId('class-card').getByText('Question 01').waitFor();
     await shot(teacher, 'm6-from-draft.png');
   });
 

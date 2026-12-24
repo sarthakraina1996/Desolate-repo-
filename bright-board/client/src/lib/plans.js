@@ -79,10 +79,15 @@ async function go(who) {
       soon(who, 200);
     }
   }
-  const { plans } = await api('/api/plans');
+  // Plans with pictures come by name and version only; those that are news here are fetched.
+  const { plans } = await api('/api/plans?light=1'), had = (await kvGet(key(who))) || {}, there = new Map();
+  for (const r of plans) {
+    const id = r.plan?.id || r.id;
+    if (r.plan || (had[id] && (had[id].dirty || had[id].rev >= r.version))) { there.set(id, r); continue; }
+    try { there.set(id, await api(`/api/plans/${id}`)); } catch (e) { if (e.status !== 404) throw e; }
+  }
   await change(who, (all) => {
-    const there = new Map(plans.map((r) => [r.plan.id, r]));
-    for (const [id, r] of there) if (!all[id] || (!all[id].dirty && all[id].rev < r.version)) all[id] = { plan: r.plan, rev: r.version, dirty: false, base: r.plan };
+    for (const [id, r] of there) if (r.plan && (!all[id] || (!all[id].dirty && all[id].rev < r.version))) all[id] = { plan: r.plan, rev: r.version, dirty: false, base: r.plan };
     for (const [id, x] of Object.entries(all)) if (!x.dirty && x.rev && !there.has(id)) delete all[id]; // deleted on another device
   });
   tell();

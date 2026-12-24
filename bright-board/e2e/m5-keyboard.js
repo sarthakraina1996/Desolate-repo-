@@ -23,7 +23,7 @@ try {
   const at = () => page.evaluate(() => {
     const e = document.activeElement;
     const s = getComputedStyle(e);
-    return { tag: e.tagName, name: (e.getAttribute('aria-label') || e.closest('label')?.innerText || e.innerText || e.value || '').replace(/\s+/g, ' ').trim(), cls: e.getAttribute('class') || '', ring: e === document.body || e.getAttribute('role') === 'dialog' || /^(solid|auto)$/.test(s.outlineStyle) && parseFloat(s.outlineWidth) >= 2 || s.borderColor === 'rgb(34, 63, 134)' || s.boxShadow !== 'none' };
+    return { tag: e.tagName, name: (e.getAttribute('aria-label') || e.closest('label')?.innerText || e.innerText || e.value || '').replace(/\s+/g, ' ').trim(), cls: e.getAttribute('class') || '', ring: e === document.body || e.getAttribute('role') === 'dialog' || /^(solid|auto)$/.test(s.outlineStyle) && parseFloat(s.outlineWidth) >= 2 || s.boxShadow !== 'none' };
   });
   // Tab until the wanted control has the focus; every stop on the way must show where it is.
   const tabTo = async (want, { back = false, max = 60 } = {}) => {

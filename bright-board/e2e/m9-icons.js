@@ -15,7 +15,7 @@ const count = (l) => l.evaluate((e) => window.__moves.filter((t) => e.contains(t
 const moves = async (page, l, act) => { await forget(page); await act(); const until = Date.now() + 5000; let n = 0; while (!(n = await count(l)) && Date.now() < until) await page.waitForTimeout(50); return n; };
 // Points at a tool; on a touch panel, which knows no pointing, a finger goes down on it.
 const point = async (page, l) => (await page.evaluate(() => matchMedia('(hover: hover)').matches) ? l.hover() : l.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
-const still = async (page) => { await page.mouse.move(700, 250); await page.waitForFunction(() => !document.getAnimations().some((a) => a.animationName?.startsWith('pic-') && a.playState === 'running')); };
+const still = async (page) => { await page.mouse.move(720, 40); await page.waitForFunction(() => !document.getAnimations().some((a) => a.animationName?.startsWith('pic-') && a.playState === 'running')); };
 try {
   const { ctx, page } = await teacherPage(srv, browser, { viewport: { width: 1440, height: 900 } });
   srv.page = page; page.setDefaultTimeout(8000); await ctx.addInitScript(watch); await page.evaluate(watch);
@@ -35,18 +35,24 @@ try {
     const menu = await openTools(page); assert.equal(await menu.locator('.cat .pic').count(), GROUPS.length); await page.screenshot({ path: path.join(out, 'm9-b.png') }); await page.keyboard.press('Escape');
     for (const g of GROUPS) {
       const t = await openTools(page, g), tools = await t.locator('.tool:visible').evaluateAll((b) => b.map((e) => [e.innerText.trim(), e.querySelector('.pic')?.dataset.pic, e.querySelectorAll('.pic .mv').length]));
-      const own = tools.filter(([n]) => !['Close', 'More', 'Colour'].includes(n));
+      const own = tools.filter(([n]) => !['Close', 'More', 'Colour', '4 px'].includes(n));
       assert.ok(own.every(([, p, m]) => p && m > 0), `${g}: ${JSON.stringify(own)}`); assert.equal(new Set(own.map((x) => x[1])).size, own.length, `${g}: no two alike`);
     }
   });
-  await srv.step('The chosen tool is ringed, keeps its colours, and the pen writes in the ink in the hand', async () => {
+  await srv.step('The chosen tool stands on a pale tile with a blue line, and the pen carries the ink in the hand', async () => {
     const t = await openTools(page, 'Write'), pen = t.getByRole('button', { name: 'Pen', exact: true }), eraser = t.getByRole('button', { name: 'Eraser' });
-    const look = (l) => l.evaluate((e) => ({ ring: getComputedStyle(e).boxShadow, line: getComputedStyle(e.querySelector('.mv-draw') || e.querySelector('.pic path')).stroke }));
-    assert.match((await look(pen)).ring, /inset/); assert.equal((await look(eraser)).ring, 'none');
-    const before = (await look(pen)).line; await t.getByRole('button', { name: /Red ink/ }).click(); const after = (await look(pen)).line;
+    const look = async (l) => (await page.waitForTimeout(250), l).evaluate((e) => ({ tile: getComputedStyle(e).backgroundColor, line: getComputedStyle(e.querySelector('.pic')).stroke, ink: e.querySelector('.pic-ink') && getComputedStyle(e.querySelector('.pic-ink')).fill }));
+    assert.equal((await look(pen)).tile, 'rgb(232, 239, 255)'); assert.equal((await look(pen)).line, 'rgb(35, 79, 202)'); assert.notEqual((await look(eraser)).tile, 'rgb(232, 239, 255)');
+    const before = (await look(pen)).ink; await t.getByRole('button', { name: /Red ink/ }).click(); const after = (await look(pen)).ink;
     assert.notEqual(after, before); assert.equal(after, 'rgb(201, 32, 38)');
     await still(page); assert.ok(await moves(page, eraser, async () => { await eraser.focus(); await page.keyboard.press('Enter'); }) > 0, 'choosing it by keyboard moves it');
-    assert.match((await look(eraser)).ring, /inset/); await pen.click(); await still(page);
+    assert.equal((await look(eraser)).tile, 'rgb(232, 239, 255)'); await pen.click(); await still(page);
+  });
+  await srv.step('The small line icons answer too: a mouse, and a finger', async () => {
+    const t = await openTools(page, 'Write'), close = t.getByRole('button', { name: 'Put the tools away' }).or(t.locator('.put-away')).first();
+    assert.ok(await moves(page, close, () => point(page, close)) > 0, 'Close moves when pointed at'); await page.waitForTimeout(500); await still(page);
+    const width = t.getByRole('button', { name: /^Stroke width/ }); assert.ok(await moves(page, width, () => point(page, width)) > 0, 'and the line of the stroke width');
+    const loose = await page.locator('button:visible svg.icon:not(.mv)').count(); assert.equal(loose, 0, 'every one of them has a movement');
   });
   await srv.step('On a dark board the pictures stay clear of the dark bar', async () => {
     const t = await openTools(page, 'Board'); await t.getByRole('button', { name: 'Background' }).click();
@@ -62,7 +68,7 @@ try {
   await srv.step('In a lesson plan, choosing what a part is moves its picture', async () => {
     await page.goto(new URL('/lessons', page.url()).href); await page.getByRole('button', { name: 'New lesson', exact: true }).click();
     await page.getByLabel('Title').fill('Pollination'); await page.getByRole('button', { name: 'Add and write it' }).click();
-    await page.locator('.step-open').nth(1).click(); const kind = page.getByRole('radio', { name: 'Quick quiz' }); assert.ok(await moves(page, kind, async () => { await kind.focus(); await page.keyboard.press('Enter'); }) > 0); assert.match(await kind.evaluate((e) => getComputedStyle(e).boxShadow), /inset/); await still(page); await page.screenshot({ path: path.join(out, 'm9-plan.png') });
+    await page.locator('.step-open').nth(1).click(); const row = page.locator('.step-open').nth(2); assert.ok(await moves(page, row, async () => { await row.focus(); await page.keyboard.press('Enter'); }) > 0, 'choosing it in the list'); await page.getByRole('button', { name: 'In pairs, change what it is' }).click(); const kind = page.getByRole('menuitemradio', { name: 'Quick quiz' }); assert.ok(await moves(page, kind, () => point(page, kind)) > 0, 'and in the menu'); await kind.click(); await still(page); await page.screenshot({ path: path.join(out, 'm9-plan.png') });
   });
   const state = await ctx.storageState();
   await srv.step('A finger sets a picture off as it touches it', async () => {

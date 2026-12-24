@@ -101,6 +101,11 @@ try {
     await dlg.getByText('64.0 MB').or(dlg.getByText('64 MB')).first().waitFor();
   });
 
+  await step('The boxes of a form are wide enough to write in', async () => {
+    const p = owner.page, narrow = await p.locator('.form-grid .field:visible').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().width).filter((w) => w < 120));
+    assert.ok(await p.locator('.form-grid .field:visible').count() > 2); assert.deepEqual(narrow, []);
+  });
+
   await step('Admin signs the teacher out of their device; the teacher is back at sign-in', async () => {
     const p = owner.page;
     const dlg = p.getByRole('dialog', { name: 'Meera Rao' });

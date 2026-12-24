@@ -4,6 +4,7 @@ import { app } from '../lib/native.js';
 import { post } from '../lib/api.js';
 import { deviceId } from '../lib/device.js';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { TopBar, Steps, Field, ErrorText, useAction, fmtDate } from '../ui/common.jsx';
 
 const SIGNIN_ERRORS = {
@@ -23,7 +24,7 @@ export function SignInSide({ title = <>A space for <br />your next idea.</>, tex
       <div className="signin-art" aria-hidden="true">
         <img className="one" src="/art/saturn.webp" width="1200" height="557" alt="" />
         <img className="two" src="/art/pollination.webp" width="1200" height="559" alt="" />
-        <div className="mini-dock">{[['select', 'Select'], ['pen', 'Pen'], ['highlight', 'Highlight'], ['eraser', 'Eraser'], ['shapes', 'Shapes']].map(([icon, l]) => <span key={icon} className={icon === 'pen' ? 'on' : ''}><Icon name={icon} />{l}</span>)}</div>
+        <div className="mini-dock">{[['select', 'Select'], ['pen', 'Pen'], ['highlight', 'Highlight'], ['eraser', 'Eraser'], ['shapes', 'Shapes']].map(([icon, l]) => <span key={icon} className={icon === 'pen' ? 'on' : ''}><Pic name={icon} size={28} />{l}</span>)}</div>
       </div>
     </aside>
   );

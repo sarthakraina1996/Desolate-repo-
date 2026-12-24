@@ -1,7 +1,7 @@
 // Lesson plans: what is kept of one, how minutes are shared, and how a lesson runs by the clock.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPlan, cleanPlan, fitMinutes, totalMinutes, moveStep, quizReady, quizForBoard, quizAnswers, duplicatePlan, mergePlans, sortPlans, startRun, spentOn, pauseRun, goToStep, leftOf, finishRun, clockText, planFromPrep, localStamp, stepsFor, LIMIT } from '../../shared/plans.js';
+import { newPlan, cleanPlan, fitMinutes, totalMinutes, moveStep, quizReady, quizForBoard, quizAnswers, duplicatePlan, mergePlans, sortPlans, startRun, spentOn, pauseRun, goToStep, leftOf, finishRun, clockText, planFromPrep, localStamp, stepsFor, cardsOf, startsOf, picturesIn, LIMIT } from '../../shared/plans.js';
 
 let n = 0;
 const id = (p) => `${p}_t${String(n += 1).padStart(4, '0')}`;
@@ -49,6 +49,24 @@ test('the board gets the questions and never which choice is right', () => {
   assert.equal(quizReady(p).length, 1);
   assert.deepEqual(quizForBoard(p), [{ question: 'What carries pollen?', options: ['Rocks', 'Insects'] }]);
   assert.deepEqual(quizAnswers(p), [{ question: 'What carries pollen?', letter: 'B', answer: 'Insects' }], 'the letter is the one the board shows');
+});
+
+test('pictures are kept only as pictures, small, and as many as fit', () => {
+  const pic = (n) => `data:image/webp;base64,${'A'.repeat(n)}`, step = (i, x) => ({ id: `st_${i}000`, kind: 'teach', title: 'T', note: '', minutes: 5, ...x });
+  const p = cleanPlan({ id: 'pl_ok01', steps: [step(1, { say: 'Look', picture: pic(80) }), step(2, { say: '  ', picture: 'https://example.com/a.png' }), step(3, { picture: 'data:image/svg+xml;base64,AAAA' }), step(4, { picture: `${pic(8)}" onload="x` }), step(5, { picture: pic(LIMIT.picture) })], quiz: [{ id: 'qz_0001', question: 'Q', options: ['a', 'b'], picture: pic(40) }] });
+  assert.deepEqual(p.steps.map((s) => [s.say, !!s.picture]), [['Look', true], [undefined, false], [undefined, false], [undefined, false], [undefined, false]]); assert.ok(p.quiz[0].picture);
+  const full = cleanPlan({ id: 'pl_ok01', steps: Array.from({ length: 8 }, (_, i) => step(i + 1, { picture: pic(80_000) })) }); assert.ok(picturesIn(full) <= LIMIT.pictures && picturesIn(full) > LIMIT.pictures - 81_000);
+  assert.deepEqual(cleanPlan(full), full);
+});
+
+test('the cards the class sees: words, or the name; each question; never a note, and the right letter apart', () => {
+  const p = cleanPlan({ id: 'pl_ok01', kind: 'lesson', at: '2026-01-05T11:50', steps: [{ id: 'st_1000', kind: 'starter', title: 'Warm up', note: 'SECRET', say: 'Why do bees visit flowers?', minutes: 5 }, { id: 'st_2000', kind: 'quiz', title: 'Quick quiz', note: 'SECRET', minutes: 10 }, { id: 'st_3000', kind: 'wrap', title: '', note: 'SECRET', minutes: 5 }],
+    quiz: [{ id: 'qz_0001', question: 'What carries pollen?', options: ['Rocks', '', 'Insects'], answer: 2 }, { id: 'qz_0002', question: 'Unfinished', options: ['', ''], answer: 0 }] });
+  const c = cardsOf(p);
+  assert.deepEqual(c.map((x) => [x.kicker, x.words, x.options, x.right]), [['Starter', 'Why do bees visit flowers?', [], null], ['Question 01', 'What carries pollen?', ['Rocks', 'Insects'], 'B'], ['Wrap up', 'Wrap up', [], null]]);
+  assert.ok(!JSON.stringify(c).includes('SECRET')); assert.equal(cardsOf(p, 'st_2000').length, 1);
+  assert.equal(cardsOf({ ...p, quiz: [] }, 'st_2000')[0].words, 'Quick quiz', 'a quiz with no questions yet shows its name');
+  assert.deepEqual(startsOf(p), ['11:50', '11:55', '12:05', '12:10']); assert.deepEqual(startsOf({ ...p, at: '' }), ['0:00', '0:05', '0:15', '0:20']);
 });
 
 test('two devices: different parts are joined, the same part written twice is not', () => {
@@ -103,5 +121,7 @@ test('an approved draft becomes a plan; what is not approved is left out', () =>
   assert.deepEqual(p.steps.map((s) => s.minutes), [10, 35]); assert.equal(p.steps[1].note.length, 200, 'a long activity is kept whole in the note'); assert.deepEqual(p.quiz, []);
   const m = planFromPrep({ kind: 'agenda', minutes: 30, target: null, source: { title: 'Launch' }, sections: [{ key: 'agenda', status: 'approved', content: { items: [{ minutes: 30, title: 'Budget' }] } }, { key: 'homework', status: 'approved', content: { text: 'Read' } }] }, id);
   assert.deepEqual(m.steps.map((s) => [s.kind, s.title]), [['talk', 'Budget'], ['wrap', 'Homework']]);
+  const withQuiz = (activity) => planFromPrep({ kind: 'lesson', minutes: 40, target: null, source: { title: 'Lenses' }, sections: [{ key: 'plan', status: 'approved', content: { items: [{ minutes: 35, activity }] } }, { key: 'quiz', status: 'approved', content: { questions: [{ question: 'Q', options: ['a', 'b'], answer: 1 }] } }] }, id);
+  assert.deepEqual(withQuiz('Ray diagrams').steps.map((s) => s.kind), ['teach', 'quiz'], 'its questions have a place in the plan'); assert.deepEqual(withQuiz('Quiz and discussion').steps.map((s) => s.kind), ['quiz']);
   assert.equal(localStamp(new Date(2026, 0, 2, 3, 4)), '2026-01-02T03:04');
 });

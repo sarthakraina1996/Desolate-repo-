@@ -12,8 +12,10 @@ if (process.argv.includes('--run')) {
   const suites = fs.readdirSync(e2e).filter((f) => /^m\d-.+\.js$/.test(f) && f !== 'm5-windows.js').sort();
   const next = async () => {
     for (let f = suites.shift(); f; f = suites.shift()) {
-      const code = await new Promise((done) => spawn(process.execPath, ['--disable-warning=ExperimentalWarning', '--import', './e2e/axe-hook.js', `e2e/${f}`], { cwd: path.dirname(e2e), stdio: 'ignore' }).on('close', done));
-      console.log(`${code ? '✗' : '✓'} ${f}`);
+      const run = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', '--import', './e2e/axe-hook.js', `e2e/${f}`], { cwd: path.dirname(e2e), stdio: ['ignore', 'pipe', 'pipe'] });
+      let said = ''; for (const s of [run.stdout, run.stderr]) s.on('data', (d) => { said += d; });
+      const code = await new Promise((done) => run.on('close', done));
+      console.log(`${code ? '✗' : '✓'} ${f}${code ? `\n${said.slice(Math.max(0, said.indexOf('✗')), said.indexOf('✗') + 700)}` : ''}`);
       if (code) process.exitCode = 1;
     }
   };

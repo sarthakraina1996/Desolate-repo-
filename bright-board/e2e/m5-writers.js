@@ -33,7 +33,7 @@ async function panel({ inches = '75', width = 1920, height = 1080 } = {}) {
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(base);
   if (inches) {
-    await p.getByRole('button', { name: 'Display settings' }).click();
+    await p.getByRole('button', { name: 'Settings', exact: true }).click();
     await p.getByLabel('Diagonal').selectOption(inches);
     await p.getByRole('button', { name: 'Save display' }).click();
   }

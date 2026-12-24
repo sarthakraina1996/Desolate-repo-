@@ -3,16 +3,16 @@
 export const QUICK_COLOURS = [
   { hex: '#223F86', name: 'Blue' },
   { hex: '#C92026', name: 'Red' },
-  { hex: '#182742', name: 'Black' },
   { hex: '#11786F', name: 'Green' },
+  { hex: '#182742', name: 'Black' },
 ];
 
 // The same four pens as chalks, for dark boards.
 export const CHALK_COLOURS = [
   { hex: '#FFFEEC', name: 'White chalk' },
   { hex: '#FFCA51', name: 'Yellow chalk' },
-  { hex: '#91ECE2', name: 'Mint chalk' },
   { hex: '#FF8589', name: 'Coral chalk' },
+  { hex: '#91ECE2', name: 'Mint chalk' },
 ];
 
 export const SWATCHES = [

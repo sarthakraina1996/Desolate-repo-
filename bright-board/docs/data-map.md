@@ -21,7 +21,7 @@ Made by `npm run api-docs` from `server/services/privacy.js`. A test fails when 
 | **Connections.** Connections and keys (no personal data beyond who made them) | Until removed | Kept without the name; the person’s keys stop | `connectors`, `data_keys` |
 | **Google Drive and OneDrive.** The connected drive’s name and a sealed key to it, and which file belongs to which board | Until the person disconnects | Deleted here; files in the person’s own drive are theirs | `cloud_connections`, `cloud_files`, `cloud_uploads` |
 | **Lesson and meeting notes.** Reviews, decisions, actions, outlines and prepared drafts | Kept for the organisation | Kept without the name; words typed by others are not searched | `live_reviews`, `meeting_items`, `course_outlines`, `prep_drafts` |
-| **Lesson and meeting notes.** Lesson plans and agendas: their parts, private notes and quiz answers | Until the owner deletes them | Deleted, or first moved to someone else | `lesson_plans` |
+| **Lesson and meeting notes.** Lesson plans and agendas: their parts, pictures, private notes and quiz answers | Until the owner deletes them | Deleted, or first moved to someone else | `lesson_plans` |
 | **Lesson and meeting notes.** Drafting jobs | 30 days; the text sent to a job goes when it ends | Deleted | `astra_jobs` |
 | **Live sessions.** Sessions: title, times, host, co-hosts, links | Kept for the organisation | Kept without the name; sessions still to come are closed | `live_sessions`, `live_cohosts`, `live_links`, `live_removals` |
 | **Live sessions.** Names guests typed | The organisation’s limit for attendance; until someone deletes it if there is none | Not linked to an account | `live_guests` |

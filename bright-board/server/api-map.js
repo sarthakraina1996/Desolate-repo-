@@ -132,7 +132,8 @@ add('Astra and voice', [
 ]);
 const planner = { needs: 'session.run', who: 'only the person who wrote it' };
 add('Lesson plans', [
-  ['GET /api/plans', 'member', 'Your lesson plans and agendas', planner],
+  ['GET /api/plans', 'member', 'Your lesson plans and agendas. light: those heavy with pictures come by id and version only', { ...planner, query: 'light:string' }],
+  ['GET /api/plans/:id', 'member', 'One of your plans, with its pictures', planner],
   ['PUT /api/plans/:id', 'member', 'Keep a plan. Refused with the newer one if another device saved first', { ...planner, body: 'plan:{}! base:integer!' }],
   ['DELETE /api/plans/:id', 'member', 'Delete a plan', { who: planner.who }],
 ]);

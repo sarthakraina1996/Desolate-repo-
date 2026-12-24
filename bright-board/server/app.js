@@ -79,6 +79,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   // Astra requests carry the text of the scope a person chose (a page, a pane or the board).
   app.use('/api/astra', express.json({ limit: '600kb' }));
   app.use('/api/prep/sessions/:id/review/draft', express.json({ limit: '600kb' }));
+  app.use('/api/plans', express.json({ limit: '600kb' })); // it may hold a few small pictures
   app.use('/api', express.json({ limit: '64kb' }));
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -464,7 +465,8 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   });
 
   // ---------- lesson plans and agendas, for their owner ----------
-  app.get('/api/plans', requireUser, (req, res) => res.json(plans.list(req.user)));
+  app.get('/api/plans', requireUser, (req, res) => res.json(plans.list(req.user, !!req.query.light)));
+  app.get('/api/plans/:id', requireUser, limit(480, 60_000), (req, res) => res.json(plans.get(req.user, req.params.id)));
   app.put('/api/plans/:id', requireUser, limit(240, 60_000), (req, res) => res.json(plans.put(req.user, req.params.id, req.body || {})));
   app.delete('/api/plans/:id', requireUser, limit(120, 60_000), (req, res) => res.json(plans.remove(req.user, req.params.id)));
 

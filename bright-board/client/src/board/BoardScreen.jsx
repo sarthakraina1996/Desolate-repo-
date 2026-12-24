@@ -40,7 +40,7 @@ import { can } from '@shared/roles.js';
 import { ALONE, CLAUDE, DEVICE } from '../edition.js';
 import { canListen } from '../voice/engine.js';
 import AstraPanel from '../astra/AstraPanel.jsx';
-import { boundsOf, freeSpot, quizPage, textCard, textPage, wrap } from '../astra/place.js';
+import { boundsOf, cardMark, cardPage, freeSpot, quizPage, textCard, textPage, wrap } from '../astra/place.js';
 import { fitCard, textWidth } from '@shared/cards.js';
 import { asLink, splitSentences } from '@shared/clip.js';
 import { Spotlight, PictureDialog, LookUpPanel, fromTransfer, sourceText } from './Clips.jsx';
@@ -48,7 +48,9 @@ import { unionBounds } from './ink.js';
 import Timer from './Timer.jsx';
 import ClassCards, { CARDS } from './ClassCards.jsx';
 import { useLesson, LessonBar, LessonCard, LessonPicker } from './Lesson.jsx';
-import { quizForBoard } from '@shared/plans.js';
+import { cardsOf, quizForBoard } from '@shared/plans.js';
+import { getPlan } from '../lib/plans.js';
+import { pictureFile } from '../lib/picture.js';
 import { givesWork } from '../lib/assignments.js';
 import { isWorkBoard } from '@shared/assignments.js';
 import { SlidesPane, DrawingPane } from './FilePanes.jsx';
@@ -463,7 +465,30 @@ export default function BoardScreen({ me, boardId, offline }) {
     } catch (e) { setImportError(e.message); }
   };
   // Words from dictation go beside what is there; long text (captions) becomes pages of its own.
-  const putQuiz = async () => { const pages = [quizPage({ title: lesson.plan.kind === 'agenda' ? 'Quick check' : 'Exit quiz', questions: quizForBoard(lesson.plan) })]; setCard(null); await addPages(pages); };
+  // A lesson's quiz with no pictures goes on one page; otherwise each card of the part has a page of its own.
+  const putCards = async (plan, stepId, only) => {
+    const cards = cardsOf(plan, stepId), quiz = cards[0]?.options.length > 0;
+    if (only === undefined && quiz && !cards.some((c) => c.picture)) { await addPages([quizPage({ title: plan.kind === 'agenda' ? 'Quick check' : 'Exit quiz', questions: quizForBoard(plan) })]); return; }
+    const pages = [], wanted = only === undefined ? cards : cards.slice(only, only + 1), pane = await wordsPane();
+    // Already on the board: go to it.
+    const there = pane.pages.findIndex((p) => p.objects.some((o) => o.id === cardMark(wanted[0])));
+    if (there >= 0) { store.change((b) => { const p = b.panes.find((x) => x.id === pane.id); p.page = there; b.layout.active = p.id; }); return; }
+    for (const c of wanted) pages.push(cardPage(c, c.picture ? await imageObject(u.id, pictureFile(c.picture), { x: 0, y: 0 }, 1e6) : null));
+    await addPages(pages);
+    if (pages.length === 1) setTimeout(() => showAll(pane, pages[0], pages[0].objects), 60);
+  };
+  const showPart = async (id) => { setCard(null); try { await putCards(lesson.plan, id); } catch (e) { toast(e.message); } };
+  // “Annotate” on a lesson plan: this card on the class board, and the pen in the hand.
+  const showing = useRef(null);
+  showing.current = putCards;
+  useEffect(() => {
+    if (store.status !== 'ready' || store.board?.id !== boardId) return;
+    let ask = null;
+    try { ask = JSON.parse(sessionStorage.getItem('bb-show') || 'null'); } catch { /* ignore */ }
+    if (ask?.board !== boardId) return;
+    sessionStorage.removeItem('bb-show');
+    getPlan(u.id, ask.plan).then((p) => p && showing.current(p, ask.step, ask.n)).catch((e) => toast(e.message));
+  }, [store.status, store.board?.id, boardId]); // eslint-disable-line react-hooks/exhaustive-deps
   const wordsPane = async () => { let pane = boardPaneInUse() || board.panes.find((p) => p.type === 'board'); if (!pane) { pane = newBoardPane(); placePane(pane); await new Promise((r) => setTimeout(r, 50)); } return pane; };
   const dictated = async (text) => {
     const pane = await wordsPane(), page = pane.pages[pane.page];
@@ -939,6 +964,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const myBoards = simple && <button className="btn ghost my-boards" title="Back to all your boards" onClick={goBoards}><Icon name="back" size={20} /><span className="all"><Icon name="boards" size={22} /></span><span className="words">My boards</span></button>;
   const titleField = <input className="title-input" aria-label="Board title" value={board.title} maxLength={120} onChange={(e) => store.change((b) => { b.title = e.target.value; })} />;
   const inkButton = <button className="tool ink-now" data-palette-toggle aria-expanded={palette} aria-label={`Colour, ${colourName(inkOn(tool.color, inkDark))}`} title="Colour and pen settings" onClick={() => setPalette(!palette)}><span className={`swatch on${inkDark ? ' chalk' : ''}`} style={{ '--c': inkOn(tool.color, inkDark) }} /><span className="lbl">Colour</span></button>;
+  const penWidth = tool.tool === 'highlighter' ? tool.highlightWidth : tool.width;
   const quickColours = (
     <div className="quick-colours" role="group" aria-label="Quick colours">
       {QUICK_COLOURS.map((c, i) => {
@@ -1040,19 +1066,21 @@ export default function BoardScreen({ me, boardId, offline }) {
           <nav className={`dock lean ${hand === 'left' ? 'left-hand' : 'right-hand'}`} aria-label="Board tools">
             {trayGroup && (
               <div className="dock-card dock-tools tray" role="group" aria-label={trayGroup.label} onKeyDown={(e) => { if (e.key === 'Escape' && !palette && !shapes && !more) { putAway(); document.querySelector('.launcher')?.focus(); } }}>
+                <TrayGrip />
                 {trayName === 'Write' ? <>
                   {toolButton('pen', 'pen', 'Pen')}
                   {toolButton('highlighter', 'highlight', 'Highlight')}
                   {toolButton('eraser', 'eraser', 'Eraser')}
                   <span className="dock-sep" />
-                  {sharing ? <TogetherDock /> : <>{quickColours}{inkButton}</>}
+                  {sharing ? <TogetherDock /> : <>{quickColours}{inkButton}
+                    <button className="tool pen-width" data-palette-toggle aria-expanded={palette} aria-label={`Stroke width, ${penWidth} px`} title="Stroke width" onClick={() => setPalette(!palette)}><span className="line" style={{ '--w': `${Math.max(2, Math.min(20, penWidth))}px` }}><i className="mv mv-wide" /></span><span className="lbl">{penWidth} px</span></button></>}
                   <span className="dock-sep" />
                   {toolButton('shapes', 'shapes', 'Shapes')}
                   {toolButton('text', 'text', 'Text')}
                   {toolButton('select', 'select', 'Select')}
                   <span className="dock-sep" />
                   <button className="tool" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Pic name="undo" /><span className="lbl">Undo</span></button>
-                  {activePane && store.canRedo(activePane.id) && <button className="tool" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" onClick={() => store.redo(activePane.id)}><Pic name="redo" /><span className="lbl">Redo</span></button>}
+                  <button className="tool" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!activePane || !store.canRedo(activePane.id)} onClick={() => store.redo(activePane.id)}><Pic name="redo" /><span className="lbl">Redo</span></button>
                   <MoreMenu tool open={more} setOpen={setMore} items={trayGroup.items.filter((it) => ['Laser', 'Move view', 'Pen settings', 'Together'].includes(it.label) && !it.disabled).map((it) => [it.icon, it.label, it.run])} />
                 </> : trayGroup.items.map((it) => (
                   <button key={it.label} className="tool" aria-pressed={it.pressed ?? undefined} disabled={it.disabled} title={it.hint} onClick={() => { it.run(); if (!it.keepOpen) setTray(null); }}><Pic name={it.icon} /><span className="lbl">{it.label}</span></button>
@@ -1094,7 +1122,7 @@ export default function BoardScreen({ me, boardId, offline }) {
         )}
         {card?.kind === 'paper' && cardPane && <PaperPanel pane={cardPane} apply={store.apply} onClose={() => setCard(null)} />}
         {card?.kind === 'pages' && cardPane && <PagesPanel pane={cardPane} version={store.version} store={store} onClose={() => setCard(null)} />}
-        {card?.kind === 'lesson' && lesson.on && <LessonCard lesson={lesson} onQuiz={putQuiz} onEdit={async () => { await store.save(); go(`/lesson/${lesson.plan.id}`); }} onClose={() => setCard(null)} />}
+        {card?.kind === 'lesson' && lesson.on && <LessonCard lesson={lesson} onShow={showPart} onEdit={async () => { await store.save(); go(`/lesson/${lesson.plan.id}`); }} onClose={() => setCard(null)} />}
         {look && <LookUpPanel key={look.n} start={look} toast={toast} onPut={putPart} onShow={setLarge} onPicture={setPicture} onAstra={mayAstra ? (words) => { setLook(null); openAstra({ scope: 'web', prompt: words }); } : null} onClose={() => setLook(null)} />}
         {shapes && tool.tool === 'shapes' && !focus && <ShapesPanel form={isForm(tool.form) ? tool.form : null} onPick={pickShape} onClose={closeShapes} focusIn={shapes === 'keys'} />}
         {palette && <Palette tool={tool} setTool={setTool} dark={inkDark} recent={recent} onUsed={colourUsed} onClose={() => setPalette(false)} />}
@@ -1222,6 +1250,45 @@ export default function BoardScreen({ me, boardId, offline }) {
 const CHALK_NAMES = ['White chalk', 'Yellow chalk', 'Mint chalk', 'Coral chalk'];
 
 // What the bar has no room for, behind the three dots.
+// The dots at the end of the tray: drag them and the bar follows, or press the arrows on them. Let go near
+// the foot of the board, or press Home, and it is back in its place. This display remembers where it was put.
+const TRAY_AT = 'bb-tray-at';
+function TrayGrip() {
+  const ref = useRef(null), at = useRef([0, 0]);
+  const put = (x, y, keep) => {
+    const tray = ref.current?.closest('.tray'), stage = tray?.closest('.stage');
+    if (!stage) return;
+    const t = tray.getBoundingClientRect(), s = stage.getBoundingClientRect(), [ox, oy] = at.current;
+    const within = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)));
+    x = within(x, s.left + 8 - (t.left - ox), Math.max(0, s.right - 8 - (t.right - ox))); y = within(y, s.top + 8 - (t.top - oy), 0);
+    if (keep && Math.hypot(x, y) < 32) { x = 0; y = 0; }
+    at.current = [x, y];
+    tray.style.setProperty('--tx', `${x}px`); tray.style.setProperty('--ty', `${y}px`);
+    if (keep) localStorage.setItem(TRAY_AT, JSON.stringify(at.current));
+  };
+  useEffect(() => {
+    let was = null;
+    try { was = JSON.parse(localStorage.getItem(TRAY_AT) || 'null'); } catch { /* ignore */ }
+    if (Array.isArray(was) && was.every(Number.isFinite) && (was[0] || was[1])) put(...was);
+    const again = () => put(...at.current);
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, []);
+  const down = (e) => {
+    if (e.button) return;
+    e.preventDefault(); e.currentTarget.focus({ preventScroll: true });
+    const from = [e.clientX, e.clientY], [x, y] = at.current;
+    const over = (ev) => put(x + ev.clientX - from[0], y + ev.clientY - from[1]);
+    const up = () => { window.removeEventListener('pointermove', over); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); put(...at.current, true); };
+    window.addEventListener('pointermove', over); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  };
+  const key = (e) => {
+    const d = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowUp: [0, -40], ArrowDown: [0, 40] }[e.key];
+    if (d) { e.preventDefault(); e.stopPropagation(); put(at.current[0] + d[0], at.current[1] + d[1], true); } else if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); put(0, 0, true); }
+  };
+  return <button ref={ref} className="tray-grip" aria-label="Move the toolbar" title="Drag to move the toolbar" onPointerDown={down} onKeyDown={key}><Icon name="grip" size={20} /></button>;
+}
+
 function MoreMenu({ open, setOpen, items, tool }) {
   const ref = useRef(null), opener = useRef(null);
   useEffect(() => {

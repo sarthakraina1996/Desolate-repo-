@@ -36,7 +36,7 @@ bring back stays on the board.
 
 ## What a person can do
 
-- **Read** what is kept and for how long, with the organisation's own notice: Home, Your data and
+- **Read** what is kept and for how long, with the organisation's own notice: Home, your initial, Your data and
   privacy.
 - **Take a copy** there: their records as JSON and each of their boards as a .brightboard file. It
   works in a paused organisation and without a licence.

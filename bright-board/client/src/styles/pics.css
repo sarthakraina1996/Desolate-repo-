@@ -1,13 +1,14 @@
 /* The picture icons (ui/pics.jsx): their colours, and the one short movement each has. A movement answers a
    person: pointing at the tool, touching it, reaching it by keyboard or choosing it. Nothing moves by itself,
-   and nothing repeats. With "reduce motion" on, app.css stops them all. */
+   and nothing repeats. With "reduce motion" on, app.css stops them all. The line and tints are the icon sheet's. */
 :root {
-  --p-n: #223f86; --p-b: #4b7ff0; --p-s: #b4ceff; --p-p: #dde8ff; --p-r: #dd3036; --p-c: #ff8e86; --p-y: #ffc53a; --p-o: #ee9b1f;
-  --p-h: #ffe3a1; --p-g: #22a583; --p-m: #b8ecd9; --p-l: #7c65dc; --p-v: #dcd4ff; --p-w: #fff; --p-k: #223f86;
+  --p-n: #22304b; --p-w: #fff; --p-y: #ffdc74; --p-r: #ffc5bd; --p-b: #b8cdff; --p-t: #92dadd; --p-l: #c9b4fb; --p-g: #95d7ba; --p-c: #ffad92; --p-o: #ffcd9d;
 }
-/* On a dark board navy would sink into the bar, so it turns light and what lay on it turns dark. */
-:is(.dark .dock, .start.main) { --p-n: #a9c3ff; --p-b: #5d8dff; --p-s: #d5e3ff; --p-p: #3b5588; --p-r: #ff5a5f; --p-l: #9c88f5; --p-k: #1a2c4d; --pic-gap: var(--chrome, #223f86); }
+/* On a dark board the line turns light and the tints deep, so a line on a tint can still be read. */
+:is(.dark .dock, .start.main) { --p-n: #f2f5fd; --p-w: var(--chrome, var(--blue)); --p-y: #8f6a0c; --p-r: #a04a50; --p-b: #3a62bf; --p-t: #1f7a80; --p-l: #6a51b6; --p-g: #2a7d5e; --p-c: #ab4f35; --p-o: #9a5f22; }
 .pic { flex: none; overflow: visible; }
+
+.side-item .pic, .part.open .pic { --p-n: currentColor; }
 
 .mv { transform-box: fill-box; transform-origin: center; }
 .mv-draw { stroke-dasharray: 1; --a: pic-draw; --d: 620ms; }
@@ -36,15 +37,19 @@
 .mv-curl { --a: pic-curl; --d: 460ms; }
 .mv-flutter { --a: pic-flutter; --d: 600ms; }
 .mv-grow { --a: pic-grow; --d: 460ms; transform-origin: bottom; }
+.mv-grow-all { --a: pic-grow-all; --d: 420ms; }
+.mv-dip { --a: pic-dip; --d: 420ms; }
 .mv-fana { --a: pic-fana; --d: 480ms; }
 .mv-fanb { --a: pic-fanb; --d: 480ms; }
+.mv-wide { --a: pic-wide; --d: 420ms; }
 .mv-fanc { --a: pic-fanc; --d: 480ms; }
 
-/* A tool that is chosen is lit and ringed, so its picture keeps its colours; the red line stays under it. */
-:is(.tool, .tile, .step-kinds .btn):has(.pic):is([aria-pressed='true'], [aria-checked='true']), :is(.dock .tool):has(.pic)[aria-pressed='true']:hover { background: #e3ecff; border-color: transparent; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); --accent: #c92026; }
+/* The chosen tool stands on a pale blue tile, its line and its name in blue, as on the icon sheet. */
+:is(.tool, .tile):has(.pic)[aria-pressed='true'], .dock .tool:has(.pic)[aria-pressed='true']:hover { --p-n: var(--blue); background: #e8efff; border-color: transparent; color: var(--blue); }
+:is(.tool, .tile):has(.pic)[aria-pressed='true']::after { content: none; }
 :is(.tool, .tile):has(.pic):hover:not(:disabled):not([aria-pressed='true']) { background: var(--lite); border-color: transparent; color: var(--blue); }
 @media (hover: none) { :is(.tool, .tile):has(.pic):hover:not([aria-pressed='true']) { background: none; color: inherit; } }
-.dark .dock .tool:has(.pic)[aria-pressed='true'], .dark .dock .tool:has(.pic)[aria-pressed='true']:hover { background: #2c4675; color: #fff; box-shadow: inset 0 0 0 2px #8fb0ff; }
+.dark .dock .tool:has(.pic)[aria-pressed='true'], .dark .dock .tool:has(.pic)[aria-pressed='true']:hover { --p-n: #cfdcff; background: #2c4675; color: #fff; }
 .dark .dock .tool:has(.pic):hover:not(:disabled):not([aria-pressed='true']) { background: #22365a; color: #fff; }
 .pic { transition: transform 160ms var(--ease); }
 :is(.tool, .tile, .cat, .start):active .pic { transform: scale(0.88); }
@@ -64,32 +69,39 @@
 :is(button, [role='button'], a):is([aria-pressed='true'], [aria-current], [aria-checked='true'], [data-tapped], :focus-visible) .mv { animation: var(--a) var(--d) var(--ease) calc(var(--turn, 0) * 70ms) backwards; }
 @media (hover: hover) { :is(button, [role='button'], a):hover:not(:disabled) .mv { animation: var(--a) var(--d) var(--ease) calc(var(--turn, 0) * 70ms) backwards; } }
 
+@keyframes pic-wide { 0% { transform: scaleX(0.3); } 65% { transform: scaleX(1.12); } }
 @keyframes pic-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes pic-write { 0% { transform: translate(-9px, 1px) rotate(-6deg); } 30% { transform: translate(-3px, -2px); } 60% { transform: translate(3px, 1px) rotate(4deg); } }
-@keyframes pic-rub { 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+@keyframes pic-write { 0% { transform: translate(-4.5px, 0.5px) rotate(-6deg); } 30% { transform: translate(-1.5px, -1px); } 60% { transform: translate(1.5px, 0.5px) rotate(4deg); } }
+@keyframes pic-rub { 25%, 75% { transform: translateX(-2.5px); } 50% { transform: translateX(2.5px); } }
 @keyframes pic-pop { 0% { transform: scale(0.4); } 65% { transform: scale(1.14); } }
-@keyframes pic-hop { 35% { transform: translateY(-5px); } 70% { transform: translateY(1px); } }
-@keyframes pic-rise { 0% { transform: translateY(8px); opacity: 0; } }
-@keyframes pic-drop { 0% { transform: translateY(-9px); opacity: 0; } 70% { transform: translateY(1.5px); opacity: 1; } }
+@keyframes pic-hop { 35% { transform: translateY(-2.5px); } 70% { transform: translateY(0.5px); } }
+@keyframes pic-rise { 0% { transform: translateY(4px); opacity: 0; } }
+@keyframes pic-drop { 0% { transform: translateY(-4.5px); opacity: 0; } 70% { transform: translateY(0.75px); opacity: 1; } }
 @keyframes pic-blink { 0%, 60% { opacity: 0.15; } }
 @keyframes pic-tap { 50% { transform: scale(0.6); } }
-@keyframes pic-point { 0% { transform: translate(-9px, -9px); } 65% { transform: none; } 80% { transform: scale(0.86); } }
-@keyframes pic-forth { 50% { transform: translateX(5px); } }
-@keyframes pic-back { 50% { transform: translateX(-5px); } }
+@keyframes pic-point { 0% { transform: translate(-4.5px, -4.5px); } 65% { transform: none; } 80% { transform: scale(0.86); } }
+@keyframes pic-forth { 50% { transform: translateX(2.5px); } }
+@keyframes pic-back { 50% { transform: translateX(-2.5px); } }
 @keyframes pic-wave { 25% { transform: rotate(-13deg); } 60% { transform: rotate(9deg); } }
 @keyframes pic-sway { 30% { transform: rotate(-11deg) scale(1.05); } 65% { transform: rotate(8deg); } }
-@keyframes pic-shake { 20%, 60% { transform: translateX(-2.5px) rotate(-4deg); } 40%, 80% { transform: translateX(2.5px) rotate(4deg); } }
+@keyframes pic-shake { 20%, 60% { transform: translateX(-1.25px) rotate(-4deg); } 40%, 80% { transform: translateX(1.25px) rotate(4deg); } }
 @keyframes pic-spin { from { transform: rotate(-360deg); } }
 @keyframes pic-unwind { from { transform: rotate(360deg); } }
 @keyframes pic-turn { from { transform: rotate(-90deg); } }
 @keyframes pic-roll { 0% { transform: rotate(-150deg) scale(0.72); } 70% { transform: rotate(12deg) scale(1.04); } }
 @keyframes pic-sweep { 0% { transform: rotate(-42deg); } 70% { transform: rotate(7deg); } }
-@keyframes pic-look { 25% { transform: translate(-3px, 2px); } 60% { transform: translate(3px, -2px); } }
+@keyframes pic-look { 25% { transform: translate(-1.5px, 1px); } 60% { transform: translate(1.5px, -1px); } }
 @keyframes pic-snipa { 25%, 75% { transform: rotate(-15deg); } 50% { transform: rotate(3deg); } }
 @keyframes pic-snipb { 25%, 75% { transform: rotate(15deg); } 50% { transform: rotate(-3deg); } }
 @keyframes pic-curl { 50% { transform: scale(1.3); } }
 @keyframes pic-flutter { 25% { transform: skewY(-9deg); } 60% { transform: skewY(7deg); } }
 @keyframes pic-grow { from { transform: scaleY(0.2); } }
-@keyframes pic-fana { 50% { transform: translateY(2px); } }
-@keyframes pic-fanb { 50% { transform: translateY(-1px); } }
-@keyframes pic-fanc { 50% { transform: translateY(-4px); } }
+@keyframes pic-fana { 50% { transform: translateY(1px); } }
+@keyframes pic-fanb { 50% { transform: translateY(-0.5px); } }
+@keyframes pic-fanc { 50% { transform: translateY(-2px); } }
+@keyframes pic-grow-all { 45% { transform: scale(1.16); } }
+@keyframes pic-dip { 45% { transform: translateY(2.5px); } }
+/* A line icon moves as a whole, and only a little. */
+.icon.mv { transform-box: border-box; }
+.icon.mv-tap { --a: pic-nudge; --d: 260ms; }
+@keyframes pic-nudge { 50% { transform: scale(0.84); } }

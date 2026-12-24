@@ -84,6 +84,7 @@ try {
     a = await device(); shown = a.page;
     const home = await a.f.locator('body').innerText();
     for (const gone of ['Sign out', 'Live studio', 'Admin']) assert.ok(!home.includes(gone), gone);
+    await a.f.getByRole('button', { name: /^Your account/ }).click(); assert.equal(await a.f.getByRole('button', { name: 'Sign out' }).count(), 0); await a.f.locator('.side-me').click();
     await a.f.getByText('need the full Bright Board server').waitFor();
     await a.f.getByText('kept on this device and privately on Claude').waitFor();
     await shot(a.page, 'm5-home.png');

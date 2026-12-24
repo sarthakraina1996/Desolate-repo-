@@ -162,7 +162,7 @@ function Session() {
   const shared = { me, refresh, offline, onSignOut: signedOut };
   let page;
   if (pathname.startsWith('/board/')) page = <BoardScreen {...shared} boardId={decodeURIComponent(pathname.slice(7))} />;
-  else if (pathname === '/admin') page = <Admin {...shared} />;
+  else if (Admin && pathname === '/admin' && ['members.manage', 'policy.manage', 'audit.view'].some((p) => can(me.user, p))) page = <Admin {...shared} />;
   else if (/^\/lessons?(\/|$)/.test(pathname) && can(me.user, 'session.run')) page = <Lessons {...shared} id={pathname.startsWith('/lesson/') ? decodeURIComponent(pathname.slice(8)) : null} />;
   else if (/^\/assignments?(\/|$)/.test(pathname) && givesWork(me.user)) page = <Assignments {...shared} id={pathname.startsWith('/assignment/') ? decodeURIComponent(pathname.slice(12)) : null} />;
   else if (/^\/work(\/|$)/.test(pathname) && getsWork(me.user)) page = <Work {...shared} id={pathname.startsWith('/work/') ? decodeURIComponent(pathname.slice(6)) : null} />;

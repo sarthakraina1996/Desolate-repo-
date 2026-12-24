@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import { QUICK_COLOURS } from '@shared/color.js';
 
-const BLUE = 0, RED = 1, BLACK = 2, GREEN = 3;
+const BLUE = 0, RED = 1, GREEN = 2, BLACK = 3;
 const ORDER = [BLUE, RED, GREEN, BLACK].map((i) => QUICK_COLOURS[i].hex);
 export const PLACE_WIDTH = 21; // rem: the least room for a place's own controls
 

@@ -63,7 +63,7 @@ try {
   });
   await srv.step('The Write tray holds what a hand needs, and the tool in the hand is always shown', async () => {
     await openTools(page, 'Write');
-    assert.deepEqual(await names(tray), ['Pen', 'Highlight', 'Eraser', ...INKS, 'More colours', 'Shapes', 'Text', 'Select', 'Undo', 'More', 'Close']);
+    assert.deepEqual(await names(tray), ['Move the toolbar', 'Pen', 'Highlight', 'Eraser', ...INKS, 'More colours', 'Stroke width', 'Shapes', 'Text', 'Select', 'Undo', 'Redo', 'More', 'Close']);
     await page.waitForTimeout(200); await page.screenshot({ path: path.join(out, 'm6-02-write.png') });
     await tray.getByRole('button', { name: 'Highlight' }).click();
     await draw(500, 400); assert.equal(await strokes(), 2);
@@ -72,6 +72,17 @@ try {
     await tray.getByRole('button', { name: 'Eraser' }).click();
     await tray.getByRole('button', { name: 'Put the tools away' }).click(); assert.equal(await dock.count(), 0);
     await draw(500, 500); assert.equal(await strokes(), 3, 'with the tools away the pen is in the hand, never the eraser');
+  });
+  await srv.step('Stroke width says how thick the pen is and opens its settings; the handle moves the bar and it stays there', async () => {
+    await openTools(page, 'Write'); const w = tray.getByRole('button', { name: /^Stroke width/ }); assert.match(await w.innerText(), /^\s*4 px/);
+    await w.click(); await page.getByRole('slider', { name: 'Stroke width' }).fill('12'); await page.keyboard.press('Escape'); assert.match(await w.innerText(), /12 px/);
+    await w.click(); await page.getByRole('slider', { name: 'Stroke width' }).fill('4'); await page.keyboard.press('Escape');
+    const grip = tray.getByRole('button', { name: 'Move the toolbar' }), at = async () => { const b = await tray.boundingBox(); return [Math.round(b.x), Math.round(b.y)]; }, home = await at(), b = await grip.boundingBox();
+    await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.mouse.move(b.x + 60, b.y - 280, { steps: 6 }); await page.mouse.up(); assert.deepEqual(await at(), [home[0] + 40, home[1] - 300]);
+    await page.mouse.move(b.x + 60, b.y - 280); await page.mouse.down(); await page.mouse.move(-900, -900, { steps: 4 }); await page.mouse.up(); const edge = await at(); assert.ok(edge[0] >= 0 && edge[1] >= 0, `it never leaves the board: ${edge}`);
+    await tray.getByRole('button', { name: 'Put the tools away' }).click(); await openTools(page, 'Write'); assert.deepEqual(await at(), edge, 'where it was left');
+    await grip.focus(); await page.keyboard.press('ArrowDown'); assert.equal((await at())[1], edge[1] + 40); await page.keyboard.press('Home'); assert.deepEqual(await at(), home);
+    await tray.getByRole('button', { name: 'Put the tools away' }).click();
   });
   await srv.step('A chosen tool puts its tray away when it has done its work', async () => {
     await (await openTools(page, 'Activities')).getByRole('button', { name: 'Timer' }).click();

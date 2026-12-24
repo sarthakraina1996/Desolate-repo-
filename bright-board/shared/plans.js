@@ -4,23 +4,24 @@
 
 // kind: its name, icon and tint, and the prompt in its empty note.
 export const LESSON_STEPS = {
-  starter: ['Starter', 'ask', 'sky', 'How will you begin? A question, a picture, a story'],
-  teach: ['Explain', 'board', 'lilac', 'What will you show or explain?'],
-  draw: ['Illustrate', 'pen', 'mint', 'What will you draw or label on the board?'],
-  practice: ['Practise', 'homework', 'sky', 'What will everyone try on their own?'],
-  pairs: ['In pairs', 'users', 'lilac', 'What will they work out together?'],
+  starter: ['Starter', 'bulb', 'sky', 'How will you begin? A question, a picture, a story'],
+  teach: ['Explain', 'explain', 'lilac', 'What will you show or explain?'],
+  draw: ['Illustrate', 'illustrate', 'mint', 'What will you draw or label on the board?'],
+  practice: ['Practise', 'practise', 'sky', 'What will everyone try on their own?'],
+  pairs: ['In pairs', 'pairs', 'lilac', 'What will they work out together?'],
   quiz: ['Quick quiz', 'quiz', 'honey', 'What should they be able to answer?'],
   wrap: ['Wrap up', 'flag', 'mint', 'How will you know it was understood?'],
-  break: ['Break', 'clock', 'coral', 'Anything to set out or tidy?'],
+  break: ['Break', 'cup', 'coral', 'Anything to set out or tidy?'],
 };
 export const MEETING_STEPS = {
   open: ['Welcome', 'users', 'sky', 'Who is here, and what should come out of this?'],
   review: ['Last time', 'history', 'lilac', 'What was promised, and what is still open?'],
   show: ['Present', 'screen', 'mint', 'What will you show?'],
   talk: ['Discuss', 'chat', 'sky', 'What needs everyone’s view?'],
+  quiz: ['Quick check', 'quiz', 'honey', 'What should everyone be clear on?'],
   decide: ['Decide', 'decision', 'honey', 'What must be settled today?'],
   next: ['Next steps', 'tasks', 'mint', 'Who does what, by when?'],
-  break: ['Break', 'clock', 'coral', 'Anything to set out or tidy?'],
+  break: ['Break', 'cup', 'coral', 'Anything to set out or tidy?'],
 };
 export const stepsFor = (kind) => (kind === 'agenda' ? MEETING_STEPS : LESSON_STEPS);
 export const stepInfo = (kind, step) => stepsFor(kind)[step.kind] || LESSON_STEPS[step.kind] || MEETING_STEPS[step.kind] || LESSON_STEPS.teach;
@@ -30,9 +31,12 @@ const SHAPE = { // the parts a new plan starts with, for 40 minutes
   agenda: [['open', 5], ['review', 5], ['talk', 15], ['decide', 10], ['next', 5]],
 };
 
-export const LIMIT = { plans: 400, steps: 20, minutes: 180, questions: 12, title: 120, note: 600, goal: 400, name: 60 };
+export const LIMIT = { plans: 400, steps: 20, minutes: 180, questions: 12, title: 120, note: 600, say: 300, goal: 400, name: 60, picture: 90_000, pictures: 400_000, kept: 60_000_000 };
 const ID = /^[A-Za-z0-9_-]{4,40}$/, WHEN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/;
 const text = (v, max) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').slice(0, max);
+// A picture is kept in the plan itself, made small before it gets here; never an address to fetch.
+const PICTURE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const picturesIn = (p) => [...p.steps, ...p.quiz].reduce((n, x) => n + (x.picture?.length || 0), 0);
 const whole = (v, min, max, or) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(max, Math.max(min, Math.round(Number(v)))) : or);
 
 export const isPlanId = (id) => ID.test(String(id || ''));
@@ -49,13 +53,16 @@ export function newPlan(kind, makeId, { length = 40, at = '', group = '', now = 
 export function cleanPlan(p) {
   if (!p || typeof p !== 'object' || !isPlanId(p.id) || !Array.isArray(p.steps)) return null;
   const seen = new Set();
+  let room = LIMIT.pictures;
+  const picture = (v) => { if (typeof v !== 'string' || v.length > Math.min(room, LIMIT.picture) || !PICTURE.test(v)) return {}; room -= v.length; return { picture: v }; };
+  const say = (v) => { const t = text(v, LIMIT.say); return t.trim() ? { say: t } : {}; };
   const steps = p.steps.slice(0, LIMIT.steps).filter((s) => s && isPlanId(s.id) && !seen.has(s.id) && seen.add(s.id)).map((s) => ({
-    id: s.id, kind: KINDS.has(s.kind) ? s.kind : 'teach', title: text(s.title, LIMIT.title), note: text(s.note, LIMIT.note), minutes: whole(s.minutes, 1, LIMIT.minutes, 5),
+    id: s.id, kind: KINDS.has(s.kind) ? s.kind : 'teach', title: text(s.title, LIMIT.title), note: text(s.note, LIMIT.note), minutes: whole(s.minutes, 1, LIMIT.minutes, 5), ...say(s.say), ...picture(s.picture),
   }));
   const quiz = (Array.isArray(p.quiz) ? p.quiz : []).slice(0, LIMIT.questions).filter((q) => q && isPlanId(q.id)).map((q) => {
     const options = (Array.isArray(q.options) ? q.options : []).slice(0, 4).map((o) => text(o, 120));
     while (options.length < 2) options.push('');
-    return { id: q.id, question: text(q.question, 300), options, answer: whole(q.answer, 0, options.length - 1, 0) };
+    return { id: q.id, question: text(q.question, 300), options, answer: whole(q.answer, 0, options.length - 1, 0), ...picture(q.picture) };
   });
   const took = {};
   for (const s of steps) { const n = whole(p.taught?.took?.[s.id], 0, 86_400, null); if (n !== null) took[s.id] = n; }
@@ -89,7 +96,25 @@ export function moveStep(steps, from, to) {
 
 export const quizReady = (plan) => plan.quiz.filter((q) => q.question.trim() && q.options.filter((o) => o.trim()).length > 1 && q.options[q.answer]?.trim());
 // Questions for the board: never which choice is right.
-export const quizForBoard = (plan) => quizReady(plan).map((q) => ({ question: q.question.trim(), options: q.options.map((o) => o.trim()).filter(Boolean) }));
+export const quizForBoard = (plan) => quizReady(plan).map((q) => ({ question: q.question.trim(), options: q.options.map((o) => o.trim()).filter(Boolean), ...(q.picture ? { picture: q.picture } : {}) }));
+
+// What the class sees of a plan, a card at a time: each question of the quiz, and for every other part
+// its words and picture (or, with none written, its name). The note is never on one, and the letter of
+// the right choice comes beside it, for whoever is asked to show it.
+export function cardsOf(plan, stepId) {
+  const questions = quizForBoard(plan), right = quizAnswers(plan);
+  return plan.steps.filter((s) => !stepId || s.id === stepId).flatMap((s) => {
+    const [label, icon] = stepInfo(plan.kind, s);
+    if (s.kind === 'quiz' && questions.length) return questions.map((q, i) => ({ step: s.id, n: i, icon, kicker: `Question ${String(i + 1).padStart(2, '0')}`, words: q.question, options: q.options, picture: q.picture || null, right: right[i].letter }));
+    return [{ step: s.id, n: 0, icon, kicker: label, words: s.say?.trim() || s.title.trim() || label, options: [], picture: s.picture || null, right: null }];
+  });
+}
+// When each part begins: by the clock if the plan has a time, else minutes from the start.
+export function startsOf(plan) {
+  const [h, m] = plan.at ? plan.at.slice(11).split(':').map(Number) : [0, 0];
+  let t = h * 60 + m;
+  return [...plan.steps.map((s) => { const at = t; t += s.minutes; return at; }), t].map((x) => `${plan.at ? Math.floor(x / 60) % 12 || 12 : Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`);
+}
 // The answers, by the letters the board shows (an empty choice takes no letter).
 export const quizAnswers = (plan) => quizReady(plan).map((q) => { const shown = q.options.map((o, i) => [o.trim(), i]).filter(([o]) => o); const k = shown.findIndex(([, i]) => i === q.answer); return { question: q.question.trim(), letter: 'ABCD'[k], answer: shown[k][0] }; });
 
@@ -144,6 +169,11 @@ export function planFromPrep(prep, makeId, now = new Date().toISOString()) {
   const part = (key) => prep.sections.find((s) => s.key === key && s.status === 'approved')?.content;
   const kind = prep.kind === 'agenda' ? 'agenda' : 'lesson', timed = part('plan')?.items || part('agenda')?.items || [];
   const steps = timed.map((x) => ({ id: makeId('st'), kind: kind === 'agenda' ? 'talk' : 'teach', title: text(x.activity || x.title, LIMIT.title), note: (x.activity || '').length > LIMIT.title ? x.activity : '', minutes: x.minutes }));
+  // Its questions have an activity of their own, so they can be seen and changed.
+  if (part('quiz')?.questions?.length) {
+    const own = steps.find((x) => /\bquiz\b/i.test(x.title));
+    if (own) own.kind = 'quiz'; else if (steps.length < LIMIT.steps) steps.push({ id: makeId('st'), kind: 'quiz', title: stepsFor(kind).quiz[0], note: '', minutes: 5 });
+  }
   const homework = part('homework')?.text;
   if (homework) steps.push({ id: makeId('st'), kind: 'wrap', title: 'Homework', note: homework, minutes: 1 });
   const at = prep.target?.scheduledFor ? localStamp(new Date(prep.target.scheduledFor)) : '';

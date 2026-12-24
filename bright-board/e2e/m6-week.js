@@ -120,5 +120,8 @@ try {
     await page.getByRole('button', { name: 'List' }).click(); await page.getByTestId('plan-row').first().waitFor(); await page.reload(); await page.getByTestId('plan-row').first().waitFor(); await page.getByRole('button', { name: 'Week', exact: true }).click();
     await block('Pollination').click(); await dialog().getByRole('button', { name: 'Start lesson' }).click(); await page.getByTestId('lesson-bar').waitFor();
   });
+  await srv.step('A teacher who writes the address of Admin gets the home page, not a broken one', async () => {
+    await page.goto(`${srv.base}/admin`); await page.getByRole('heading', { name: /^Good (morning|afternoon|evening), Meera/ }).waitFor();
+  });
   await srv.step('Nothing broke on the way', async () => { assert.deepEqual(errors, []); });
 } finally { await browser.close(); srv.finish('m6-week-results.json'); process.exit(); }

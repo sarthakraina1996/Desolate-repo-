@@ -126,6 +126,20 @@ export function quizPage(action, background = 'plain') {
   return page;
 }
 
+// A lesson card as a page of its own: its words on the left, its picture (already an object) on the right. The
+// first object's id says which card it is, so the same card opened again is the page it was put on, ink and all.
+export const cardMark = (card) => { let h = 5381; for (const ch of JSON.stringify([card.step, card.words, card.options, card.picture?.length || 0])) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return `lc-${h.toString(36)}`; };
+export function cardPage(card, image, background = 'plain') {
+  const page = newPage(background), wide = image ? 34 : 56;
+  const say = wrap(card.words, wide), long = say.length > 5, size = long ? 36 : 48;
+  const objs = [{ ...textObj(90, 130, card.kicker, 22, RED), id: cardMark(card) }, textObj(90, 205, say.join('\n'), size, INK)];
+  let y = 205 + say.length * size * 1.2 + 30;
+  for (const [i, o] of card.options.entries()) { const l = wrap(`${'ABCD'[i]}. ${o}`, image ? 44 : 70); objs.push(textObj(100, y, l.join('\n'), 32, '#33415C')); y += l.length * 39 + 26; }
+  if (image) { const k = Math.min(620 / image.w, 620 / image.h); objs.push({ ...image, w: image.w * k, h: image.h * k, x: 1000, y: 130 }); }
+  page.objects = objs;
+  return page;
+}
+
 // Boxes in order of the arrows (a flow) or around the first idea (a mind map), with arrows.
 export function diagramPage(action, background = 'plain') {
   const page = newPage(background);
