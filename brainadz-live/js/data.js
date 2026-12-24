@@ -59,7 +59,7 @@ export const PRODUCTS = [
     id: 'table', name: 'Tabletop display', model: 'TPC 151CT', full: 'Tabletop Digital Signage',
     say: 'A small, bright screen for counters, reception desks and restaurant tables. Stands upright or on its side.',
     sizes: [10, 15.6, 21], size: 15.6, touch: [true, false], finishes: ['black'], app: 'kiosk', feed: 'menu',
-    specs: [['Picture', '1920 × 1080, IPS'], ['Brightness', '500 nits'], ['Processor', '4-core ARMv8'], ['Memory', '2 GB RAM, 16 GB storage'], ['System', 'Android 10'], ['Plays from', 'USB autoplay, or cloud software (optional)'], ['Ports', 'USB Type-C, Micro SD'], ['Sound', 'Built-in speakers'], ['Size', '225 × 28 × 338 mm'], ['Warranty', '1 year, carry-in']],
+    specs: [['Picture', '1920 × 1080, IPS'], ['Brightness', '500 nits'], ['Processor', 'Android built in, 4-core ARMv8'], ['Memory', '2 GB RAM, 16 GB storage'], ['System', 'Android 10'], ['Plays from', 'USB autoplay, or cloud software (optional)'], ['Ports', 'USB Type-C, Micro SD'], ['Sound', 'Built-in speakers'], ['Size', '225 × 28 × 338 mm'], ['Warranty', '1 year, carry-in']],
   },
   {
     id: 'lfd', name: 'LFD video wall', model: null, full: 'LFD Video Wall',

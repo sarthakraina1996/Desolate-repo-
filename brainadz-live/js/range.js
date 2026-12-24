@@ -69,7 +69,7 @@ export function range() {
   const noTouch = el('button', { type: 'button', className: 'withit', onclick: () => {
     $('open').value = 100;
     $('open').dispatchEvent(new Event('input'));
-  } }, el('img', { src: 'img/products/box-remote.webp', alt: '', width: 360, height: 270 }), el('span', {}, el('b', { textContent: 'Android box and remote included' }), 'See where they go'));
+  } }, el('img', { src: 'img/products/box-remote.webp', alt: '', width: 360, height: 270 }), el('span', {}, el('b', { textContent: 'Android box and remote included' }), el('i', { textContent: 'See where they go' })));
   function drawPanel() {
     const kids = [el('h3', { textContent: P.full }), el('p', { textContent: P.say })];
     if (P.sizes.length > 1) kids.push(seg('Size', P.sizes, () => opt.size, (v) => (opt.size = v), (v) => v + '″'));
@@ -103,6 +103,11 @@ export function range() {
     }
     app = opt.touch && P.app ? apps[P.app] : null;
     noTouch.hidden = opt.touch || P.id === 'led' || P.id === 'lfd';
+    // the tabletop unit has its Android processor inside, so only the remote comes with it
+    const own = P.id === 'table';
+    noTouch.querySelector('img').src = own ? 'img/products/remote.webp' : 'img/products/box-remote.webp';
+    noTouch.querySelector('i').textContent = own ? 'See inside' : 'See where they go';
+    noTouch.querySelector('b').textContent = own ? 'Android built in, remote included' : 'Android box and remote included';
     feed = app ? null : new Feed(P.wide ? 1280 : 540, P.wide ? 720 : 960, P.feed === 'sunset' || P.feed === 'wave' ? { tpl: 'scene', pic: P.feed } : { tpl: P.feed });
     const canvas = app ? app.canvas : feed.canvas;
     tex = feedTexture(canvas);

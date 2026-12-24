@@ -445,7 +445,7 @@ function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z,
   glass.add(plate(face[0], face[1], 0.004, faceR, faceMat || M.glossy, [sw, sh, cx, cy]));
   const pane = add(glass, plane(sw, sh, M.glass), cx, cy, 0.0012);
   pane.renderOrder = 3;
-  parts.push({ key: 'glass', name: 'Toughened glass', note: 'The part people actually touch. It takes knocks, wiping and thousands of fingers a day.', obj: glass, dir: [0, 0, 0.62 * reach] });
+  parts.push({ key: 'glass', name: 'Toughened glass', note: touch ? 'The part people actually touch. It takes knocks, wiping and thousands of fingers a day.' : 'Protects the screen. It takes knocks and daily wiping.', obj: glass, dir: [0, 0, 0.62 * reach] });
   if (touch && ir) {
     // infrared frame: a rim of lamps and receivers, with beams crossing the picture
     const rim = add(head, new T.Group(), 0, 0, z - 0.004);
@@ -496,10 +496,10 @@ function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z,
   return { screen, glass };
 }
 function electronics(head, parts, { z, at = [0, 0], s = 1, reach = 1, spread = 1, name = 'Android box' }) {
-  const built = name !== 'Android box'; // the teaching board has its computer on a mainboard
+  const built = name !== 'Android box'; // the teaching board and the tabletop unit have the computer built in
   const b = add(head, built ? androidBoard(1.15 * s) : androidBox(1.25 * s), at[0] - 0.02 * spread, at[1] + 0.04 * s, z);
   b.rotation.y = Math.PI;
-  parts.push({ key: 'player', name, note: 'A small player that runs your content and the apps. HDMI goes to the screen, and Wi-Fi and Bluetooth are built in.', obj: b, dir: [0, 0, -0.22 * reach] });
+  parts.push({ key: 'player', name, note: built ? 'The Android processor is part of the unit, so there is no separate box to fit. It runs your content and the apps.' : 'A small player that runs your content and the apps. HDMI goes to the screen, and Wi-Fi and Bluetooth are built in.', obj: b, dir: [0, 0, -0.22 * reach] });
   const p = add(head, new T.Group(), at[0], at[1], z);
   p.add(add(new T.Group(), psu(0.95 * s), 0.0, -0.19 * s, 0));
   const w = 0.125 * spread;
@@ -780,7 +780,7 @@ B.table = ({ inch = 15.6, touch = true, finish = 'black', map }) => {
   add(head, plate(w, h, 0.024, 0.008, frame, [w - 0.01, h - 0.01]), 0, 0, 0);
   const face = add(head, new T.Group(), 0, 0, 0);
   const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.008, z: 0.0125, touch, touchNote: ANY, map, faceMat: front, reach: 0.42 });
-  electronics(face, parts, { z: -0.0065, at: [0, 0.02], s: 0.5, spread: 0.5, reach: 0.5 });
+  electronics(face, parts, { z: -0.0065, at: [0, 0.02], s: 0.5, spread: 0.5, reach: 0.5, name: 'Built-in Android board' });
   const stand = box(0.05, 0.16, 0.005, frame);
   add(head, stand, 0, -h / 2 + 0.085, -0.045).rotation.x = 0.45;
   rearDoor(head, parts, w - 0.008, h - 0.008, -0.0105, [0, 0], finish === 'white' ? M.white : M.dark, 0.38);
