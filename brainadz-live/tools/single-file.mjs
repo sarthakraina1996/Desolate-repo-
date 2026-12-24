@@ -63,8 +63,10 @@ html = html
   .replace(/<link rel="preload"[^>]*>\n?/, '')
   .replace('<link rel="stylesheet" href="css/site.css">', () => `<style>${css}</style>`)
   .replace('<script type="module" src="js/main.js"></script>', '')
-  .replace(/(src|href|poster)="(img\/[^"]+)"/g, (m, a, p) => `${a}="${files[p]}"`)
-  .replace('</body>', () => `<script type="module">const __f=${JSON.stringify(files)};${code.replaceAll('</script', '<\\/script')}</script>\n</body>`);
+  .replace(/href="(img\/[^"]+)"/g, (m, p) => `href="${files[p]}"`)
+  // each picture is stored once; tags in the page pick theirs up from the same map
+  .replace(/(src|poster)="(img\/[^"]+)"/g, 'data-$1="$2"')
+  .replace('</body>', () => `<script>const __f=${JSON.stringify(Object.fromEntries(Object.entries(files).filter(([p]) => p.startsWith('img/'))))};for(const a of ['src','poster'])document.querySelectorAll('[data-'+a+'^="img/"]').forEach((e)=>e.setAttribute(a,__f[e.getAttribute('data-'+a)]))</script>\n<script type="module">${code.replaceAll('</script', '<\\/script')}</script>\n</body>`);
 const out = process.argv[2] || 'brainadz-live.html';
 writeFileSync(out, html);
 console.log(out, (html.length / 1e6).toFixed(1) + ' MB');
