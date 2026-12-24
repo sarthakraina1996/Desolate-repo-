@@ -149,6 +149,9 @@ export function createMixer({ source, audio }) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const actx = new Ctx();
   const dest = actx.createMediaStreamDestination();
+  // Silence of our own. A sound track that nothing feeds makes the browser hold back the picture too,
+  // and a recording with nobody's voice in it would be empty.
+  const hush = actx.createConstantSource(); hush.offset.value = 0; hush.connect(dest); hush.start();
   const sources = new Map();
 
   const videoFor = (stream) => {

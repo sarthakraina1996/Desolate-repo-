@@ -64,6 +64,7 @@ BitLocker or its like on the computer that holds the data.
 
 The page says this to the administrator each time.
 
+- **Streams.** What a teacher sends to YouTube or another place leaves this system; erasing here does not reach it. An administrator decides whether it is allowed.
 - **Recordings.** A person may be seen, heard or named in one. They are counted, not deleted: other
   people are in them too.
 - **What other people wrote.** Boards and notes may mention the person.

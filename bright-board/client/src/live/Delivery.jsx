@@ -163,14 +163,14 @@ export function ShareDialog({ recording, policy, onClose }) {
             </div>
             <div className="share-channels">
               {typeof navigator.share === 'function' && <button className="btn" onClick={() => navigator.share({ title: recording.title, text: `Recording of “${recording.title}”`, url: share.url }).catch(() => {})}><Icon name="share" />Share…</button>}
-              {preview && preview.audience.kind !== 'links' && <button className="btn primary" onClick={() => setWa(true)} data-testid="share-wa-people"><Icon name="chat" />WhatsApp to each</button>}
+              {preview && preview.audience.kind !== 'links' && <button className={`btn${alone ? ' primary' : ''}`} onClick={() => setWa(true)} data-testid="share-wa-people"><Icon name="chat" />WhatsApp to each</button>}
               <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" data-testid="share-whatsapp"><Icon name="chat" />WhatsApp{preview && preview.audience.kind !== 'links' ? ' group' : ''}</a>
-              <a className="btn" href={`mailto:?subject=${encodeURIComponent(`Recording: ${recording.title}`)}&body=${encodeURIComponent(message)}`}><Icon name="mail" />Write an email</a>
+              {!(alone && preview?.mail !== 'none' && preview?.audience.withEmail) && <a className="btn" href={`mailto:?subject=${encodeURIComponent(`Recording: ${recording.title}`)}&body=${encodeURIComponent(message)}`}><Icon name="mail" />Write an email</a>}
               {(alone || share.access === 'members') && preview?.audience.kind !== 'links' && preview?.mail !== 'none' && (
-                <button className="btn primary" onClick={() => setConfirmEmail(true)} disabled={busy || !preview?.audience.withEmail} data-testid="email-invited"><Icon name="mail" />{alone ? 'Email them' : 'Email invited people'}</button>
+                <button className={`btn${alone ? '' : ' primary'}`} onClick={() => setConfirmEmail(true)} disabled={busy || !preview?.audience.withEmail} data-testid="email-invited"><Icon name="mail" />{alone ? 'Email them' : 'Email invited people'}</button>
               )}
             </div>
-            <p className="small muted">WhatsApp and “Write an email” open a message for you to send from your own app. Bright Board does not send WhatsApp messages.</p>
+            <p className="small muted">WhatsApp opens with the message written, for you to send. Bright Board does not send WhatsApp messages.</p>
             {(share.deliveries.sent + share.deliveries.failed + share.deliveries.queued) > 0 && (
               <div className="delivery-status" role="status" data-testid="delivery-status">
                 <span className="chip green">{share.deliveries.sent} sent</span>

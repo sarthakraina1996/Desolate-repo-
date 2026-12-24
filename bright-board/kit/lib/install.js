@@ -26,7 +26,7 @@ async function fits() {
 }
 
 // A new server often updates itself in its first minutes, and only one program can install at a time.
-async function apt(args) {
+export async function apt(args) {
   for (let i = 0; ; i++) {
     const r = run('apt-get', args, { ...APT, ok: true });
     if (!r.code) return;

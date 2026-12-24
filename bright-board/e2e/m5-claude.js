@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { openTools } from './toolbar.js';
 import { chromium, root, out } from './harness.js';
 import { freePort } from './port.js';
 import { createStore, dbOver } from '../tests/fake-claude.js';
@@ -252,6 +253,25 @@ try {
     const box = f.getByTestId('astra-ocr-text');
     await box.waitFor({ timeout: 40_000 });
     assert.match(await box.inputValue(), /refractive index of crown glass is 1\.52/i);
+  });
+
+  await step('A board is recorded and saved as a file; Go live offers only what works without a server', async () => {
+    const c = await device({ uid: 'u_rec' }); shown = c.page;
+    await c.f.getByRole('button', { name: /New board/ }).first().click(); await c.f.locator('.surface').waitFor();
+    const tools = await openTools(c.f, 'Class'); await tools.getByRole('button', { name: 'Record', exact: true }).click();
+    const d = c.f.getByRole('dialog', { name: 'Record this board' });
+    await d.getByTestId('solo-record').click(); await d.getByText(/microphone did not start/).waitFor(); // this browser has none
+    await d.getByLabel('My voice').uncheck(); await d.getByTestId('solo-record').click(); await c.f.getByTestId('rec-indicator').waitFor();
+    const box = await c.f.locator('.surface').boundingBox(); await c.page.mouse.move(box.x + 200, box.y + 200); await c.page.mouse.down(); await c.page.mouse.move(box.x + 500, box.y + 300, { steps: 12 }); await c.page.mouse.up();
+    await c.page.waitForTimeout(1500); await c.f.getByRole('button', { name: 'Stop recording' }).click();
+    const r = c.f.getByRole('dialog', { name: 'Review the recording' }); assert.equal(await r.getByTestId('rec-save').count(), 0);
+    await c.f.waitForFunction(() => document.querySelector('[data-testid="review-video"]')?.readyState >= 2); await shot(c.page, 'm5-claude-record.png'); // without a voice there is still a picture
+    await r.getByRole('button', { name: 'Save the file' }).click(); await c.f.waitForFunction(() => window.__calls.saved.some((x) => /\.(webm|mp4)$/.test(x.filename) && x.bytes.length > 5000));
+    await r.getByRole('button', { name: 'Close' }).first().click();
+    const again = await openTools(c.f, 'Class'); await again.getByRole('button', { name: 'Go live' }).click();
+    const g = c.f.getByRole('dialog', { name: 'Go live' }); await shot(c.page, 'm5-claude-golive.png');
+    assert.deepEqual(await g.locator('.go-place').evaluateAll((l) => l.map((b) => b.disabled)), [true, true, false, true]);
+    await c.ctx.close();
   });
 
   await step('Nothing failed quietly: no page errors and no missing files', async () => {

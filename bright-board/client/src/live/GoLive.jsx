@@ -126,7 +126,7 @@ function StreamSetup({ me, kind, back, busy: starting, error: startError, offlin
   const place = places.find((p) => p.id === on);
   const name = kind === 'youtube' ? 'YouTube' : 'Another place';
   const save = () => run(async () => {
-    const r = await post('/api/streams/places', { kind, name: f.name, key: f.key, ...(kind === 'other' ? { address: f.address } : {}) });
+    const r = await post('/api/streams/places', { kind, name: f.name, key: f.key, ...(f.address.trim() ? { address: f.address.trim() } : {}) });
     setF({ name: '', address: '', key: '' }); setOn(r.place.id); await load(); setAdding(false); toast('Saved. The key is locked away on your server.');
   });
   const admin = me.user.role === 'admin';
@@ -141,6 +141,7 @@ function StreamSetup({ me, kind, back, busy: starting, error: startError, offlin
       <Field label="Stream key" hint="Kept locked on your server. It is never shown again, not even to you."><input className="input" type="password" value={f.key} onChange={(e) => setF({ ...f, key: e.target.value })} autoComplete="off" spellCheck={false} required /></Field>
       {(kind === 'other' || places.length > 0) && <Field label="Name"><input className="input" value={f.name} maxLength={60} placeholder={kind === 'other' ? 'School page' : 'Physics channel'} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
       <details className="more-rules"><summary>{HELP[kind][0]}</summary><ol className="guide-steps">{HELP[kind][1].map((t, i) => <li key={i}>{t}</li>)}</ol></details>
+      {kind === 'youtube' && <details className="more-rules"><summary>The stream does not start?</summary><div className="rules-in"><Field label="Stream URL" hint="Compare it with the one YouTube Studio shows under Stream URL, and paste that one if it differs."><input className="input" value={f.address} placeholder={s.youtube} onChange={(e) => setF({ ...f, address: e.target.value })} autoComplete="off" spellCheck={false} /></Field></div></details>}
     </form>
   );
   return (

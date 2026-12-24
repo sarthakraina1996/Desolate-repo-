@@ -299,7 +299,7 @@ fieldset.rules legend { font-weight: 800; padding: 0 0.5rem; margin-left: -0.5re
 /* What someone has been told, on their own start page */
 .told { display: grid; gap: 0.75rem; margin: 1.25rem 0; }
 .told-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 0.875rem 1.125rem; border: 1px solid var(--lite-line); border-radius: 1.125rem; background: #fff; box-shadow: var(--shadow-card); }
-.told-card .grow { min-width: 12rem; line-height: 1.4; } .told-card b { display: block; } .told-card .grow span { color: var(--muted); font-size: 0.9375rem; }
+.told-card .grow { flex: 1 1 12rem; line-height: 1.4; } .told-card b { display: block; } .told-card .grow span { color: var(--muted); font-size: 0.9375rem; }
 .told-ic { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.875rem; background: var(--lite); color: var(--blue); }
 .told-card.cancelled .told-ic { background: #fdeeee; color: var(--red); }
 

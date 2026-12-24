@@ -44,7 +44,7 @@ back. At the top of B are Home, the name of the board, and whether it is saved.
 - Maths: hands-on activities, calculator, solve, equation, graph, ruler, protractor and compass.
 - Science: experiments in chemistry, physics and biology, the periodic table and 3D models.
 - Activities: pick a name, make groups, games, timer, signs, noise meter, scores and dice.
-- Class: lesson plan, quiz, roll call, chat, homework, actions and Live studio.
+- Class: lesson plan, quiz, roll call, chat, homework, actions, Record and Go live.
 - Board: new page, all pages, background, split, save and share, full toolbar, keyboard and display.
 - Astra: ask, summarise, write a quiz, diagram and research.
 
@@ -246,7 +246,8 @@ kept, then one for each ten minutes of the last day, one a day for 30 days, and 
 
 ## Live sessions
 
-Live studio, under B, Class, starts a private room for a class or team. People wait until a host admits them. In the panel's People tab, the three dots beside a name pause that person's chat or remove them.
+Go live, under B, Class, asks where: your class, YouTube, a call, or another place. Your class opens the Live studio,
+which starts a private room for a class or team. People wait until a host admits them. In the panel's People tab, the three dots beside a name pause that person's chat or remove them.
 The side panel has Chat, Q&A, People and Polls. Hosts can pause someone's chat or remove them.
 The audience sees only the presented whiteboard page, drawn from board data: tools, panels, chat
 and notes are never part of what they see.
@@ -276,6 +277,41 @@ Audio only stops incoming video. Screen sharing shows a preview before anyone se
 Attendance is timed by the server from when people are admitted until they leave. Late and
 partial thresholds come from the organisation and can be changed per session. In-person students
 can check in with the rotating QR code. Corrections need a reason and are kept in the audit log.
+
+## Who a session is for, and telling them
+
+A new session asks one question: Who is it for? The class of your last session is already chosen. Some people lets you
+tick names, and offers the few you picked last time. Everyone and Only people with a link are beside it. The people it
+is for see it on their own start page. Email them too sends an email, if your server has mail. The next step has Send on
+WhatsApp: one message for the class group, or one chat after another. WhatsApp opens with the message written and you
+press Send there; Bright Board cannot send it for you and cannot see whether it went, so it says Opened, not Sent.
+
+In Live, Manage shows how many were told and have seen it. Remind tells them again. Change time, people or rules can tell
+them about the change. Cancel this session takes it off everyone's list and tells them; nobody is marked absent.
+
+An administrator can add a mobile number to a member, paste many under Admin, People, Mobile numbers, or bring them with
+the CSV file. A host can type a missing number of someone their session is for, but not change one.
+
+## Going live outside Bright Board
+
+An administrator first allows it: Admin, Organisation, Live sessions, Allow teachers to stream.
+
+- YouTube: B, Class, Go live, YouTube. Paste the stream key from YouTube Studio once. It is kept locked on your server and
+  never shown again. Set who can watch in YouTube; Unlisted means only people with the link find it. The first time,
+  YouTube asks to confirm a phone number and can take up to 24 hours.
+- Discord, Zoom, Meet or Teams: the board opens in a clean window, and you choose that window in the call. Bright Board is
+  not connected to these apps. People hear you through the call.
+- Another place: any service that gives you a server address and a stream key, such as Facebook or Twitch.
+
+What goes out is the whiteboard page, or everything on the board if you choose so, with your own voice and camera when
+they are on. Students are never shown or heard. A red label with the time, and Stop stream, stay at the top while it runs.
+
+## Recording the board without a class
+
+B, Class, Record. Choose the whiteboard page or everything on the board, and your voice and camera. Pause and stop are at
+the top. Then watch it, give it a name, and press Save and send: choose who gets it, then WhatsApp to each, a WhatsApp
+group, email, the link or the QR code. They sign in to watch, unless your organisation allows links for anyone. My
+recordings, in Live, keeps them all. Without a server, save the file and send it yourself.
 
 ## Recording
 

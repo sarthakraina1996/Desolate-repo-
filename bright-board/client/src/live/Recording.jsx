@@ -7,7 +7,7 @@ import { deviceId } from '../lib/device.js';
 import { app } from '../lib/native.js';
 import { saveBlob } from '../lib/download.js';
 import AudienceStage from './AudienceStage.jsx';
-import { ALONE } from '../edition.js';
+import { ALONE, CLAUDE } from '../edition.js';
 import { createRecorder, recordingSupported, recBlob, recDelete, recGet, recInterrupted, recPut } from './recorder.js';
 
 export const fmtDuration = (ms) => {
@@ -223,8 +223,8 @@ export function ReviewDialog({ meta, onClose, onSaved }) {
     <Dialog title="Review the recording" wide onClose={onClose} footer={<>
       <button className="btn danger" onClick={() => setConfirmDelete(true)}><Icon name="trash" />Delete</button>
       <span className="grow" />
-      {url && app && <button className="btn" onClick={() => saveBlob(fileName, blob).catch((e) => setError(e.message))}><Icon name="download" />{alone ? 'Save the file' : 'Download'}</button>}
-      {url && !app && <a className="btn" href={url} download={fileName}><Icon name="download" />{alone ? 'Save the file' : 'Download'}</a>}
+      {url && (app || CLAUDE) && <button className="btn" onClick={() => saveBlob(fileName, blob).catch((e) => setError(e.message))}><Icon name="download" />{alone ? 'Save the file' : 'Download'}</button>}
+      {url && !app && !CLAUDE && <a className="btn" href={url} download={fileName}><Icon name="download" />{alone ? 'Save the file' : 'Download'}</a>}
       {ALONE && file && canHand(file) && <button className="btn primary" onClick={() => navigator.share({ files: [file], title }).catch(() => {})}><Icon name="send" />Send the file…</button>}
       {ALONE ? null : saved ? <button className="btn primary" onClick={() => onSaved?.(saved, meta)} data-testid="rec-share"><Icon name="share" />Share…</button>
         : <button className="btn primary" onClick={save} disabled={!blob || progress !== null} data-testid="rec-save"><Icon name="cloud" />{progress !== null ? `Saving ${Math.round(progress * 100)}%` : alone ? 'Save and send' : 'Save to session'}</button>}

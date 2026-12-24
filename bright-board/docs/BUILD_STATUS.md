@@ -19,6 +19,24 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 34 browser suites, 0 accessibility rules broken at 0.19.0; the server kit on two Ubuntu versions; see Evidence |
 
+## Who it is for, record and send, and going live anywhere (0.25.0)
+
+- **The bar of tools stays in the centre** (`styles/bench.css`): one joined bar as wide as its tools, never across the whole foot of the board. On small screens it is two short rows.
+- **A new session asks who it is for** (`live/ForWhom.jsx`): the last whole class is already chosen; some people, everyone, or only a link are one press away. A one-off pick is offered
+  again, never taken by itself. The people see it on their start page, by email if asked, and by WhatsApp messages the teacher sends. Reminders, a changed time and a cancelled session
+  are told the same way (`services/notices.js`). Room rules are folded away.
+- **Mobile numbers**: for a member, in the CSV file, or pasted for many. Hosts see only the numbers of people their session or recording is for; each look is in the audit log.
+- **Record on the normal board** (`live/GoLive.jsx`, `live/recorder.js`): the page or everything, own voice and camera, pause, review, then Save and send to a class or to chosen
+  people. Nobody else can open it. Without a server the file is saved or handed to the device's own share sheet.
+- **Go live** has four ways: the class in Bright Board, YouTube, a window for Discord, Zoom, Meet or Teams, and any place with an RTMP address and key. The browser sends its picture to
+  this server, which needs FFmpeg to turn it into H.264 and AAC; our own sender (`server/stream/rtmp.js`) passes it on, so the key is never on a command line. Off until an
+  administrator allows it. Only the board and the teacher's own voice and camera go out.
+- **Tested with stand-ins only**: a local FFmpeg received the stream with picture and sound; mail went to the test outbox; WhatsApp pages were answered by the test. **Not checked:** real
+  YouTube, Facebook, Twitch, Discord, Zoom, Meet, Teams and WhatsApp, a real microphone, camera or panel, and a stream longer than a few seconds. YouTube's default address could not be
+  confirmed from here, so the teacher can paste the one YouTube Studio shows.
+- **Not possible as asked**: sending WhatsApp messages without the teacher pressing Send needs a paid WhatsApp Business account. Discord, Zoom, Meet and Teams take no stream from
+  outside, so they get a window. A stream or window may slow down when the browser tab with the board is hidden or fully covered.
+
 ## Whatever is selected can be searched on Google (0.24.0)
 
 - **One section, Search on Google** (`board/Google.jsx`), in place of the Look up card. It opens from Google in the bar of a selection, from B, Insert, Google, or with G, and follows

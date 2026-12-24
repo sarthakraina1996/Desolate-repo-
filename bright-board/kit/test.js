@@ -146,6 +146,12 @@ try {
     assert.ok(!/password manager/.test(await on(names.one, 'bright-board status')));
   });
 
+  await step('FFmpeg is added by one command, and the program may use it', 'a', async () => {
+    assert.equal((await me('GET', '/api/streams')).data.ready, false);
+    assert.match(await on(names.one, 'bright-board streaming'), /FFmpeg is on this server/);
+    assert.equal(await until('streaming to be possible', async () => (await me('GET', '/api/streams')).data.ready || null), true);
+  });
+
   await step('The questions can be answered by typing, and a password is not shown', 'a', async () => {
     const typed = ['yes', 'mail.test', '', 'typed', 'typed-secret-9', '', ''], out = await on(names.one, `(for x in ${typed.map((t) => `'${t}'`).join(' ')}; do sleep 0.7; echo "$x"; done; sleep 3) | script -qec 'stty rows 40 cols 120; bright-board change mail' /dev/null`);
     assert.match(out, /Mail server/); assert.match(out, /test message is on its way to it@school\.test/, out); assert.ok(!out.includes('typed-secret-9'), 'the password is not on the screen');

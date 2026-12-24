@@ -19,6 +19,7 @@ const HELP = `sudo bright-board …
   check [which]     fetch a backup and read all of it, changing nothing
   undo              go back to the version before the last update
   change address|mail|backup|watch
+  streaming         add FFmpeg, for streaming to YouTube and other places
   log               what Bright Board said last
   restart
 To update, run the newer setup file: sudo bash Bright-Board-…-server.run`;
@@ -90,6 +91,15 @@ const DO = {
     else if (which === 'backup') { await s.useBackup(await s.askBackup(ask)); if (backup.isSet()) { state.write('backup', {}); await DO.backup(); say('The key belongs with the others: sudo bright-board sheet'); } }
     else if (which === 'watch') { saveInfo({ ping: await s.askPing(ask) || null }); say('Saved.'); }
     else say('Say what: sudo bright-board change address, mail, backup or watch');
+  },
+  async streaming() {
+    set();
+    if (run('ffmpeg', ['-version'], { ok: true }).code) {
+      const { apt } = await import('./lib/install.js');
+      say('Getting FFmpeg from Ubuntu. This takes a few minutes …');
+      await apt(['update', '-qq']); await apt(['install', '-y', '-qq', '--no-install-recommends', 'ffmpeg']);
+    }
+    say('FFmpeg is on this server. Now allow streaming in Bright Board: Admin, Organisation, Live sessions.');
   },
   log: () => { spawnSync('journalctl', ['-u', 'bright-board', '-n', '60', '--no-pager'], { stdio: 'inherit' }); },
   restart: async () => { set(); svc('restart'); say(await untilHealthy(VERSION, 60) ? 'Bright Board is running.' : 'It does not answer yet. See “sudo bright-board log”.'); },

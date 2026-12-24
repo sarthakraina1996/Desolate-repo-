@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.24.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.25.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -167,11 +167,15 @@ This can be done on one computer. Use made-up names.
 | L1 | On the home page choose Sign in, then Set up a school or company | Take you through it, two-step code and recovery codes included | |
 | L2 | In Admin, create a member ID for a student, without an email address | Show an activation secret, once | |
 | L3 | Open Microsoft Edge, a new InPrivate window, and go to `http://localhost:4100`. Sign in there as the student, with First time here | Let the student in. If nothing answers, use the BB_PORT number in `%LOCALAPPDATA%\Bright Board\settings.env`. Do not send that file to anyone: it holds a secret | |
-| L4 | As the owner, open a board, then B, Class, Live studio, let anyone in the organisation join, and start. As the student, open Live and join | Keep the student waiting until you admit them | |
+| L4 | As the owner, open a board, then B, Class, Go live, Your class, choose Everyone, and start. As the student, open Live and join | Keep the student waiting until you admit them | |
 | L5 | Write on the board as the owner | Appear on the student's side while you write, without your tools or panels | |
 | L6 | Turn on your camera and microphone. Listen on the student's side with headphones | Show and sound right, with no long delay. Note the camera and microphone used | |
 | L7 | Send a chat message each way | Arrive at once | |
 | L8 | Record for two minutes, stop, and play it | Have clear sound and picture, and sharp ink | |
+| L9a | On a board without a class: B, Class, Record. Speak and write for two minutes, stop, then Save and send to the student | Have clear sound and sharp ink; the student can watch it, someone else cannot | |
+| L9b | Put your own number on the student. Send the recording with WhatsApp to each | Open WhatsApp with the message written; nothing goes until you press Send | |
+| L9c | B, Class, Go live, Discord, Zoom, Meet or Teams. Share the new window in a test call | Show only the board, moving as you write, also while the board fills the screen on a second display | |
+| L9d | With FFmpeg on the server and streaming allowed: go live on YouTube as Private, for ten minutes. Compare the Stream URL in YouTube Studio with the one under The stream does not start? | Arrive with picture and sound in step, and end on Stop stream | |
 | L9 | End the session and open its attendance | Show the student with about the right minutes | |
 
 **With several devices (L10).** Tablets, phones and other panels can join only once the server has

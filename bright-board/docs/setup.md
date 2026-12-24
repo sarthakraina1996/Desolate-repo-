@@ -86,12 +86,12 @@ You need, before you start:
 Copy the file from your computer to the server. On Windows, in the folder where the file is, open
 Terminal and type this with your server's number in place of 203.0.113.10:
 
-    scp Bright-Board-0.24.0-server-linux-x64.run root@203.0.113.10:
+    scp Bright-Board-0.25.0-server-linux-x64.run root@203.0.113.10:
 
 Then go to the server and start it. If your host gave you a user other than root, use that name:
 
     ssh root@203.0.113.10
-    sudo bash Bright-Board-0.24.0-server-linux-x64.run
+    sudo bash Bright-Board-0.25.0-server-linux-x64.run
 
 It asks its questions one by one. A password is not shown while you type it, and is kept only on the
 server. If something is not right it stops, says what, and can simply be started again.
@@ -117,6 +117,7 @@ stops, and writes to you when a disk fills up, a backup fails or it was off. To 
 | `restore` | go back to a backup; it asks first |
 | `undo` | go back to the version before the last update |
 | `change address`, `mail`, `backup` or `watch` | answer that question again |
+| `streaming` | add FFmpeg, for streaming to YouTube and other places |
 | `log` | what Bright Board said last |
 
 **A server that is off cannot write to you.** The kit asks for the address of a watching service. It
@@ -191,6 +192,22 @@ Organisation. Add --remind to have the owner emailed 30, 7 and 1 days before it 
 The server checks a licence by itself and never calls anywhere. When one ends there are 30 more days
 in which everything works. After that no people can be added and no sessions planned. Everyone can
 still open, write, save within the space there is, and download their work.
+
+## Streaming to YouTube and other places
+
+A stream goes from the teacher's browser to your server, and from there to YouTube. The server needs one more
+program for it, FFmpeg, which is not part of Bright Board:
+
+- **A server made with the kit:** `sudo bright-board streaming`
+- **Another Ubuntu or Debian server:** `sudo apt install ffmpeg`
+- **Windows:** get a build from the page ffmpeg.org points to for Windows, unpack it, and put the full path of ffmpeg.exe in
+  settings.env as BB_FFMPEG. Then start Bright Board again.
+
+Then an administrator allows it: Admin, Organisation, Live sessions. Each stream uses about one processor of the server
+and about 3 Mbit/s of its line. Two may run at once; BB_STREAMS changes that. Bright Board sends to addresses that begin
+with rtmps:// (encrypted, port 443) or rtmp:// (port 1935), so the server must be allowed to reach them.
+
+Recording, and showing the board in Discord, Zoom, Meet or Teams, need none of this.
 
 ## The operator's page
 
