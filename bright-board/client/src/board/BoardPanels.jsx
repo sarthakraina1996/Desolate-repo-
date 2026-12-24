@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clone, newPage, uid } from '@shared/board-model.js';
 import { SURFACES, PATTERNS, paperName, paperOf } from '@shared/paper.js';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { paperArt } from './ink.js';
 import { pageThumb } from './exports.js';
 
@@ -130,7 +131,7 @@ export function Starters({ items, onGone }) {
       <div className="starter-row">
         {items.map((it) => (
           <button key={it.label} className={`starter ${it.tint}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={it.run}>
-            <span><Icon name={it.icon} size={28} /></span>{it.label}
+            <span><Pic name={it.icon} size={44} /></span>{it.label}
           </button>
         ))}
       </div>

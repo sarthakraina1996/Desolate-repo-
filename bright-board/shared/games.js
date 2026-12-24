@@ -6,8 +6,8 @@ export const GAMES = {
   sort: { name: 'Sort into groups', icon: 'table', about: 'Move each card to the group it belongs to.' },
   match: { name: 'Match pairs', icon: 'link', about: 'Word and meaning, question and answer.' },
   order: { name: 'Put in order', icon: 'numbers', about: 'Steps, events or numbers, from first to last.' },
-  gaps: { name: 'Fill the gaps', icon: 'text', about: 'Put the missing words back into the text.' },
-  cards: { name: 'Turn the cards', icon: 'template', about: 'A question on the front, its answer behind.' },
+  gaps: { name: 'Fill the gaps', icon: 'gaps', about: 'Put the missing words back into the text.' },
+  cards: { name: 'Turn the cards', icon: 'cards', about: 'A question on the front, its answer behind.' },
 };
 export const MOST = { quiz: 30, sort: 24, groups: 4, match: 10, order: 10, gaps: 12, cards: 24, wrong: 3 };
 const str = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, n) : '');

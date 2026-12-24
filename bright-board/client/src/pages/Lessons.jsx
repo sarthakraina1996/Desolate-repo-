@@ -9,6 +9,7 @@ import { DESTINATION } from '../lib/drives.js';
 import { keepsInCloud } from '../lib/sync.js';
 import { givesWork } from '../lib/assignments.js';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import AppShell from '../ui/Shell.jsx';
 import { PageHead, Dialog, Field, ErrorText, LoadingState, useAction, useRouter, useToast, fmtDate } from '../ui/common.jsx';
 import Week from './Week.jsx';
@@ -77,7 +78,7 @@ function List({ me, refresh, offline, onSignOut }) {
     <AppShell me={me} refresh={refresh} offline={offline} onSignOut={onSignOut} at="lessons" className="lessons">
       <PageHead title={w.many} side={<>
         {view === 'list' && plans.length > 5 && <label className="find"><Icon name="search" size={20} /><input type="search" placeholder={`Search ${w.many.toLowerCase()}`} aria-label={`Search ${w.many.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} /></label>}
-        <div className="seg view-seg" role="group" aria-label="Show as">{[['week', 'calendar', 'Week'], ['list', 'lesson', 'List']].map(([v, ic, label]) => <button key={v} aria-pressed={view === v} onClick={() => show(v)}><Icon name={ic} size={18} />{label}</button>)}</div>
+        <div className="seg view-seg" role="group" aria-label="Show as">{[['week', 'calendar', 'Week'], ['list', 'lesson', 'List']].map(([v, ic, label]) => <button key={v} aria-pressed={view === v} onClick={() => show(v)}><Pic name={ic} size={26} />{label}</button>)}</div>
         <button className="btn primary" onClick={view === 'week' ? () => setAdding({}) : make} disabled={busy || all === null}><Icon name="plus" />{w.make}</button>
       </>}>{givesWork(u) && <LessonTabs at="lessons" />}</PageHead>
       <ErrorText>{error || startError}</ErrorText>
@@ -210,8 +211,8 @@ function Plan({ me, refresh, offline, onSignOut, id }) {
             {plan.goal && <p className="plan-goal">{plan.goal}</p>}
           </>}
           <div className="plan-links">
-            <button className="plan-link" onClick={async () => { await flush.current(); const b = await boardFor(me, latest.current); go(`/board/${b}`); }}><Icon name="board" size={20} /><span><BoardName owner={u.id} id={plan.boardId} /></span><Icon name="external" size={18} /></button>
-            <button className="plan-link" onClick={() => setQuiz(true)}><Icon name="quiz" size={20} /><span>{plan.kind === 'agenda' ? 'Quick check' : 'Exit quiz'}</span><span className="small muted">{ready ? `${ready} question${ready === 1 ? '' : 's'}` : 'Add'}</span></button>
+            <button className="plan-link" onClick={async () => { await flush.current(); const b = await boardFor(me, latest.current); go(`/board/${b}`); }}><Pic name="board" size={28} /><span><BoardName owner={u.id} id={plan.boardId} /></span><Icon name="external" size={18} /></button>
+            <button className="plan-link" onClick={() => setQuiz(true)}><Pic name="quiz" size={28} /><span>{plan.kind === 'agenda' ? 'Quick check' : 'Exit quiz'}</span><span className="small muted">{ready ? `${ready} question${ready === 1 ? '' : 's'}` : 'Add'}</span></button>
           </div>
           <ErrorText>{error}</ErrorText>
           <button className="btn primary wide" onClick={begin} disabled={starting || !plan.steps.length}><Icon name="play" size={20} />{w.start}</button>
@@ -280,7 +281,7 @@ function Step({ step: s, n, count, plan, open, onOpen, set, move, onRemove, onQu
       <div className="step-line">
         <button className="step-open" aria-expanded={open} onClick={onOpen}>
           <span className="chip step-min">{s.minutes} min</span>
-          <span className={`tinted ${tint}`}><Icon name={icon} /></span>
+          <span className={`tinted ${tint}`}><Pic name={icon} size={34} /></span>
           <span className="step-words"><b>{s.title || 'Untitled part'}</b>{!open && <span className="sub">{s.note || (s.kind === 'quiz' && ready ? `${ready} question${ready === 1 ? '' : 's'} ready` : '')}</span>}</span>
           {took !== undefined && <span className="small muted step-took">took {clockText(took)}</span>}
         </button>
@@ -290,7 +291,7 @@ function Step({ step: s, n, count, plan, open, onOpen, set, move, onRemove, onQu
       {open && (
         <div className="step-form">
           <div className="seg step-kinds" role="radiogroup" aria-label="Kind of part">
-            {Object.entries(stepsFor(plan.kind)).map(([k, [label, ic]]) => <button key={k} role="radio" aria-checked={s.kind === k} className="btn" onClick={() => set({ kind: k, ...(!s.title || s.title === stepInfo(plan.kind, s)[0] ? { title: label } : {}) })}><Icon name={ic} size={18} />{label}</button>)}
+            {Object.entries(stepsFor(plan.kind)).map(([k, [label, ic]]) => <button key={k} role="radio" aria-checked={s.kind === k} className="btn" onClick={() => set({ kind: k, ...(!s.title || s.title === stepInfo(plan.kind, s)[0] ? { title: label } : {}) })}><Pic name={ic} size={26} />{label}</button>)}
           </div>
           <div className="step-fields">
             <Field label="Name"><input className="input" value={s.title} maxLength={LIMIT.title} onChange={(e) => set({ title: e.target.value })} /></Field>

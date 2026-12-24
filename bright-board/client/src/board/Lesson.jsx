@@ -6,6 +6,7 @@ import { kvGet, kvSet } from '../lib/idb.js';
 import { getPlan, savePlan, usePlans } from '../lib/plans.js';
 import { useToast, Dialog } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { SideCard } from './BoardPanels.jsx';
 import { stepInfo, startRun, leftOf, pauseRun, goToStep, finishRun, clockText, quizReady, quizAnswers, totalMinutes } from '@shared/plans.js';
 
@@ -59,7 +60,7 @@ export function LessonBar({ lesson, open, onOpen }) {
   return (
     <div className={`lesson-bar${left < 0 ? ' over' : ''}`} role="group" aria-label={plan.kind === 'agenda' ? 'Meeting' : 'Lesson'} data-testid="lesson-bar">
       <button className="lesson-now" aria-expanded={open} onClick={onOpen} title="Show the plan">
-        <span className={`lesson-ring ${tint}`} style={{ '--p': Math.max(0, Math.min(1, left / (s.minutes * 60))) }}><Icon name={icon} size={20} /></span>
+        <span className={`lesson-ring ${tint}`} style={{ '--p': Math.max(0, Math.min(1, left / (s.minutes * 60))) }}><Pic name={icon} size={24} /></span>
         <span className="lesson-words"><b>{s.title || 'Untitled part'}</b><span>{i + 1} of {plan.steps.length}</span></span>
         <output role="timer" aria-label={left < 0 ? 'Over time' : 'Time left'}>{clockText(left)}</output>
       </button>
@@ -93,7 +94,7 @@ export function LessonCard({ lesson, onQuiz, onEdit, onClose }) {
           return (
             <li key={s.id} className={here ? 'here' : i < at ? 'past' : ''}>
               <button aria-current={here ? 'step' : undefined} onClick={() => setRun(goToStep(run, s.id, Date.now()))}>
-                <span className={`tinted ${tint}`}><Icon name={i < at ? 'check' : icon} size={20} /></span>
+                <span className={`tinted ${tint}`}>{i < at ? <Icon name="check" size={20} /> : <Pic name={icon} size={26} />}</span>
                 <b>{s.title || 'Untitled part'}</b><span className="small">{here ? clockText(leftOf(run, s, now)) : `${s.minutes} min`}</span>
               </button>
               {here && s.note && <p className="run-note">{s.note}</p>}

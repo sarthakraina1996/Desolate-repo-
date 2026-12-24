@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { Dialog, ErrorText } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { GAMES, MOST, READY, cleanGame, missing } from '@shared/games.js';
 
 const lines = (t) => t.split('\n').map((s) => s.trim()).filter(Boolean);
@@ -21,10 +22,10 @@ export default function GameDialog({ start, onPlay, onClose }) {
   if (!kind) return (
     <Dialog title="Games" wide="gallery" onClose={onClose} back="Back to the board">
       <h3 className="h3 g-h">Make your own</h3>
-      <div className="g-kinds">{Object.entries(GAMES).map(([k, x]) => <button key={k} className="g-kind" onClick={() => begin(k)}><Icon name={x.icon} size={32} /><span><b>{x.name}</b><span>{x.about}</span></span></button>)}</div>
+      <div className="g-kinds">{Object.entries(GAMES).map(([k, x]) => <button key={k} className="g-kind" onClick={() => begin(k)}><Pic name={x.icon} size={44} /><span><b>{x.name}</b><span>{x.about}</span></span></button>)}</div>
       <h3 className="h3 g-h">Ready to play</h3>
       <div className="g-ready">{READY.map((r) => (
-        <div key={r.id} className="g-row"><Icon name={GAMES[r.game.kind].icon} /><span><b>{r.title}</b><span>{GAMES[r.game.kind].name} · {r.level}</span></span>
+        <div key={r.id} className="g-row"><Pic name={GAMES[r.game.kind].icon} size={32} /><span><b>{r.title}</b><span>{GAMES[r.game.kind].name} · {r.level}</span></span>
           <button className="btn ghost" aria-label={`Change ${r.title}`} onClick={() => open(r)}>Change</button><button className="btn primary" aria-label={`Play ${r.title}`} onClick={() => onPlay(r.title, cleanGame(r.game))}>Play</button></div>))}</div>
     </Dialog>
   );

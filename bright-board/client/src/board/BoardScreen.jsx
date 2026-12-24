@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { Wordmark, useRouter, useToast, Dialog, ErrorText, LoadingState, BoardNote, OfflineBanner, timeAgo } from '../ui/common.jsx';
 import { kvGet, kvSet, getMedia } from '../lib/idb.js';
 import { pendingFiles, isPackage } from '../lib/boards.js';
@@ -910,7 +911,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const saved = store.saveState.at ? `Saved on this device · ${timeAgo(store.saveState.at)}` : 'Saved on this device';
   const toolButton = (t, icon, label) => (
     <button className="tool" aria-pressed={tool.tool === t} aria-label={label} {...(t === 'pen' ? { 'data-palette-toggle': true, title: 'Pen. Press again for its settings' } : {})}
-      onClick={() => { if (t === 'pen' && tool.tool === 'pen') setPalette(!palette); else { setTool({ tool: t }); setPalette(false); } }}><Icon name={icon} /><span className="lbl">{label}</span></button>
+      onClick={() => { if (t === 'pen' && tool.tool === 'pen') setPalette(!palette); else { setTool({ tool: t }); setPalette(false); } }}><Pic name={icon} /><span className="lbl">{label}</span></button>
   );
   // A game takes the whole board; closing it, or Back, brings the board again.
   const addGame = (title, game) => { const id = uid('pane'); placePane({ id, type: 'game', title, game }); store.change((b) => { b.layout.maximised = id; b.layout.active = id; }); };
@@ -944,7 +945,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const toolsAt = (label) => (e) => { const r = e.currentTarget.getBoundingClientRect(); setLauncherOpen(launcherOpen?.from === label ? false : { from: label, tab: label === 'Tools' ? null : label, x: r.left, y: r.top, size: r.width }); };
 
   return (
-    <div style={dark ? { background: paperOf(inkPane.pages[inkPane.page].background).bg } : undefined} className={`board-screen${simple ? ' simple' : ''}${focus ? ' focus' : ''}${dark ? ' dark' : ''}${((liveId && panel.open) || astra.open || maths.open) && !focus ? ' with-panel' : ''}`}>
+    <div style={{ '--ink-now': inkOn(tool.color, dark), ...(dark ? { background: paperOf(inkPane.pages[inkPane.page].background).bg } : {}) }} className={`board-screen${simple ? ' simple' : ''}${focus ? ' focus' : ''}${dark ? ' dark' : ''}${((liveId && panel.open) || astra.open || maths.open) && !focus ? ' with-panel' : ''}`}>
       <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} cloud={!me.desktop && board?.storage === 'org'} />
       {!focus && needsTop && (
         <header className={`topbar board-top${liveId ? ' live' : ''}${calm ? ' calm' : ''}`}>
@@ -1044,11 +1045,11 @@ export default function BoardScreen({ me, boardId, offline }) {
                   {toolButton('text', 'text', 'Text')}
                   {toolButton('select', 'select', 'Select')}
                   <span className="dock-sep" />
-                  <button className="tool" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Icon name="undo" /><span className="lbl">Undo</span></button>
-                  {activePane && store.canRedo(activePane.id) && <button className="tool" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" onClick={() => store.redo(activePane.id)}><Icon name="redo" /><span className="lbl">Redo</span></button>}
+                  <button className="tool" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Pic name="undo" /><span className="lbl">Undo</span></button>
+                  {activePane && store.canRedo(activePane.id) && <button className="tool" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" onClick={() => store.redo(activePane.id)}><Pic name="redo" /><span className="lbl">Redo</span></button>}
                   <MoreMenu tool open={more} setOpen={setMore} items={trayGroup.items.filter((it) => ['Laser', 'Move view', 'Pen settings', 'Together'].includes(it.label) && !it.disabled).map((it) => [it.icon, it.label, it.run])} />
                 </> : trayGroup.items.map((it) => (
-                  <button key={it.label} className="tool" aria-pressed={it.pressed ?? undefined} disabled={it.disabled} title={it.hint} onClick={() => { it.run(); if (!it.keepOpen) setTray(null); }}><Icon name={it.icon} /><span className="lbl">{it.label}</span></button>
+                  <button key={it.label} className="tool" aria-pressed={it.pressed ?? undefined} disabled={it.disabled} title={it.hint} onClick={() => { it.run(); if (!it.keepOpen) setTray(null); }}><Pic name={it.icon} /><span className="lbl">{it.label}</span></button>
                 ))}
                 <span className="dock-sep" />
                 <button className="tool bare put-away" aria-label="Close, put the tools away" title="Put the tools away" onClick={putAway}><Icon name="close" /><span className="lbl">Close</span></button>
@@ -1060,8 +1061,8 @@ export default function BoardScreen({ me, boardId, offline }) {
         {!focus && !simple && (
           <nav className={`dock ${hand === 'left' ? 'left-hand' : 'right-hand'}`} aria-label="Board tools">
             <div className="dock-card dock-undo">
-              <button className="tool bare" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Icon name="undo" /><span className="lbl">Undo</span></button>
-              <button className="tool bare" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!activePane || !store.canRedo(activePane.id)} onClick={() => store.redo(activePane.id)}><Icon name="redo" /><span className="lbl">Redo</span></button>
+              <button className="tool bare" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Pic name="undo" /><span className="lbl">Undo</span></button>
+              <button className="tool bare" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!activePane || !store.canRedo(activePane.id)} onClick={() => store.redo(activePane.id)}><Pic name="redo" /><span className="lbl">Redo</span></button>
             </div>
             <div className="dock-card dock-tools">
               {toolButton('select', 'select', 'Select')}
@@ -1070,18 +1071,18 @@ export default function BoardScreen({ me, boardId, offline }) {
               {toolButton('eraser', 'eraser', 'Eraser')}
               {toolButton('shapes', 'shapes', 'Shapes')}
               {toolButton('text', 'text', 'Text')}
-              <button className="tool" data-launcher-toggle aria-haspopup="dialog" aria-expanded={launcherOpen?.from === 'Insert'} aria-label="Insert" onClick={toolsAt('Insert')}><Icon name="insert" /><span className="lbl">Insert</span></button>
-              <button className="tool opt" aria-pressed={maths.open && !astra.open} onClick={() => (maths.open && !astra.open ? setMaths((m) => ({ ...m, open: false })) : openMathsPanel(maths.tab))} aria-label="Maths" data-testid="open-maths"><Icon name="maths" /><span className="lbl">Maths</span></button>
-              <button className="tool" data-launcher-toggle aria-haspopup="dialog" aria-expanded={launcherOpen?.from === 'Tools'} aria-label="Tools" onClick={toolsAt('Tools')}><Icon name="grid" /><span className="lbl">Tools</span></button>
+              <button className="tool" data-launcher-toggle aria-haspopup="dialog" aria-expanded={launcherOpen?.from === 'Insert'} aria-label="Insert" onClick={toolsAt('Insert')}><Pic name="insert" /><span className="lbl">Insert</span></button>
+              <button className="tool opt" aria-pressed={maths.open && !astra.open} onClick={() => (maths.open && !astra.open ? setMaths((m) => ({ ...m, open: false })) : openMathsPanel(maths.tab))} aria-label="Maths" data-testid="open-maths"><Pic name="maths" /><span className="lbl">Maths</span></button>
+              <button className="tool" data-launcher-toggle aria-haspopup="dialog" aria-expanded={launcherOpen?.from === 'Tools'} aria-label="Tools" onClick={toolsAt('Tools')}><Pic name="grid" /><span className="lbl">Tools</span></button>
               <span className="dock-sep" />
               {sharing ? <TogetherDock /> : (
                 quickColours
               )}
-              {mayAstra && <><span className="dock-sep" /><button className="tool" aria-pressed={astra.open} onClick={() => (astra.open ? setAstra((a) => ({ ...a, open: false })) : openAstra())} aria-label="Astra" data-testid="open-astra"><Icon name="astra" /><span className="lbl">Astra</span></button></>}
+              {mayAstra && <><span className="dock-sep" /><button className="tool" aria-pressed={astra.open} onClick={() => (astra.open ? setAstra((a) => ({ ...a, open: false })) : openAstra())} aria-label="Astra" data-testid="open-astra"><Pic name="astra" /><span className="lbl">Astra</span></button></>}
             </div>
             <div className="dock-card dock-page">
               {full && <><div ref={setPageCard} /><span className="dock-sep" /></>}
-              <button className="tool bare" aria-label="Focus" title="Focus: only the board (F)" onClick={() => setFocus(true)}><Icon name="focus" /><span className="lbl">Focus</span></button>
+              <button className="tool bare" aria-label="Focus" title="Focus: only the board (F)" onClick={() => setFocus(true)}><Pic name="focus" /><span className="lbl">Focus</span></button>
             </div>
           </nav>
         )}
@@ -1091,7 +1092,7 @@ export default function BoardScreen({ me, boardId, offline }) {
         {look && <LookUpPanel key={look.n} start={look} toast={toast} onPut={putPart} onShow={setLarge} onPicture={setPicture} onAstra={mayAstra ? (words) => { setLook(null); openAstra({ scope: 'web', prompt: words }); } : null} onClose={() => setLook(null)} />}
         {palette && <Palette tool={tool} setTool={setTool} dark={inkDark} recent={recent} onUsed={colourUsed} onClose={() => setPalette(false)} />}
         <Launcher onGroup={simple ? openTray : null} head={simple && <>
-          <button className="btn ghost" aria-label="Bright Board home" onClick={goHome}><Icon name="home" size={22} />Home</button>
+          <button className="btn ghost" aria-label="Bright Board home" onClick={goHome}><Pic name="home" size={28} />Home</button>
           <span className="b-name">{titleField}<span className="small muted">{board?.storage === 'org' && sync ? STATE_LABEL[sync.state] : saved}</span></span>
         </>} stage={stage} userId={u.id} hand={hand} initial={profile?.launcher} groups={groups} hint={simple && fresh && !trayGroup} open={launcherOpen} setOpen={setLauncherOpen} />
         {focus && <button className="btn focus-exit" onClick={() => setFocus(false)}><Icon name="restore" />Exit focus</button>}

@@ -4,6 +4,7 @@
 import { paperName, paperOf } from '@shared/paper.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { useSelection, requestSelection } from '../board/selection.js';
 import { layerOf } from '@shared/board-model.js';
 import { recogniseMaths } from '../astra/ocr.js';
@@ -360,7 +361,7 @@ function Geometry({ pane, frameFor, store, setTool, toast }) {
   return (
     <>
       <div className="kit-tiles">
-        {TOOLS.map(([k, l]) => <button key={k} className="tile" aria-pressed={out(k)} onClick={() => toggle(k)} data-testid={`kit-${k}`}><Icon name={k} size={32} /><span>{l}</span></button>)}
+        {TOOLS.map(([k, l]) => <button key={k} className="tile" aria-pressed={out(k)} onClick={() => toggle(k)} data-testid={`kit-${k}`}><Pic name={k} size={40} /><span>{l}</span></button>)}
       </div>
       {TOOLS.filter(([k]) => out(k)).map(([k, l, how]) => <p key={k} className="kit-how"><b>{l}.</b> {how}</p>)}
       {!(here && kitOut(kit)) && <p className="muted">Take out an instrument and it lies on your page. What you draw with it is exact, and it catches on the ends, centres and crossings already there, marked with a red dot.</p>}

@@ -1,6 +1,6 @@
 // Something to open the lesson with, for the classes this person teaches: experiments, hands-on maths and games.
 import { useState } from 'react';
-import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { AREAS, simParams } from '@shared/sims.js';
 import { READY, GAMES } from '@shared/games.js';
 import { LEVELS, suits, forDay } from '@shared/levels.js';
@@ -24,7 +24,7 @@ export default function Ideas({ onOpen, busy }) {
         {/* A narrow tablet shows the first three: some maths, some science and a game. */}
         {[maths[0], science[0] || fill[0], games[0], science[1] || fill.at(-1), games[1]].filter(Boolean).map((x) => (
           <button key={x.id} className="idea" disabled={busy} onClick={() => (x.game ? onOpen(`game:${x.id}`, x.title) : onOpen(`sim:${x.id}`, x.name))}>
-            {x.game ? <span className="idea-pic honey" aria-hidden="true"><Icon name={GAMES[x.game.kind].icon} size={52} /></span>
+            {x.game ? <span className="idea-pic honey" aria-hidden="true"><Pic name={GAMES[x.game.kind].icon} size={84} /></span>
               : <span className={`idea-pic ${TINT[x.area]}`} aria-hidden="true"><svg viewBox="0 0 1000 600" dangerouslySetInnerHTML={{ __html: x.draw(simParams(x), x.area === 'Chemistry' ? 6 : 0.7) }} /></span>}
             <b>{x.title || x.name}</b><span>{x.game ? `Game: ${GAMES[x.game.kind].name.toLowerCase()}` : x.area}</span>
           </button>))}

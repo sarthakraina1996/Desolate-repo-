@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ALONE } from '../edition.js';
 import { can, ROLE_LABELS } from '@shared/roles.js';
 import { Icon } from './icons.jsx';
+import { Pic } from './pics.jsx';
 import { Wordmark, useRouter, useToast } from './common.jsx';
 import { getsWork } from '../lib/assignments.js';
 
@@ -23,9 +24,9 @@ export default function AppShell({ me, refresh, offline, onSignOut, at, extra, n
     try { await put('/api/me/profile', { workspace: workspace === 'corporate' ? 'education' : 'corporate' }); await refresh(); } catch (e) { toast(e.message); } finally { setBusy(false); }
   };
   const item = (id, icon, label, to, off) => (
-    <button key={id} className="side-item" aria-current={at === id ? 'page' : undefined} disabled={off} onClick={() => go(to)}><Icon name={icon} /><span>{label}</span></button>
+    <button key={id} className="side-item" aria-current={at === id ? 'page' : undefined} disabled={off} onClick={() => go(to)}><Pic name={icon} size={26} /><span>{label}</span></button>
   );
-  const space = <><Icon name={workspace === 'corporate' ? 'corporate' : 'education'} /><span>{workspace === 'corporate' ? 'Corporate' : 'Education'}</span></>;
+  const space = <><Pic name={workspace === 'corporate' ? 'corporate' : 'education'} size={26} /><span>{workspace === 'corporate' ? 'Corporate' : 'Education'}</span></>;
   return (
     <div className="shell app">
       <nav className="side" aria-label="Bright Board">

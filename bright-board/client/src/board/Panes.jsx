@@ -2,6 +2,7 @@ import { useTogether } from './together.js';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import Surface, { ZOOM } from './Surface.jsx';
 import { openPdf, readWorkbook } from './importers.js';
 import { convertDocument } from './documents.js';
@@ -89,7 +90,7 @@ export function PageControls({ page, count, onPage, onAdd, options }) {
   return (
     <div className="page-controls">
       <button className="btn ghost icon-only sm" aria-label="Previous page" disabled={page <= 0} onClick={() => onPage(page - 1)}><Icon name="prev" size={18} /></button>
-      {options ? options(<><Icon name="layers" size={22} />{number}</>, `${page + 1} of ${count}`) : number}
+      {options ? options(<><Pic name="layers" size={26} />{number}</>, `${page + 1} of ${count}`) : number}
       <button className="btn ghost icon-only sm" aria-label="Next page" disabled={page >= count - 1} onClick={() => onPage(page + 1)}><Icon name="forward" size={18} /></button>
       {onAdd && <button className="btn ghost icon-only sm" aria-label="Add page" title="Add page" onClick={onAdd}><Icon name="plus" size={18} /></button>}
     </div>

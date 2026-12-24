@@ -7,6 +7,7 @@ import { DESTINATION, DRIVES, driveReturn, backupIfDue, useBackups } from '../li
 import { DriveDialog } from '../board/Drives.jsx';
 import { loadDisplayProfile } from '../lib/display.js';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { ALONE, CLAUDE, DEVICE, STORE } from '../edition.js';
 import { app } from '../lib/native.js';
 import { START_KEY } from './Welcome.jsx';
@@ -131,28 +132,28 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
 
         {view === 'home' && !q && <>
           {mayCreate && <div className="starts">
-            <button className="start main" disabled={busy} onClick={() => newBoard()}><Icon name="board" size={36} /><b>New board</b></button>
-            <button className="start" disabled={busy} onClick={() => fileInput.current.click()}><Icon name="files" size={32} /><b>Open a file</b></button>
-            <button className="start" disabled={busy} onClick={() => newBoard({ open: 'lab:Chemistry' })}><Icon name="flask" size={32} /><b>Experiments</b></button>
-            {workspace !== 'corporate' && <button className="start" disabled={busy} onClick={() => newBoard({ open: 'games' })}><Icon name="game" size={32} /><b>Games</b></button>}
-            <button className="start" onClick={() => go('/templates')}><Icon name="template" size={32} /><b>Use a template</b></button>
+            <button className="start main" disabled={busy} onClick={() => newBoard()}><Pic name="board" size={52} /><b>New board</b></button>
+            <button className="start" disabled={busy} onClick={() => fileInput.current.click()}><Pic name="files" size={46} /><b>Open a file</b></button>
+            <button className="start" disabled={busy} onClick={() => newBoard({ open: 'lab:Chemistry' })}><Pic name="flask" size={46} /><b>Experiments</b></button>
+            {workspace !== 'corporate' && <button className="start" disabled={busy} onClick={() => newBoard({ open: 'games' })}><Pic name="game" size={46} /><b>Games</b></button>}
+            <button className="start" onClick={() => go('/templates')}><Pic name="template" size={46} /><b>Use a template</b></button>
           </div>}
           {(next || lesson || task || last) && <div className="todays">
               {next && (
                 <button className="next-card" onClick={() => go(next.status === 'live' ? `/live/${next.id}` : '/live')}>
-                  <span className="tinted coral"><Icon name="live" /></span>
+                  <span className="tinted coral"><Pic name="live" size={34} /></span>
                   <span><b>{next.title}</b><span>{next.status === 'live' ? 'Live now' : `Today at ${new Date(next.scheduledFor).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}</span></span><Icon name="next" size={20} />
                 </button>
               )}
               {lesson && (
                 <button className="next-card" onClick={() => go(`/lesson/${lesson.id}`)}>
-                  <span className="tinted honey"><Icon name="plan" /></span>
+                  <span className="tinted honey"><Pic name="plan" size={34} /></span>
                   <span><b>{planTitle(lesson)}</b><span>{[whenText(lesson.at), lesson.group].filter(Boolean).join(' · ')}</span></span><Icon name="next" size={20} />
                 </button>
               )}
               {task && (
                 <button className="next-card" data-testid="task-card" onClick={() => go(task.to)}>
-                  <span className="tinted mint"><Icon name={task.icon} /></span>
+                  <span className="tinted mint"><Pic name={task.icon} size={34} /></span>
                   <span><b>{task.title}</b><span>{task.sub}</span></span><Icon name="next" size={20} />
                 </button>
               )}

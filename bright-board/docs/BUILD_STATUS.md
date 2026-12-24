@@ -19,6 +19,18 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 34 browser suites, 0 accessibility rules broken at 0.19.0; the server kit on two Ubuntu versions; see Evidence |
 
+## New icons, and icons that move (0.21.0)
+
+- **The picture icons** (`ui/pics.jsx`, `styles/pics.css`): 87 pictures, drawn for Bright Board in full colour on a 48-unit grid. They are on everything a person
+  chooses by its picture: the groups and tools behind B, the trays, the full toolbar, the start page and its menu, the parts of a lesson plan, the
+  games and the class cards. Small controls (close, back, arrows, the buttons inside a form) keep the line icons of `ui/icon-paths.js`.
+- **Each has one short movement of its own**, under a second, when it is pointed at, touched, reached by keyboard or chosen: the pen writes, the scissors
+  cut, the dice roll. Nothing moves by itself and nothing repeats. With "reduce motion" on, nothing moves.
+- **The chosen tool** is lit and ringed, and keeps its colours. The pen's line is in the ink in the hand. On a dark board the pictures turn light where
+  they would sink into the bar: each has a part at least 3 to 1 against it.
+- No more tools are on the screen than before. `e2e/m9-icons.js` checks all of this.
+- **Not checked:** how they look from the back of a room on a real panel.
+
 ## A server that looks after itself (0.20.0)
 
 - **Setup kit** (`kit/`, `npm run package:server`): one file for a new Ubuntu 24.04 or 26.04 server. It holds the program, its libraries and Node; https

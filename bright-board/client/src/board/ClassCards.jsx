@@ -2,6 +2,7 @@
 // by its bar and put away with its cross. None is drawn on the board, sent to a live class or recorded.
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { Dialog } from '../ui/common.jsx';
 import { kvGet, kvSet } from '../lib/idb.js';
 import { listClasses, givesWork } from '../lib/assignments.js';
@@ -75,7 +76,7 @@ function Card({ name, at, low, front, onFront, onClose, children }) {
         <button type="button" className="cc-bar" aria-label={`Move ${title}. Drag it, or press the arrow keys.`} onKeyDown={key}
           onPointerDown={(e) => { drag.current = { dx: e.clientX - ref.current.offsetLeft, dy: e.clientY - ref.current.offsetTop }; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => { if (drag.current) setPos(inside(e.clientX - drag.current.dx, e.clientY - drag.current.dy)); }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-          <Icon name={icon} size={22} /><b>{title}</b></button>
+          <Pic name={icon} size={28} /><b>{title}</b></button>
         <button className="btn ghost icon-only" aria-label={`Close ${title}`} onClick={onClose}><Icon name="close" size={20} /></button>
       </header>
       <div className="cc-body">{children}</div>

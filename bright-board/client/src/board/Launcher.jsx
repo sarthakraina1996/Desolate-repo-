@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { BRTile, Icon } from '../ui/icons.jsx';
+import { Pic } from '../ui/pics.jsx';
 import { kvGet, kvSet } from '../lib/idb.js';
 import { deviceId } from '../lib/device.js';
 import { toProportional, fromProportional, clampToBounds, defaultPosition, isDrag, menuPlacement, dock } from '@shared/launcher.js';
@@ -146,14 +147,14 @@ export default function Launcher({ stage, userId, hand, initial, groups, hint, o
           </div>}
           {!g ? (
             <div className="cat-grid" role="group" aria-label="Tool groups">
-              {groups.map((x) => <button key={x.label} className="cat" onClick={() => step(x.label)}><Icon name={x.icon} size={32} /><b>{x.label}</b><span>{x.text}</span></button>)}
+              {groups.map((x) => <button key={x.label} className="cat" onClick={() => step(x.label)}><Pic name={x.icon} size={44} /><b>{x.label}</b><span>{x.text}</span></button>)}
             </div>
           ) : <>
             <div className="tile-grid" role="group" aria-label={g.label}>
               {g.items.map((it) => (
                 <button key={it.label} className="tile" aria-pressed={it.pressed ?? undefined} disabled={it.disabled} title={it.hint}
                   onClick={() => { it.run(); if (!it.keepOpen) setOpen(false); }}>
-                  <Icon name={it.icon} />{it.label}
+                  <Pic name={it.icon} size={36} />{it.label}
                 </button>
               ))}
             </div>

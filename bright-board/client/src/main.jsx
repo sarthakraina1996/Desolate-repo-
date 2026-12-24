@@ -23,6 +23,7 @@ import './styles/assign.css';
 import './styles/shell.css';
 import './styles/bench.css';
 import './styles/touch.css';
+import './styles/pics.css';
 import { ALONE } from './edition.js';
 import App from './App.jsx';
 
