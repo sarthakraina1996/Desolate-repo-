@@ -48,7 +48,7 @@ try {
     await teacher.getByRole('button', { name: 'More', exact: true }).click(); await teacher.getByRole('button', { name: 'Import' }).click();
     await teacher.locator('input[type=file][accept*=".pdf"]').setInputFiles(path.join(root, 'samples', 'Physics textbook.pdf'));
     await teacher.locator('.pane', { hasText: 'Physics textbook.pdf' }).first().waitFor();
-    await teacher.getByTestId('sync-status').filter({ hasText: 'Synced' }).waitFor({ timeout: 30_000 });
+    await teacher.getByTestId('sync-status').filter({ hasText: 'Saved in the cloud' }).waitFor({ timeout: 30_000 });
   });
 
   await step('Its owner adds it to the Astra library and sees it being read', async () => {

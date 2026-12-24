@@ -34,7 +34,7 @@ export default function ModelLibrary({ onPick, onFile, onClose, lab, onSim }) {
     return () => { alive = false; };
   }, [lab]);
   if (lab) return (
-    <Dialog title="Science experiments" wide="gallery" onClose={onClose}>
+    <Dialog title="Science experiments" wide="gallery" onClose={onClose} back="Back to the board">
       <div className="lab-tabs" role="group" aria-label="Subject">
         {Object.entries({ Chemistry: 'flask', Physics: 'magnet', Biology: 'leaf' }).map(([a, icon]) => <button key={a} className="btn" aria-pressed={a === area} onClick={() => setArea(a)}><Icon name={icon} />{a}</button>)}
       </div>
@@ -49,7 +49,7 @@ export default function ModelLibrary({ onPick, onFile, onClose, lab, onSim }) {
     </Dialog>
   );
   return (
-    <Dialog title="3D models" wide="gallery" onClose={onClose} footer={<button className="btn" onClick={onFile}><Icon name="files" />Open a model file</button>}>
+    <Dialog title="3D models" wide="gallery" onClose={onClose} back="Back to the board" footer={<button className="btn" onClick={onFile}><Icon name="files" />Open a model file</button>}>
       <p className="muted small" style={{ marginBottom: '1rem' }}>Made by Bright Board and simplified for teaching. Turn them, cut through them, pull them apart, or start a quiz. Files: GLB, STL, OBJ and IFC.</p>
       <div className="tpl-grid">
         {MODELS.map((m) => (

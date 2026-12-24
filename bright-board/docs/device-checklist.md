@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.17.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.18.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -105,6 +105,9 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 | B2a | Open B, Board, Background, and try Chalk green and Midnight with the lights on and off | Keep every colour easy to read from the back row. Say which board you would teach on: ____ | |
 | B2b | In B, Write, choose another colour, then More colours, another pen and width | Write with it at once | |
 | B3 | Choose Text, tap the board, and type with the on-screen keyboard | Bring the keyboard up and keep the text in sight. Try Hindi too, if you use it | |
+| B3a | Choose Select, tap that text, and change its font, size and colour; then tap it twice, choose one word and make it bold | Show the bar next to the text, and change only what you chose | |
+| B3b | Choose Select, tap some handwriting, then Google (needs the internet). Come back to the board | Read the writing, let you check the words, and open Google beside the board. Write down any word it read wrongly: ____ | |
+| B3c | Open B, Science, Chemistry, open an experiment, press Back, then Back to the board. Then press My boards | Go back one step each time, and end at the list of all your boards | |
 | B4 | Open B, Board, Split, choose two panes, and drag the line between them | Resize smoothly, with nothing cut off | |
 | B5 | Open B, Maths, Ruler. Draw along its red edge | Draw a straight line, with its length | |
 | B6 | Open B, Science, 3D model, choose one and turn it for a minute | Turn smoothly. Write down if it stutters or stays blank | |
@@ -140,6 +143,7 @@ On a board, open B, Insert, File, and use the samples folder.
 |---|---|---|---|
 | S1 | Write something, wait 5 seconds, close Bright Board, open it again | Have the board, exactly as you left it | |
 | S2 | Write something, wait 5 seconds, then turn the device off by its power button. Turn it on and open the board | Have what you wrote | |
+| S2a | Signed in to an organisation: turn the internet off (Wi-Fi off, or pull the cable), write on a board, make a new board, close Bright Board and open it again. Then turn the internet on and wait a minute | Carry on as usual with no internet, marked Offline. When it is back, say your boards are saved in the cloud | |
 | S3 | Open B, Board, Save (or Save and share), then Save to device | Say where it is saved. On Android it is Downloads, Bright Board | |
 | S4 | Open that .brightboard file with Open a file, or on a second device | Look the same, with the ink sharp when zoomed in | |
 | S5 | Let the device sleep, or turn the panel's screen off, and wake it | Carry on where you were | |

@@ -80,16 +80,16 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
             {!DEVICE && <div className="listrow" data-testid="org-storage">
               <Icon name="cloud" />
               <div className="grow">
-                <b>{CLAUDE ? 'Claude' : `${me.user.tenant?.name || 'Organisation'} server`}</b>
+                <b>{CLAUDE ? 'Claude' : me.desktop ? `${me.user.tenant?.name || 'Organisation'} server` : 'Cloud'}</b>
                 <div className="sub">
                   {!orgAllowed ? (CLAUDE ? 'Not available in this view, so boards stay on this device' : 'Not enabled for your account')
-                    : onServer ? <>Versioned copy · {sync ? STATE_LABEL[sync.state] : 'Waiting to sync'}{sync?.error ? ` · ${sync.error}` : ''}</>
-                      : CLAUDE ? 'Private to you · keeps versions and opens on your other devices' : 'Optional · keeps versions and opens on your other displays'}
+                    : onServer ? <>Versioned copy · {sync ? STATE_LABEL[sync.state] : 'Waiting to save'}{sync?.error ? ` · ${sync.error}` : ''}</>
+                      : CLAUDE ? 'Private to you · keeps versions and opens on your other devices' : `On the ${me.user.tenant?.name || 'organisation'} server · keeps versions and opens on your other displays`}
                 </div>
               </div>
               {orgAllowed && (onServer
-                ? <button className="linkbtn" onClick={() => toggleServer(false)} title={`Stops syncing. The copy on ${STORE} stays until you delete it.`}>Stop syncing</button>
-                : <button className="linkbtn" onClick={() => toggleServer(true)}>{CLAUDE ? 'Keep on Claude' : 'Keep on server'}</button>)}
+                ? <button className="linkbtn" onClick={() => toggleServer(false)} title={`New changes stay on this device. The copy on ${STORE} stays until you delete it.`}>Stop saving here</button>
+                : <button className="linkbtn" onClick={() => toggleServer(true)}>{CLAUDE ? 'Keep on Claude' : 'Keep in the cloud'}</button>)}
             </div>}
             {me.user.permissions?.includes('storage.cloud') && <DriveRows board={board} me={me} store={store} offline={offline} rename={rename} />}
             <div className="well" style={{ marginTop: '1.25rem' }}>

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState, lazy, Suspense } from 'react';
 import { get, post, ApiError } from './lib/api.js';
 import { kvGet, kvSet, kvDel } from './lib/idb.js';
-import { startSync } from './lib/sync.js';
+import { startSync, keepsInCloud, onCaughtUp, namePlace, STATE_LABEL } from './lib/sync.js';
 import { ALONE } from './edition.js';
 import { app } from './lib/native.js';
 import { usePhone, phoneMayOpen } from './lib/phone.js';
 import { START_KEY, takeSetupKey } from './pages/Welcome.jsx';
 import BigScreen from './pages/BigScreen.jsx';
 import { Icon } from './ui/icons.jsx';
-import { Router, useRouter, ToastHost, LoadingState, BoardNote, OfflineBanner } from './ui/common.jsx';
+import { Router, useRouter, useToast, ToastHost, LoadingState, BoardNote, OfflineBanner } from './ui/common.jsx';
 import SignIn from './pages/SignIn.jsx';
 import Invite from './pages/Invite.jsx';
 import Setup from './pages/Setup.jsx';
@@ -53,6 +53,7 @@ function Session() {
   const [me, setMe] = useState(null);
   const [offline, setOffline] = useState(false);
   const phone = usePhone();
+  const toast = useToast();
 
   const refresh = useCallback(async () => {
     try {
@@ -86,14 +87,22 @@ function Session() {
     window.addEventListener('offline', off);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, [refresh]);
+  // A connection can come back without the device noticing, so it is also looked for.
+  useEffect(() => {
+    if (!offline || ALONE) return undefined;
+    const t = setInterval(() => { if (navigator.onLine && document.visibilityState === 'visible') get('/api/me').then(refresh, () => {}); }, 20_000);
+    return () => clearInterval(t);
+  }, [offline, refresh]);
 
   // Organisation storage sync runs while signed in with a live session (not on an offline lease:
   // the server would refuse it, and edits are queued on the device anyway).
   const syncOwner = me?.state === 'active' && !me.offline && me.user.permissions?.includes('storage.org') ? me.user.id : null;
   useEffect(() => (syncOwner ? startSync(syncOwner) : undefined), [syncOwner]);
+  useEffect(() => onCaughtUp((n) => toast(`You are back online. ${n === 1 ? 'Your board is' : `${n} boards are`} ${STATE_LABEL.synced.toLowerCase()}.`)), [toast]);
+  if (me?.desktop !== undefined) namePlace(me.desktop);
 
   // Lesson plans go where the person keeps their boards.
-  const planOwner = syncOwner && can(me.user, 'session.run') && me.user.profile?.saveDestination === 'organisation' ? syncOwner : null;
+  const planOwner = syncOwner && can(me.user, 'session.run') && keepsInCloud(me.user) ? syncOwner : null;
   useEffect(() => (planOwner ? startPlans(planOwner) : undefined), [planOwner]);
 
   const signedOut = useCallback(async () => {
@@ -168,7 +177,7 @@ function Session() {
   else page = <Home {...shared} view={{ '/boards': 'boards', '/templates': 'templates' }[pathname]} />;
   return (
     <>
-      {!pathname.startsWith('/board/') && !pathname.startsWith('/live/') && <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />}
+      {!pathname.startsWith('/board/') && !pathname.startsWith('/live/') && <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} cloud={!me.desktop && keepsInCloud(me.user)} />}
       {me.user.tenant?.paused && !pathname.startsWith('/board/') && <div className="banner" role="status"><Icon name="lock" />{me.user.tenant.name} is paused. You can open and download your work; changes stay on this device.</div>}
       <Suspense fallback={fallback}>{page}</Suspense>
     </>

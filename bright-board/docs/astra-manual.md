@@ -50,6 +50,29 @@ the same button takes it away again. B starts at the left, or at the right if yo
 with your left hand. Drag it to any corner. With a mouse, a right-click on the board opens it too. With the keyboard, focus it and use the arrow keys to
 move it; Escape closes it, and closes a tray.
 
+## Go back
+
+My boards, at the top left of a board, goes back to the list of all your boards. Nothing is lost: the board has saved itself.
+An experiment or a 3D model has Back, which returns to the list it was chosen from, and a cross, which closes it and gives the
+whiteboard the whole screen again. Back to the board closes the list without choosing. Undo brings back what was closed.
+
+## Write and format text
+
+Press Text, then the place on the board, and type. A bar opens above the words, as in a word processor: font, size, bold, italic,
+underline, strike through, text colour and any colour, highlight, alignment (left, centre, right, both edges), bullets and numbers,
+line spacing, superscript and subscript, and Clear formatting. Choose some of the words to change only those; with nothing chosen,
+font, size and colour change all of it. Ctrl+B, Ctrl+I, Ctrl+U and Ctrl+Z work. Press a text once with Select to get the same bar,
+or twice to edit it. The handle on its right side sets how wide the lines are. The fonts come with Bright Board and work with no
+internet: Arimo is like Arial, Carlito like Calibri, Tinos like Times New Roman, Gelasio like Georgia, Comic Neue like Comic Sans,
+Cousine like Courier New; Andika is made for early readers, and Baloo has Hindi and English.
+
+## Search or move what you select
+
+With Select, press words, handwriting or a shape, or drag around several. The bar has Move, Google, Copy and Delete. Google opens a
+search for those words in a tab of its own; handwriting is read first, and you check what was read. Move these words takes only the
+chosen words out of a text, to put anywhere. In a PDF, Word file or slides, press a sentence with Select, or drag around a part of
+the page: the same bar opens, and Move drags it onto the whiteboard. The page itself is never changed.
+
 ## Pens and colours
 
 Press B, then Write, for the pens. Four colours are in the tray, or behind the round Colour button on a small screen; More colours
@@ -161,9 +184,13 @@ maker's cloud service is used only if your organisation and you both allow it.
 
 ## Save and open boards
 
-Boards save on this device as you work and reopen offline. Share → Save session writes a
-.brightboard package you can open again later. If your organisation allows server storage, boards
-also save to the organisation server with versions, and a conflict keeps both copies. If your
+Boards save by themselves, on this device and in the cloud, which is your organisation's Bright Board server.
+With no internet you carry on: open boards, write, and make new ones. They wait on this device, marked Offline, and are saved in the
+cloud by themselves when the internet is back. The cloud keeps earlier versions, and if two devices changed one board, both copies stay.
+On a new device sign in once with internet; after that it works without for seven days at a time. A shared display always needs
+internet to sign in. Boards made while saving was set to this device only can be sent with Save in the cloud on the start page. In
+the app used without an account, boards are on this device only. Share → Save session writes a
+.brightboard package you can open again later. If your
 organisation has set it up, you can connect your own Google Drive or OneDrive and keep a copy of a
 board there; Bright Board can see only the files it made, and never replaces a copy changed elsewhere
 without asking.

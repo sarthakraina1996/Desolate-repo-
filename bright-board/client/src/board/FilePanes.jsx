@@ -92,7 +92,7 @@ export function PaperPage({ props, size, underlay, page = 0, fitKey, extra, meas
     <div ref={body} className="fill">
       {error ? <PaneError message={error} /> : busy || !size || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
         <>
-          <Surface paneId={pane.id} page={page} objects={layerOf(pane, page)} view={view} setView={setView} tool={tool} apply={store.apply}
+          <Surface onPage={cut ? props.clip?.from : undefined} paneId={pane.id} page={page} objects={layerOf(pane, page)} view={view} setView={setView} tool={tool} apply={store.apply}
             paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'} contentSize={size} underlay={typeof underlay === 'function' ? underlay(view) : underlay} />
           {measure && <MeasureLayer view={view} box={box} {...measure} onKeep={(pts, text) => store.apply({ kind: 'add', pane: pane.id, page, objects: measureObjects(pts, text, view.zoom) })} />}
           {props.clip?.on && cut && <ClipLayer clip={props.clip} view={view} setView={setView} box={box} size={size} notes={inkOf(layerOf(pane, page))} toast={toast} wordsKey={page}

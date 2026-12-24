@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { put } from '../lib/api.js';
+import { keepsInCloud } from '../lib/sync.js';
 import { displaySnapshot } from '../lib/device.js';
 import { DESTINATION, listDrives } from '../lib/drives.js';
 import { loadDisplayProfile, saveDisplayProfile, DEVICE_TYPES, SCALES, applyScale } from '../lib/display.js';
@@ -39,7 +40,7 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
     workspace: p.workspace || u.workspaces[0] || 'education',
     language: p.language || 'en-IN',
     writingHand: p.writingHand || 'right',
-    saveDestination: p.saveDestination || 'device',
+    saveDestination: p.saveDestination || (keepsInCloud(u) ? 'organisation' : 'device'),
     sharedDevice: !!p.sharedDevice,
   });
   const { busy, error, run } = useAction();
@@ -74,8 +75,8 @@ function ProfileStep({ me, refresh, onNext, onSignOut }) {
           </Field>
           <Field label="Default save location">
             <select className="select" value={f.saveDestination} onChange={set('saveDestination')}>
-              <option value="device">This device</option>
-              {me.user.permissions?.includes('storage.org') && <option value="organisation">This device + {me.user.tenant?.name || 'organisation'} server</option>}
+              <option value="device">This device only</option>
+              {me.user.permissions?.includes('storage.org') && <option value="organisation">{me.desktop ? `This device + ${me.user.tenant?.name || 'organisation'} server` : 'Cloud, and this device when offline'}</option>}
               {drives.map(([v, d]) => <option key={v} value={v} disabled={!d.connected}>This device + {d.label}{d.connected ? '' : ' (connect it from the home screen first)'}</option>)}
             </select>
           </Field>

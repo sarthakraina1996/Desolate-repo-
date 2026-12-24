@@ -1,6 +1,6 @@
 // Made from the icon library in the Bright Board UI concept (24-unit grid, 1.75 stroke), with a few
 // of the same drawing style from Lucide (ISC licence) for controls the concept does not cover:
-// bulb, cut, flag, homework, info, key, keyboard, laser, maths, micOff, offline, palette, pan, paste, pause, quote, restore, signout, together, trash, vote, warning, web, window.
+// bulb, cut, flag, homework, info, key, keyboard, laser, maths, micOff, offline, palette, pan, paste, pause, quote, restore, signout, together, trash, vote, warning, web, window, move, and the text styles from bold to plainText.
 // Each icon is its line and, where it has one, the detail drawn in the accent colour.
 export default {
   ask: ['M6 4L18 4A3.6 3.6 0 0 1 22 8L22 14A3.6 3.6 0 0 1 18 18L9 18L3 22L4 16C2.67 15.33 2 14 2 12L2 8A3.6 3.6 0 0 1 6 4Z', 'M9.6 9.2A2.4 2.4 0 1 1 13 11.2C12.3 11.6 12 12 12 12.6M12 15L12.01 15'],
@@ -149,4 +149,22 @@ export default {
   warning: ['M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3', 'M12 9v4M12 17h.01'],
   web: ['M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20'],
   window: ['M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2zM2 8h20', 'M14 4v4M18 4v4'],
+  minus: ['M5 12L19 12'],
+  bold: ['M6 12L14 12M8 4L13 4A4 4 0 0 1 13 12L6 12L6 4ZM6 12L14 12A4 4 0 0 1 14 20L6 20Z'],
+  italic: ['M19 4L10 4M14 20L5 20M15 4L9 20'],
+  underline: ['M6 4L6 10A6 6 0 0 0 18 10L18 4', 'M4 20L20 20'],
+  strike: ['M16 4L9 4A3 3 0 0 0 6.17 8M14 12A4 4 0 0 1 14 20L6 20', 'M4 12L20 12'],
+  superscript: ['M4 19L12 8M4 8L12 19', 'M20 12L16 12C16 10.5 16.44 10 17.5 9.33C18.56 8.67 20 8 20 6.5A2 2 0 0 0 16.26 5.5'],
+  subscript: ['M4 5L12 16M4 16L12 5', 'M20 19L16 19C16 17.5 16.44 17 17.5 16.33C18.56 15.67 20 15 20 13.5A2 2 0 0 0 16.26 12.5'],
+  alignLeft: ['M3 5L21 5M3 12L15 12M3 19L17 19'],
+  alignCentre: ['M3 5L21 5M7 12L17 12M5 19L19 19'],
+  alignRight: ['M3 5L21 5M9 12L21 12M7 19L21 19'],
+  alignFull: ['M3 5L21 5M3 12L21 12M3 19L21 19'],
+  bullets: ['M8 5L21 5M8 12L21 12M8 19L21 19', 'M3 5L3.01 5M3 12L3.01 12M3 19L3.01 19'],
+  numbers: ['M11 5L21 5M11 12L21 12M11 19L21 19', 'M4 4L5 4L5 9M4 9L6 9M6.5 20L3.5 20C3.5 19 6.5 18 6.5 16.5C6.5 15 4.5 14.8 3.5 16'],
+  spacing: ['M12 5L21 5M12 12L21 12M12 19L21 19', 'M5 4L5 20M2.5 6.5L5 4L7.5 6.5M2.5 17.5L5 20L7.5 17.5'],
+  indent: ['M3 5L21 5M11 12L21 12M11 19L21 19', 'M3 11L7 15L3 19'],
+  outdent: ['M3 5L21 5M11 12L21 12M11 19L21 19', 'M7 11L3 15L7 19'],
+  plainText: ['M4 7L4 4L20 4L20 7M5 20L11 20M13 4L8 20', 'M15 15L20 20M20 15L15 20'],
+  move: ['M12 2L12 22M2 12L22 12M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15'],
 };

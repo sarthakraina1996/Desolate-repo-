@@ -61,7 +61,7 @@ const strokes = (page) => page.locator('.pane').first().locator('svg.ink > g > p
 const waitStrokes = (page, n) => page.waitForFunction((n) => document.querySelector('.pane')?.querySelectorAll('svg.ink > g > path[fill]:not(.live)').length === n, n, { timeout: 20_000 });
 const status = (page) => page.getByTestId('sync-status');
 const waitSynced = async (page, v) => {
-  await status(page).filter({ hasText: v ? `Synced · v${v}` : 'Synced' }).waitFor({ timeout: 25_000 });
+  await status(page).filter({ hasText: v ? `Saved in the cloud · v${v}` : 'Saved in the cloud' }).waitFor({ timeout: 25_000 });
 };
 const versionOf = async (page) => Number(/v(\d+)/.exec(await status(page).textContent())?.[1] || 0);
 

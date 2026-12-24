@@ -57,10 +57,10 @@ try {
     await page.locator('.pane .surface').first().waitFor();
     await tabTo('surface', { max: 40 });
     await key('t'); await key('Enter');
-    await page.locator('textarea.text-editor').waitFor();
+    await page.locator('.text-editor').waitFor();
     await type('Photosynthesis'); await key('Escape');
     assert.equal((await at()).cls, 'surface', 'after writing, the focus is back on the board');
-    await key('t'); await key('Enter'); await page.locator('textarea.text-editor').waitFor(); await type('Light in, sugar out'); await key('Control+Enter');
+    await key('t'); await key('Enter'); await page.locator('.text-editor').waitFor(); await type('Light in, sugar out'); await key('Control+Enter');
     assert.deepEqual(await texts(), ['Photosynthesis', 'Light in, sugar out']);
     const y = await page.locator('.pane svg.ink text').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().top));
     assert.ok(y[1] > y[0] + 20, 'the second line stands below the first');
@@ -84,7 +84,7 @@ try {
     await key('Control+z'); await key('Control+z');
     assert.equal(Math.round((await box()).x), Math.round(a.x), 'five nudges are one step for Undo');
     await key('n'); await key('Enter');
-    await page.locator('textarea.text-editor').waitFor();
+    await page.locator('.text-editor').waitFor();
     await key('End'); await type(' in leaves'); await key('Escape');
     assert.ok((await texts()).includes('Photosynthesis in leaves'));
     await key('Control+a'); await key('Delete');

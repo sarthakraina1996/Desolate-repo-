@@ -48,7 +48,7 @@ export function onPaper(o, dark) {
   if (o.type === 'zone') patch = dark ? { solid: true } : null; // its tint is for white paper: here it covers what is under it
   else if (!['card', 'graph', 'image'].includes(o.type)) { // those bring their own paper with them
     const color = o.color ? inkOn(o.color, dark) : o.color;
-    if (color !== o.color || (dark && o.tool === 'highlighter')) patch = { color, dark };
+    if (color !== o.color || (dark && (o.tool === 'highlighter' || o.rich))) patch = { color, dark };
   }
   if (!patch) return o;
   let c = copies.get(o);

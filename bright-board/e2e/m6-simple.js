@@ -26,8 +26,7 @@ try {
     await page.locator('.surface').waitFor();
   });
   await srv.step('A new board is only a board, with B on it, and the pen already writes', async () => {
-    assert.equal(await dock.count(), 0, 'no tools'); assert.equal(await page.locator('.board-top').count(), 0, 'no bar');
-    assert.deepEqual(await names(page.locator('.board-screen')), []);
+    assert.equal(await dock.count(), 0, 'no tools'); assert.deepEqual(await names(page.locator('.board-screen')), ['My boards'], 'only the way back');
     await page.getByText('Press B for pens and tools').waitFor();
     assert.equal(await page.locator('.surface').first().evaluate((e) => /radial-gradient/.test([e, ...e.querySelectorAll('*')].map((x) => getComputedStyle(x).backgroundImage).join())), false, 'the paper is plain white');
     await page.screenshot({ path: path.join(out, 'm6-01-clean.png') });

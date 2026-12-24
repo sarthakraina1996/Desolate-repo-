@@ -19,6 +19,27 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 31 browser suites with 0 accessibility rules broken; see Evidence |
 
+## The way back, text as in Word, and saving by itself (0.18.0)
+
+- **The way back** (`board/BoardScreen.jsx`, `board/Panes.jsx`, `model/ModelLibrary.jsx`): My boards is always at the top left of a board and leads to the
+  list of every board. An experiment and a 3D model have Back (to the list they were chosen from) and a cross; closing gives the whiteboard the screen
+  back, with Undo. The lists of experiments and models have Back to the board.
+- **Text** (`shared/rich.js`, `board/RichText.jsx`, `ui/text-fonts.js`): ten typefaces that ship with the app (eight added, all under the Open Font
+  License), size, bold, italic, underline, strike through, any colour, highlight, four alignments, bullets, numbers and levels, line spacing, superscript,
+  subscript, clear, and the width of the lines. It works on chosen words or on all of it. Two taps edit a text. Where every piece stands is worked out
+  once and stored, so the board, a live audience, a recording, exports and small pictures break lines alike. Older texts stay as they were.
+- **What is selected** (`board/PickBar.jsx`, `board/ClipLayer.jsx`): Move, Google, Copy and Delete for words, handwriting and shapes. Chosen words can be
+  taken out of a text. On a page of a PDF, Word file or slides, a tap on a sentence or a drag round a part does the same with the Select tool, and Move
+  drags it onto the whiteboard, or leaves a copy on top of the page. The file is never changed. Google opens in a tab of its own with those words only.
+- **Saving by itself** (`lib/sync.js`, `pages/Home.jsx`): where an organisation allows it, boards go to its server without being asked, and that is now the
+  default for anyone who has not chosen otherwise. Offline, boards open, save and can be made; they are sent when the connection is back, and the person is
+  told. A connection that comes back unnoticed is looked for every 20 seconds. Boards that are only on the device are offered for the cloud once.
+- **Also put right:** the bar of a selected card or picture no longer lies under the tools at the foot of the board.
+- **What this cannot do:** "the cloud" is a Bright Board server that someone runs. None has been set up. The app without an account keeps boards on its
+  device. On claude.ai, saving is by itself, but that page cannot be opened without internet.
+- **Not built:** tables, columns and links inside a text, find and replace, and formatting inside cards, notes and shapes.
+- **Not checked:** typing on a real tablet's keyboard, a real Google page, handwriting read from real pens, and a real loss of internet at a school.
+
 ## Only the board, a science shelf, and Google Play (0.17.0)
 
 - **The board shows only itself and B** (`board/BoardScreen.jsx`, `board/Launcher.jsx`, `styles/bench.css`). It is plain white, and the pen
@@ -394,8 +415,12 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
-- `npm test`: 337 tests, 337 pass. `e2e/m6-science.js` 8/8 (the shelf, a titration, a precipitate, the periodic table, a small tablet), `e2e/m6-assignments.js` 21/21 (a teacher and three students: given from the board, done, handed in, marked in red and returned; another try; a PDF marked by part; no connection; another device; a narrow window; a keyboard), `e2e/m6-week.js` 16/16 (the week: a tap, a mouse, a finger, a keyboard, two displays, no connection, a live session, one day in a narrow window), `e2e/m6-simple.js` 13/13 (the clean board and B), `e2e/m6-lessons.js` 18/18 (plan, teach, a reload, no
-  connection, two displays, agendas), `e2e/m5-clip.js` 11/11. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
+- 0.18.0, `npm test`: 345 tests, 345 pass (8 new, for text: what may be stored, editing, line breaks, a package and a live class). All 32 browser suites pass,
+  with `e2e/m6-text.js` new, 10/10: the way back, formatting, lists, Hindi composed by a keyboard, Google and Move, a book page, work with no internet and the
+  boards sent by themselves afterwards, and the offer of the cloud. 673 states checked for accessibility, targets of 48 px or more; the one rule broken (a bar over the
+  zoom buttons) was put right and the suites concerned checked again. The counts by suite below are from 0.17.0.
+- `npm test` at 0.17.0: 337 tests, 337 pass. `e2e/m6-science.js` 8/8 (the shelf, a titration, a precipitate, the periodic table, a small tablet), `e2e/m6-assignments.js` 21/21 (a teacher and three students: given from the board, done, handed in, marked in red and returned; another try; a PDF marked by part; no connection; another device; a narrow window; a keyboard), `e2e/m6-week.js` 16/16 (the week: a tap, a mouse, a finger, a keyboard, two displays, no connection, a live session, one day in a narrow window), `e2e/m6-simple.js` 13/13 (the clean board and B), `e2e/m6-lessons.js` 18/18 (plan, teach, a reload, no
+  connection, two displays, agendas), `e2e/m5-clip.js` 11/11. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 and `android/test.js` 42 also passed on the 0.18.0 packages,
   `android/test.js` 42 (14 checks on Android 11, 15 and 16). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
   m3-stage 14, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 9, m4-research 8,

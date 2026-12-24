@@ -13,7 +13,7 @@ that nobody has described.
 | Edition | What leaves the device |
 |---|---|
 | On the device, no account | Nothing |
-| With an organisation's own server | Boards the person chooses to keep there, and what the server needs: accounts, sessions, attendance |
+| With an organisation's own server | Boards, unless the person has set theirs to stay on the device, and what the server needs: accounts, sessions, attendance |
 | On Claude | The person's own boards, in their own Claude storage; Astra sends Claude the part they pick when they ask |
 
 Nothing is sent to BrainADZ Live. There is no tracking, no advertising and no usage reporting. Files

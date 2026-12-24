@@ -1,5 +1,5 @@
 import { useTogether } from './together.js';
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../ui/icons.jsx';
 import Surface, { ZOOM } from './Surface.jsx';
@@ -25,8 +25,13 @@ export const inkOf = (objects) => objects.map((object) => ({ object, box: unionB
 // Pane frame: header with title, page controls and a menu; content below. A whiteboard that fills the
 // screen has no frame: its pages and its menu are in the card beside the tools (`inDock` is that card,
 // or null while it is away).
+// What the board screen adds to a pane's bar: the way to the boards on the first one, the way back to a
+// list, and a cross that closes what is not a whiteboard.
+export const Lead = createContext({});
+
 export function PaneFrame({ pane, clip, active, maximised, onActivate, menu, controls, children, slotLabel, inDock }) {
   const bare = inDock !== undefined;
+  const lead = useContext(Lead);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const opener = useRef(null), list = useRef(null);
@@ -64,12 +69,15 @@ export function PaneFrame({ pane, clip, active, maximised, onActivate, menu, con
   return (
     <section className={`pane${active ? ' active' : ''}${maximised ? ' maximised' : ''}`} onPointerDownCapture={onActivate} aria-label={slotLabel}>
       <header className="pane-head">
+        {lead.before}
+        {lead.back && <button className="btn back" title={pane.type === 'model' ? 'Back to the 3D models' : 'Back to the experiments'} onClick={lead.back}><Icon name="back" size={20} />Back</button>}
         <Icon name={TYPE_ICON[pane.type]} size={22} />
         <h2 className="pane-title" title={pane.title}>{pane.title}</h2>
         {lock}
         {typeof controls === 'function' ? controls() : controls}
         {clip && CUTS.includes(pane.type) && <button className="btn ghost icon-only" aria-label="Cut out" aria-pressed={clip.on} title="Cut out a sentence or a part (C)" onClick={() => (clip.on ? clip.stop() : clip.start())}><Icon name="cut" size={20} /></button>}
         {options(<Icon name="dots" size={20} />)}
+        {lead.close && pane.type !== 'board' && <button className="btn ghost icon-only" aria-label={`Close ${pane.title}`} title="Close" onClick={lead.close}><Icon name="close" size={20} /></button>}
       </header>
       <div className="pane-body">{children}</div>
     </section>
@@ -219,7 +227,7 @@ export function DocumentPane(props) {
       <div ref={body} className="fill">
         {error ? <PaneError message={error} /> : !section || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
           <>
-            <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
+            <Surface onPage={props.clip?.from} paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
               apply={store.apply} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={size} underlay={<DocPage html={section.html} lang={doc.language} onHeight={setHeight} />} />
             {props.clip?.on && <ClipLayer clip={props.clip} view={view} setView={setView} box={box} size={size} notes={inkOf(objects)} toast={toast} wordsKey={`${pane.page}:${height}`}
@@ -328,7 +336,7 @@ export function PdfPane(props) {
       <div ref={body} className="fill">
         {error ? <PaneError message={error} /> : !size || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
           <>
-            <Surface paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
+            <Surface onPage={props.clip?.from} paneId={pane.id} page={pane.page} objects={objects} view={view} setView={setView} tool={tool}
               apply={store.apply} paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={size} underlay={<PdfCanvas page={size.page} size={size} zoom={view.zoom} />} />
             {props.clip?.on && <ClipLayer clip={props.clip} view={view} setView={setView} box={box} size={size} notes={inkOf(objects)} toast={toast} wordsKey={size.page}
@@ -418,7 +426,7 @@ export function ImagePane(props) {
       <div ref={body} className="fill">
         {error ? <PaneError message={error} /> : !img || !view ? <div className="pane-loading"><div className="spinner" /></div> : (
           <>
-            <Surface paneId={pane.id} page={0} objects={objects} view={view} setView={setView} tool={tool} apply={store.apply}
+            <Surface onPage={props.clip?.from} paneId={pane.id} page={0} objects={objects} view={view} setView={setView} tool={tool} apply={store.apply}
               paper="plain" active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
               contentSize={img} underlay={<img src={img.url} alt={pane.title} draggable={false} style={{ width: img.width, height: img.height, display: 'block' }} />} />
             {props.clip?.on && <ClipLayer clip={props.clip} view={view} setView={setView} box={box} size={img} notes={inkOf(objects)} toast={toast} wordsKey={'picture'}

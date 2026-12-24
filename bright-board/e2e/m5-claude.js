@@ -76,7 +76,7 @@ async function step(title, fn) {
   catch (e) { await shown?.screenshot({ path: path.join(out, 'failure-claude.png') }).catch(() => {}); results.push({ name: title, ok: false, error: e.message }); console.log(`  ✗ ${title}\n    ${e.stack?.split('\n').slice(0, 5).join('\n    ')}`); throw e; }
 }
 const shot = (page, name) => page.screenshot({ path: path.join(out, name) });
-const synced = (f, v) => f.getByTestId('sync-status').filter({ hasText: v ? `Synced · v${v}` : 'Synced' }).waitFor({ timeout: 20_000 });
+const synced = (f, v) => f.getByTestId('sync-status').filter({ hasText: v ? `Saved in the cloud · v${v}` : 'Saved in the cloud' }).waitFor({ timeout: 20_000 });
 
 try {
   let a, id;

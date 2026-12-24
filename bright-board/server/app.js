@@ -177,6 +177,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     const shared = !!user.profile.sharedDevice;
     return {
       state: 'active',
+      desktop: config.desktop,
       mail: mailer.on,
       user,
       logo: storage.settings(s.user.tenant_id).logo || null,

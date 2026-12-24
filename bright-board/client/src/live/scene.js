@@ -2,6 +2,7 @@
 // board model, never from the screen, so tools, panels, chat, people, notes and notifications
 // cannot end up in it. Every field is copied from an allow-list, and the receiving side cleans
 // it again before drawing.
+import { cleanRich, FONTS } from '../../../shared/rich.js';
 import { BACKGROUNDS, cleanMaths } from '../../../shared/board-model.js';
 import { isBlock, cleanBlock } from '../../../shared/cards.js';
 
@@ -47,7 +48,8 @@ export function cleanObject(o) {
     return shape && { id, type: 'shape', shape, color: color(o.color), width: Math.min(200, Math.max(0.5, n(o.width, 4))) };
   }
   if (o.type === 'text') {
-    return { id, type: 'text', x: r1(n(o.x)), y: r1(n(o.y)), text: String(o.text ?? '').slice(0, 4000), size: Math.min(400, Math.max(4, n(o.size, 32))), color: color(o.color), font: o.font === 'sans' ? 'sans' : 'hand' };
+    const rich = cleanRich(o.rich);
+    return { id, type: 'text', x: r1(n(o.x)), y: r1(n(o.y)), text: String(o.text ?? '').slice(0, 5000), size: Math.min(400, Math.max(4, n(o.size, 32))), color: color(o.color), font: Object.hasOwn(FONTS, o.font) ? o.font : 'hand', ...(rich ? { rich } : {}) };
   }
   if (o.type === 'image' && typeof o.media === 'string') {
     return { id, type: 'image', media: o.media.slice(0, 128), x: r1(n(o.x)), y: r1(n(o.y)), w: r1(Math.max(1, n(o.w, 1))), h: r1(Math.max(1, n(o.h, 1))) };

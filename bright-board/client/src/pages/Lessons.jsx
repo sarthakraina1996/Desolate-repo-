@@ -6,6 +6,7 @@ import { usePlans, getPlan, savePlan, removePlan, plansSync } from '../lib/plans
 import { createBoard } from '../lib/boards.js';
 import { getBoard, listBoards } from '../lib/idb.js';
 import { DESTINATION } from '../lib/drives.js';
+import { keepsInCloud } from '../lib/sync.js';
 import { givesWork } from '../lib/assignments.js';
 import { Icon } from '../ui/icons.jsx';
 import AppShell from '../ui/Shell.jsx';
@@ -30,7 +31,7 @@ export const whenText = (at) => (!at ? '' : at.slice(0, 10) === today() ? `Today
 export async function boardFor(me, plan) {
   const u = me.user;
   if (plan.boardId && await getBoard(u.id, plan.boardId)) return plan.boardId;
-  const org = u.permissions?.includes('storage.org') && u.profile?.saveDestination === 'organisation';
+  const org = keepsInCloud(u);
   const b = await createBoard(u.id, { title: planTitle(plan), workspace: u.profile?.workspace || u.workspaces[0], storage: org ? 'org' : 'device', backup: u.permissions?.includes('storage.cloud') ? DESTINATION[u.profile?.saveDestination] : null });
   await savePlan(u.id, { ...plan, boardId: b.id });
   return b.id;

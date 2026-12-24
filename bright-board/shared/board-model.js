@@ -8,7 +8,7 @@
 //         workbook { id, type:'workbook', title, source, sheet, selection }
 // Object: stroke { id, type:'stroke', tool, color, width, opacity, points:[[x,y,pressure,t]] }
 //         shape  { id, type:'shape', shape, color, width, raw? }   raw = the original stroke
-//         text   { id, type:'text', x, y, text, size, color, font }
+//         text   { id, type:'text', x, y, text, size, color, font, rich? }   rich: see rich.js
 //         image  { id, type:'image', x, y, w, h, media }
 //         math   { id, type:'math', x, y, w, h, size, color, src, tex, mark? }  typeset maths; src is
 //                the plain text it came from, mark 'ok'|'bad' is a check of the working
@@ -19,6 +19,7 @@ import { arcPoints } from './shapes.js';
 import { isBlock, cleanBlock, blockBounds, moveBlock } from './cards.js';
 
 export { BACKGROUNDS } from './paper.js';
+import { cleanRich, plain, richBounds, FONTS } from './rich.js';
 export const TOOLS = ['pen', 'pencil', 'fountain', 'marker', 'highlighter'];
 export const PANE_TYPES = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim', 'empty'];
 const INKED = ['pdf', 'image', 'document', 'slides', 'drawing']; // files with a layer of notes over them
@@ -189,7 +190,8 @@ export function cleanObject(o) {
   if (o.type === 'text') {
     const x = num(o.x), y = num(o.y);
     if (x === null || y === null) return null;
-    return { id: id(o.id), type: 'text', x, y, text: str(o.text, 5000), size: num(o.size, 6, 400) ?? 28, color, font: o.font === 'sans' ? 'sans' : 'hand' };
+    const rich = cleanRich(o.rich);
+    return { id: id(o.id), type: 'text', x, y, text: rich ? plain(rich.paras) : str(o.text, 5000), size: num(o.size, 6, 400) ?? 28, color, font: Object.hasOwn(FONTS, o.font) ? o.font : 'hand', ...(rich ? { rich } : {}) };
   }
   if (o.type === 'image') {
     const vals = ['x', 'y', 'w', 'h'].map((k) => num(o[k]));
@@ -261,6 +263,7 @@ export function objectBounds(o) {
     const pad = o.width / 2;
     return { x: a - pad, y: b - pad, w: c - a + 2 * pad, h: d - b + 2 * pad };
   }
+  if (o.type === 'text' && o.rich) return richBounds(o);
   if (o.type === 'text') {
     const lines = String(o.text).split('\n');
     const w = Math.max(...lines.map((l) => l.length)) * o.size * 0.5;

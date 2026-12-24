@@ -37,7 +37,7 @@ try {
     const pane = docPane('Refraction worksheet.docx');
     await pane.locator('.doc-page h1', { hasText: 'Refraction worksheet' }).waitFor({ timeout: 20_000 });
     await pane.locator('.doc-page h2', { hasText: 'Part B: Calculations' }).waitFor();
-    await pane.getByText('Converted').waitFor();
+    await pane.getByText('Converted').waitFor({ state: 'attached' }); assert.ok(await pane.locator('.pane-lock.conv svg').isVisible(), 'the mark stays when its word has no room');
     assert.equal(await page.locator('.pane').count(), 2, 'two panes: document and whiteboard');
   });
 

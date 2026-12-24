@@ -6,7 +6,7 @@ import { api, get, post, put, ApiError } from './api.js';
 import { deviceId } from './device.js';
 import { kvGet, kvSet, getBoard, checkpoint, clearJournal, deleteBoard, putMedia } from './idb.js';
 import { summarise } from './boards.js';
-import { pull } from './sync.js';
+import { pull, keepsInCloud } from './sync.js';
 import { ALONE } from '../edition.js';
 import { can } from '@shared/roles.js';
 import { readPackage, sha256, MIME } from '@shared/package.js';
@@ -158,7 +158,7 @@ export async function openWorkBoard(me, w) {
   const now = await took(u.id, (await post(at('work', w.id, 'start'))).work);
   if (org) await pull(u.id).catch(() => {});
   if (await getBoard(u.id, now.boardId)) return now.boardId;
-  const extra = { id: now.boardId, title: now.title, storage: org && u.profile?.saveDestination === 'organisation' ? 'org' : 'device', workspace: 'education' };
+  const extra = { id: now.boardId, title: now.title, storage: keepsInCloud(u) ? 'org' : 'device', workspace: 'education' };
   const from = now.handedIn?.board ? paths.myFile(w.id, now.handedIn.number) : now.sheet ? paths.mySheet(w.id) : null;
   if (from) await keep(u.id, await fetchPackage(from), extra);
   else { const { newBoard } = await import('@shared/board-model.js'); await keep(u.id, { board: newBoard({ title: now.title, workspace: 'education', layout: 'single', owner: u.id }), media: new Map() }, extra); }

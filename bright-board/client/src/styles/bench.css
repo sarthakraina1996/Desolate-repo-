@@ -363,9 +363,23 @@ body:has(.board-screen .pane > .pane-head):not(:has(.dialog, .save-screen, .stud
 .board-top.calm .home-mark { justify-content: center; min-width: var(--touch); padding: 0; }
 .board-top.calm .home-mark > svg { display: block; }
 .board-top.calm .top-right { margin-left: auto; }
-.board-top .top-left.none { visibility: hidden; }
+.my-boards { flex: none; min-height: 3rem; padding: 0 0.875rem 0 0.625rem; gap: 0.5rem; white-space: nowrap; }
+.pane-head:has(> .my-boards, > .back) { padding-left: 0.5rem; }
+.pane-head > .my-boards + svg { margin-left: 0.25rem; }
+.btn.back { flex: none; min-height: 3rem; padding: 0 1rem 0 0.75rem; gap: 0.5rem; background: var(--lite); border-color: transparent; color: var(--blue); white-space: nowrap; }
+
+.my-boards .all { display: none; }
+/* Two ways back and a title in a narrow pane: the first keeps its arrow, its words stay for a screen reader. */
+@container stage (max-width: 80rem) {
+  .pane-head > .my-boards:has(+ .back) { width: 3rem; padding: 0; justify-content: center; }
+  .pane-head > .my-boards:has(+ .back) > svg { display: none; }
+  .pane-head > .my-boards:has(+ .back) .all { display: inline-flex; }
+  .pane-head > .my-boards:has(+ .back) .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+.dialog-head .btn.back { margin-right: 0.75rem; }
+.lead-alone { position: absolute; z-index: 5; left: 0.5rem; top: 0.25rem; }
 /* A panel opens under the lesson or the marking bar, never behind it. */
-.board-screen:has(.board-top.calm) .side-card { top: 5.25rem; max-height: calc(100% - var(--dock) - 5.75rem); }
+.board-screen:has(.board-top.calm .top-right:not(:empty)) .side-card { top: 5.25rem; max-height: calc(100% - var(--dock) - 5.75rem); }
 .b-head { display: flex; align-items: center; gap: 0.25rem; margin: -0.25rem -0.5rem 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
 .b-head > .btn:first-child { gap: 0.5rem; padding: 0 0.875rem 0 0.625rem; }
 .b-name { flex: 1; min-width: 0; display: grid; justify-items: start; }

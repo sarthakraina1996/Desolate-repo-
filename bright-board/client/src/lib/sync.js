@@ -27,14 +27,23 @@ const running = new Map();
 // Boards open in an editor register here, so a replacement never races their checkpoints.
 const openEditors = new Map(); // id → { flush, freeze, reload }
 
+// Whether this person's boards go to the cloud by themselves: yes, unless they chose otherwise.
+export const keepsInCloud = (u) => !!u.permissions?.includes('storage.org') && (u.profile?.saveDestination || 'organisation') === 'organisation';
+
 export const STATE_LABEL = {
   'saved-local': 'Saved on this device',
-  syncing: 'Syncing…',
-  synced: 'Synced',
+  syncing: 'Saving to the cloud…',
+  synced: 'Saved in the cloud',
   offline: 'Offline · saved on this device',
   conflict: 'Conflict · both versions kept',
-  failed: 'Sync failed',
+  failed: 'Not in the cloud yet',
 };
+// On a computer that is its own Bright Board server, that is where boards go, not to a cloud.
+export function namePlace(server) {
+  STATE_LABEL.syncing = server ? 'Saving to the server…' : 'Saving to the cloud…';
+  STATE_LABEL.synced = server ? 'Saved on the server' : 'Saved in the cloud';
+  STATE_LABEL.failed = server ? 'Not on the server yet' : 'Not in the cloud yet';
+}
 
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
@@ -48,8 +57,18 @@ export function useSyncStatus(id) {
   return s;
 }
 export const statusOf = (id) => status.get(id) || null;
+// Boards changed while there was no connection. When the last of them has arrived, the person is told.
+const waiting = new Set();
+let arrived = 0;
+let caughtUp = null;
+export const onCaughtUp = (fn) => { caughtUp = fn; return () => { if (caughtUp === fn) caughtUp = null; }; };
 function emit(id, s) {
   status.set(id, { ...status.get(id), ...s, at: Date.now() });
+  if (s.state === 'offline') waiting.add(id);
+  else if (s.state && s.state !== 'syncing' && waiting.delete(id)) {
+    if (s.state === 'synced') arrived += 1;
+    if (!waiting.size) { if (arrived) caughtUp?.(arrived); arrived = 0; }
+  }
   for (const fn of listeners) fn(id, status.get(id));
 }
 
@@ -250,6 +269,19 @@ export function startSync(owner) {
   return () => { clearInterval(t); window.removeEventListener('online', kick); started = null; };
 }
 
+// Boards that are on this device and nowhere else, and could be kept in the cloud as well.
+export const onlyHere = (boards) => (boards || []).filter((b) => b.storage !== 'org' && b.remoteAccess !== 'view' && !b.marking);
+export async function keepAllInCloud(owner, list) {
+  for (const { id } of list) {
+    if (openEditors.has(id)) continue;
+    const b = await getBoard(owner, id);
+    if (!b) continue;
+    b.storage = 'org';
+    await checkpoint(b);
+    schedule(owner, id, 0);
+  }
+}
+
 // Turns server storage on or off for one board. Off keeps the server copy until deleted.
 export async function setStorage(owner, board, on) {
   board.storage = on ? 'org' : 'device';
@@ -271,7 +303,7 @@ export async function restoreVersion(owner, id, version) {
   const editor = openEditors.get(id);
   if (editor) await editor.flush();
   const local = await getBoard(owner, id);
-  if ((local?.gen || 0) !== meta.syncedGen) throw new Error('This device has edits that are not synced yet. Wait for Synced, then restore.');
+  if ((local?.gen || 0) !== meta.syncedGen) throw new Error(`This device has edits that are not saved there yet. Wait until it says ${STATE_LABEL.synced}, then restore.`);
   const r = await http(`/api/boards/${encodeURIComponent(id)}/restore`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ version, baseVersion: meta.version, opId: uid('op') + '-restore' }),

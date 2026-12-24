@@ -6,7 +6,7 @@ import { pendingFiles, isPackage } from '../lib/boards.js';
 import { loadDisplayProfile } from '../lib/display.js';
 import { useSyncStatus, STATE_LABEL } from '../lib/sync.js';
 import { useBoard } from './useBoard.js';
-import { BoardPane, PdfPane, ImagePane, WorkbookPane, DocumentPane, EmptyPane, useSize, fitView } from './Panes.jsx';
+import { BoardPane, PdfPane, ImagePane, WorkbookPane, DocumentPane, EmptyPane, useSize, fitView, Lead } from './Panes.jsx';
 import Launcher from './Launcher.jsx';
 import Palette from './Palette.jsx';
 import { PaperPanel, PagesPanel, Starters } from './BoardPanels.jsx';
@@ -15,7 +15,7 @@ import { driveReturn, backupIfDue } from '../lib/drives.js';
 import { importFile, imageObject } from './importers.js';
 import { thumbnailOf } from './exports.js';
 import { LAYOUTS, paneRects, plan, DIVIDER, layoutOpts, ARRANGEMENTS, SPLITS } from '@shared/layout.js';
-import { newBoardPane, uid, clone, transformObject, cleanObject as cleanBoardObject } from '@shared/board-model.js';
+import { layerOf, newBoardPane, uid, clone, transformObject, cleanObject as cleanBoardObject } from '@shared/board-model.js';
 import { QUICK_COLOURS, colourName } from '@shared/color.js';
 import { inkOn, paperOf } from '@shared/paper.js';
 import { LayoutThumb } from '../pages/Setup.jsx';
@@ -48,6 +48,7 @@ import { quizForBoard } from '@shared/plans.js';
 import { givesWork } from '../lib/assignments.js';
 import { isWorkBoard } from '@shared/assignments.js';
 import { SlidesPane, DrawingPane } from './FilePanes.jsx';
+import { AREAS } from '@shared/sims.js';
 import { onOpenMaths, onChooseTool, requestSelection, onPart } from './selection.js';
 import KeysDialog from './Keys.jsx';
 import { useTogether, startTogether, stopTogether } from './together.js';
@@ -471,11 +472,13 @@ export default function BoardScreen({ me, boardId, offline }) {
   closeLook.current = () => setLook(null);
   const [picture, setPicture] = useState(null); // a picture a part is being cut from
   // A part goes into free room in view, with where it is from; without room it gets a page of its own.
-  const putPart = async (part) => {
+  // Dropped somewhere, it goes exactly there: on a whiteboard, or as a copy over the page of a file.
+  const putPart = async (part, drop) => {
     try {
-      const pane = await wordsPane(), page = pane.pages[pane.page];
+      const over = drop && byId.get(drop.pane), onFile = over && over.type !== 'board';
+      const pane = over || await wordsPane(), page = onFile ? { objects: layerOf(pane, pane.page || 0) } : pane.pages[pane.page];
       if (pane.locked || store.board.remoteAccess === 'view') { toast(pane.locked ? `${pane.title} is locked.` : 'This board is shared with you to view.'); return; }
-      const frame = frameFor(pane.id), from = sourceText(part.source);
+      const frame = drop?.frame || frameFor(pane.id), from = sourceText(part.source);
       let made, need;
       if (part.kind === 'words') {
         if (part.text.length > 2000) { // more than a card holds: pages of text, nothing left out
@@ -498,11 +501,11 @@ export default function BoardScreen({ me, boardId, offline }) {
         need = { w, h: h + (label.length ? size * (0.6 + label.length * 1.2) : 0) };
       }
       const at = freeSpot(page.objects, frame, need);
-      const taken = page.objects.map(boundsOf).filter(Boolean).some((b) => b.x < at.x + need.w && b.x + b.w > at.x && b.y < at.y + need.h && b.y + b.h > at.y);
-      const spot = taken ? { x: 60, y: 60 } : { x: Math.round(at.x), y: Math.round(at.y) };
+      const taken = !drop && page.objects.map(boundsOf).filter(Boolean).some((b) => b.x < at.x + need.w && b.x + b.w > at.x && b.y < at.y + need.h && b.y + b.h > at.y);
+      const spot = drop ? { x: Math.round(drop.x - need.w / 2), y: Math.round(drop.y - Math.min(need.h / 2, 40)) } : taken ? { x: 60, y: 60 } : { x: Math.round(at.x), y: Math.round(at.y) };
       const objects = made.map((o) => transformObject(o, { dx: spot.x, dy: spot.y }));
       const index = taken ? pane.page + 1 : pane.page;
-      store.apply(taken ? { kind: 'page.add', pane: pane.id, index, page: { id: uid('pg'), background: page.background, objects } } : { kind: 'add', pane: pane.id, page: pane.page, objects });
+      store.apply(taken ? { kind: 'page.add', pane: pane.id, index, page: { id: uid('pg'), background: page.background, objects } } : { kind: 'add', pane: pane.id, page: pane.page || 0, objects });
       // Beside the page it came from, if there is room for both.
       if (L.kind === 'single' && !visible.includes(pane) && !L.maximised) setLayout('two', { quiet: true });
       // Undo, in the dock or on the keyboard, now takes back what was just added.
@@ -512,15 +515,22 @@ export default function BoardScreen({ me, boardId, offline }) {
         const p = store.board.panes.find((x) => x.id === pane.id);
         if (!p) return;
         if (taken && p.pages[p.page]) showAll(p, p.pages[p.page], objects);
-        requestSelection(p.id, index, [objects[0].id]);
+        requestSelection(p.id, index || 0, [objects[0].id]);
       }, 60);
-      toast(taken ? 'Added on a new page of the whiteboard.' : 'Added to the whiteboard.', { label: 'Undo', run: () => store.undo(pane.id) });
+      toast(onFile ? 'A copy lies on the page now. The page itself is unchanged.' : taken ? 'Added on a new page of the whiteboard.' : 'Added to the whiteboard.', { label: 'Undo', run: () => store.undo(pane.id) });
     } catch (e) { setImportError(e.message); }
   };
   const lookUp = (start = {}) => { setCard(null); setPalette(false); setLook((l) => ({ ...start, n: (l?.n || 0) + 1 })); };
   const cuttable = (p) => ['pdf', 'image', 'document', 'slides', 'drawing'].includes(p?.type);
-  const startCutting = (p) => { setLook(null); setCutting(p.id); };
-  const clipOf = (pane) => ({ on: cutting === pane.id, start: () => startCutting(pane), stop: () => setCutting(null), put: putPart, show: setLarge, look: (words) => lookUp({ words }) });
+  const startCutting = (p, first = null) => { setLook(null); firstPick.current = first; setCutting(p.id); };
+  const firstPick = useRef(null); // what was chosen on the page before the cutting began
+  const clipOf = (pane) => ({ on: cutting === pane.id, start: () => startCutting(pane), stop: () => setCutting(null), first: firstPick, from: (pick) => startCutting(pane, pick), put: putPart,
+    drop: (part, x, y) => {
+      const el = document.elementsFromPoint(x, y).find((e) => e.closest?.('.surface[data-pane]'))?.closest('.surface'), m = el?.querySelector('svg.ink > g')?.getScreenCTM();
+      if (!m) { toast('Drop it on a whiteboard or on a page.'); return false; }
+      const at = new DOMPoint(x, y).matrixTransform(m.inverse());
+      return putPart(part, { pane: el.dataset.pane, x: at.x, y: at.y, frame: { w: el.clientWidth / m.a, h: el.clientHeight / m.a } });
+    }, show: setLarge, look: (words) => lookUp({ words }) });
   // Cut out from what is in use: its page, or the picture chosen on a whiteboard.
   const cutHere = () => {
     const p = cuttable(activePane) ? activePane : (L.maximised ? [byId.get(L.maximised)] : visible).find(cuttable);
@@ -529,6 +539,18 @@ export default function BoardScreen({ me, boardId, offline }) {
   };
   const partOf = useRef(null);
   partOf.current = async (what, o) => {
+    if (what === 'look') { lookUp({ words: o.words }); return; }
+    if (what === 'read') {
+      toast('Reading the handwriting on this device…');
+      try {
+        const { recogniseInk } = await import('../astra/ocr.js');
+        const { text } = await recogniseInk(o.ink);
+        if (text) toast('Check the words, then search.');
+        else toast('That could not be read. Type the words here instead.');
+        lookUp({ words: text });
+      } catch (e) { toast(e.message || 'That could not be read.'); lookUp(); }
+      return;
+    }
     if (o.type === 'card') { setLarge({ kind: 'words', text: o.text, source: o.from ? { title: o.from } : null, placed: true }); return; }
     const url = await store.mediaUrl(o.media);
     if (!url) { toast('That picture is not on this device.'); return; }
@@ -698,6 +720,34 @@ export default function BoardScreen({ me, boardId, offline }) {
     );
   }
 
+  // Closing gives the room back to what is still open: beside nothing, a whiteboard fills the screen.
+  // An empty pane is left only when nothing else is there to show.
+  const closePane = (pane) => {
+    const was = structuredClone(store.board.layout), gone = store.board.panes.filter((x) => x.id === pane.id || x.type === 'empty');
+    store.change((b) => {
+      const shown = b.layout.order.slice(0, LAYOUTS[b.layout.kind].panes).filter((id) => id !== pane.id), real = (id) => b.panes.some((x) => x.id === id && x.type !== 'empty' && x.id !== pane.id);
+      const keep = shown.filter(real), rest = b.layout.order.filter((id) => real(id) && !keep.includes(id));
+      if (!keep.length && rest.length) keep.push(rest.shift());
+      if (!keep.length) { const e = { id: uid('pane'), type: 'empty', title: 'Empty pane' }; b.panes.push(e); keep.push(e.id); }
+      b.layout.order = [...keep, ...rest];
+      b.panes = b.panes.filter((x) => b.layout.order.includes(x.id));
+      b.layout.kind = ['single', 'two', 'three', 'four'][keep.length - 1];
+      b.layout.maximised = null;
+      b.layout.active = keep[0];
+    });
+    toast(`${pane.title} closed`, { label: 'Undo', run: () => store.change((b) => {
+      const back = gone.filter((x) => !b.panes.some((y) => y.id === x.id));
+      const fresh = b.panes.filter((x) => !was.order.includes(x.id) && x.type !== 'empty').map((x) => x.id);
+      b.panes = [...b.panes.filter((x) => x.type !== 'empty' || was.order.includes(x.id)), ...back];
+      Object.assign(b.layout, was, { order: [...was.order.filter((id) => b.panes.some((x) => x.id === id)), ...fresh] });
+    }) });
+  };
+  // An experiment or a model goes back to the list it was chosen from.
+  const backOf = (pane) => {
+    const area = pane.type === 'sim' && Object.keys(AREAS).find((a) => AREAS[a].some((x) => x.id === pane.sim));
+    const to = area && ['Chemistry', 'Physics', 'Biology'].includes(area) ? `lab:${area}` : pane.type === 'sim' ? 'lab:Chemistry' : pane.type === 'model' && pane.model ? 'models' : null;
+    return to && (() => { closePane(pane); setDialog(to); });
+  };
   const paneMenu = (pane) => (
     <>
       <hr />
@@ -722,13 +772,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       {hidden.map((h) => (
         <button key={h.id} className="menu-item" onClick={() => store.change((b) => { const o = b.layout.order; const i = o.indexOf(pane.id), j = o.indexOf(h.id); o[i] = h.id; o[j] = pane.id; b.layout.active = h.id; })}>{h.title}</button>
       ))}
-      <button className="menu-item danger" onClick={() => store.change((b) => {
-        const e = { id: uid('pane'), type: 'empty', title: 'Empty pane' };
-        b.panes = b.panes.filter((x) => x.id !== pane.id);
-        b.panes.push(e);
-        b.layout.order = b.layout.order.map((id) => (id === pane.id ? e.id : id));
-        b.layout.maximised = null;
-      })}>Close pane</button>
+      <button className="menu-item danger" onClick={() => closePane(pane)}>Close pane</button>
     </>
   );
 
@@ -847,8 +891,10 @@ export default function BoardScreen({ me, boardId, offline }) {
   const putAway = () => { setTray(null); setPalette(false); if (sharing) stopTogether(); if (tool.tool !== 'pen') setTool({ tool: 'pen' }); };
   const openTray = (label, keyed) => { if (label !== 'Write' && !sharing && tool.tool !== 'pen') setTool({ tool: 'pen' }); setPalette(false); setTray(label); if (keyed) setTimeout(() => document.querySelector('.tray .tool')?.focus()); };
   const loudNow = loud || !!store.saveState.error;
-  const needsTop = !simple || liveId || lesson.on || loudNow || (!ALONE && (board.marking || isWorkBoard(boardId)));
+  const needsTop = !simple || full || liveId || lesson.on || loudNow || (!ALONE && (board.marking || isWorkBoard(boardId)));
   const goHome = async () => { await store.save(); go('/'); };
+  const goBoards = async () => { await store.save(); go('/boards'); };
+  const myBoards = simple && <button className="btn ghost my-boards" title="Back to all your boards" onClick={goBoards}><Icon name="back" size={20} /><span className="all"><Icon name="boards" size={22} /></span><span className="words">My boards</span></button>;
   const titleField = <input className="title-input" aria-label="Board title" value={board.title} maxLength={120} onChange={(e) => store.change((b) => { b.title = e.target.value; })} />;
   const inkButton = <button className="tool ink-now" data-palette-toggle aria-expanded={palette} aria-label={`Colour, ${colourName(inkOn(tool.color, inkDark))}`} title="Colour and pen settings" onClick={() => setPalette(!palette)}><span className={`swatch on${inkDark ? ' chalk' : ''}`} style={{ '--c': inkOn(tool.color, inkDark) }} /><span className="lbl">Colour</span></button>;
   const quickColours = (
@@ -864,10 +910,11 @@ export default function BoardScreen({ me, boardId, offline }) {
 
   return (
     <div style={dark ? { background: paperOf(inkPane.pages[inkPane.page].background).bg } : undefined} className={`board-screen${simple ? ' simple' : ''}${focus ? ' focus' : ''}${dark ? ' dark' : ''}${((liveId && panel.open) || astra.open || maths.open) && !focus ? ' with-panel' : ''}`}>
-      <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />
+      <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} cloud={!me.desktop && board?.storage === 'org'} />
       {!focus && needsTop && (
         <header className={`topbar board-top${liveId ? ' live' : ''}${calm ? ' calm' : ''}`}>
-          <div className={`row top-left${simple && !liveId && !loudNow ? ' none' : ''}`}>
+          <div className={`row top-left`}>
+            {myBoards}
             {!simple && <button className="home-mark" aria-label="Bright Board home" title="Home" onClick={goHome}><Icon name="home" size={22} /><Wordmark /></button>}
             {!simple && <span className="bar-line" />}
             {liveId && <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {people.length}</span>}
@@ -921,6 +968,7 @@ export default function BoardScreen({ me, boardId, offline }) {
             if (pane.type === 'empty') {
               return (
                 <div key={pane.id} className="pane-slot" style={style}>
+                  {i === 0 && !needsTop && !focus && <div className="lead-alone">{myBoards}</div>}
                   <EmptyPane hidden={hidden}
                     onWhiteboard={() => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`), pane.id)}
                     onFile={() => { importTarget.current = pane.id; fileInput.current.click(); }}
@@ -930,12 +978,12 @@ export default function BoardScreen({ me, boardId, offline }) {
             }
             const View = PANE_VIEW[pane.type];
             return (
-              <div key={pane.id} className="pane-slot" style={style}>
+              <div key={pane.id} className="pane-slot" style={style}><Lead.Provider value={{ before: i === 0 && !needsTop && !focus ? myBoards : null, back: board.remoteAccess === 'view' ? null : backOf(pane), close: board.remoteAccess === 'view' ? null : () => closePane(pane) }}>
                 <Suspense fallback={<div className="pane-loading"><div className="spinner" /></div>}><View pane={pane} store={store} tool={tool} active={activePane?.id === pane.id} maximised={L.maximised === pane.id}
                   onActivate={() => { if (L.active !== pane.id) store.change((b) => { b.layout.active = pane.id; }); }}
                   views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version} toBoard={toBoard} openCard={openCard} clip={clipOf(pane)} quiet={simple} inDock={full ? pageCard : undefined}
                   presenting={presenting && presented?.id === pane.id ? presentingProps : null} /></Suspense>
-              </div>
+              </Lead.Provider></div>
             );
           })}
           {dividers}

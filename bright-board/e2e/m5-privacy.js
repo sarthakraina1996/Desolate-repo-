@@ -132,7 +132,7 @@ try {
     assert.ok(!/Meera|Asha|Lens/.test(await op.locator('main').textContent()));
     await op.getByRole('button', { name: 'Add' }).click();
     for (const [l, v] of [['Organisation name', 'Hill College'], ['Organisation code', 'hill'], ['Owner’s name', 'Nina'], ['Owner’s email', 'nina@hill.test']]) await op.getByLabel(l).fill(v);
-    await op.getByRole('button', { name: 'Add and invite the owner' }).click(); await toast(op, 'Hill College added'); assert.equal(await op.getByTestId('organisation').count(), 2); await srv.linkFor('nina@hill.test');
+    await op.getByRole('button', { name: 'Add and invite the owner' }).click(); await toast(op, 'Hill College added'); await op.getByTestId('organisation').nth(1).waitFor(); assert.equal(await op.getByTestId('organisation').count(), 2); await srv.linkFor('nina@hill.test');
     await shot(op, 'operator');
   });
 

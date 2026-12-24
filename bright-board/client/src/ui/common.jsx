@@ -128,7 +128,8 @@ export function useModal(ref, onClose, { screen = false } = {}) {
 }
 
 // Each dialog gets its own title ID, so a dialog opened over another is named by its own title.
-export function Dialog({ title, children, onClose, wide, labelledBy: given, footer }) {
+// back: words for a button before the title that closes it, for a list someone may only look through.
+export function Dialog({ title, children, onClose, wide, labelledBy: given, footer, back }) {
   const auto = `dlg-${useId().replace(/:/g, '')}`;
   const labelledBy = given || auto;
   const ref = useRef(null);
@@ -147,6 +148,7 @@ export function Dialog({ title, children, onClose, wide, labelledBy: given, foot
     <div className="scrim" onSubmit={(e) => e.stopPropagation()} onPointerDown={(e) => { if (e.target === e.currentTarget && onClose) onClose(); }}>
       <div ref={ref} className={`dialog${wide ? ' wide' : ''}${typeof wide === 'string' ? ` ${wide}` : ''}`} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1}>
         <div className="dialog-head">
+          {back && <button className="btn back" onClick={onClose}><Icon name="back" size={20} />{back}</button>}
           <h2 className="h2" id={labelledBy}>{title}</h2>
           {onClose && <button className="btn ghost icon-only" data-close onClick={onClose} aria-label="Close"><Icon name="close" /></button>}
         </div>
@@ -200,12 +202,12 @@ export function useAction() {
   return { busy, error, setError, run };
 }
 
-export function OfflineBanner({ offline, leaseUntil }) {
+export function OfflineBanner({ offline, leaseUntil, cloud }) {
   if (!offline) return null;
   return (
     <div className="banner" role="status">
       <Icon name="offline" />
-      Offline. Boards on this device stay available{leaseUntil ? ` until ${new Date(leaseUntil).toLocaleDateString()}` : ''}; changes are kept here.
+      Offline. Boards on this device stay available{leaseUntil ? ` until ${new Date(leaseUntil).toLocaleDateString()}` : ''}; changes are kept here{cloud ? ' and saved in the cloud when you are back' : ''}.
     </div>
   );
 }

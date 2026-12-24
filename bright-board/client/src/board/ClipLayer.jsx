@@ -3,9 +3,10 @@
 // large, or be looked up. The page itself is never changed. Words come from the page's own text; a
 // scan has none, so its words are read on this device and checked by the person first.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '../ui/icons.jsx';
 import { ZOOM } from './Surface.jsx';
-import { script as scripted, textOf, sentencesOf, wordAt, wordsIn, linesOf, boxOf, rectOf, within } from '@shared/clip.js';
+import { script as scripted, textOf, sentencesOf, wordAt, wordsIn, linesOf, boxOf, rectOf, within, lookUpUrl } from '@shared/clip.js';
 
 const PAD = 5;
 
@@ -18,6 +19,7 @@ export default function ClipLayer({ clip, view, setView, box, size, getWords, pi
   const [busy, setBusy] = useState('');
   const [draft, setDraft] = useState(null); // words read from a picture, being checked
   const [said, setSaid] = useState('');
+  const [held, setHeld] = useState(null); // where the chosen part is being dragged
   const host = useRef(null);
   const ptrs = useRef(new Map());
   const g = useRef(null);
@@ -25,11 +27,22 @@ export default function ClipLayer({ clip, view, setView, box, size, getWords, pi
   const { zoom } = view;
 
   useEffect(() => { host.current.focus({ preventScroll: true }); }, []);
+  // Chosen with the Select tool before this opened: a place on the page, or a part of it. A tap
+  // where no words are was no choice, so the page is left alone.
+  const begin = (list) => {
+    setWords(list);
+    const first = clip.first?.current;
+    if (!first) return;
+    clip.first.current = null;
+    if (first.rect) { const r = within(first.rect, size); if (r.w * zoom > 12 && r.h * zoom > 12) setPick({ rect: r }); else clip.stop(); return; }
+    const all = list.length ? sentencesOf(list) : [], i = list.length ? wordAt(list, first.at, 18 / zoom) : -1, n = i < 0 ? -1 : all.findIndex(([a, b]) => i >= a && i < b);
+    if (n < 0) clip.stop(); else setPick({ from: n, to: n });
+  };
   useEffect(() => {
     let alive = true;
     setWords(null); setPick(null); setDraft(null);
     // Once the page is drawn: a document is measured where it stands.
-    const t = setTimeout(() => Promise.resolve(getWords()).then((w) => alive && setWords(w || []), () => alive && setWords([])), 60);
+    const t = setTimeout(() => Promise.resolve(getWords()).then((w) => alive && begin(w || []), () => alive && begin([])), 60);
     return () => { alive = false; clearTimeout(t); };
   }, [wordsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -142,6 +155,23 @@ export default function ClipLayer({ clip, view, setView, box, size, getWords, pi
     setDraft(r.text);
   });
 
+  // Held and dragged, the chosen part is dropped where it should go.
+  const carry = (e) => {
+    e.stopPropagation(); e.preventDefault();
+    const el = e.currentTarget, from = { x: e.clientX, y: e.clientY };
+    el.setPointerCapture(e.pointerId);
+    let far = false;
+    const go = (ev) => { if (!far && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 8) return; far = true; setHeld({ x: ev.clientX, y: ev.clientY }); };
+    const end = (ev) => {
+      el.removeEventListener('pointermove', go); el.removeEventListener('pointerup', end); el.removeEventListener('pointercancel', end);
+      setHeld(null);
+      if (ev.type === 'pointercancel') return;
+      if (!far) { toast('Hold Move and drag it to where you want it.'); return; }
+      doing('Moving it…', async () => { const done = await clip.drop(run ? asWords() : await asPicture(), ev.clientX, ev.clientY); if (done !== false) clip.stop(); });
+    };
+    el.addEventListener('pointermove', go); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  };
+
   const S = (r) => ({ x: r.x * zoom + view.x, y: r.y * zoom + view.y, width: r.w * zoom, height: r.h * zoom });
   const marks = run ? linesOf(run).map((l) => ({ x: l.x - PAD, y: l.y - 2, w: l.w + PAD * 2, h: l.h + 4 })) : area ? [area] : [];
   const holes = drawing ? [drawing] : marks;
@@ -161,6 +191,7 @@ export default function ClipLayer({ clip, view, setView, box, size, getWords, pi
         </svg>
       </div>
       <span className="sr-only" role="status">{said}</span>
+      {held && createPortal(<span className="text-ghost carried" style={{ left: held.x, top: held.y }}>{run ? (text.length > 70 ? `${text.slice(0, 70)}…` : text) : 'Picture'}</span>, document.body)}
       <div className={`clip-bar${pick ? ' chosen' : ''}`} role="group" aria-label="Cut out">
         {busy ? <p className="clip-hint" role="status"><span className="spinner sm" />{busy}</p> : draft !== null ? (
           <>
@@ -188,7 +219,8 @@ export default function ClipLayer({ clip, view, setView, box, size, getWords, pi
               {run ? <button className="btn" onClick={putPicture}><Icon name="image" size={20} />As a picture</button>
                 : text ? <button className="btn" onClick={putWords}><Icon name="quote" size={20} />Only the words</button>
                   : <button className="btn" onClick={read}><Icon name="text" size={20} />Read the words</button>}
-              {text && clip.look && <button className="btn" onClick={() => clip.look(text)}><Icon name="search" size={20} />Look up</button>}
+              {clip.drop && <button className="btn" style={{ touchAction: 'none', cursor: 'grab' }} onPointerDown={carry}><Icon name="move" size={20} />Move</button>}
+              {text && clip.look && <a className="btn" href={lookUpUrl(text)} target="_blank" rel="noopener noreferrer" onClick={() => clip.look(text)}><Icon name="search" size={20} />Google</a>}
               <button className="btn ghost icon-only" aria-label="Choose again" title="Choose again" onClick={() => { setPick(null); host.current.focus(); }}><Icon name="close" size={20} /></button>
             </div>
           </>

@@ -107,9 +107,8 @@ export function pickMime() {
 // ---------- board snapshot ----------
 // The audience <svg> as an image. Styles are inlined and the board fonts embedded, because an
 // SVG drawn as an image cannot read the page's style sheets or fonts.
-const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'opacity', 'mix-blend-mode', 'font-family', 'font-size', 'font-weight', 'display', 'visibility'];
+const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'opacity', 'mix-blend-mode', 'font-family', 'font-size', 'font-weight', 'font-style', 'display', 'visibility'];
 export async function svgImage(svg) {
-  const css = await fonts();
   const clone = svg.cloneNode(true);
   const src = [svg, ...svg.querySelectorAll('*')];
   const dst = [clone, ...clone.querySelectorAll('*')];
@@ -124,6 +123,7 @@ export async function svgImage(svg) {
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('width', W);
   clone.setAttribute('height', H);
+  const css = await fonts(new XMLSerializer().serializeToString(clone));
   if (css) { const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = css; clone.insertBefore(st, clone.firstChild); }
   const xml = new XMLSerializer().serializeToString(clone);
   const img = new Image();
@@ -224,7 +224,6 @@ export function createRecorder({ owner, sessionId, title, source, audio, onChang
     const free = await freeSpace();
     if (free !== null && free < MIN_START_BYTES) throw new Error(`There is not enough free space on this device to record (${Math.round(free / 1048576)} MB free; at least ${MIN_START_BYTES / 1048576} MB is needed).`);
     navigator.storage?.persist?.().catch(() => {});
-    await fonts();
     const mime = pickMime();
     draw();
     timer = setInterval(draw, 1000 / FPS);

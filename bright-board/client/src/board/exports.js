@@ -4,6 +4,7 @@ import { writePackage } from '@shared/package.js';
 import { layerOf } from '@shared/board-model.js';
 import { onPaper } from '@shared/paper.js';
 import { isBlock, blockSvg } from '@shared/cards.js';
+import { richSvg, familyOf } from '@shared/rich.js';
 import { getMedia } from '../lib/idb.js';
 import { saveBlob } from '../lib/download.js';
 import { boardFonts } from '../lib/svg-fonts.js';
@@ -54,7 +55,7 @@ export async function pageSvg(pane, owner, { pad = 48, at = pane.page, media, fo
   const bg = pane.type === 'board' ? pane.pages[at].background : 'plain';
   const { pat, dark, bg: colour } = paperArt(bg);
   const parts = await drawn(objects, { dark, find: media || ((h) => getMedia(owner, h)) });
-  const style = fonts ? `<style>${await boardFonts()}</style>` : '';
+  const style = fonts ? `<style>${await boardFonts(parts.join(''))}</style>` : '';
   const defs = pat ? `<defs><pattern id="p" width="${pat.size}" height="${pat.h}" patternUnits="userSpaceOnUse">${pat.svg}</pattern></defs>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${Math.round(box.w)}" height="${Math.round(box.h)}">${style}${defs}<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="${colour}"/>${pat ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#p)"/>` : ''}${parts.join('')}</svg>`;
   return { svg, width: box.w, height: box.h };
@@ -65,7 +66,7 @@ export async function fileSvg({ picture, width, height }, objects, find) {
   const parts = await drawn(objects, { dark: false, find });
   const b = unionBounds(objects), x = Math.min(0, b?.x ?? 0), y = Math.min(0, b?.y ?? 0); // notes may run over the edge of the page
   const w = Math.max(width, b ? b.x + b.w : 0) - x, h = Math.max(height, b ? b.y + b.h : 0) - y;
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${await boardFonts()}</style><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><image href="${picture}" width="${width}" height="${height}"/>${parts.join('')}</svg>`, width: w, height: h };
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${await boardFonts(parts.join(''))}</style><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><image href="${picture}" width="${width}" height="${height}"/>${parts.join('')}</svg>`, width: w, height: h };
 }
 
 async function drawn(objects, { dark, find }) {
@@ -74,6 +75,7 @@ async function drawn(objects, { dark, find }) {
   for (const stored of objects) {
     const o = onPaper(stored, dark);
     if (isBlock(o)) { parts.push(blockSvg(o)); continue; }
+    if (o.rich) { parts.push(richSvg(o)); continue; }
     if (o.type === 'math' || o.type === 'graph') { parts.push(mathsSvg(o)); continue; }
     if (o.type === 'stroke') parts.push(`<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"${o.tool === 'highlighter' && !dark ? ' style="mix-blend-mode:multiply"' : ''}/>`);
     else if (o.type === 'shape') {
@@ -81,7 +83,7 @@ async function drawn(objects, { dark, find }) {
       const st = `fill="none" stroke="${o.color}" stroke-width="${o.width}" stroke-linecap="round" stroke-linejoin="round"`;
       parts.push(s.ellipse ? `<ellipse cx="${s.ellipse.cx}" cy="${s.ellipse.cy}" rx="${s.ellipse.rx}" ry="${s.ellipse.ry}"${s.ellipse.transform ? ` transform="${s.ellipse.transform}"` : ''} ${st}/>` : `<path d="${s.d}" ${st}/>`);
     } else if (o.type === 'text') {
-      const fam = o.font === 'sans' ? 'Manrope, Arial, sans-serif' : 'Caveat, Segoe Print, cursive';
+      const fam = familyOf(o.font);
       parts.push(`<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="${fam}" font-weight="${o.font === 'sans' ? 600 : 700}">${String(o.text).split('\n').map((l, i) => `<tspan x="${o.x}" dy="${i ? o.size * 1.2 : 0}">${esc(l) || ' '}</tspan>`).join('')}</text>`);
     } else if (o.type === 'image') {
       const m = await find(o.media);
@@ -118,6 +120,7 @@ export function pageThumb(page, { places = false } = {}) {
   const parts = vec.map((stored) => {
     const o = onPaper(stored, art.dark);
     if (isBlock(o)) return blockSvg(o);
+    if (o.rich) return richSvg(o);
     if (o.type === 'image') return `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="8" fill="#8a9bbd" fill-opacity="0.25"/>`;
     if (o.type === 'math' || o.type === 'graph') return mathsSvg(o);
     if (o.type === 'stroke') return `<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"/>`;

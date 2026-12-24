@@ -8,4 +8,4 @@ export const DEVICE = typeof __DEVICE__ !== 'undefined' && __DEVICE__;
 // No server behind it: live classes, attendance, people and drives are left out.
 export const ALONE = CLAUDE || DEVICE;
 // What people call the place a synced board is kept.
-export const STORE = CLAUDE ? 'Claude' : 'the server';
+export const STORE = CLAUDE ? 'Claude' : 'the cloud';

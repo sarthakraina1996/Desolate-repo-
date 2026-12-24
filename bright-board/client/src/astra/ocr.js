@@ -111,6 +111,7 @@ export async function recognise(store, pane, { onProgress } = {}) {
 }
 
 // The words in any picture, such as a part cut out of a scan.
+export const recogniseInk = async (objects, how) => recogniseImage(await inkImage(objects), how);
 export async function recogniseImage(image, { onProgress } = {}) {
   progressFn = (m) => onProgress?.(m.status === 'recognizing text' ? `Reading… ${Math.round((m.progress || 0) * 100)}%` : 'Preparing the text reader on this device…');
   try {

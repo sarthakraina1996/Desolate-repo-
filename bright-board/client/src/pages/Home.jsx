@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { get } from '../lib/api.js';
-import { listBoards, deleteBoard, storageEstimate, requestPersistence } from '../lib/idb.js';
+import { get, put } from '../lib/api.js';
+import { listBoards, deleteBoard, storageEstimate, requestPersistence, kvGet, kvSet } from '../lib/idb.js';
 import { createBoard, openPackage, isPackage } from '../lib/boards.js';
-import { subscribe, statusOf, STATE_LABEL, pull, forgetLocally, deleteRemote } from '../lib/sync.js';
+import { subscribe, statusOf, STATE_LABEL, pull, forgetLocally, deleteRemote, keepsInCloud, onlyHere, keepAllInCloud } from '../lib/sync.js';
 import { DESTINATION, DRIVES, driveReturn, backupIfDue, useBackups } from '../lib/drives.js';
 import { DriveDialog } from '../board/Drives.jsx';
 import { loadDisplayProfile } from '../lib/display.js';
@@ -14,6 +14,7 @@ import AppShell from '../ui/Shell.jsx';
 import { PageHead, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo, fmtDate } from '../ui/common.jsx';
 import { usePlans } from '../lib/plans.js';
 import { planTitle, whenText } from './Lessons.jsx';
+import { isWorkBoard } from '@shared/assignments.js';
 import { useMyWork, givesWork, listAssignments } from '../lib/assignments.js';
 import { dueText } from '@shared/assignments.js';
 import { can } from '@shared/roles.js';
@@ -46,6 +47,9 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
   const [drive, setDrive] = useState(() => { const r = driveReturn(); return r ? { start: r.drive } : null; });
   useEffect(() => { const r = driveReturn(); if (r) { toast(r.text, undefined, r.ok ? undefined : 8000); go('/', { replace: true }); } }, []);
   const orgAllowed = u.permissions?.includes('storage.org');
+  const here = onlyHere(boards).filter((b) => ALONE || !isWorkBoard(b.id));
+  const [asked, setAsked] = useState(true);
+  useEffect(() => { kvGet(`cloud-asked:${u.id}`).then((v) => setAsked(!!v), () => {}); }, [u.id]);
   useEffect(() => { load(); storageEstimate().then(setStorage); loadDisplayProfile(u.id, { online: !offline }); }, [u.id]);
   // Server boards arrive in the background; refresh the list when one lands or changes state.
   useEffect(() => subscribe(() => { setTick((n) => n + 1); load(); }), [u.id]);
@@ -64,7 +68,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
   const newBoard = ({ files = [], open = null, title } = {}) => run(async () => {
     requestPersistence();
     const profile = await loadDisplayProfile(u.id, { online: false });
-    const storage = orgAllowed && u.profile?.saveDestination === 'organisation' ? 'org' : 'device';
+    const storage = keepsInCloud(u) ? 'org' : 'device';
     const b = await createBoard(u.id, { title, workspace, layout: files.length ? 'two' : profile.layout, files, storage, backup: mayDrive ? DESTINATION[u.profile?.saveDestination] : null });
     if (open) sessionStorage.setItem('bb-open', open);
     go(`/board/${b.id}`);
@@ -108,6 +112,17 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
         {view === 'templates' ? <PageHead title="Templates" lead="Everything on them is yours to change once it is on the board." side={create} />
           : view === 'boards' ? <PageHead title="My boards" side={<>{find}{mayDrive && <button className="btn" onClick={() => setDrive({})} disabled={offline}><Icon name="cloud" size={20} />Your drives</button>}{create}</>} />
           : <PageHead title={`${greeting}${name ? `, ${name}` : ''}`} side={find} />}
+        {view !== 'templates' && !offline && orgAllowed && !CLAUDE && here.length > 0 && !asked && (
+          <div className="notice cloud-ask" data-testid="cloud-ask">
+            <Icon name="cloud" />
+            <div className="grow"><b>{here.length === 1 ? 'One board is only on this device' : `${here.length} boards are only on this device`}</b><p className="small muted">Keep {here.length === 1 ? 'it' : 'them'} in the cloud too, and new boards from now on. Without internet you carry on as usual, and it saves when you are back.</p></div>
+            <button className="btn" onClick={() => { setAsked(true); kvSet(`cloud-asked:${u.id}`, true).catch(() => {}); }}>Not now</button>
+            <button className="btn primary" disabled={busy} onClick={() => run(async () => {
+              if (!keepsInCloud(u) && (u.profile?.saveDestination || 'device') === 'device') { await put('/api/me/profile', { saveDestination: 'organisation' }); await refresh(); }
+              await keepAllInCloud(u.id, here); await load();
+              toast('Your boards are being saved in the cloud.');
+            })}><Icon name="cloud" size={20} />Save in the cloud</button>
+          </div>)}
         {me.licence && ['ending', 'grace', 'lapsed'].includes(me.licence.state) && <LicenceNote licence={me.licence} onOpen={() => go('/admin?tab=org')} />}
         <ErrorText>{error}</ErrorText>
 
@@ -176,7 +191,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
                     <div className="board-tags">
                       {b.storage === 'org' && (
                         <span className={`sync-chip sync-${statusOf(b.id)?.state || 'pending'}`} title={statusOf(b.id)?.error || undefined}>
-                          <Icon name="cloud" size={14} />{b.remoteAccess === 'view' ? 'View only' : STATE_LABEL[statusOf(b.id)?.state] || 'Server'}
+                          <Icon name="cloud" size={14} />{b.remoteAccess === 'view' ? 'View only' : STATE_LABEL[statusOf(b.id)?.state] || 'Cloud'}
                         </span>
                       )}
                       {b.backup && DRIVES[b.backup] && <DriveChip board={b} state={backups(b.id)} onRetry={() => backupIfDue(u, b.id).catch(() => {})} />}
@@ -191,7 +206,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
         {view !== 'templates' && <footer className="home-foot">
           {storage?.quota && (
             <p className="small muted" >
-              <Icon name="lock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Boards are {CLAUDE && orgAllowed ? 'kept on this device and privately on Claude, where only you can open them' : `stored privately on this device${u.displayName ? ` for ${u.displayName}` : ''}`}. Using {fmtBytes(storage.usage)} of {fmtBytes(storage.quota)} available.
+              <Icon name="lock" size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Boards are {CLAUDE && orgAllowed ? 'kept on this device and privately on Claude, where only you can open them' : `${keepsInCloud(u) && !me.desktop ? 'saved in the cloud and kept on this device' : 'stored privately on this device'}${u.displayName ? ` for ${u.displayName}` : ''}`}. Using {fmtBytes(storage.usage)} of {fmtBytes(storage.quota)} available.
             </p>
           )}
           {DEVICE && <p className="small muted" style={{ marginTop: '0.5rem' }}>These boards are only on this device. Save a copy of the ones you need. Live classes, attendance and shared boards come with an organisation’s Bright Board server.</p>}

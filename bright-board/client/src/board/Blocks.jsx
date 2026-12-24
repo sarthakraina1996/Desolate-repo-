@@ -6,7 +6,7 @@ import { uid } from '@shared/board-model.js';
 import { TINTS, STATUSES, fitCard, route, withLinks, zoneOf, settle, ZONE_HEAD } from '@shared/cards.js';
 import { unionBounds } from './ink.js';
 import { askPart } from './selection.js';
-import { asLink } from '@shared/clip.js';
+import { asLink, lookUpUrl } from '@shared/clip.js';
 
 const PICK = ['white', 'yellow', 'blue', 'green', 'red', 'violet', 'grey', 'navy'];
 
@@ -21,7 +21,7 @@ export const removeOp = (pane, page, objects, ids) => {
   return s.after.length ? { kind: 'batch', pane, page, ops: [remove, { kind: 'update', pane, page, ...s }] } : remove;
 };
 
-export function BlockBar({ selected, objects, view, height, width, pane, page, apply, select, edit, startLink }) {
+export function BlockBar({ selected, objects, view, height, width, head = 8, pane, page, apply, select, edit, startLink }) {
   const [open, setOpen] = useState(null);
   const ref = useRef(null);
   const [w, setW] = useState(320);
@@ -67,19 +67,21 @@ export function BlockBar({ selected, objects, view, height, width, pane, page, a
   };
   const quote = one?.kind === 'quote' ? one : null;
   const cards = selected.filter((o) => o.type === 'card');
-  const top = view.y + (b.y + b.h) * view.zoom + 16;
+  const tall = open ? 190 : 64, under = view.y + (b.y + b.h) * view.zoom + 16, over = view.y + b.y * view.zoom - tall - 8;
+  const top = under + tall <= height || over < head ? under : over; // above, where the tools would cover it
   const left = Math.max(8, Math.min(width - w - 8, view.x + (b.x + b.w / 2) * view.zoom - w / 2));
   const tool = (icon, label, run, extra = {}) => <button className="btn ghost icon-only" aria-label={label} title={label} onClick={run} {...extra}><Icon name={icon} size={22} /></button>;
   const toggle = (k) => ({ 'aria-expanded': open === k, onClick: () => setOpen(open === k ? null : k) });
   return (
     <div className="block-bar" ref={ref} role="toolbar" aria-label="Card tools" data-testid="block-bar" onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} onDoubleClick={stop} onKeyDown={stop}
-      style={{ left, top: Math.max(8, Math.min(top, height - (open ? 190 : 64))) }}>
+      style={{ left, top: Math.max(head, Math.min(top, height - tall)) }}>
       <div className="row">
         {one?.type === 'link' && <button className="btn ghost" aria-pressed={one.arrow} onClick={() => patch({ arrow: !one.arrow })}><Icon name="next" size={20} />Arrow</button>}
         {one && one.type !== 'link' && tool('text', one.type === 'zone' ? 'Rename' : 'Edit text', () => edit(one))}
         {(cards.length > 0 || one?.type === 'zone') && <button className="btn ghost icon-only" aria-label="Colour" title="Colour" {...toggle('tint')}><span className="tint-dot" style={{ background: TINTS[(one || cards[0]).tint].fill, borderColor: TINTS[(one || cards[0]).tint].line }} /></button>}
         {quote && <button className="btn ghost" onClick={() => askPart('show', quote)}><Icon name="maximize" size={20} />Show large</button>}
         {quote && <button className="btn ghost" {...toggle('from')}><Icon name="book" size={20} />Source</button>}
+        {one?.type === 'card' && one.text.trim() && <a className="btn ghost" href={lookUpUrl(one.text)} target="_blank" rel="noopener noreferrer" onClick={() => askPart('look', { words: one.text })}><Icon name="search" size={20} />Google</a>}
         {quote?.url && <a className="btn ghost" href={quote.url} target="_blank" rel="noopener noreferrer"><Icon name="external" size={20} />Open link</a>}
         {one?.type === 'card' && !quote && <button className="btn ghost" {...toggle('details')}><Icon name="user" size={20} />Owner and date</button>}
         {one?.type === 'card' && !quote && tool('vote', 'Add a vote', () => patch({ votes: (one.votes || 0) + 1 }), { 'data-testid': 'card-vote' })}

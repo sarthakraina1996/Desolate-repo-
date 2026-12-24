@@ -15,7 +15,7 @@ import { hasWritten, secondTouch, placeAt, restingTouch } from '@shared/touch.js
 import { useTogether, startTogether, stopTogether, setRoom, roomFor, placesShown } from './together.js';
 import { Places } from './Together.jsx';
 import { Icon } from '../ui/icons.jsx';
-import { reportSelection, useSelectionRequest, openMaths, chooseTool, askPart } from './selection.js';
+import { reportSelection, requestSelection, useSelectionRequest, openMaths, chooseTool, askPart } from './selection.js';
 import { useMaths, mathsSvg } from '../maths/render.js';
 import { useKit, setKit, kitOut } from '../maths/kit.js';
 import Instruments, { Guide } from '../maths/Instruments.jsx';
@@ -23,6 +23,9 @@ import GraphScrub from '../maths/GraphScrub.jsx';
 import { CM } from '@shared/units.js';
 import { isBlock, blockSvg, carried, follow, settle, fitCard, route, TINTS } from '@shared/cards.js';
 import { BlockBar, removeOp } from './Blocks.jsx';
+import { TextEditor, TextBar, formatObject, styleOf, compose, openParas, facesFor } from './RichText.jsx';
+import PickBar from './PickBar.jsx';
+import { richSvg, familyOf } from '@shared/rich.js';
 import { primitives, nearRulerEdge, rulerSnap, protractorAngle, polar, cmText, norm360 } from '@shared/geometry.js';
 
 const HOLD_MS = 450;
@@ -37,7 +40,7 @@ export const ZOOM = { min: 0.2, max: 6 };
 
 export default function Surface({
   paneId, page, objects, view, setView, tool: chosen, apply, paper, underlay, contentSize,
-  active, onActivate, toast, mediaUrl, readOnly, onLiveInk, onLaser, setTool = chooseTool, sharable = false,
+  active, onActivate, toast, mediaUrl, readOnly, onLiveInk, onLaser, setTool = chooseTool, sharable = false, onPage,
 }) {
   // On a dark board the pens write in chalk: what is chosen is the pen, what is written its colour here.
   const art = paperArt(paper), dark = art.dark && !contentSize;
@@ -56,7 +59,10 @@ export default function Surface({
   const [selection, setSelection] = useState([]);
   const [marquee, setMarquee] = useState(null);
   const [drag, setDrag] = useState(null); // live transform of the selection
-  const [editing, setEditing] = useState(null); // text being typed
+  const [editing, showEditing] = useState(null); // text being typed
+  const editingRef = useRef(null);
+  const setEditing = (ed) => { editingRef.current = typeof ed === 'function' ? ed(editingRef.current) : ed; showEditing(editingRef.current); };
+  const written = useRef(null); // gives the text as it stands in the editor
   const [linking, setLinking] = useState(null); // the card a new line starts from
   const [said, setSaid] = useState(''); // read out after a keyboard step
   // Share the selection with panels that can work on it (Astra); clear it when the page changes.
@@ -394,7 +400,7 @@ export default function Surface({
       e.preventDefault();
       const hit = [...objects].reverse().find((o) => ['text', 'card', 'zone'].includes(o.type) && hits(o, w.x, w.y, 4 / viewRef.current.zoom));
       if (hit && hit.type !== 'text') { editBlock(hit); g.current = null; return; }
-      setEditing(hit ? { id: hit.id, x: hit.x, y: hit.y, text: hit.text, size: hit.size, color: hit.color, font: hit.font, existing: hit }
+      setEditing(hit ? { ...hit, existing: hit }
         : { id: uid('t'), x: w.x, y: w.y + t.textSize * 0.8, text: '', size: t.textSize, color: t.color, font: t.font });
       g.current = null;
     }
@@ -403,14 +409,14 @@ export default function Surface({
   // Cards and column titles are edited in place.
   const editBlock = (o) => setEditing(o.type === 'zone' ? { id: o.id, x: o.x + 14, y: o.y + 10 + 18, w: o.w - 28, h: 30, text: o.title, size: 18, color: TINTS[o.tint].ink, font: 'sans', existing: o, block: true, line: true }
     : { id: o.id, x: o.x + 8, y: o.y + 8 + o.size, w: o.w - 16, h: Math.max(o.h - 16, o.size * 2.7), text: o.text, size: o.size, color: o.tint === 'navy' ? '#182742' : TINTS[o.tint].ink, font: 'sans', existing: o, block: true });
-  // Two quick taps open a card. The browser's own double-click needs the same element under both
+  // Two quick taps open a card, words or an equation. The browser's own double-click needs the same element under both
   // presses, and a pressed card is redrawn, so taps are counted here (pen and touch included).
   const lastTap = useRef(null);
   const tapped = () => {
-    const id = selection.length === 1 && selected[0] && (selected[0].type === 'card' || selected[0].type === 'zone') ? selected[0].id : null;
+    const id = selection.length === 1 && selected[0] && ['card', 'zone', 'text', 'math'].includes(selected[0].type) ? selected[0].id : null;
     const again = id && lastTap.current?.id === id && Date.now() - lastTap.current.at < 450;
     lastTap.current = id && !again ? { id, at: Date.now() } : null;
-    if (again) editBlock(selected[0]);
+    if (again) editOne(selected[0]);
   };
 
   const eraseAt = (s, w) => {
@@ -477,6 +483,12 @@ export default function Surface({
       setGuide({ ...s.line, label: `${deg}°`, snaps: [] });
       return;
     }
+    if (s.kind === 'wide') {
+      const o = objects.find((x) => x.id === s.o.id);
+      const w = Math.max(o.size * 2, toWorld(e).x - s.off - o.x) / o.size;
+      apply({ kind: 'update', pane: paneId, page, before: [o], after: [compose(o, openParas(o), w)] }, { merge: s.key });
+      return;
+    }
     if (s.kind === 'marquee') {
       const w = toWorld(e);
       setMarquee({ x: Math.min(s.start.x, w.x), y: Math.min(s.start.y, w.y), w: Math.abs(w.x - s.start.x), h: Math.abs(w.y - s.start.y) });
@@ -508,11 +520,17 @@ export default function Surface({
         if (m && (m.w > 2 || m.h > 2)) setSelection(objects.filter((o) => inRect(o, m)).map((o) => o.id));
         return null;
       });
+      // On the page of a file, what is under the finger is the page: its sentence, or the part dragged over.
+      if (onPage && marquee && e.type !== 'pointercancel') {
+        const z = viewRef.current.zoom, small = marquee.w * z < 8 && marquee.h * z < 8;
+        if (small) onPage({ at: s.start }); else if (marquee.w * z > 12 && marquee.h * z > 12 && !objects.some((o) => inRect(o, marquee))) onPage({ rect: marquee });
+      }
     } else if ((s.kind === 'move' || s.kind === 'scale') && drag) {
       // A tap that slips a pixel or two is still a tap.
-      const slip = selected.every(isBlock) && !drag.scale && Math.hypot(drag.dx, drag.dy) * viewRef.current.zoom < 4;
+      const slip = selected.every((o) => isBlock(o) || o.type === 'text' || o.type === 'math') && !drag.scale && Math.hypot(drag.dx, drag.dy) * viewRef.current.zoom < 4;
       const moved = !slip && (drag.dx || drag.dy || drag.sx !== 1 || drag.sy !== 1);
-      if (slip && !readOnly) tapped();
+      if (slip && !readOnly && !s.held) tapped();
+      if (s.held && !moved) toast?.('Hold Move and drag. The arrow keys move it too.');
       if (moved) {
         // Columns restack and lines follow in the same step.
         const change = settle(objects, moving.map((o) => transformObject(o, drag)));
@@ -586,25 +604,75 @@ export default function Surface({
     }
   };
 
-  const commitText = useCallback(() => {
-    setEditing((ed) => {
-      if (!ed) return null;
-      const text = ed.text.replace(/\s+$/, '');
+  // Ends typing and keeps what was typed. Safe to call twice: leaving the editor calls it as well.
+  const commitText = () => {
+      const ed = editingRef.current;
+      if (!ed) return;
+      const made = ed.block ? null : written.current?.();
+      setEditing(null);
       if (ed.block) {
+        const text = ed.text.replace(/\s+$/, '');
         const now = objects.find((o) => o.id === ed.id);
         const next = now && (now.type === 'zone' ? { ...now, title: text.replace(/\s+/g, ' ').slice(0, 120) } : fitCard({ ...now, text: text.slice(0, 2000) }, now.kind === 'node' || !now.text ? now.h : Math.min(now.h, 56)));
         const change = next && settle(objects, [next]);
         if (change?.after.length) apply({ kind: 'update', pane: paneId, page, ...change });
-        return null;
+        return;
       }
-      const obj = { id: ed.id, type: 'text', x: ed.x, y: ed.y, text, size: ed.size, color: ed.color, font: ed.font };
-      if (ed.existing) {
-        if (!text) apply({ kind: 'remove', pane: paneId, page, ids: [ed.id] });
-        else if (text !== ed.existing.text) apply({ kind: 'update', pane: paneId, page, before: [ed.existing], after: [obj] });
-      } else if (text) apply({ kind: 'add', pane: paneId, page, objects: [obj] });
-      return null;
-    });
-  }, [apply, paneId, page, objects]);
+      const op = keepOp(ed, made);
+      if (op) apply(op);
+  };
+  const keepOp = (ed, made) => {
+    if (!ed.existing) return made && { kind: 'add', pane: paneId, page, objects: [made] };
+    if (!made) return { kind: 'remove', pane: paneId, page, ids: [ed.id] };
+    return made === ed.existing ? null : { kind: 'update', pane: paneId, page, before: [ed.existing], after: [made] };
+  };
+  // Chosen once the Select tool is in the hand: changing the tool clears what was chosen.
+  const chooseNew = (ids) => { setTool?.({ tool: 'select' }); setTimeout(() => requestSelection(paneId, page, ids), 30); };
+  const wordsOut = (rest, piece) => {
+    const ops = [keepOp(editingRef.current, rest), { kind: 'add', pane: paneId, page, objects: [piece] }].filter(Boolean);
+    setEditing(null);
+    apply(ops.length > 1 ? { kind: 'batch', pane: paneId, page, ops } : ops[0]);
+    chooseNew([piece.id]);
+  };
+  const copyOf = (list) => {
+    const ids = new Map(list.map((o) => [o.id, uid(o.type[0])]));
+    const made = list.filter((o) => o.type !== 'link' || (ids.has(o.from) && ids.has(o.to))).map((o) => ({ ...transformObject(o, { dx: 28, dy: 28 }), id: ids.get(o.id), ...(o.type === 'link' ? { from: ids.get(o.from), to: ids.get(o.to) } : {}) }));
+    if (!made.length) return;
+    apply({ kind: 'add', pane: paneId, page, objects: made });
+    setSelection(made.map((o) => o.id));
+  };
+  const drop = () => { apply(removeOp(paneId, page, objects, selection)); setSelection([]); };
+  // The Move button of a bar takes hold of what is selected, as pressing on it does.
+  const startMove = (e) => {
+    e.stopPropagation(); e.preventDefault();
+    if (e.type === 'keydown') { host.current.focus({ preventScroll: true }); setSaid('Use the arrow keys to move it.'); return; }
+    if (g.current || writers.current.size) return;
+    host.current.setPointerCapture(e.pointerId);
+    ptrs.current.set(e.pointerId, { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType });
+    const b = unionBounds(selected);
+    g.current = { kind: 'move', pid: e.pointerId, start: toWorld(e), held: true };
+    setDrag({ dx: 0, dy: 0, sx: 1, sy: 1, ox: b.x, oy: b.y });
+  };
+  // The side of a text: how wide it is before its lines break.
+  const startWide = (e) => {
+    e.stopPropagation();
+    if (g.current || writers.current.size) return;
+    host.current.setPointerCapture(e.pointerId);
+    ptrs.current.set(e.pointerId, { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType });
+    g.current = { kind: 'wide', pid: e.pointerId, o: selected[0], key: `wide ${Date.now()}`, off: toWorld(e).x - selBounds.x - selBounds.w };
+  };
+  const pageRoom = (o) => Math.max(200, ((host.current?.clientWidth || 0) - viewRef.current.x - 24) / viewRef.current.zoom - o.x);
+  const press = async (p, merge) => {
+    const after = selected.map((o) => formatObject(o, p, pageRoom(o)));
+    const save = (list, key) => apply({ kind: 'update', pane: paneId, page, before: list.map((o) => objects.find((x) => x.id === o.id)), after: list }, { merge: key });
+    const key = merge ? `text ${selection.join()} ${merge}` : `text ${Date.now()}`;
+    save(after, key);
+    // A typeface used for the first time is measured again once it has arrived.
+    if (after.every((o) => document.fonts.check(`20px "${familyOf(o.font).split("'")[1]}"`))) return;
+    await Promise.all(after.map((o) => facesFor(o.rich.paras, o.font)));
+    const still = after.filter((o) => objects.find((x) => x.id === o.id)?.rich === o.rich);
+    if (still.length) save(still.map((o) => compose(o, o.rich.paras, o.rich.w)), key);
+  };
 
   const startScale = (e) => {
     e.stopPropagation();
@@ -627,7 +695,7 @@ export default function Surface({
   };
   const change = (list, merge) => { const c = settle(objects, list); if (c.after.length) apply({ kind: 'update', pane: paneId, page, ...c }, { merge }); };
   const editOne = (o) => {
-    if (o.type === 'text') setEditing({ id: o.id, x: o.x, y: o.y, text: o.text, size: o.size, color: o.color, font: o.font, existing: o });
+    if (o.type === 'text') setEditing({ ...o, existing: o });
     else if (o.type === 'card' || o.type === 'zone') editBlock(o);
     else if (o.type === 'math') openMaths('equation');
     else if (o.type === 'graph') openMaths('graph');
@@ -691,6 +759,14 @@ export default function Surface({
   const lifted = drag ? [...moving, ...lines].map((o) => o.id) : null;
   const pattern = art.pat;
   const selBounds = unionBounds(drag ? shifted.filter((o) => selection.includes(o.id)) : selected);
+  // On a whiteboard that fills the screen, the button back and the tools float over its edges.
+  const wholeScreen = !!host.current?.closest('.stage.full');
+  const room = { w: host.current?.clientWidth || 0, h: (host.current?.clientHeight || 0) - (wholeScreen ? 148 : 68), top: wholeScreen ? 72 : 8 };
+  const barBox = selBounds && { x: v.x + selBounds.x * v.zoom, y: v.y + selBounds.y * v.zoom, w: selBounds.w * v.zoom, h: selBounds.h * v.zoom };
+  const idle = selected.length > 0 && !drag && !marquee && !editing && !linking && !readOnly && tool.tool === 'select' && g.current?.kind !== 'wide';
+  const texts = idle && selected.every((o) => o.type === 'text');
+  // What has no bar of its own: writing, shapes, equations, and several things at once.
+  const others = idle && !texts && !selected.every(isBlock) && !(selected.length === 1 && ['image', 'graph'].includes(selected[0].type));
   const cursor = { pen: 'crosshair', highlighter: 'crosshair', shapes: 'crosshair', eraser: 'cell', select: 'default', text: 'text', hand: 'grab', laser: 'none' }[tool.tool] || 'default';
 
   return (
@@ -737,6 +813,12 @@ export default function Surface({
                 strokeWidth={2 / v.zoom} onPointerDown={startScale} />
               {/* A fingertip needs more room than the square it aims at: 48 px, mostly outside the selection. */}
               <rect x={selBounds.x + selBounds.w} y={selBounds.y + selBounds.h} width={48 / v.zoom} height={48 / v.zoom} fill="transparent" stroke="none" className="handle-reach" onPointerDown={startScale} />
+              {selected.length === 1 && selected[0].type === 'text' && !readOnly && !drag && (
+                <g className="wide" onPointerDown={startWide}>
+                  <rect className="handle" x={selBounds.x + selBounds.w + 2 / v.zoom} y={selBounds.y + selBounds.h / 2 - 14 / v.zoom} width={8 / v.zoom} height={28 / v.zoom} rx={4 / v.zoom} strokeWidth={2 / v.zoom} />
+                  <rect className="handle-reach" x={selBounds.x + selBounds.w - 6 / v.zoom} y={selBounds.y + selBounds.h / 2 - 24 / v.zoom} width={48 / v.zoom} height={48 / v.zoom} fill="transparent" stroke="none" />
+                </g>
+              )}
             </g>
           )}
         </g>
@@ -749,18 +831,30 @@ export default function Surface({
       {shared && <Places dark={dark} tool={tool} setTool={setTool} canUndo={(i) => (done.current.get(i) || []).some(still)} undo={undoPlace} isPalm={palmOnStrip} />}
       {linking && <div className="link-hint" role="status">Choose the card to connect to<button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => setLinking(null)}>Cancel</button></div>}
       {selected.length > 0 && selected.every(isBlock) && !drag && !marquee && !editing && !linking && !readOnly && tool.tool === 'select' && (
-        <BlockBar selected={selected} objects={objects} view={v} width={host.current?.clientWidth || 0} height={host.current?.clientHeight || 0} pane={paneId} page={page} apply={apply} select={setSelection} edit={editBlock} startLink={setLinking} />
+        <BlockBar selected={selected} objects={objects} view={v} width={host.current?.clientWidth || 0} height={room.h} head={room.top} pane={paneId} page={page} apply={apply} select={setSelection} edit={editBlock} startLink={setLinking} />
       )}
       {selected.length === 1 && selected[0].type === 'image' && !drag && !marquee && !readOnly && tool.tool === 'select' && (
         <div className="block-bar" role="toolbar" aria-label="Picture tools" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
-          style={{ left: Math.max(8, Math.min((host.current?.clientWidth || 0) - 330, v.x + (selected[0].x + selected[0].w / 2) * v.zoom - 160)), top: Math.max(8, Math.min(v.y + (selected[0].y + selected[0].h) * v.zoom + 40, (host.current?.clientHeight || 0) - 64)) }}>
+          style={{ left: Math.max(8, Math.min((host.current?.clientWidth || 0) - 330, v.x + (selected[0].x + selected[0].w / 2) * v.zoom - 160)), top: Math.max(room.top, Math.min(v.y + (selected[0].y + selected[0].h) * v.zoom + 40, room.h - 64)) }}>
           <div className="row">
             <button className="btn ghost" onClick={() => askPart('cut', selected[0])}><Icon name="cut" size={20} />Cut out a part</button>
             <button className="btn ghost" onClick={() => askPart('show', selected[0])}><Icon name="maximize" size={20} />Show large</button>
           </div>
         </div>
       )}
-      {editing && (
+      {texts && (
+        <TextBar key={selection.join()} box={barBox} room={room} style={selected.length === 1 ? styleOf(selected[0]) : sameStyle(selected)} dark={dark} words={selected.map((o) => o.text).join(' ').replace(/\s+/g, ' ').trim()} onPress={press} onMove={startMove} onLook={(w) => askPart('look', { words: w })}
+          onEdit={selected.length === 1 ? () => setEditing({ ...selected[0], existing: selected[0] }) : undefined} onCopy={() => copyOf(selected)} onDelete={drop} />
+      )}
+      {others && <PickBar box={barBox} room={room} selected={selected} onMove={startMove} onCopy={() => copyOf(carried(objects, selection))} onDelete={drop} onEdit={selected.length === 1 && selected[0].type === 'math' ? () => editOne(selected[0]) : undefined} />}
+      {editing && !editing.block && (
+        <TextEditor key={editing.id} ed={editing} view={v} dark={dark} room={room} hold={written} toast={toast}
+          onDone={(back) => { commitText(); if (back) host.current.focus({ preventScroll: true }); }} onLook={(w) => { commitText(); askPart('look', { words: w }); }}
+          onCopy={(o) => { if (!o) return; const op = keepOp(editingRef.current, written.current?.()), made = transformObject(o, { dx: 28, dy: 28 }), add = { kind: 'add', pane: paneId, page, objects: [{ ...made, id: uid('t') }] }; setEditing(null); apply(op ? { kind: 'batch', pane: paneId, page, ops: [op, add] } : add); chooseNew([add.objects[0].id]); }}
+          onDelete={() => { const ed = editingRef.current; setEditing(null); if (ed.existing) apply({ kind: 'remove', pane: paneId, page, ids: [ed.id] }); }}
+          onOut={wordsOut} onStyle={(s) => setTool?.(s)} />
+      )}
+      {editing?.block && (
         <textarea className={`text-editor${editing.block ? ' in-card' : ''}`} autoFocus onFocus={(e) => { if (editing.block) e.target.select(); }} value={editing.text} aria-label="Text on board"
           style={{ left: v.x + editing.x * v.zoom, top: v.y + (editing.y - editing.size) * v.zoom, fontSize: editing.size * v.zoom, ...(editing.block ? { width: editing.w * v.zoom, height: editing.h * v.zoom } : {}), color: editing.block ? editing.color : inkOn(editing.color, dark), fontFamily: editing.font === 'sans' ? 'var(--font)' : 'var(--hand)' }}
           onChange={(e) => setEditing({ ...editing, text: e.target.value })}
@@ -770,6 +864,12 @@ export default function Surface({
       )}
     </div>
   );
+}
+
+// The style several texts share.
+function sameStyle(list) {
+  const all = list.map(styleOf).map((s) => ({ ...s, k: s.k === undefined ? undefined : Math.round(s.size * (s.k || 1)), f: s.f === undefined ? undefined : s.f || s.font, c: s.c === undefined ? undefined : s.c || s.color, size: 1 }));
+  return Object.fromEntries(Object.keys(all[0]).map((k) => [k, all.every((s) => s[k] === all[0][k]) ? all[0][k] : undefined]));
 }
 
 function Objects({ objects, dark, hidden, moving, mediaUrl, editingId }) {
@@ -786,10 +886,11 @@ export function ObjectEl({ o: stored, dark = false, mediaUrl }) {
     const common = { fill: 'none', stroke: o.color, strokeWidth: o.width, strokeLinecap: 'round', strokeLinejoin: 'round' };
     return s.ellipse ? <ellipse {...s.ellipse} {...common} /> : <path d={s.d} {...common} />;
   }
+  if (o.rich) return <g data-id={o.id} data-text dangerouslySetInnerHTML={{ __html: richSvg(o) }} />;
   if (o.type === 'text') {
     const lines = String(o.text).split('\n');
     return (
-      <text x={o.x} y={o.y} fill={o.color} fontSize={o.size} fontFamily={o.font === 'sans' ? 'Manrope, sans-serif' : 'Caveat, cursive'} fontWeight={o.font === 'sans' ? 600 : 700}>
+      <text x={o.x} y={o.y} fill={o.color} fontSize={o.size} fontFamily={familyOf(o.font)} fontWeight={o.font === 'sans' ? 600 : 700}>
         {lines.map((l, i) => <tspan key={i} x={o.x} dy={i ? o.size * 1.2 : 0}>{l || ' '}</tspan>)}
       </text>
     );
