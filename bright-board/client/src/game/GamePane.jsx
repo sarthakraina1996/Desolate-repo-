@@ -1,5 +1,5 @@
 // A game in a pane, for the whole class at the panel: by touch, by mouse or from the keyboard.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import { PaneFrame, PaneError } from '../board/Panes.jsx';
 import { cleanGame, placing, fits, gapsOf, startQuiz, answer, nextQuestion, winners, TEAMS } from '@shared/games.js';
@@ -17,13 +17,16 @@ export default function GamePane(props) {
   const json = JSON.stringify(pane.game), g = useMemo(() => cleanGame(JSON.parse(json || 'null')), [json]);
   const [round, setRound] = useState(0);
   const readOnly = !!pane.locked || store.board?.remoteAccess === 'view';
+  // In a narrow pane both keys are in the three dots only, and the title keeps its room.
+  const face = useRef(null), [wide, setWide] = useState(true);
+  useLayoutEffect(() => { if (!face.current) return undefined; const o = new ResizeObserver(([e]) => setWide(e.contentRect.width >= 760)); o.observe(face.current); return () => o.disconnect(); }, [!g]);
   if (!g) return <PaneFrame {...props} menu={menuExtra}><PaneError message="This game is not in this version of Bright Board." /></PaneFrame>;
   const key = `${pane.id}:${json}`, again = () => { going.delete(key); setRound((n) => n + 1); };
   const Play = g.kind === 'quiz' ? Quiz : g.kind === 'cards' ? Cards : Placing;
   return (
     <PaneFrame {...props} menu={<><button className="menu-item" onClick={again}>Start again</button><button className="menu-item" disabled={readOnly} onClick={onEdit}>Change this game</button>{menuExtra}</>}
-      controls={<><button className="btn ghost sm" onClick={again}><Icon name="refresh" size={20} />Start again</button><button className="btn ghost sm" disabled={readOnly} onClick={onEdit}><Icon name="pencil" size={20} />Change</button></>}>
-      <div className="game" data-testid="game"><Play key={`${key}:${round}`} g={g} id={key} again={again} /></div>
+      controls={wide && <><button className="btn ghost sm" onClick={again}><Icon name="refresh" size={20} />Start again</button><button className="btn ghost sm" disabled={readOnly} onClick={onEdit}><Icon name="pencil" size={20} />Change</button></>}>
+      <div className="game" data-testid="game" ref={face}><Play key={`${key}:${round}`} g={g} id={key} again={again} /></div>
     </PaneFrame>
   );
 }

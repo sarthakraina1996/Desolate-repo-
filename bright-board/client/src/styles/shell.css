@@ -159,3 +159,5 @@ button.side-space:hover { background: var(--lite); }
   .side-item[aria-current] { outline: 3px solid Highlight; outline-offset: -3px; }
   .page-head { border-bottom: 1px solid CanvasText; }
 }
+
+@media (max-width: 75rem) { .start { padding: 1.125rem 1rem; } .start b { font-size: 1.0625rem; } }

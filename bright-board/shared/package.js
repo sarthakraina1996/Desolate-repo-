@@ -24,8 +24,16 @@ export async function sha256(bytes) {
 
 export const extFor = (mime, name = '') => EXT[mime] || (/\.([a-z0-9]{1,8})$/i.exec(name)?.[1] || 'bin').toLowerCase();
 
+// Panes on one board. What is written is always read back: a board with more is refused, not cut short.
+export const MAX_PANES = 100;
 // board: the in-memory board. media: Map(hash → { bytes, mime, name }).
 export async function writePackage(board, { media = new Map(), thumbnails = {}, audience = 'owner', appVersion = '0.1.0', author, leaveOut } = {}) {
+  // A game holds its answers, so a copy for students goes without it.
+  if (audience === 'student') {
+    board = { ...board, panes: board.panes.filter((p) => p.type !== 'game') };
+    if (!board.panes.some((p) => p.type !== 'empty')) throw new PackageError('Only games are left on this board, and a game holds its answers. Add a whiteboard page to share.');
+  }
+  if (board.panes.length > MAX_PANES) throw new PackageError(`A board holds up to ${MAX_PANES} files, experiments and games. Close some to save it.`);
   const files = {};
   const listed = {};
   const add = async (path, bytes) => {
@@ -169,7 +177,7 @@ export async function readPackage(bytes, limits = LIMITS, have) {
   }
 
   const panes = [];
-  for (const p of Array.isArray(m.panes) ? m.panes.slice(0, 8) : []) {
+  for (const p of Array.isArray(m.panes) ? m.panes.slice(0, MAX_PANES) : []) {
     const base = { id: /^[A-Za-z0-9_-]{1,64}$/.test(p.id) ? p.id : uid('pane'), title: String(p.title || 'Pane').slice(0, 120), ...(p.locked === true ? { locked: true } : {}) };
     if (p.type === 'board') {
       const pages = (p.pages || []).map((pg) => ({

@@ -102,6 +102,12 @@ try {
     await btn('Back').click(); await page.locator('.g-kind').filter({ hasText: 'Fill the gaps' }).click(); const t = page.getByLabel('Your text'); await t.fill('Water boils at 100 degrees.'); await t.evaluate((e) => e.setSelectionRange(8, 8)); await btn('Hide this word').click(); assert.equal(await t.inputValue(), 'Water *boils* at 100 degrees.');
     await page.keyboard.press('Escape');
   });
+  await srv.step('In a narrow window the title keeps its room, and every card can be reached', async () => {
+    await play('symbols'); await btn('Start again').waitFor(); await page.setViewportSize({ width: 620, height: 900 }); await btn('Start again').waitFor({ state: 'detached' });
+    const t = await page.locator('.pane-title').first().evaluate((e) => [e.scrollWidth, e.clientWidth]); assert.ok(t[0] <= t[1] + 1, String(t));
+    const h = await game.evaluate((e) => { const v = e.getBoundingClientRect(); return [...e.querySelectorAll('.g-card')].every((c) => c.getBoundingClientRect().bottom <= v.bottom + 1); }); assert.ok(h, 'cards are in sight'); await shot('narrow');
+    await page.setViewportSize({ width: 1440, height: 900 }); await btn('Back').click(); await page.keyboard.press('Escape');
+  });
   await srv.step('Hands-on maths: the clock is turned by hand, and Classes narrows the shelf', async () => {
     await (await openTools(page, 'Maths')).getByRole('button', { name: 'Hands-on' }).click(); const box = page.getByRole('dialog'); await box.getByLabel('Classes').selectOption('senior'); assert.equal(await box.getByTestId('sim-clock').count(), 0); await box.getByLabel('Classes').selectOption('primary'); await box.getByTestId('sim-clock').click(); const sim = page.getByTestId('sim'); await sim.waitFor(); await page.waitForTimeout(400);
     const at = await sim.locator('.sim-stage svg').evaluate((e) => { const m = e.getScreenCTM(); return [[526, 300], [330, 500]].map(([x, y]) => { const p = new DOMPoint(x, y).matrixTransform(m); return [p.x, p.y]; }); });

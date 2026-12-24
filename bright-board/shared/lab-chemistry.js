@@ -226,7 +226,7 @@ const atom = {
 // ---------- the periodic table ----------
 const CW = 53, CH = 48, X0 = 24, Y0 = 26, rowY = (r) => Y0 + (r - 1) * CH + (r > 7 ? -14 : 0);
 const elements = {
-  id: 'elements', name: 'Periodic table', subject: 'All classes', note: 'Atomic masses: IUPAC abridged values. In brackets, the mass number of a long-lived isotope.',
+  id: 'elements', name: 'Periodic table', subject: 'Class 8 to 12', note: 'Atomic masses: IUPAC abridged values. In brackets, the mass number of a long-lived isotope.',
   params: [range('z', 'Atomic number', 1, 118, 1, '', 26)],
   read(p) { const e = ELEMENTS[p.z - 1]; return [['Element', `${e.name} (${e.symbol})`], ['Atomic mass', e.mass], ['Group and period', `${e.group ? `Group ${e.group}` : e.kind}, period ${e.period}`], ['Electrons in shells', e.shells.join(', ')]]; },
   asks: [['Which elements are in the same group as sodium, and why?', 'Lithium, potassium, rubidium, caesium and francium. Each has one outer electron, so they react alike.', { z: 11 }], ['Which metal is liquid at room temperature?', 'Mercury.', { z: 80 }], ['Which non-metal is liquid at room temperature?', 'Bromine.', { z: 35 }]],

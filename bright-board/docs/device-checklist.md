@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.18.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.19.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -112,6 +112,10 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 | B5 | Open B, Maths, Ruler. Draw along its red edge | Draw a straight line, with its length | |
 | B6 | Open B, Science, 3D model, choose one and turn it for a minute | Turn smoothly. Write down if it stutters or stays blank | |
 | B6a | Open B, Science, Chemistry, Titration. Press 5 mL until the colour changes, then try one experiment of your own subject | Show the drawing and its buttons together, readable from the back row. Write down anything a teacher of that subject would correct: ____ | |
+| B6b | Open B, Activities, Pick a name. Paste the names of a class, then press Next name with the class watching | Show each name large enough for the back row, and nobody twice before all have had a turn | |
+| B6c | Open B, Activities, Noise meter. Press Start listening and move the mark until it fits your class | Turn red when the class is too loud, and not before. Write down the mark that worked: ____ | |
+| B6d | Open B, Activities, Games. Play Solid, liquid or gas with two students dragging, then make a quiz of your own | Let a card follow the finger and drop where it belongs. Write down a question or answer that is wrong: ____ | |
+| B6e | Open B, Maths, Hands-on, and choose one for your class. Drag on the drawing | Move under the finger. Write down anything a maths teacher would correct: ____ | |
 | B7 | Open B, Insert, Template and drag a card with Select | Follow your hand, and stay where you drop it | |
 | B8 | Hand the board to a colleague who has not seen it. Ask them to put in a picture, then a second page, without help | Take them to B by themselves. Write down where they got stuck: ____ | |
 | B9 | In Lessons, tap a time in the week, write a title and choose Add and write it. Move a part by its handle with a finger, then Start lesson | Follow the finger, then show the part and its time at the top of the board, readable from the back row | |

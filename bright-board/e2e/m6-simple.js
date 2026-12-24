@@ -8,7 +8,7 @@ import { QUICK_COLOURS } from '../shared/color.js';
 
 toolbar.mode = 'simple';
 const srv = await startServer('simple'), browser = await chromium.launch();
-const errors = [], INKS = QUICK_COLOURS.map((c, i) => `${c.name} ink (${i + 1})`), GROUPS = ['Write', 'Insert', 'Maths', 'Science', 'Class', 'Board', 'Astra'];
+const errors = [], INKS = QUICK_COLOURS.map((c, i) => `${c.name} ink (${i + 1})`), GROUPS = ['Write', 'Insert', 'Maths', 'Science', 'Activities', 'Class', 'Board', 'Astra'];
 try {
   const { ctx, page } = await teacherPage(srv, browser, { viewport: { width: 1440, height: 900 } });
   srv.page = page; page.setDefaultTimeout(8000);
@@ -19,8 +19,8 @@ try {
   const draw = async (x, y) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 120, y + 40, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(120); };
 
   const tray = page.locator('.tray');
-  await srv.step('Home has four plain ways to begin, and nothing to work out', async () => {
-    assert.deepEqual(await page.locator('.start b').allInnerTexts(), ['New board', 'Open a file', 'Experiments', 'Use a template']);
+  await srv.step('Home has five plain ways to begin, and nothing to work out', async () => {
+    assert.deepEqual(await page.locator('.start b').allInnerTexts(), ['New board', 'Open a file', 'Experiments', 'Games', 'Use a template']);
     assert.equal(await page.getByText('Pick up a pen').count(), 0);
     await page.getByRole('button', { name: 'New board' }).click();
     await page.locator('.surface').waitFor();
@@ -57,7 +57,7 @@ try {
     assert.ok(Object.values(inside).every((x) => x.length >= 4 && x.length <= 13), JSON.stringify(inside));
     const all = Object.values(inside).flat();
     assert.equal(new Set(all).size, all.length, 'nothing is in two places');
-    for (const t of ['Highlight', 'Shapes', 'Text', 'Together', 'Undo', 'File', 'Look up', 'Cut out', 'Calculator', 'Ruler', 'Chemistry', 'Physics', 'Biology', 'Periodic table', '3D model', 'Lesson plan', 'Timer', 'Live studio', 'Split', 'Background', 'All pages', 'Save and share', 'Display', 'Keyboard', 'Ask Astra']) assert.ok(all.includes(t), `${t}: ${all}`);
+    for (const t of ['Highlight', 'Shapes', 'Text', 'Together', 'Undo', 'File', 'Look up', 'Cut out', 'Calculator', 'Ruler', 'Chemistry', 'Physics', 'Biology', 'Periodic table', '3D model', 'Lesson plan', 'Timer', 'Pick a name', 'Make groups', 'Games', 'Noise meter', 'Live studio', 'Split', 'Background', 'All pages', 'Save and share', 'Display', 'Keyboard', 'Ask Astra']) assert.ok(all.includes(t), `${t}: ${all}`);
     await tray.getByRole('button', { name: 'Put the tools away' }).click();
     assert.equal(await dock.count(), 0, 'and the board is clear again');
   });
@@ -135,7 +135,7 @@ try {
     await page.locator('.launcher').focus(); await page.keyboard.press('Enter');
     assert.equal(await focused(), 'Write');
     await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); assert.equal(await focused(), 'Maths'); await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.activeElement.closest('.tray')); assert.equal(await focused(), 'Calculator');
+    await page.waitForFunction(() => document.activeElement.closest('.tray')); assert.equal(await focused(), 'Hands-on');
     await page.keyboard.press('Escape'); assert.equal(await tray.count(), 0); assert.match(await focused(), /^Bright Board tools/);
   });
   await srv.step('A student’s B has no lesson plans, and no Astra it may not use', async () => {

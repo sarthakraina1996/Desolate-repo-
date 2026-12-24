@@ -21,15 +21,12 @@ export default function Ideas({ onOpen, busy }) {
       <div className="spread"><h2 className="h2">Ideas for your class</h2>
         <div className="seg" role="group" aria-label="Which classes do you teach?">{Object.entries(LEVELS).map(([k, [l]]) => <button key={k} aria-pressed={k === level} onClick={() => { setLevel(k); keepLevel(k); }}>{l}</button>)}</div></div>
       <div className="idea-row">
-        {[...maths, ...fill, ...science].map((s) => (
-          <button key={s.id} className="idea" disabled={busy} onClick={() => onOpen(`sim:${s.id}`, s.name)}>
-            <span className={`idea-pic ${TINT[s.area]}`} aria-hidden="true"><svg viewBox="0 0 1000 600" dangerouslySetInnerHTML={{ __html: s.draw(simParams(s), s.area === 'Chemistry' ? 6 : 0.7) }} /></span>
-            <b>{s.name}</b><span>{s.area}</span>
-          </button>))}
-        {games.map((r) => (
-          <button key={r.id} className="idea" disabled={busy} onClick={() => onOpen(`game:${r.id}`, r.title)}>
-            <span className="idea-pic honey" aria-hidden="true"><Icon name={GAMES[r.game.kind].icon} size={52} /></span>
-            <b>{r.title}</b><span>Game: {GAMES[r.game.kind].name.toLowerCase()}</span>
+        {/* A narrow tablet shows the first three: some maths, some science and a game. */}
+        {[maths[0], science[0] || fill[0], games[0], science[1] || fill.at(-1), games[1]].filter(Boolean).map((x) => (
+          <button key={x.id} className="idea" disabled={busy} onClick={() => (x.game ? onOpen(`game:${x.id}`, x.title) : onOpen(`sim:${x.id}`, x.name))}>
+            {x.game ? <span className="idea-pic honey" aria-hidden="true"><Icon name={GAMES[x.game.kind].icon} size={52} /></span>
+              : <span className={`idea-pic ${TINT[x.area]}`} aria-hidden="true"><svg viewBox="0 0 1000 600" dangerouslySetInnerHTML={{ __html: x.draw(simParams(x), x.area === 'Chemistry' ? 6 : 0.7) }} /></span>}
+            <b>{x.title || x.name}</b><span>{x.game ? `Game: ${GAMES[x.game.kind].name.toLowerCase()}` : x.area}</span>
           </button>))}
       </div>
     </section>

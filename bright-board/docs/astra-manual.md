@@ -23,7 +23,9 @@ backup leaves out the server's secret, which has to be kept separately.
 
 ## The start page
 
-Four buttons begin your work: New board, Open a file, Experiments and Use a template. Under them are your next lesson,
+Five buttons begin your work: New board, Open a file, Experiments, Games and Use a template. Ideas for your class shows a few
+experiments, hands-on maths activities and games for the classes you choose: 1 to 5, 6 to 8 or 9 to 12. They change each day,
+and one touch opens one on a new board. Between them are your next lesson,
 and Resume board, which opens the board you used last; a class that is live now is shown there to join. In a school, a
 teacher also sees work waiting to be marked, and a student the work due next. Below are your recent boards. A file can
 also be dropped anywhere on the page. The menu at the side goes to My
@@ -33,15 +35,16 @@ for administrators. Your drives, for Google Drive and OneDrive, is on the My boa
 ## Find a tool with B
 
 A board is only a board: white, with B, the button with the BR logo, in the corner. A pen or a finger writes at once. For anything else,
-press B and choose Write, Insert, Maths, Science, Class (Meeting in a company), Board or Astra. The tools of that group
+press B and choose Write, Insert, Maths, Science, Activities, Class (Meeting in a company), Board or Astra. The tools of that group
 come up in a tray at the bottom of the board, one group at a time. Close, at the end of the tray, puts them away and gives you the pen
 back. At the top of B are Home, the name of the board, and whether it is saved.
 
 - Write: pen, highlighter, eraser, colours, shapes, text, select, undo and redo; under More, laser, move view, pen settings and Together.
 - Insert: file, image, template, sticky note, look up, cut out, dictate and a second whiteboard.
-- Maths: calculator, solve, equation, graph, ruler, protractor and compass.
+- Maths: hands-on activities, calculator, solve, equation, graph, ruler, protractor and compass.
 - Science: experiments in chemistry, physics and biology, the periodic table and 3D models.
-- Class: lesson plan, timer, quiz, roll call, chat, homework, actions and Live studio.
+- Activities: pick a name, make groups, games, timer, signs, noise meter, scores and dice.
+- Class: lesson plan, quiz, roll call, chat, homework, actions and Live studio.
 - Board: new page, all pages, background, split, save and share, full toolbar, keyboard and display.
 - Astra: ask, summarise, write a quiz, diagram and research.
 
@@ -166,6 +169,40 @@ shows the answer. In the three dots, Put this picture on a whiteboard lets you w
 
 The experiments are models with stated limits. A subject expert has not reviewed them, and they do not replace the safety rules of a real laboratory.
 
+## Hands-on maths
+
+Press B, Maths, Hands-on. Fourteen activities open beside the whiteboard, and most are worked by dragging: tell the time, hundreds, tens and
+ones, jumps on a number line, fractions side by side, multiplying with rows, area and perimeter, equations on a balance, angles of
+a triangle, Pythagoras, why the area of a circle is πr², angles in a circle, sine and cosine, a quadratic, and coins, dice and chance. Classes, at
+the top of the list, leaves only what suits classes 1 to 5, 6 to 8 or 9 to 12. A maths teacher has not reviewed them yet.
+
+## Names, groups and other class tools
+
+Press B, Activities. Each tool is a card on top of the board. Drag it by its top bar, or move it with the arrow keys; the cross or Escape puts it away.
+
+- Pick a name: add a class once by pasting its names, one on each line. Everyone gets a turn before anyone gets a second one. Someone away
+  leaves out who is absent today.
+- Make groups: choose how many groups, or how many in each. Mix again changes them, and Put on the board makes a note for each group.
+- Timer: counts down, or up as a stopwatch, with a sound at the end. The arrows make it fill the board.
+- Signs: a traffic light for stop, get ready and go, and signs for listen, silent, whisper, partner, group and hands up.
+- Noise meter: shows whether the class is louder than the mark you set. It compares loudness and does not measure decibels. The sound is
+  never recorded or sent.
+- Scores: points for up to six teams. Dice: one to three dice, or a coin.
+
+Class lists you type stay on this device. They are not sent to the server, not saved in a board, and not shared with your other devices. These cards are
+not shown to people who join a live class.
+
+## Games
+
+Press B, Activities, Games, or Games on the start page. Six kinds can be made from your own words: Team quiz, Sort into groups, Match pairs, Put in
+order, Fill the gaps and Turn the cards. Ten are ready to play, and Change makes your own copy of one.
+
+A card is dragged to its place, or touched and then its place touched. A wrong one comes back. In a team quiz up to four teams take
+turns, and a miss passes the question on. In Fill the gaps, touch a word in your text and press Hide this word.
+
+A game is kept with its board. Start again deals the cards anew. A game holds its answers, so it is left out of a student copy and of homework. A full
+copy of the board has them. Games are played at the board; students do not play them on their own devices.
+
 ## Drawings and models
 
 A DXF opens to scale with its layers; Measure gives lengths in the drawing's units. A picture can be
@@ -194,6 +231,9 @@ the app used without an account, boards are on this device only. Share → Save 
 organisation has set it up, you can connect your own Google Drive or OneDrive and keep a copy of a
 board there; Bright Board can see only the files it made, and never replaces a copy changed elsewhere
 without asking.
+
+A file on a board, such as a book, is sent and stored once; after that only the writing goes up. Older versions thin out: the last 20 are always
+kept, then one for each ten minutes of the last day, one a day for 30 days, and after that one a week.
 
 ## Live sessions
 

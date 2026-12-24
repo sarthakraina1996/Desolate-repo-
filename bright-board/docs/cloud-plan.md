@@ -42,12 +42,9 @@ which needs a stronger server of its own.
 
 ## To fix in Bright Board first
 
-1. **Automatic saves take far too much space. This must be fixed before any school uses the server.**
-   While someone writes, the whole board goes to the server about every 5 seconds, files included, and every copy
-   is kept. Measured: 40 seconds of writing beside a small PDF made 10 more full copies. With a 10 MB book that works out at
-   about 120 MB a minute, so the 1 GB each person has by default would be full in under ten minutes of writing. After that
-   the work stays on the device and no longer goes up. The fix: send each
-   file once and after that only the writing, and thin old copies out (all from today, then one a day, then one a week).
+1. **Done in 0.19.0: automatic saves took far too much space.** Each file is now sent and stored once, and after that only
+   the writing goes up, at most every 10 seconds. Old versions thin out by themselves. Measured with a small 39 KB book: two later saves sent
+   2.3 KB together, where each used to send the whole book.
 2. **The backup copies everything every night.** It should send only what is new, encrypted before it leaves.
 3. **A setup kit.** One script that installs Bright Board, the https certificate, a restart after a fault, the nightly
    backup, a warning by email when the server is down or nearly full, and an update that can be undone.

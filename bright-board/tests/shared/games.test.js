@@ -53,5 +53,14 @@ test('the team quiz: a miss passes on, the first turn moves, and the last wrong 
 test('a game travels in the board file, and a broken one is left out', async () => {
   const b = newBoard({ title: 'Games' }); for (const r of READY.slice(0, 6)) b.panes.push({ id: `pane_${r.id}`, type: 'game', title: r.title, game: r.game });
   const back = (await readPackage(await writePackage(b))).board; assert.deepEqual(back.panes.slice(1).map((p) => p.game), READY.slice(0, 6).map((r) => r.game));
+  // Answers never go into a copy for students.
+  const given = await writePackage(b, { audience: 'student' }), seen = await readPackage(given); assert.deepEqual(seen.board.panes.map((p) => p.type), ['board']); assert.ok(!seen.board.layout.order.some((id) => /pane_(science|states|leaf)/.test(id)));
+  const { unzipSync, strFromU8 } = await import('fflate'); assert.ok(!Object.values(unzipSync(given)).some((f) => strFromU8(f).includes('Hydrogen')));
+  await assert.rejects(writePackage({ ...b, panes: b.panes.slice(1) }, { audience: 'student' }), /holds its answers/);
   b.panes = [b.panes[0], { id: 'pane_x', type: 'game', title: 'x', game: { kind: 'quiz', items: [] } }]; assert.equal((await readPackage(await writePackage(b))).board.panes.length, 1);
+});
+test('a board with many files, experiments and games comes back whole', async () => {
+  const b = newBoard({ title: 'A full week' }); for (let i = 0; i < 30; i++) b.panes.push({ id: `pane_g${i}`, type: 'game', title: `Game ${i}`, game: READY[i % READY.length].game }); b.layout.order = b.panes.map((p) => p.id);
+  const back = (await readPackage(await writePackage(b))).board; assert.equal(back.panes.length, 31); assert.deepEqual(back.layout.order, b.layout.order);
+  while (b.panes.length <= 100) b.panes.push({ ...b.panes[1], id: `pane_h${b.panes.length}` }); await assert.rejects(writePackage(b), /up to 100/);
 });

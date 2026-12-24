@@ -252,6 +252,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   }, [board, profile, box.width]);
 
   const placePane = useCallback((pane, slotId) => {
+    if (store.board.panes.filter((p) => p.type !== 'empty').length >= 90) { toast('This board is full. Close a file, experiment or game first.', undefined, 6000); return; }
     store.change((b) => {
       const order = b.layout.order;
       const target = slotId || order.slice(0, LAYOUTS[b.layout.kind].panes).find((id) => b.panes.find((x) => x.id === id)?.type === 'empty');
