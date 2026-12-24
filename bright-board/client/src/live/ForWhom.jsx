@@ -13,7 +13,7 @@ export const whenLine = (iso) => (iso ? new Date(iso).toLocaleString(undefined, 
 // Everyone who can be chosen, and whom the last session was for.
 export function useWho() {
   const [who, setWho] = useState(null);
-  useEffect(() => { get('/api/live/people').then(setWho, (e) => setWho({ people: [], groups: [], last: null, mail: 'none', error: e.message })); }, []);
+  useEffect(() => { get('/api/live/people').then(setWho, (e) => setWho({ people: [], groups: [], last: null, lastPicked: null, mail: 'none', error: e.message })); }, []);
   return who;
 }
 // base: a session being changed, or what a lesson already says.
@@ -22,9 +22,7 @@ export function firstChoice(who, base, group) {
   if (base?.people?.length) return { mode: 'some', groups: base.groups || [], people: base.people };
   if (base?.groups?.length) return { mode: 'groups', groups: base.groups, people: [] };
   const known = (g) => who.groups.find((x) => same(x.name, g))?.name;
-  const last = who.last;
-  if (last?.people?.length) return { mode: 'some', groups: last.groups, people: last.people.filter((id) => who.people.some((p) => p.id === id)) };
-  const groups = [...new Set((last?.groups || (group ? [group] : [])).map(known).filter(Boolean))];
+  const groups = [...new Set((who.last?.groups || (group ? [group] : [])).map(known).filter(Boolean))];
   if (groups.length) return { mode: 'groups', groups, people: [] };
   if (who.groups.length) return { mode: 'groups', groups: who.groups.length === 1 ? [who.groups[0].name] : [], people: [] };
   return { mode: 'org', groups: [], people: [] };
@@ -46,7 +44,7 @@ export function ForWhom({ who, value: v, onChange, org, title = 'Who is it for?'
   const look = only || (v.mode === 'some' && v.groups[0]) || null;
   const list = who.people.filter((p) => (find ? p.name.toLowerCase().includes(find.trim().toLowerCase()) : !look || look === '*' || (p.group && same(p.group, look))));
   const tick = (id, on) => onChange({ ...v, people: on ? [...v.people, id] : v.people.filter((x) => x !== id) });
-  const last = who.last?.people?.length && who.last;
+  const last = who.lastPicked?.people.length && who.lastPicked;
   return (
     <section className="for-whom" aria-labelledby="fw-title" data-testid="for-whom">
       <h3 className="as-h" id="fw-title">{title}</h3>
@@ -55,7 +53,7 @@ export function ForWhom({ who, value: v, onChange, org, title = 'Who is it for?'
       {v.mode === 'some' && <>
         <div className="fw-find">
           <label className="find"><Icon name="search" size={20} /><input type="search" placeholder="Find a name" aria-label="Find a name" value={find} onChange={(e) => setFind(e.target.value)} /></label>
-          {groups.length > 1 && <select className="select" aria-label="Class to choose from" value={look || '*'} onChange={(e) => { setOnly(e.target.value); setFind(''); }}><option value="*">Everyone</option>{groups.map((g) => <option key={g.name} value={g.name}>{g.name}</option>)}</select>}
+          {groups.length > 1 && <select className="select" aria-label="Class to choose from" value={find ? '*' : look || '*'} onChange={(e) => { setOnly(e.target.value); setFind(''); }}><option value="*">Everyone</option>{groups.map((g) => <option key={g.name} value={g.name}>{g.name}</option>)}</select>}
           {last && last.people.some((id) => !v.people.includes(id)) && <button type="button" className="linkbtn" onClick={() => onChange({ ...v, people: last.people.filter((id) => who.people.some((p) => p.id === id)) })}>Same {last.people.length} as “{last.title}”</button>}
         </div>
         <fieldset className="as-people"><legend>{v.people.length ? `${v.people.length} chosen` : 'Tick who it is for'}</legend>
@@ -116,7 +114,7 @@ export function WhatsAppList({ sessionId, text, onClose }) {
 
 // What someone has been told about sessions, on their own start page until they put it away.
 const SAYS = { new: 'invited you', changed: 'changed the time or details', reminder: 'reminds you', cancelled: 'cancelled this' };
-export function Notices({ offline, go }) {
+export function Notices({ offline, go, join = true }) {
   const [list, setList] = useState([]);
   useEffect(() => {
     if (offline) return undefined;
@@ -132,7 +130,7 @@ export function Notices({ offline, go }) {
         <article key={n.id} className={`told-card ${n.kind}`} data-testid="told-card">
           <span className="told-ic"><Icon name={n.kind === 'cancelled' ? 'close' : 'calendar'} /></span>
           <div className="grow"><b>{n.session.title}</b><span>{n.session.host} {SAYS[n.kind]}{n.session.scheduledFor ? ` · ${whenLine(n.session.scheduledFor)}` : ''}</span></div>
-          {n.kind !== 'cancelled' && n.session.status === 'live' && <button className="btn primary" onClick={() => { away(n); go(`/live/${n.session.id}`); }}>Join now</button>}
+          {join && n.kind !== 'cancelled' && n.session.status === 'live' && <button className="btn primary" onClick={() => { away(n); go(`/live/${n.session.id}`); }}>Join now</button>}
           <button className="btn" onClick={() => away(n)}>OK</button>
         </article>
       ))}

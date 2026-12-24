@@ -160,8 +160,7 @@ try {
     const dlg = teacher.getByRole('dialog', { name: 'Audience view' });
     await dlg.getByRole('img', { name: /Audience view of Whiteboard/ }).waitFor();
     await dlg.getByRole('list', { name: 'Discord steps' }).getByText('Go Live').waitFor();
-    await dlg.getByRole('tab', { name: 'YouTube Live' }).click();
-    await dlg.getByText('Bright Board does not stream to YouTube itself yet.').waitFor();
+    assert.equal(await dlg.getByRole('tab', { name: 'YouTube Live' }).count(), 0, 'YouTube has its own way, under Go live');
     await dlg.getByRole('tab', { name: 'Zoom' }).click();
     await teacher.waitForTimeout(300);
     await shot(teacher, 'm3-13-audience-dialog.png');

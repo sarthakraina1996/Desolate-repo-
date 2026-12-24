@@ -35,7 +35,7 @@ try {
     await teacher.goto(`${srv.base}/live`);
     await teacher.getByRole('button', { name: 'New session' }).click();
     await teacher.getByRole('textbox', { name: 'Title' }).fill('Fractions review');
-    await teacher.getByRole('textbox', { name: /^Classes or teams/ }).fill('7A');
+    await teacher.locator('.as-chip[aria-pressed="true"]', { hasText: '7A' }).waitFor();
     await teacher.getByRole('button', { name: 'Create session' }).click();
     await teacher.getByRole('dialog', { name: 'Fractions review' }).getByRole('button', { name: 'Done' }).click();
     sessionId = db.prepare("SELECT id FROM live_sessions WHERE title = 'Fractions review'").get().id;

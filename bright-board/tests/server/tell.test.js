@@ -56,7 +56,7 @@ test('a session for a whole class tells that class and nobody else, once', async
   const st = (await tara.get(`/api/live/sessions/${r.data.session.id}/told`)).data;
   assert.deepEqual(st, { told: 2, seen: 1, email: { queued: 0, sent: 2, failed: 0 }, people: 2 });
   // Next time the same class is offered first.
-  assert.deepEqual((await tara.get('/api/live/people')).data.last, { title: 'Light', groups: ['7A'], people: null });
+  assert.deepEqual((await tara.get('/api/live/people')).data.last, { title: 'Light', groups: ['7A'] });
 });
 
 test('a session for some people is closed to the rest of the class', async () => {

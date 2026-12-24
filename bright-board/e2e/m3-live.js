@@ -36,13 +36,15 @@ try {
     await teacher.getByText('No sessions yet').waitFor();
     await teacher.getByRole('button', { name: 'New session' }).click();
     await teacher.getByRole('textbox', { name: 'Title' }).fill('Light and prisms');
-    await teacher.getByRole('textbox', { name: /^Classes or teams/ }).fill('7A');
+    await teacher.locator('.as-chip[aria-pressed="true"]', { hasText: '7A' }).waitFor(); // one class of theirs: already chosen
+    await teacher.getByText('Room rules').click();
     // Peer private chat and guests are off by organisation policy.
     assert.equal(await teacher.locator('option[value="everyone"]', { hasText: 'Between participants' }).evaluate((o) => o.disabled), true, 'peer option');
     assert.equal(await teacher.getByLabel(/Allow guests/).isDisabled(), true, 'guests');
     await teacher.getByRole('button', { name: 'Create session' }).click();
     const dlg = teacher.getByRole('dialog', { name: 'Light and prisms' });
     await dlg.waitFor();
+    await dlg.getByRole('button', { name: 'Links and room rules' }).click();
     await dlg.getByRole('button', { name: 'Create link' }).click();
     memberLink = await dlg.getByLabel('New join link').inputValue();
     assert.match(memberLink, /\/join\/[\w-]{40,}$/);

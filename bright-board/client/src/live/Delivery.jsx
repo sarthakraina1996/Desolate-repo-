@@ -114,18 +114,8 @@ export function ShareDialog({ recording, policy, onClose }) {
     toast(d.failed ? `${d.sent} sent, ${d.failed} failed. You can retry the failed ones.` : `Sent to ${d.sent} ${d.sent === 1 ? 'person' : 'people'}.`);
   });
 
-  return (
-    <Dialog title={wa ? 'Send it on WhatsApp' : alone ? 'Send the recording' : share ? 'Share the recording' : 'Before you share'} wide onClose={onClose} footer={share ? <>{wa && <button className="btn" onClick={() => setWa(false)}>Back</button>}<button className="btn primary" onClick={onClose}>Done</button></> : <>
-      <button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn primary" onClick={create} disabled={busy || (alone && !w)} data-testid="create-share">{alone ? <>Next<Icon name="next" /></> : <><Icon name="link" />Create secure link</>}</button>
-    </>}>
-      {!share ? (
-        <div className="stack" style={{ gap: '1rem' }}>
-          <div className="share-summary">
-            <Icon name="play" size={28} />
-            <div><b>{recording.title}</b><span className="sub">{fmtDuration(recording.durationMs)} · {fmtBytes(recording.sizeBytes)}</span></div>
-          </div>
-          {alone && <ForWhom who={who} value={w} onChange={setW} title="Who gets it?" link={!!policy?.shareLinks} />}
+  const rules = (
+    <>
           {!linkOnly && <fieldset className="rules">
             <legend>{alone ? 'Opening it' : 'Who can open it'}</legend>
             <label className="check"><input type="radio" name="access" checked={opts.access === 'members'} onChange={() => setOpts({ ...opts, access: 'members' })} /><span>{alone ? 'They sign in' : 'People invited to this session'}<span className="hint">They sign in with their Bright Board account to watch.</span></span></label>
@@ -138,6 +128,21 @@ export function ShareDialog({ recording, policy, onClose }) {
             </label>
             <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={opts.allowDownload} onChange={(e) => setOpts({ ...opts, allowDownload: e.target.checked })} /><span>Allow download<span className="hint">Downloaded copies cannot be recalled later.</span></span></label>
           </div>
+    </>
+  );
+  return (
+    <Dialog title={wa ? 'Send it on WhatsApp' : alone ? 'Send the recording' : share ? 'Share the recording' : 'Before you share'} wide onClose={onClose} footer={share ? <>{wa && <button className="btn" onClick={() => setWa(false)}>Back</button>}<button className="btn primary" onClick={onClose}>Done</button></> : <>
+      <button className="btn" onClick={onClose}>Cancel</button>
+      <button className="btn primary" onClick={create} disabled={busy || (alone && !w)} data-testid="create-share">{alone ? <>Next<Icon name="next" /></> : <><Icon name="link" />Create secure link</>}</button>
+    </>}>
+      {!share ? (
+        <div className="stack" style={{ gap: '1rem' }}>
+          <div className="share-summary">
+            <Icon name="play" size={28} />
+            <div><b>{recording.title}</b><span className="sub">{fmtDuration(recording.durationMs)} · {fmtBytes(recording.sizeBytes)}</span></div>
+          </div>
+          {alone && <ForWhom who={who} value={w} onChange={setW} title="Who gets it?" link={!!policy?.shareLinks} />}
+          {alone ? <details className="more-rules"><summary>{linkOnly || opts.access === 'link' ? 'Opens without signing in' : 'They sign in to watch'} · {EXPIRY.find(([h]) => h === opts.expiresInHours)[1]}{opts.allowDownload ? ' · download allowed' : ''}</summary><div className="rules-in">{rules}</div></details> : rules}
           <ErrorText>{error}</ErrorText>
         </div>
       ) : wa ? <WhatsAppList sessionId={recording.sessionId} text={message} /> : (

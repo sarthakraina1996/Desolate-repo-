@@ -55,7 +55,7 @@ export default function Live({ me, refresh, offline, onSignOut }) {
         {host && <button className="btn primary" onClick={() => setCreating(true)} disabled={offline}><Icon name="plus" />New session</button>}
         </>} lead={<>{host ? 'Private classrooms and meetings. People join with their own account; guests only through a link you create.' : 'Sessions you are invited to appear here. Join when the host starts.'}</>} />
         <ErrorText>{error}</ErrorText>
-        <Notices offline={offline} go={go} />
+        <Notices offline={offline} go={go} join={false} />
         {sessions === null ? <p className="muted" style={{ padding: '2rem 0' }}>Loading…</p>
           : sessions.length === 0 ? (
             <section className="card empty" style={{ marginTop: '2rem' }}>
@@ -130,7 +130,7 @@ export function SessionForm({ me, policy, session, defaults, boardId, onClose, o
   const [email, setEmail] = useState(() => { try { return localStorage.getItem(EMAIL_KEY) === '1'; } catch { return false; } });
   const [tell, setTell] = useState(true);
   const set = (k) => (e) => setV({ ...v, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
-  const { busy, error, run } = useAction();
+  const { busy, error, setError, run } = useAction();
   const people = chosenIn(who, w), mails = people.filter((p) => p.email).length;
   // Changing the room rules is nobody’s news; a new time or other people are.
   const news = !session || touched || v.scheduledFor !== (session.scheduledFor ? toLocalInput(session.scheduledFor) : '') || v.title !== session.title;
@@ -157,7 +157,7 @@ export function SessionForm({ me, policy, session, defaults, boardId, onClose, o
       <Field label="Starts" hint={boardId ? 'It starts now. Give a time only if you are planning ahead.' : 'Leave empty to start it whenever you are ready.'}>
         <input className="input" type="datetime-local" value={v.scheduledFor} onChange={set('scheduledFor')} />
       </Field>
-      <ForWhom who={who} value={w} org={u.tenant?.name} onChange={(n) => { setTouched(true); setW(n); }} />
+      <ForWhom who={who} value={w} org={u.tenant?.name} onChange={(n) => { setTouched(true); setW(n); setError(''); }} />
       {w && w.mode !== 'links' && news && people.length > 0 && (
         <section className="tell" aria-label="Telling them">
           {session ? <label className="check"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} data-testid="tell-change" /><span>Tell them about the change</span></label>
@@ -298,7 +298,7 @@ function Ready({ session: s, told, onClose, onMore }) {
   return (
     <Dialog title={wa ? 'Send it on WhatsApp' : s.title} wide onClose={onClose} footer={<>{wa && <button className="btn" onClick={() => setWa(false)}>Back</button>}<button className="btn primary" onClick={onClose}>Done</button></>}>
       {wa ? <WhatsAppList sessionId={s.id} text={invitation(s)} /> : (
-        <div className="ready" data-testid="session-ready">
+        <div className="sess-ready" data-testid="session-ready">
           <p className="ready-when"><Icon name="calendar" /><b>{s.scheduledFor ? whenLine(s.scheduledFor) : 'Ready when you are'}</b></p>
           {told ? <ul className="ready-list">
             <li><Icon name="check" size={20} />{told.told} {told.told === 1 ? 'person sees' : 'people see'} it on their start page</li>

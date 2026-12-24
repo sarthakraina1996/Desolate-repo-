@@ -23,9 +23,11 @@ export function createNotices({ db, config, accounts, live, mailer, storage }) {
       .map((p) => ({ id: p.id, name: p.name, group: p.grp || null, role: p.role, email: !!p.hasEmail, phone: !!p.hasPhone }));
     const known = new Map();
     for (const p of list) if (p.group) { const k = p.group.toLowerCase(); if (!known.has(k)) known.set(k, { name: p.group, count: 0 }); known.get(k).count += 1; }
-    const s = db.prepare("SELECT * FROM live_sessions WHERE host_id = ? AND solo = 0 AND audience = 'groups' AND groups <> '[]' ORDER BY created_at DESC LIMIT 1").get(u.id);
-    const last = s && { title: s.title, groups: json(s.groups, []), people: s.only_invited ? live.invitedIds(s.id) : null };
-    return { people: list, groups: [...known.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), last: last || null, mail: mailer.transport };
+    // The last whole class is what a new session most often wants again; the last few people picked are
+    // offered beside it, never taken by themselves.
+    const latest = (picked) => db.prepare(`SELECT * FROM live_sessions WHERE host_id = ? AND solo = 0 AND cancelled_at IS NULL AND audience = 'groups' AND only_invited = ? ${picked ? '' : "AND groups <> '[]'"} ORDER BY created_at DESC LIMIT 1`).get(u.id, picked);
+    const c = latest(0), few = latest(1);
+    return { people: list, groups: [...known.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), last: c ? { title: c.title, groups: json(c.groups, []) } : null, lastPicked: few ? { title: few.title, people: live.invitedIds(few.id) } : null, mail: mailer.transport };
   }
 
   // ---------- telling ----------

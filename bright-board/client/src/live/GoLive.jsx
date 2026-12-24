@@ -22,10 +22,10 @@ const NEEDS = { class: 1, youtube: 1, other: 1 };
 
 export function PlacesGrid({ onPick, busy, liveNow }) {
   return (
-    <div className="places">
+    <div className="go-places">
       {PLACES.map(([k, pic, name, text, tint]) => {
         const off = ALONE && NEEDS[k];
-        return <button key={k} type="button" className="place" disabled={busy || off} onClick={() => onPick(k)}>
+        return <button key={k} type="button" className="go-place" disabled={busy || off} onClick={() => onPick(k)}>
           <span className={`tinted ${tint}`}><Pic name={pic} size={40} /></span>
           <span><b>{name}</b><span>{off ? 'Needs your school’s Bright Board server' : k === 'class' && liveNow ? 'You are live now' : text}</span></span>
         </button>;
