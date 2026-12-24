@@ -6,6 +6,7 @@ import { onPaper } from '@shared/paper.js';
 import { isBlock, blockSvg } from '@shared/cards.js';
 import { getMedia } from '../lib/idb.js';
 import { saveBlob } from '../lib/download.js';
+import { boardFonts } from '../lib/svg-fonts.js';
 import { strokePath, shapeSvg, unionBounds, paperArt } from './ink.js';
 import { ensureMaths, mathsEngine, mathsSvg } from '../maths/render.js';
 
@@ -39,17 +40,35 @@ export async function buildPackage(board, owner, { author, audience = 'owner', t
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-async function dataUrl(blob) {
+export async function dataUrl(blob) {
   return new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
 }
 
 // A standalone SVG of one whiteboard page, cropped to its content with a margin.
-export async function pageSvg(pane, owner, { pad = 48 } = {}) {
-  const objects = pane.type === 'board' ? pane.pages[pane.page].objects : layerOf(pane, pane.page);
+// at: another page than the one last shown. media: where its pictures come from, when not this device's store.
+// fonts: draw writing in the board's own typefaces, for a picture shown or saved as one.
+export async function pageSvg(pane, owner, { pad = 48, at = pane.page, media, fonts = false } = {}) {
+  const objects = pane.type === 'board' ? pane.pages[at].objects : layerOf(pane, at);
   const b = unionBounds(objects) || { x: 0, y: 0, w: 800, h: 600 };
   const box = { x: b.x - pad, y: b.y - pad, w: Math.max(320, b.w + 2 * pad), h: Math.max(240, b.h + 2 * pad) };
-  const bg = pane.type === 'board' ? pane.pages[pane.page].background : 'plain';
+  const bg = pane.type === 'board' ? pane.pages[at].background : 'plain';
   const { pat, dark, bg: colour } = paperArt(bg);
+  const parts = await drawn(objects, { dark, find: media || ((h) => getMedia(owner, h)) });
+  const style = fonts ? `<style>${await boardFonts()}</style>` : '';
+  const defs = pat ? `<defs><pattern id="p" width="${pat.size}" height="${pat.h}" patternUnits="userSpaceOnUse">${pat.svg}</pattern></defs>` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${Math.round(box.w)}" height="${Math.round(box.h)}">${style}${defs}<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="${colour}"/>${pat ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#p)"/>` : ''}${parts.join('')}</svg>`;
+  return { svg, width: box.w, height: box.h };
+}
+
+// A page of a file with what is written on it: picture is the page itself, as a data URL.
+export async function fileSvg({ picture, width, height }, objects, find) {
+  const parts = await drawn(objects, { dark: false, find });
+  const b = unionBounds(objects), x = Math.min(0, b?.x ?? 0), y = Math.min(0, b?.y ?? 0); // notes may run over the edge of the page
+  const w = Math.max(width, b ? b.x + b.w : 0) - x, h = Math.max(height, b ? b.y + b.h : 0) - y;
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${await boardFonts()}</style><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/><image href="${picture}" width="${width}" height="${height}"/>${parts.join('')}</svg>`, width: w, height: h };
+}
+
+async function drawn(objects, { dark, find }) {
   const parts = [];
   if (objects.some((o) => o.type === 'math' || o.type === 'graph')) await ensureMaths();
   for (const stored of objects) {
@@ -65,13 +84,11 @@ export async function pageSvg(pane, owner, { pad = 48 } = {}) {
       const fam = o.font === 'sans' ? 'Manrope, Arial, sans-serif' : 'Caveat, Segoe Print, cursive';
       parts.push(`<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="${fam}" font-weight="${o.font === 'sans' ? 600 : 700}">${String(o.text).split('\n').map((l, i) => `<tspan x="${o.x}" dy="${i ? o.size * 1.2 : 0}">${esc(l) || ' '}</tspan>`).join('')}</text>`);
     } else if (o.type === 'image') {
-      const m = await getMedia(owner, o.media);
+      const m = await find(o.media);
       if (m) parts.push(`<image href="${await dataUrl(m.blob)}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" preserveAspectRatio="none"/>`);
     }
   }
-  const defs = pat ? `<defs><pattern id="p" width="${pat.size}" height="${pat.h}" patternUnits="userSpaceOnUse">${pat.svg}</pattern></defs>` : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${Math.round(box.w)}" height="${Math.round(box.h)}">${defs}<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="${colour}"/>${pat ? `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="url(#p)"/>` : ''}${parts.join('')}</svg>`;
-  return { svg, width: box.w, height: box.h };
+  return parts;
 }
 
 export async function svgToPng(svg, width, height, scale = 2) {

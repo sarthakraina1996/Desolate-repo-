@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.15.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.16.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -110,7 +110,9 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 | B8 | Hand the board to a colleague who has not seen it. Ask them to put in a picture, then a second page, without help | Take them to B by themselves. Write down where they got stuck: ____ | |
 | B9 | In Lessons, tap a time in the week, write a title and choose Add and write it. Move a part by its handle with a finger, then Start lesson | Follow the finger, then show the part and its time at the top of the board, readable from the back row | |
 | B10 | In Lessons, rest a finger on a lesson for a moment, then drag it to another day. Then swipe over the week | Move the lesson with the finger and drop it where you let go; the swipe only scrolls | |
-| B11 | Leave a board open for an hour with something written each few minutes | Stay quick. Note a hot device or a slow pen | |
+| B11 | With a teacher and a student account on two devices: open B, Class, Homework, give the page to the class, and do it on the student's tablet | Give the student their own copy, with Hand in at the top | |
+| B12 | On the panel, open that work in Lessons, Assignments, choose Write on it, write with a pen or finger, then Done and Return feedback | Write in red, and show it on the student's tablet with the score | |
+| B13 | Leave a board open for an hour with something written each few minutes | Stay quick. Note a hot device or a slow pen | |
 
 ## F. Files
 

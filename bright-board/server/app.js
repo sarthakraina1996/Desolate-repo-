@@ -15,6 +15,7 @@ import { createAttendance } from './services/attendance.js';
 import { createAstra } from './services/astra.js';
 import { createPrep } from './services/prep.js';
 import { createPlans } from './services/plans.js';
+import { createAssignments } from './services/assignments.js';
 import { createSpeech, MAX_AUDIO } from './services/speech.js';
 import { createConnectors } from './services/connectors.js';
 import { createDrives, PIECE } from './services/drives.js';
@@ -44,6 +45,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const drives = createDrives({ config, db, storage, can, audit: accounts.audit, fetchImpl });
   const speech = createSpeech(config.speech, { storage, fetchImpl });
   const plans = createPlans({ db, accounts, storage });
+  const assignments = createAssignments({ db, config, accounts, storage });
   const prep = createPrep({ db, config, accounts, storage, live, attendance, astra });
   const connectors = createConnectors({ db, config, accounts, admin, live, attendance, fetchImpl });
   const privacy = createPrivacy({ db, config, accounts, storage, admin });
@@ -130,7 +132,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     req.user = req.session?.user || null;
     // In a paused organisation people can sign in, open, download and delete their work. Nothing new.
     if (req.user && !/^(GET|HEAD|OPTIONS)$/.test(req.method) && !/^\/(auth|mfa|me|operator)\//.test(req.path)
-      && !(req.method === 'DELETE' && /^\/(boards|plans|live\/recordings)\//.test(req.path)) && accounts.tenantOf(req.user.tenant_id).status !== 'active') {
+      && !(req.method === 'DELETE' && /^\/(boards|plans|assignments|live\/recordings)\//.test(req.path)) && accounts.tenantOf(req.user.tenant_id).status !== 'active') {
       return res.status(403).json({ error: 'org_paused', message: 'Your organisation’s Bright Board is paused. You can open and download your work; changes are kept on this device.' });
     }
     next();
@@ -467,6 +469,35 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
 
   // ---------- organisation storage (versioned boards) ----------
   const rawPackage = express.raw({ type: () => true, limit: `${config.storage.maxPackageMb}mb` });
+
+  // ---------- work given to a class: giving and marking it, then doing it ----------
+  const sendPackage = (res, file) => { res.set('Content-Type', MIME); res.sendFile(file); };
+  const sentBytes = (req) => (Buffer.isBuffer(req.body) ? req.body : null);
+  app.get('/api/assignments', requireUser, (req, res) => res.json(assignments.list(req.user)));
+  app.get('/api/assignments/classes', requireUser, (req, res) => res.json(assignments.classes(req.user)));
+  app.post('/api/assignments', requireUser, limit(60, 60_000), (req, res) => res.status(201).json(assignments.create(req.user, req.body || {})));
+  app.get('/api/assignments/:id', requireUser, (req, res) => res.json(assignments.get(req.user, req.params.id)));
+  app.patch('/api/assignments/:id', requireUser, limit(120, 60_000), (req, res) => res.json(assignments.change(req.user, req.params.id, req.body || {})));
+  app.delete('/api/assignments/:id', requireUser, limit(60, 60_000), (req, res) => res.json(assignments.remove(req.user, req.params.id)));
+  app.get('/api/assignments/:id/sheet', requireUser, (req, res) => sendPackage(res, assignments.sheet(req.user, req.params.id)));
+  app.put('/api/assignments/:id/sheet', requireUser, limit(30, 60_000), rawPackage, wrap(async (req, res) => res.json(await assignments.putSheet(req.user, req.params.id, sentBytes(req)))));
+  app.delete('/api/assignments/:id/sheet', requireUser, limit(30, 60_000), (req, res) => res.json(assignments.dropSheet(req.user, req.params.id)));
+  app.get('/api/assignments/:id/work/:user', requireUser, (req, res) => res.json(assignments.work(req.user, req.params.id, req.params.user)));
+  app.get('/api/assignments/:id/work/:user/files/:number', requireUser, (req, res) => sendPackage(res, assignments.file(req.user, req.params.id, req.params.user, req.params.number)));
+  app.get('/api/assignments/:id/work/:user/marked', requireUser, (req, res) => sendPackage(res, assignments.marked(req.user, req.params.id, req.params.user)));
+  app.put('/api/assignments/:id/work/:user/marked', requireUser, limit(60, 60_000), rawPackage, wrap(async (req, res) => res.json(await assignments.putMarked(req.user, req.params.id, req.params.user, req.query.number, sentBytes(req)))));
+  app.delete('/api/assignments/:id/work/:user/marked', requireUser, limit(60, 60_000), (req, res) => res.json(assignments.dropMarked(req.user, req.params.id, req.params.user)));
+  app.put('/api/assignments/:id/work/:user/mark', requireUser, limit(240, 60_000), (req, res) => res.json(assignments.saveMark(req.user, req.params.id, req.params.user, req.body || {})));
+  app.post('/api/assignments/:id/work/:user/return', requireUser, limit(120, 60_000), (req, res) => res.json(assignments.giveBack(req.user, req.params.id, req.params.user, req.body || {})));
+  app.get('/api/work', requireUser, (req, res) => res.json(assignments.listWork(req.user)));
+  app.get('/api/work/:id', requireUser, (req, res) => res.json(assignments.one(req.user, req.params.id)));
+  app.post('/api/work/:id/start', requireUser, limit(60, 60_000), (req, res) => res.json(assignments.start(req.user, req.params.id)));
+  app.get('/api/work/:id/sheet', requireUser, (req, res) => sendPackage(res, assignments.mySheet(req.user, req.params.id)));
+  app.put('/api/work/:id/board', requireUser, limit(20, 60_000), rawPackage, wrap(async (req, res) => res.json(await assignments.putBoard(req.user, req.params.id, sentBytes(req)))));
+  app.post('/api/work/:id/hand-in', requireUser, limit(20, 60_000), (req, res) => res.json(assignments.hand(req.user, req.params.id, req.body || {})));
+  app.get('/api/work/:id/files/:number', requireUser, (req, res) => sendPackage(res, assignments.myFile(req.user, req.params.id, req.params.number)));
+  app.get('/api/work/:id/marked', requireUser, (req, res) => sendPackage(res, assignments.myMarked(req.user, req.params.id)));
+
   app.get('/api/boards', requireUser, (req, res) => res.json(storage.list(req.user)));
   app.get('/api/boards/:id', requireUser, (req, res) => res.json(storage.get(req.user, req.params.id)));
   app.get('/api/boards/:id/versions/:version/package', requireUser, (req, res) => {

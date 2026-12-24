@@ -1,0 +1,142 @@
+/* Work given to classes: giving it, doing it and marking it. */
+.page-tabs .page-tab[aria-current='page'] { background: var(--blue); color: #fff; }
+.chip.coral-chip { background: #ffe4de; color: #8c1f16; }
+.as-strip i.none { background: #dfe5ef; }
+.as-count { display: grid; justify-items: end; gap: 0.25rem; white-space: nowrap; }
+.as-words { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; color: var(--soft); }
+/* A score is written the way a teacher writes it. */
+.red-pen { position: relative; justify-self: start; width: max-content; padding: 0 1.25rem 0 0.25rem; color: var(--red); font: 700 4rem/1 var(--hand); transform: rotate(-3deg); }
+.red-pen::after { content: ''; position: absolute; left: 0; right: 0.5rem; bottom: -0.25rem; height: 0.375rem; border-bottom: 3px solid currentColor; border-radius: 0 0 60% 40%; opacity: 0.85; }
+.red-pen.small-pen { font-size: 2.125rem; padding: 0 0.25rem; }
+.red-pen.small-pen::after { display: none; }
+
+/* ---------- one piece of work and its class ---------- */
+.as-grid { grid-template-columns: minmax(0, 1.55fr) minmax(21rem, 1fr); }
+.as-main, .as-panel, .work-main, .work-side { padding: 1.5rem; }
+.as-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
+.as-head { align-items: flex-start; }
+.as-head .h2 { font-size: 1.625rem; line-height: 1.2; overflow-wrap: anywhere; }
+.as-tools { margin-top: 0.75rem; flex-wrap: wrap; }
+.as-draft { display: grid; justify-items: start; gap: 1rem; margin-top: 0.75rem; }
+.as-none { padding: 1rem 0.75rem; }
+.as-table td { padding: 0.375rem 0.75rem; }
+.as-table td:first-child { padding-left: 0.25rem; }
+.as-table tr { position: relative; }
+.as-table tbody tr.on { background: #eef3fd; box-shadow: inset 0.1875rem 0 0 var(--blue); }
+.as-table tr.on .chip { background: #fff; }
+.as-who { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 3.25rem; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.as-who::after { content: ''; position: absolute; inset: 0; } /* the whole row answers */
+.as-who:focus-visible { outline: none; }
+.as-who:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px; border-radius: 0.75rem; }
+.as-who b { overflow-wrap: anywhere; }
+.avatar[class*=' '] { background: var(--tint); }
+.as-score { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.as-when { color: var(--soft); white-space: nowrap; }
+.as-late { color: var(--red); font-weight: 700; }
+
+/* ---------- marking ---------- */
+.as-panel { position: sticky; top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.as-idle { display: grid; justify-items: center; gap: 0.75rem; padding: 3rem 1rem; text-align: center; }
+.as-person { display: flex; align-items: center; gap: 0.875rem; }
+.as-person > span:last-child { min-width: 0; }
+.as-person .h3 { overflow-wrap: anywhere; }
+.as-back { display: none; margin-left: -0.75rem; }
+.papers { display: grid; gap: 0.25rem; }
+.paper-face { position: relative; display: grid; place-items: center; min-height: 12rem; border: 1px solid var(--line); border-radius: 1rem; background: #fff; overflow: hidden; }
+.paper-face img { max-width: 100%; max-height: min(24rem, 46vh); }
+.paper-face.big { min-height: 50vh; border: 0; }
+.paper-face.big img { width: 100%; max-height: calc(100vh - 14rem); object-fit: contain; }
+.paper-face .muted { padding: 1rem; text-align: center; }
+.paper-turn { display: flex; align-items: center; gap: 0.25rem; min-height: var(--touch); }
+.paper-face.big + .paper-turn { justify-content: center; }
+.paper-large { margin-left: auto; }
+.as-answer { margin: 0; padding: 0.875rem 1.125rem; border-left: 0.25rem solid var(--lite-line); border-radius: 0 0.875rem 0.875rem 0; background: #f5f8fe; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.as-answer footer { margin-top: 0.375rem; font-weight: 700; font-size: 0.875rem; color: var(--soft); }
+.as-panel .as-answer { max-height: 16rem; overflow: auto; }
+.as-ink { flex-wrap: wrap; }
+.as-mark, .as-done { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.as-done { justify-items: start; }
+.as-parts-in { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.as-score-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 700; }
+.as-score-in > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.as-score-box { flex: none; display: flex; align-items: center; min-height: var(--touch); border: 1px solid var(--field); border-radius: var(--radius-control); background: #fff; color: var(--soft); font-variant-numeric: tabular-nums; overflow: hidden; }
+.as-score-box:focus-within { border-color: var(--blue); box-shadow: 0 0 0 4px #223f8620; }
+.as-score-box input { width: 4rem; min-height: var(--touch); padding: 0 0.5rem; border: 0; background: none; text-align: right; font-weight: 800; color: var(--ink); outline: none; }
+.as-score-box span { padding: 0 1rem 0 0.125rem; white-space: nowrap; }
+.as-score-in.big .as-score-box input { width: 5rem; min-height: 3.75rem; font: 700 2.5rem/1 var(--hand); color: var(--red); }
+.as-total { display: flex; justify-content: space-between; padding-top: 0.625rem; border-top: 1px solid var(--line); font-weight: 700; }
+.as-kept { min-height: 1.25rem; text-align: center; }
+.as-kept:empty { display: none; }
+.as-partlist, .work-facts { display: grid; gap: 0.5rem; width: 100%; margin: 0; }
+.as-partlist div, .work-facts div { display: flex; justify-content: space-between; gap: 1rem; }
+.as-partlist dd, .work-facts dd { margin: 0; font-weight: 800; text-align: right; }
+.work-facts dt { color: var(--muted); }
+.work-facts dd.late { color: var(--red); }
+
+/* ---------- giving it ---------- */
+.as-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.375rem; }
+.as-form section { display: grid; justify-items: start; gap: 0.625rem; }
+.as-form section > .field { width: 100%; }
+.as-h { font-size: 0.9375rem; font-weight: 700; color: var(--text); }
+.as-note { justify-self: end; margin: -0.5rem 0 -1rem; }
+.as-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.as-chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--touch); padding: 0 1.125rem; border: 1px solid var(--field); border-radius: 999px; background: #fff; color: var(--ink); font-weight: 800; cursor: pointer; }
+.as-chip span { color: var(--muted); font-weight: 600; font-size: 0.875rem; }
+.as-chip[aria-pressed='true'] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.as-chip[aria-pressed='true'] span { color: #d9e4ff; }
+.as-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0 1rem; width: 100%; max-height: 16rem; margin: 0; padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: 1rem; overflow: auto; }
+.as-people legend { padding: 0 0.375rem; font-weight: 800; }
+.as-people .check { align-items: center; min-height: var(--touch); }
+.as-people .check input { margin: 0; }
+.as-due { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; max-width: 28rem; }
+.as-seg { flex-wrap: wrap; }
+.as-seg button { min-height: var(--touch); }
+.as-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+.as-out { display: flex; align-items: center; gap: 0.625rem; font-weight: 700; }
+.as-out .input { width: 5.5rem; text-align: center; font-weight: 800; }
+.as-parts { display: grid; gap: 0.5rem; width: 100%; }
+.as-parts > div:not(.spread) { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem auto; gap: 0.5rem; }
+.as-parts .input:nth-child(2) { text-align: center; }
+
+/* ---------- doing it ---------- */
+.work-grid { grid-template-columns: minmax(0, 1.8fr) minmax(18rem, 1fr); }
+.work-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.work-main .as-words { color: var(--text); font-size: 1.0625rem; }
+.work-start { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.work-start .btn { min-height: 3.5rem; }
+.work-result { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 1.25rem; }
+.work-result .papers, .work-result .as-answer { width: 100%; }
+.work-result .as-answer { white-space: normal; }
+.work-side { position: sticky; top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; }
+.work-side .small:empty { display: none; }
+.work-parts { display: grid; gap: 0.5rem; margin: 0; padding: 1rem 0 0; border-top: 1px solid var(--line); list-style: none; }
+.work-parts li { display: flex; justify-content: space-between; gap: 1rem; color: var(--soft); }
+.work-in { display: flex; gap: 0.5rem; font-weight: 700; color: var(--green); }
+.work-in svg { flex: none; }
+.hand-list { display: grid; gap: 0.75rem; margin: 0.75rem 0 1rem; padding: 0; list-style: none; font-weight: 700; }
+.hand-list li { display: flex; gap: 0.75rem; overflow-wrap: anywhere; }
+.hand-list svg { flex: none; color: var(--blue); }
+
+/* ---------- on the board ---------- */
+.work-bar { gap: 0.5rem; padding-right: 0.25rem; }
+.work-bar .tinted { width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; }
+.work-cover { position: fixed; inset: 0; z-index: 90; cursor: progress; }
+span.lesson-now { cursor: default; }
+.work-bar .btn.primary { min-height: 2.75rem; }
+.board-top.calm .work-bar { pointer-events: auto; }
+@media (any-pointer: coarse) { .work-bar .btn.primary { min-height: var(--touch); } }
+
+@media (max-width: 68rem) {
+  .as-grid, .work-grid { grid-template-columns: minmax(0, 1fr); }
+  .as-panel, .work-side { position: static; }
+  /* The class or one student's work: both do not fit side by side. */
+  .as-grid.chosen .as-main, .as-grid:not(.chosen) .as-panel { display: none; }
+  .as-back { display: inline-flex; }
+}
+@media (max-width: 40rem) {
+  .as-main, .as-panel, .work-main, .work-side { padding: 1rem; }
+  .as-table .as-when { display: none; }
+  .as-table td, .as-table th { padding-inline: 0.375rem; }
+  .as-count .small { display: none; }
+}
+@media (forced-colors: active) { .as-chip, .as-table tbody tr.on, .paper-face { border: 1px solid CanvasText; } .as-table tbody tr.on { outline: 2px solid Highlight; } }

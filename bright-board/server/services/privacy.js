@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { AppError } from './accounts.js';
 import { tx, now, later } from '../db.js';
+import { blobFile, dropBlobs, dropAssignments, dropWork } from '../blobs.js';
 
 const DAY = 864e5;
 const fail = (status, code, message) => { throw new AppError(status, code, message); };
@@ -36,6 +37,8 @@ export const DATA_MAP = [
   { group: 'Recordings', holds: 'Recordings of sessions, links to them and who was emailed', tables: ['live_recordings', 'live_shares', 'live_deliveries'], keep: '{keepRecordingsDays}', erase: 'Not changed: a recording may show or name the person, so the session’s host decides' },
   { group: 'Lesson and meeting notes', holds: 'Reviews, decisions, actions, outlines and prepared drafts', tables: ['live_reviews', 'meeting_items', 'course_outlines', 'prep_drafts'], keep: 'Kept for the organisation', erase: 'Kept without the name; words typed by others are not searched' },
   { group: 'Lesson and meeting notes', holds: 'Lesson plans and agendas: their parts, private notes and quiz answers', tables: ['lesson_plans'], keep: 'Until the owner deletes them', erase: 'Deleted, or first moved to someone else' },
+  { group: 'Assignments', holds: 'Work given to a class, with its private marking notes', tables: ['assignments'], keep: 'Until the teacher deletes it', erase: 'Deleted with everything handed in for it, or first moved to someone else' },
+  { group: 'Assignments', holds: 'What each person handed in, when, their score and feedback', tables: ['assignment_work', 'assignment_submissions'], keep: 'Until the teacher deletes the assignment', erase: 'Deleted' },
   { group: 'Lesson and meeting notes', holds: 'Drafting jobs', tables: ['astra_jobs'], keep: '30 days; the text sent to a job goes when it ends', erase: 'Deleted' },
   { group: 'Google Drive and OneDrive', holds: 'The connected drive’s name and a sealed key to it, and which file belongs to which board', tables: ['cloud_connections', 'cloud_files', 'cloud_uploads'], keep: 'Until the person disconnects', erase: 'Deleted here; files in the person’s own drive are theirs' },
   { group: 'Connections', holds: 'Links between people here and in the school’s or company’s own system', tables: ['connector_people'], keep: 'While the connection exists', erase: 'Deleted' },
@@ -49,16 +52,6 @@ export const DATA_MAP = [
 ];
 
 // ---------- files behind deleted boards ----------
-const blobFile = (dataDir, tenantId, sha) => path.join(dataDir, 'blobs', tenantId, sha.slice(0, 2), sha);
-// Removes a file only if no version of any board still uses it.
-function dropBlobs(db, dataDir, tenantId, shas) {
-  let n = 0;
-  for (const sha of new Set(shas)) {
-    if (db.prepare('SELECT 1 FROM board_versions WHERE tenant_id = ? AND sha256 = ? LIMIT 1').get(tenantId, sha)) continue;
-    fs.rmSync(blobFile(dataDir, tenantId, sha), { force: true }); n += 1;
-  }
-  return n;
-}
 function dropBoardRows(db, tenantId, id) {
   const shas = db.prepare('SELECT DISTINCT sha256 FROM board_versions WHERE tenant_id = ? AND board_id = ?').all(tenantId, id).map((r) => r.sha256);
   for (const t of ['astra_passages', 'astra_library', 'board_grants', 'board_versions']) db.prepare(`DELETE FROM ${t} WHERE tenant_id = ? AND board_id = ?`).run(tenantId, id);
@@ -90,6 +83,7 @@ export function eraseUser(db, dataDir, userId) {
     for (const s of ['identities', 'invitations', 'recovery_codes', 'display_profiles', 'cloud_connections', 'cloud_flows', 'cloud_files', 'cloud_uploads', 'connector_people', 'calendar_feeds']) done.signIn = (done.signIn || 0) + run(`DELETE FROM ${s} WHERE user_id = ?`, u.id);
     run('DELETE FROM astra_jobs WHERE owner_id = ?', u.id);
     run('DELETE FROM lesson_plans WHERE owner_id = ?', u.id);
+    shas.push(...dropAssignments(db, t, db.prepare('SELECT id FROM assignments WHERE tenant_id = ? AND owner_id = ?').all(t, u.id).map((a) => a.id)), ...dropWork(db, t, 'user_id', u.id));
     run('UPDATE data_keys SET revoked_at = COALESCE(revoked_at, ?) WHERE created_by = ?', now(), u.id);
     const devices = db.prepare('SELECT DISTINCT device_id d FROM sessions WHERE user_id = ? AND device_id IS NOT NULL').all(u.id);
     done.devices = devices.length;
@@ -158,6 +152,11 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
       actions: all('SELECT text, due_date dueDate, status, created_at createdAt FROM meeting_items WHERE owner_id = ?', u.id),
       preparedDrafts: all('SELECT kind, focus, sections, status, created_at createdAt FROM prep_drafts WHERE owner_id = ?', u.id).map((d) => ({ ...d, sections: json(d.sections) })),
       lessonPlans: all('SELECT data FROM lesson_plans WHERE owner_id = ? ORDER BY updated_at', u.id).map((d) => json(d.data)),
+      assignmentsGiven: all('SELECT data, status, given_at givenAt FROM assignments WHERE tenant_id = ? AND owner_id = ? ORDER BY created_at', u.tenant_id, u.id).map((a) => ({ ...a, data: json(a.data) })),
+      // A mark that has not been returned is still its teacher's draft.
+      workHandedIn: all('SELECT a.data, s.number attempt, s.answer, s.late, s.handed_in_at handedInAt, w.result, w.result_number, w.returned_at FROM assignment_submissions s JOIN assignment_work w ON w.tenant_id = s.tenant_id AND w.assignment_id = s.assignment_id AND w.user_id = s.user_id JOIN assignments a ON a.tenant_id = s.tenant_id AND a.id = s.assignment_id WHERE s.tenant_id = ? AND s.user_id = ? ORDER BY s.handed_in_at', u.tenant_id, u.id)
+        .map(({ data, result, result_number: n, returned_at: at, late, ...s }) => ({ title: json(data).title, ...s, late: !!late, ...(result && n === s.attempt ? { returned: { ...json(result), at } } : {}) })),
+      marksWithoutHandingIn: all('SELECT a.data, w.result, w.returned_at at FROM assignment_work w JOIN assignments a ON a.tenant_id = w.tenant_id AND a.id = w.assignment_id WHERE w.tenant_id = ? AND w.user_id = ? AND w.result_number = 0', u.tenant_id, u.id).map((w) => ({ title: json(w.data).title, ...json(w.result), at: w.at })),
       drives: all('SELECT provider, account_name accountName, created_at connectedAt FROM cloud_connections WHERE user_id = ?', u.id),
       calendarAddress: all('SELECT created_at createdAt, last_used_at lastUsedAt FROM calendar_feeds WHERE user_id = ?', u.id)[0] || null,
       activity: all('SELECT action, at FROM audit_events WHERE actor_id = ? ORDER BY id', u.id),
@@ -169,7 +168,10 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
   async function sendExport(u, res, { boards = true } = {}) {
     const data = dataOf(u);
     const files = !boards ? [] : db.prepare(`SELECT b.id, b.title, v.sha256 FROM boards b JOIN board_versions v ON v.tenant_id = b.tenant_id AND v.board_id = b.id AND v.version = b.head_version
-      WHERE b.tenant_id = ? AND b.owner_id = ? AND b.deleted_at IS NULL ORDER BY b.created_at`).all(u.tenant_id, u.id);
+      WHERE b.tenant_id = ? AND b.owner_id = ? AND b.deleted_at IS NULL ORDER BY b.created_at`).all(u.tenant_id, u.id).map((b) => ({ ...b, dir: 'boards' }));
+    if (boards) {
+      for (const h of db.prepare('SELECT a.data, s.number, s.sha256 FROM assignment_submissions s JOIN assignments a ON a.tenant_id = s.tenant_id AND a.id = s.assignment_id WHERE s.tenant_id = ? AND s.user_id = ? AND s.sha256 IS NOT NULL ORDER BY s.handed_in_at').all(u.tenant_id, u.id)) files.push({ title: `${json(h.data).title} ${h.number}`, sha256: h.sha256, dir: 'handed in' });
+    }
     res.set({ 'content-type': 'application/zip', 'content-disposition': `attachment; filename="bright-board-data-${now().slice(0, 10)}.zip"` });
     let gone = false, broken = null, wake = null;
     res.on('close', () => { gone = true; wake?.(); });
@@ -181,11 +183,11 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
     for (const b of files) {
       if (gone || broken) break;
       const base = b.title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim().slice(0, 80) || 'Board';
-      let name = base; for (let i = 2; used.has(name.toLowerCase()); i += 1) name = `${base} (${i})`;
+      let name = `${b.dir}/${base}`; for (let i = 2; used.has(name.toLowerCase()); i += 1) name = `${b.dir}/${base} (${i})`;
       used.add(name.toLowerCase());
       const file = blobFile(config.dataDir, u.tenant_id, b.sha256);
       if (!fs.existsSync(file)) { missing.push(b.title); continue; }
-      const entry = new ZipPassThrough(`boards/${name}.brightboard`); zip.add(entry);
+      const entry = new ZipPassThrough(`${name}.brightboard`); zip.add(entry);
       for await (const chunk of fs.createReadStream(file, { highWaterMark: 1 << 20 })) { if (gone) break; entry.push(new Uint8Array(chunk)); await room(); }
       entry.push(new Uint8Array(0), true);
     }

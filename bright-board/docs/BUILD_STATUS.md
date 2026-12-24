@@ -17,7 +17,24 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). breakout groups with their own boards, chat, help and collecting work; live captions with corrections. Not done: translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media, 10/10 groups and captions |
 | M4 Astra | Built, except what needs a real model. Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model; lesson and meeting templates with cards, actions and a timer; built-in 3D models and seven simulations; voice typing; class lists, webhooks, report keys and calendar feeds. Not done: a run against a real self-hosted model, a real Google call, measured handwriting and speech accuracy, embeddings, subject-expert review of models and simulations | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths, 9/9 templates, 9/9 simulations, 7/7 connections; benchmark without a model 55/55 run, 153 skipped |
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
-| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 28 browser suites with 0 accessibility rules broken; see Evidence |
+| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 30 browser suites with 0 accessibility rules broken; see Evidence |
+
+## Assignments and marking (0.16.0)
+
+- **Giving work** (`pages/AssignDialog.jsx`, `lib/assignments.js`): B, Class, Homework gives the page on the board to a class, or to people in it, with a
+  title, what to do, a day and time, one score, a score by part or feedback only, and marking notes that stay with the teacher. Also from Lessons,
+  Assignments, with any of the teacher's boards. A draft goes to nobody. Without a server, Homework is the note on the board it was.
+- **Doing it** (`pages/Work.jsx`, `board/Work.jsx`): My work in the menu and a card on the start page. Each student has their own copy of the board, a
+  typed answer, or both. Hand in is at the top of the board. It works without a connection once started, and on the student's other devices.
+- **Marking** (`pages/Assignments.jsx`, `pages/Papers.jsx`): the class on the left, one student's pages on the right (whiteboards, pictures and PDFs with
+  what was written on them). Write on it opens a copy with a red pen. Score and feedback are a draft until Return feedback; then the next one opens. Another try, with a reason. Marks as CSV.
+- **Kept apart** (`server/services/assignments.js`, migration 013): only the teacher who gave it reads what was handed in; a student reads only their own, and never a draft mark or marking notes.
+  What was handed in is never changed. If a student hands in again while it is being marked, the teacher is told before anything is returned. Handed over with a
+  teacher's other work, in a member's copy of their data, counted in the storage limits, erased with the account.
+- **Also put right:** PNG export of a board now uses the board's own handwriting font. A save asked for while another is running now waits for it.
+- **Not built:** reminders or messages, work shared by two teachers, groups handing in together, a rubric with descriptions, a register of all marks,
+  marking by Astra, pages from Word, slides and drawings beside the marks (they open in the full work), and assignments on phones, on Claude or in the on-device edition.
+- **Not checked:** a real class; marking with a pen on a real panel.
 
 ## The week (0.15.0)
 
@@ -103,7 +120,7 @@ Ink, Teal, Mist, Sky and Midnight, Manrope for the interface and Caveat for hand
 - **Sign-in and set-up**: a lesson on a board beside the form; three numbered steps.
 - Still true: 48 px targets, reduced motion, more contrast, contrast themes and interface scale.
 
-**In the concept, not built:** assignments and marking, classes, rooms in the calendar, a file
+**In the concept, not built:** classes, rooms in the calendar, a file
 centre with USB and scanning, a layers panel, sign-in by scanning with a phone, comments pinned to a 3D
 part from the audience, votes on sticky notes by the audience, a toolbar that moves to other edges, own grid
 spacing, notifications, and saving a board as a template.
@@ -362,7 +379,7 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
-- `npm test`: 314 tests, 314 pass. `e2e/m6-week.js` 16/16 (the week: a tap, a mouse, a finger, a keyboard, two displays, no connection, a live session, one day in a narrow window), `e2e/m6-simple.js` 11/11 (the clean board and B), `e2e/m6-lessons.js` 18/18 (plan, teach, a reload, no
+- `npm test`: 330 tests, 330 pass. `e2e/m6-assignments.js` 21/21 (a teacher and three students: given from the board, done, handed in, marked in red and returned; another try; a PDF marked by part; no connection; another device; a narrow window; a keyboard), `e2e/m6-week.js` 16/16 (the week: a tap, a mouse, a finger, a keyboard, two displays, no connection, a live session, one day in a narrow window), `e2e/m6-simple.js` 11/11 (the clean board and B), `e2e/m6-lessons.js` 18/18 (plan, teach, a reload, no
   connection, two displays, agendas), `e2e/m5-clip.js` 11/11. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
   `android/test.js` 22 (11 checks on Android 11 and on 15). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
@@ -561,8 +578,7 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
 - Shape correction thresholds were tuned on synthetic strokes; they need real
   pen samples from the target panels.
 - PDF panes have no text layer (no text selection or search yet).
-- PNG/SVG export covers whiteboard pages only, not PDF page images; PNG export
-  of handwriting-font text uses fallback fonts.
+- PNG/SVG export covers whiteboard pages only, not PDF page images.
 - Chromium logs a CSP report when DOMPurify's parser meets inline `onclick` in
   an EPUB chapter. Nothing runs: the handler is stripped and the CSP blocks
   inline script anyway.
@@ -620,7 +636,7 @@ reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
 Try Drive, OneDrive, Moodle or OneRoster and a speech server with the
 owner's own test accounts. Install the two packages on a real Windows 11 computer, a tablet
-and a panel and go through `docs/device-checklist.md` (B8 and B9 are about the clean board and the planner), get signing certificates for both, and have people who use a screen reader or a keyboard
+and a panel and go through `docs/device-checklist.md` (B8 to B12 are about the clean board, the planner and assignments), get signing certificates for both, and have people who use a screen reader or a keyboard
 try it. Resume with:
 
 ```bash

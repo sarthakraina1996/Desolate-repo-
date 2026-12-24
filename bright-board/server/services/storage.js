@@ -12,13 +12,13 @@ import { readPackage, PackageError } from '../../shared/package.js';
 import { can } from '../../shared/roles.js';
 import { AppError } from './accounts.js';
 import { tx, now } from '../db.js';
+import { blobFile, dropBlobs } from '../blobs.js';
 
 const ID_RE = /^[A-Za-z0-9_-]{4,80}$/;
 const OP_RE = /^[A-Za-z0-9_:.-]{8,120}$/;
 const MB = 1024 * 1024;
 
 export function createStorage({ db, config, accounts }) {
-  const root = path.join(config.dataDir, 'blobs');
   const limits = config.storage;
   const gates = { store: () => {} }; // the licence, see services/licence.js
   // Other services (the Astra library) hear about new versions and deletions.
@@ -51,14 +51,12 @@ export function createStorage({ db, config, accounts }) {
     const owner = typeof user === 'string' ? accounts.userRow(user) : user;
     // Distinct packages only: restoring an old version reuses its bytes.
     const used = db.prepare(`SELECT COALESCE(SUM(size_bytes), 0) n FROM (
-        SELECT DISTINCT v.sha256, v.size_bytes FROM board_versions v
-        JOIN boards b ON b.tenant_id = v.tenant_id AND b.id = v.board_id
-        WHERE b.tenant_id = ? AND b.owner_id = ? AND b.deleted_at IS NULL)`).get(owner.tenant_id, owner.id).n;
+        SELECT DISTINCT sha256, size_bytes FROM stored_files WHERE tenant_id = ? AND owner_id = ?)`).get(owner.tenant_id, owner.id).n;
     const limitMb = owner.storage_limit_mb ?? settings(owner.tenant_id).defaultQuotaMb ?? limits.defaultQuotaMb;
     return { usedBytes: Number(used), limitBytes: limitMb * MB };
   }
 
-  const blobPath = (tenantId, sha) => path.join(root, tenantId, sha.slice(0, 2), sha);
+  const blobPath = (tenantId, sha) => blobFile(config.dataDir, tenantId, sha);
 
   function writeBlob(tenantId, sha, bytes) {
     const file = blobPath(tenantId, sha);
@@ -119,6 +117,43 @@ export function createStorage({ db, config, accounts }) {
     return { file, version: row.version, sha256: row.sha256, title: b.title };
   }
 
+  // Is this really a board, and not too large?
+  async function checked(bytes) {
+    if (!bytes?.length) throw new AppError(400, 'empty', 'The upload was empty.');
+    if (bytes.length > limits.maxPackageMb * MB) throw new AppError(413, 'too_large', `Boards over ${limits.maxPackageMb} MB cannot be stored on this server.`);
+    try {
+      return await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    } catch (e) {
+      throw new AppError(400, 'bad_package', e instanceof PackageError ? e.message : 'The upload is not a valid Bright Board file.');
+    }
+  }
+  // Writes it into this person's space, if there is room.
+  function write(owner, bytes) {
+    const u = usage(owner);
+    if (u.usedBytes + bytes.length > u.limitBytes) {
+      throw new AppError(507, 'quota_exceeded', `Storage limit reached (${Math.round(u.limitBytes / MB)} MB). Delete old boards or ask your administrator for more space.`);
+    }
+    gates.store(owner.tenant_id, bytes.length);
+    const sha = crypto.createHash('sha256').update(bytes).digest('hex');
+    writeBlob(owner.tenant_id, sha, bytes);
+    return { sha, size: bytes.length };
+  }
+  // Keeps a board that is not one of someone's boards (a worksheet, handed-in work). record is called
+  // in one transaction with what was written and returns the names of files it replaced.
+  async function keepFile(user, bytes, record) {
+    await checked(bytes);
+    if (accounts.userRow(user.id)?.status !== 'active') throw new AppError(401, 'signed_out', 'Sign in to continue.');
+    const kept = write(user, bytes);
+    let old = [kept.sha];
+    try { old = tx(db, () => record(kept)) || []; } finally { dropBlobs(db, config.dataDir, user.tenant_id, old); }
+    return kept;
+  }
+  function fileOf(tenantId, sha) {
+    const file = sha && blobPath(tenantId, sha);
+    if (!file || !fs.existsSync(file)) throw new AppError(404, 'not_found', 'There is no file here.');
+    return file;
+  }
+
   // Saves a new version. baseVersion is the head the client last had (0 for a new board).
   async function putVersion(user, id, { bytes, baseVersion, opId, deviceId }) {
     requireOrgStorage(user);
@@ -137,26 +172,9 @@ export function createStorage({ db, config, accounts }) {
     const dup = db.prepare('SELECT version FROM board_versions WHERE tenant_id = ? AND board_id = ? AND op_id = ?').get(user.tenant_id, id, opId);
     if (dup) return { version: dup.version, duplicate: true };
 
-    if (!bytes?.length) throw new AppError(400, 'empty', 'The upload was empty.');
-    if (bytes.length > limits.maxPackageMb * MB) throw new AppError(413, 'too_large', `Boards over ${limits.maxPackageMb} MB cannot be stored on this server.`);
-    let parsed;
-    try {
-      parsed = await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-    } catch (e) {
-      throw new AppError(400, 'bad_package', e instanceof PackageError ? e.message : 'The upload is not a valid Bright Board file.');
-    }
+    const parsed = await checked(bytes);
     if (parsed.board.id !== id) throw new AppError(400, 'id_mismatch', 'The file belongs to a different board.');
-
-    const owner = existing ? accounts.userRow(existing.owner_id) : user;
-    const u = usage(owner);
-    if (u.usedBytes + bytes.length > u.limitBytes) {
-      throw new AppError(507, 'quota_exceeded', `Storage limit reached (${Math.round(u.limitBytes / MB)} MB). Delete old boards or ask your administrator for more space.`);
-    }
-
-    gates.store(user.tenant_id, bytes.length);
-
-    const sha = crypto.createHash('sha256').update(bytes).digest('hex');
-    writeBlob(user.tenant_id, sha, bytes);
+    const { sha } = write(existing ? accounts.userRow(existing.owner_id) : user, bytes);
     const title = String(parsed.board.title || 'Board').slice(0, 120);
 
     const result = tx(db, () => {
@@ -267,5 +285,5 @@ export function createStorage({ db, config, accounts }) {
     return { board: b, version: b.head_version, parsed: await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)) };
   }
 
-  return { gates, requireOrgStorage, list, get, readVersion, putVersion, restore, remove, grant, grants, usage, settings, accessOf, boardRow, readHead, subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
+  return { gates, requireOrgStorage, keepFile, fileOf, list, get, readVersion, putVersion, restore, remove, grant, grants, usage, settings, accessOf, boardRow, readHead, subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
 }

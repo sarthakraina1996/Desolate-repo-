@@ -19,6 +19,7 @@ import './styles/start.css';
 import './styles/screens.css';
 import './styles/lessons.css';
 import './styles/week.css';
+import './styles/assign.css';
 import './styles/shell.css';
 import './styles/bench.css';
 import './styles/touch.css';

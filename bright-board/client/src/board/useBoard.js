@@ -18,6 +18,7 @@ export function useBoard(owner, id, { onClosed } = {}) {
   const boardRef = useRef(null);
   const history = useRef(new Map());
   const dirty = useRef(false);
+  const saving = useRef(Promise.resolve());
   const [version, setVersion] = useState(0);
   const [saveState, setSaveState] = useState({ at: null, error: null });
   const mediaUrls = useRef(new Map());
@@ -47,7 +48,7 @@ export function useBoard(owner, id, { onClosed } = {}) {
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
-  const save = useCallback(async () => {
+  const write = useCallback(async () => {
     const b = boardRef.current;
     if (!b || !dirty.current || frozen.current) return;
     dirty.current = false;
@@ -67,6 +68,8 @@ export function useBoard(owner, id, { onClosed } = {}) {
       setSaveState({ at: null, error: isQuotaError(e) ? 'This device is out of storage. Export a copy or free space; recent edits are still in memory.' : e.message });
     }
   }, [owner]);
+  // One at a time, so whoever waits for a save (handing in, for one) also waits for the one already running.
+  const save = useCallback(() => (saving.current = saving.current.then(write)), [write]);
 
   // Sync may replace this board (another device's version, or a restored one): it flushes and
   // freezes the editor first, then asks it to reload from storage.

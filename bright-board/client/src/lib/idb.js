@@ -63,7 +63,8 @@ export async function kvDel(key) {
 export async function listBoards(owner) {
   const db = await open();
   const all = await req(db.transaction('boards').objectStore('boards').index('owner').getAll(owner));
-  return all.map(({ id, title, workspace, updatedAt, createdAt, thumbnail, paneSummary, storage, remoteAccess, backup }) => ({ id, title, workspace, updatedAt, createdAt, thumbnail, paneSummary, storage, remoteAccess, backup }))
+  // A student's work being written on is not one of the teacher's own boards.
+  return all.filter((b) => !b.marking).map(({ id, title, workspace, updatedAt, createdAt, thumbnail, paneSummary, storage, remoteAccess, backup }) => ({ id, title, workspace, updatedAt, createdAt, thumbnail, paneSummary, storage, remoteAccess, backup }))
     .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 }
 

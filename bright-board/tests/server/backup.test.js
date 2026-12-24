@@ -79,6 +79,7 @@ test('an update that changes the database keeps a copy of it first, and only the
     // An older database: one that lacks the newest step. Undo it by its own tables.
     const sql = fs.readFileSync(new URL(`../../server/migrations/${last}`, import.meta.url), 'utf8');
     const d = new DatabaseSync(file); d.exec('PRAGMA foreign_keys = OFF');
+    for (const [, v] of sql.matchAll(/CREATE VIEW (\w+)/gi)) d.exec(`DROP VIEW ${v}`);
     for (const [, t] of sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/gi)) d.exec(`DROP TABLE ${t}`);
     for (const [, t, c] of sql.matchAll(/ALTER TABLE (\w+) ADD COLUMN (\w+)/gi)) d.exec(`ALTER TABLE ${t} DROP COLUMN ${c}`);
     d.prepare('DELETE FROM schema_migrations WHERE name = ?').run(last); d.close();

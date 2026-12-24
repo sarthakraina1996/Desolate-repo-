@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Bright Board server",
-    "version": "0.15.0",
+    "version": "0.16.0",
     "description": "Made by scripts/api-docs.js from server/api-map.js. Bodies are described field by field; answers are JSON objects unless another type is given. The live connection (wss /live) opens with a ticket and is not part of this contract. The /api/data/v1 addresses are meant for other systems and will stay as they are; the others serve Bright Board’s own pages and can change with a version."
   },
   "tags": [
@@ -35,6 +35,9 @@
     },
     {
       "name": "Lesson plans"
+    },
+    {
+      "name": "Assignments"
     },
     {
       "name": "Review and prepare"
@@ -1587,7 +1590,7 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/vnd.brightboard+zip": {
+              "application/vnd.brainadz.brightboard+zip": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -1649,7 +1652,7 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/vnd.brightboard+zip": {
+            "application/vnd.brainadz.brightboard+zip": {
               "schema": {
                 "type": "string",
                 "format": "binary"
@@ -4992,6 +4995,1436 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/assignments": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getAssignments",
+        "summary": "Work you have given out or drafted, with how much is in and marked",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      },
+      "post": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "postAssignments",
+        "summary": "Draft a piece of work. Nobody sees it yet",
+        "description": "Who: A member of an organisation. Permission: session.run.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "instructions": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "people": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "dueAt": {
+                    "type": "string"
+                  },
+                  "outOf": {
+                    "type": "number"
+                  },
+                  "parts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/assignments/classes": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getAssignmentsClasses",
+        "summary": "Classes and the names of the people in them",
+        "description": "Who: A member of an organisation. Permission: session.run.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/assignments/{id}": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getAssignmentsId",
+        "summary": "One piece of work and where each person is with it",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      },
+      "patch": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "patchAssignmentsId",
+        "summary": "Change it, give it out (open) or close it",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "instructions": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "people": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "dueAt": {
+                    "type": "string"
+                  },
+                  "outOf": {
+                    "type": "number"
+                  },
+                  "parts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "closed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      },
+      "delete": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "deleteAssignmentsId",
+        "summary": "Delete it with everything handed in for it",
+        "description": "Who: A member of an organisation; only the teacher who gave the work.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/assignments/{id}/sheet": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getAssignmentsIdSheet",
+        "summary": "The board that goes with it",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/vnd.brainadz.brightboard+zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      },
+      "put": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "putAssignmentsIdSheet",
+        "summary": "Set the board that goes with it, before it is given out",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.brainadz.brightboard+zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      },
+      "delete": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "deleteAssignmentsIdSheet",
+        "summary": "Send it without a board",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/assignments/{id}/work/{user}": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getAssignmentsIdWorkUser",
+        "summary": "What one person handed in, and its mark",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/assignments/{id}/work/{user}/files/{number}": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getAssignmentsIdWorkUserFilesNumber",
+        "summary": "Their board as they handed it in",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/vnd.brainadz.brightboard+zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/assignments/{id}/work/{user}/marked": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getAssignmentsIdWorkUserMarked",
+        "summary": "The copy you wrote on",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/vnd.brainadz.brightboard+zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      },
+      "put": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "putAssignmentsIdWorkUserMarked",
+        "summary": "Keep the copy you wrote on. Theirs is never changed",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.brainadz.brightboard+zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      },
+      "delete": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "deleteAssignmentsIdWorkUserMarked",
+        "summary": "Throw away the copy you wrote on, before returning it",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/assignments/{id}/work/{user}/mark": {
+      "put": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "putAssignmentsIdWorkUserMark",
+        "summary": "Keep a mark in draft. Only you see it",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer"
+                  },
+                  "score": {
+                    "type": "number"
+                  },
+                  "parts": {
+                    "type": "object"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "again": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "number"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/assignments/{id}/work/{user}/return": {
+      "post": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "postAssignmentsIdWorkUserReturn",
+        "summary": "Return the mark. Now the person sees it",
+        "description": "Who: A member of an organisation; only the teacher who gave the work. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer"
+                  },
+                  "score": {
+                    "type": "number"
+                  },
+                  "parts": {
+                    "type": "object"
+                  },
+                  "feedback": {
+                    "type": "string"
+                  },
+                  "again": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "number"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/work": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getWork",
+        "summary": "Work you have been given",
+        "description": "Who: A member of an organisation.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/work/{id}": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getWorkId",
+        "summary": "One piece of it",
+        "description": "Who: A member of an organisation; people the work was given to; only their own part of it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/work/{id}/start": {
+      "post": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "postWorkIdStart",
+        "summary": "Get a board for it",
+        "description": "Who: A member of an organisation; people the work was given to; only their own part of it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/work/{id}/sheet": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getWorkIdSheet",
+        "summary": "The board that came with it",
+        "description": "Who: A member of an organisation; people the work was given to; only their own part of it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/vnd.brainadz.brightboard+zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/work/{id}/board": {
+      "put": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "putWorkIdBoard",
+        "summary": "Send your board, before handing it in",
+        "description": "Who: A member of an organisation; people the work was given to; only their own part of it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.brainadz.brightboard+zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/work/{id}/hand-in": {
+      "post": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "postWorkIdHandIn",
+        "summary": "Hand in the board you sent, a written answer or both",
+        "description": "Who: A member of an organisation; people the work was given to; only their own part of it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "opId": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string"
+                  },
+                  "sent": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "opId"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/work/{id}/files/{number}": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getWorkIdFilesNumber",
+        "summary": "What you handed in",
+        "description": "Who: A member of an organisation; people the work was given to; only their own part of it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/vnd.brainadz.brightboard+zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/work/{id}/marked": {
+      "get": {
+        "tags": [
+          "Assignments"
+        ],
+        "operationId": "getWorkIdMarked",
+        "summary": "Your work with the teacher’s writing on it, once it is returned",
+        "description": "Who: A member of an organisation; people the work was given to; only their own part of it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/vnd.brainadz.brightboard+zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }

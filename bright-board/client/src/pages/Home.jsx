@@ -15,6 +15,8 @@ import AppShell from '../ui/Shell.jsx';
 import { PageHead, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo, fmtDate } from '../ui/common.jsx';
 import { usePlans } from '../lib/plans.js';
 import { planTitle, whenText } from './Lessons.jsx';
+import { useMyWork, givesWork, listAssignments } from '../lib/assignments.js';
+import { dueText } from '@shared/assignments.js';
 import { can } from '@shared/roles.js';
 import { localStamp } from '@shared/plans.js';
 
@@ -87,6 +89,13 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
   const plans = usePlans(u.id);
   const from = localStamp(new Date(Date.now() - 2 * 3600_000)), until = localStamp(new Date(Date.now() + 7 * 86_400_000));
   const lesson = can(u, 'session.run') && plans?.find((p) => p.at >= from && p.at <= until);
+  // Work: for a student what is due first, for a teacher what is waiting to be marked.
+  const mine = useMyWork(u, offline).work;
+  const due = mine?.filter((w) => w.status === 'open' && ['pending', 'again'].includes(w.state)).sort((a, b) => (a.dueAt || '9').localeCompare(b.dueAt || '9'));
+  const [marking, setMarking] = useState(null);
+  useEffect(() => { if (givesWork(u) && !offline) listAssignments().then((l) => { const w = l.filter((a) => a.counts.review); setMarking(w.length ? { n: w.reduce((n, a) => n + a.counts.review, 0), of: w } : null); }, () => {}); }, [u.id, offline]); // eslint-disable-line react-hooks/exhaustive-deps
+  const task = marking ? { icon: 'tasks', title: `${marking.n} to mark`, sub: marking.of.length === 1 ? marking.of[0].title : `In ${marking.of.length} assignments`, to: marking.of.length === 1 ? `/assignment/${marking.of[0].id}` : '/assignments' }
+    : due?.length ? { icon: 'homework', title: due[0].title, sub: due[0].state === 'again' ? 'Have another try' : due.length > 1 ? `${dueText(due[0].dueAt)} · ${due.length - 1} more` : dueText(due[0].dueAt), to: due.length > 1 ? '/work' : `/work/${due[0].id}` } : null;
   const find = (boards?.length > 0 || q) && <label className="find"><Icon name="search" size={20} /><input type="search" placeholder="Search boards" aria-label="Search boards" value={q} onChange={(e) => setQ(e.target.value)} /></label>;
   const create = mayCreate && <button className="btn primary" disabled={busy} onClick={() => newBoard({ ink: view === 'home' ? startInk(u.id) : [] })}><Icon name="plus" />New board</button>;
   const pickTemplate = (x) => newBoard({ open: `template:${x.id}`, title: x.name });
@@ -107,7 +116,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
         {view === 'templates' && <Suspense fallback={<p className="muted">Loading…</p>}><TemplateGallery workspace={workspace} everything onPick={pickTemplate} /></Suspense>}
 
         {view === 'home' && !q && <>
-          <div className={`hero${last || next || lesson || !mayCreate ? '' : ' alone'}`}>
+          <div className={`hero${last || next || lesson || task || !mayCreate ? '' : ' alone'}`}>
             {mayCreate && <StartBoard user={u.id} busy={busy} toast={toast} onOpen={(ink) => newBoard({ ink })} />}
             <div className="hero-side">
               {next && (
@@ -120,6 +129,12 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
                 <button className="next-card" onClick={() => go(`/lesson/${lesson.id}`)}>
                   <span className="tinted honey"><Icon name="plan" /></span>
                   <span><b>{planTitle(lesson)}</b><span>{[whenText(lesson.at), lesson.group].filter(Boolean).join(' · ')}</span></span><Icon name="next" size={20} />
+                </button>
+              )}
+              {task && (
+                <button className="next-card" data-testid="task-card" onClick={() => go(task.to)}>
+                  <span className="tinted mint"><Icon name={task.icon} /></span>
+                  <span><b>{task.title}</b><span>{task.sub}</span></span><Icon name="next" size={20} />
                 </button>
               )}
               {last && (

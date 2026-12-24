@@ -13,7 +13,7 @@ import { EXTENSION } from '@shared/package.js';
 export default function SaveSession({ board, me, store, onClose, offline }) {
   const toast = useToast();
   const sync = useSyncStatus(board.id);
-  const orgAllowed = me.user.permissions?.includes('storage.org');
+  const orgAllowed = !board.marking && me.user.permissions?.includes('storage.org'); // a copy being marked goes back to its assignment, nowhere else
   const onServer = board.storage === 'org';
   const mayExport = can(me.user, 'board.export'), mayDownload = board.remoteAccess !== 'view' || can(me.user, 'board.download');
   const [history, setHistory] = useState(null);
@@ -48,7 +48,7 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
   });
   const exportPage = (fmt) => run(async () => {
     if (!boardPane) throw new Error('There is no page with notes to export.');
-    const { svg, width, height } = await pageSvg(boardPane, me.user.id);
+    const { svg, width, height } = await pageSvg(boardPane, me.user.id, { fonts: fmt !== 'svg' });
     const name = `${safeName(title)} - ${safeName(boardPane.title)} p${(boardPane.page || 0) + 1}`;
     if (fmt === 'svg') await download(new Blob([svg], { type: 'image/svg+xml' }), `${name}.svg`);
     else await download(await svgToPng(svg, width, height), `${name}.png`);

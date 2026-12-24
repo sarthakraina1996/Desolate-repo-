@@ -16,6 +16,7 @@ import Mfa from './pages/Mfa.jsx';
 import Home from './pages/Home.jsx';
 import { can } from '@shared/roles.js';
 import { startPlans } from './lib/plans.js';
+import { givesWork, getsWork } from './lib/assignments.js';
 
 const Admin = !ALONE && lazy(() => import('./pages/Admin.jsx'));
 const Operator = !ALONE && lazy(() => import('./pages/Operator.jsx'));
@@ -23,6 +24,8 @@ const YourData = !ALONE && lazy(() => import('./pages/YourData.jsx'));
 const DevMailbox = !ALONE && lazy(() => import('./pages/DevMailbox.jsx'));
 const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
 const Lessons = lazy(() => import('./pages/Lessons.jsx'));
+const Assignments = !ALONE && lazy(() => import('./pages/Assignments.jsx'));
+const Work = !ALONE && lazy(() => import('./pages/Work.jsx'));
 const Live = !ALONE && lazy(() => import('./pages/Live.jsx'));
 const Prepare = !ALONE && lazy(() => import('./pages/Prepare.jsx'));
 const LiveRoom = !ALONE && lazy(() => import('./live/MemberRoom.jsx'));
@@ -152,6 +155,8 @@ function Session() {
   if (pathname.startsWith('/board/')) page = <BoardScreen {...shared} boardId={decodeURIComponent(pathname.slice(7))} />;
   else if (pathname === '/admin') page = <Admin {...shared} />;
   else if (/^\/lessons?(\/|$)/.test(pathname) && can(me.user, 'session.run')) page = <Lessons {...shared} id={pathname.startsWith('/lesson/') ? decodeURIComponent(pathname.slice(8)) : null} />;
+  else if (/^\/assignments?(\/|$)/.test(pathname) && givesWork(me.user)) page = <Assignments {...shared} id={pathname.startsWith('/assignment/') ? decodeURIComponent(pathname.slice(12)) : null} />;
+  else if (/^\/work(\/|$)/.test(pathname) && getsWork(me.user)) page = <Work {...shared} id={pathname.startsWith('/work/') ? decodeURIComponent(pathname.slice(6)) : null} />;
   else if (pathname === '/live') page = <Live {...shared} />;
   else if (pathname.startsWith('/review/')) page = <Prepare {...shared} sessionId={decodeURIComponent(pathname.slice(8))} />;
   else if (pathname.startsWith('/prepare/')) page = <Prepare {...shared} prepId={decodeURIComponent(pathname.slice(9))} />;

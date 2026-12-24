@@ -6,6 +6,7 @@ import { usePlans, getPlan, savePlan, removePlan, plansSync } from '../lib/plans
 import { createBoard } from '../lib/boards.js';
 import { getBoard, listBoards } from '../lib/idb.js';
 import { DESTINATION } from '../lib/drives.js';
+import { givesWork } from '../lib/assignments.js';
 import { Icon } from '../ui/icons.jsx';
 import AppShell from '../ui/Shell.jsx';
 import { PageHead, Dialog, Field, ErrorText, LoadingState, useAction, useRouter, useToast, fmtDate } from '../ui/common.jsx';
@@ -49,6 +50,12 @@ export default function Lessons({ id, ...rest }) {
   return id ? <Plan key={id} id={id} {...rest} /> : <List {...rest} />;
 }
 
+// Lessons and the work that comes out of them share one place in the menu.
+export function LessonTabs({ at }) {
+  const { go } = useRouter();
+  return <nav className="page-tabs" aria-label="Lessons and assignments">{[['lessons', 'Lessons'], ['assignments', 'Assignments']].map(([k, l]) => <button key={k} className="page-tab" aria-current={at === k ? 'page' : undefined} onClick={() => go(`/${k}`)}>{l}</button>)}</nav>;
+}
+
 function List({ me, refresh, offline, onSignOut }) {
   const { go } = useRouter();
   const u = me.user, kind = kindHere(me), w = words(kind);
@@ -71,7 +78,7 @@ function List({ me, refresh, offline, onSignOut }) {
         {view === 'list' && plans.length > 5 && <label className="find"><Icon name="search" size={20} /><input type="search" placeholder={`Search ${w.many.toLowerCase()}`} aria-label={`Search ${w.many.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} /></label>}
         <div className="seg view-seg" role="group" aria-label="Show as">{[['week', 'calendar', 'Week'], ['list', 'lesson', 'List']].map(([v, ic, label]) => <button key={v} aria-pressed={view === v} onClick={() => show(v)}><Icon name={ic} size={18} />{label}</button>)}</div>
         <button className="btn primary" onClick={view === 'week' ? () => setAdding({}) : make} disabled={busy || all === null}><Icon name="plus" />{w.make}</button>
-      </>} />
+      </>}>{givesWork(u) && <LessonTabs at="lessons" />}</PageHead>
       <ErrorText>{error || startError}</ErrorText>
       {all === null ? <p className="muted">Loading…</p> : view === 'week' ? <Week me={me} kind={kind} plans={all} offline={offline} adding={adding} setAdding={setAdding} start={start} starting={starting} /> : !shown.length ? (
         <div className="empty">
@@ -224,7 +231,7 @@ function BoardName({ owner, id }) {
   return t ? <><span className="sr-only">Open board </span>{t}</> : 'Prepare the board';
 }
 
-function PlanMenu({ open, setOpen, items }) {
+export function PlanMenu({ open, setOpen, items }) {
   const ref = useRef(null), opener = useRef(null);
   useEffect(() => {
     if (!open) return undefined;

@@ -10,6 +10,8 @@ Made by `npm run api-docs` from `server/services/privacy.js`. A test fails when 
 | **Account.** Screen size and layout for each display | While the account exists | Deleted | `display_profiles` |
 | **Account.** A private calendar address | Until the person turns it off | Deleted | `calendar_feeds` |
 | **Account.** Ownership handovers | Kept for the organisation | Kept without the name | `owner_handovers` |
+| **Assignments.** Work given to a class, with its private marking notes | Until the teacher deletes it | Deleted with everything handed in for it, or first moved to someone else | `assignments` |
+| **Assignments.** What each person handed in, when, their score and feedback | Until the teacher deletes the assignment | Deleted | `assignment_work`, `assignment_submissions` |
 | **Attendance.** When people joined and left, and corrections with their reasons | The organisation’s limit for attendance; until someone deletes it if there is none | Kept without the name; reasons are removed | `attendance_intervals`, `attendance_corrections` |
 | **Audit log.** Who did what and when: sign-ins, changes to people and settings. Never the content of boards or messages | The organisation’s limit for the audit log; until someone deletes it if there is none | Kept without the name | `audit_events` |
 | **Boards.** Boards saved on this server, every saved version, who saved it, who may open it | Until the owner deletes the board; its files go within the hour | The person’s boards are deleted, or first moved to someone else | `boards`, `board_versions`, `board_grants` |

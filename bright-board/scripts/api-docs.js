@@ -14,7 +14,7 @@ const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf
 function type(t) {
   if (t.endsWith('[]')) return { type: 'array', items: type(t.slice(0, -2)) };
   if (t === '{}') return { type: 'object' };
-  if (['string', 'integer', 'boolean'].includes(t)) return { type: t };
+  if (['string', 'integer', 'number', 'boolean'].includes(t)) return { type: t };
   return { type: 'string', enum: t.split('|') };
 }
 // "name:type! other:type" → [[name, schema, required]]

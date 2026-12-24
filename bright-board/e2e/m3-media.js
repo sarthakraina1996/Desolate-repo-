@@ -165,13 +165,17 @@ try {
       await new Promise((r) => (v.readyState >= 1 ? r() : v.addEventListener('loadedmetadata', r, { once: true })));
       v.muted = true;
       await v.play().catch(() => {});
-      await new Promise((r) => setTimeout(r, 1200));
-      v.pause();
       const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
-      const g = c.getContext('2d'); g.drawImage(v, 0, 0);
-      const d = g.getImageData(0, 0, c.width, c.height).data;
-      let white = 0; let blue = 0;
-      for (let i = 0; i < d.length; i += 16) { if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) white++; if (d[i] < 90 && d[i + 1] < 110 && d[i + 2] > 110) blue++; }
+      const g = c.getContext('2d', { willReadFrequently: true });
+      let d, white, blue;
+      // The encoder paints the first second pale and sharpens it as it goes: look until the ink has its colour.
+      for (let k = 0; k < 20; k++) {
+        await new Promise((r) => setTimeout(r, 250));
+        g.drawImage(v, 0, 0); d = g.getImageData(0, 0, c.width, c.height).data; white = 0; blue = 0;
+        for (let i = 0; i < d.length; i += 16) { if (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) white++; if (d[i] < 90 && d[i + 1] < 110 && d[i + 2] > 110) blue++; }
+        if (blue > 20 && white / (d.length / 16) > 0.5) break;
+      }
+      v.pause();
       return { w: v.videoWidth, h: v.videoHeight, white: white / (d.length / 16), blue };
     });
     assert.deepEqual([frame.w, frame.h], [1280, 720]);

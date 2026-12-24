@@ -14,7 +14,7 @@ export default function ModelLibrary({ onPick, onFile, onClose, sims, onSim }) {
     if (sims) return undefined;
     let alive = true, view = null;
     const host = document.createElement('div');
-    host.style.cssText = 'position:fixed;left:-9999px;width:240px;height:160px';
+    host.style.cssText = 'position:fixed;left:-9999px;visibility:hidden;width:240px;height:160px';
     document.body.append(host);
     (async () => {
       try {

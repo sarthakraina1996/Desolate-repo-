@@ -45,6 +45,8 @@ import { unionBounds } from './ink.js';
 import Timer from './Timer.jsx';
 import { useLesson, LessonBar, LessonCard, LessonPicker } from './Lesson.jsx';
 import { quizForBoard } from '@shared/plans.js';
+import { givesWork } from '../lib/assignments.js';
+import { isWorkBoard } from '@shared/assignments.js';
 import { SlidesPane, DrawingPane } from './FilePanes.jsx';
 import { onOpenMaths, onChooseTool, requestSelection, onPart } from './selection.js';
 import KeysDialog from './Keys.jsx';
@@ -58,6 +60,9 @@ const TemplatesDialog = lazy(() => import('./Templates.jsx').then((m) => ({ defa
 const ModelPane = lazy(() => import('../model/ModelPane.jsx'));
 const SimPane = lazy(() => import('../sim/SimPane.jsx'));
 const ModelLibrary = lazy(() => import('../model/ModelLibrary.jsx'));
+const WorkBar = !ALONE && lazy(() => import('./Work.jsx').then((m) => ({ default: m.WorkBar })));
+const MarkBar = !ALONE && lazy(() => import('./Work.jsx').then((m) => ({ default: m.MarkBar })));
+const AssignDialog = !ALONE && lazy(() => import('../pages/AssignDialog.jsx'));
 const ActionsDialog = lazy(() => import('./Templates.jsx').then((m) => ({ default: m.ActionsDialog })));
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
@@ -170,6 +175,9 @@ export default function BoardScreen({ me, boardId, offline }) {
     setToolState((t) => { const { spaceHeld, ...keep } = t; kvSet(`tools:${u.id}`, { tool: keep, recent: r }).catch(() => {}); return t; });
     return r;
   });
+  // Marking starts with a red pen; the teacher's own pen is as they left it on their other boards.
+  const marking = store.status === 'ready' && board?.marking;
+  useEffect(() => { if (marking) setTimeout(() => setToolState((t) => ({ ...t, tool: 'pen', color: '#C92026' }))); }, [!!marking]);
   const applyColour = (c) => { setTool({ color: c, ...(['eraser', 'select'].includes(tool.tool) ? { tool: 'pen' } : {}) }); setPalette(false); };
 
   useEffect(() => { if (board) store.setThumbnailSource(() => thumbnailOf(board)); }, [board]);
@@ -751,6 +759,9 @@ export default function BoardScreen({ me, boardId, offline }) {
   const importHere = () => { importTarget.current = null; fileInput.current.click(); };
   const corporate = workspace === 'corporate';
   const mayPlan = can(u, 'session.run');
+  // Homework is given to a class from here, with this board; without a server it is a note on the board.
+  const mayAssign = givesWork(u) && !board.marking && !isWorkBoard(boardId) && board.remoteAccess !== 'view';
+  const homework = () => (mayAssign && !offline ? setDialog('assign') : addNote('Homework:', { tint: 'blue' }));
   const live = (label, icon, tab) => !ALONE && { label, icon, ...(canHost ? {} : { disabled: true, hint: 'Your account cannot run live sessions' }), run: () => (tab ? openPanel(tab) : liveId ? openPanel('people') : setStudioOpen(true)) };
   // Everything the board can do, under B, by what it is for.
   const groups = [
@@ -787,7 +798,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       corporate ? live('Vote', 'vote', 'polls') : live('Quiz', 'quiz', 'polls'),
       !corporate && live('Roll call', 'rollcall', 'people'),
       live('Chat', 'chat', 'chat'),
-      corporate ? { label: 'Decision', icon: 'decision', run: () => addNote('Decision:', { kind: 'task', tint: 'navy' }) } : { label: 'Homework', icon: 'homework', run: () => addNote('Homework:', { tint: 'blue' }) },
+      corporate ? { label: 'Decision', icon: 'decision', run: () => addNote('Decision:', { kind: 'task', tint: 'navy' }) } : { label: 'Homework', icon: 'homework', run: homework },
       { label: 'Actions', icon: 'tasks', run: () => setDialog('actions') },
       live('Live studio', 'studio', null),
     ].filter(Boolean), note: ALONE ? 'Live classes need the full Bright Board server.' : liveId ? 'You are live. The side panel is never shown to the audience.' : 'Nothing is broadcast until you start it in Live studio.' },
@@ -845,6 +856,7 @@ export default function BoardScreen({ me, boardId, offline }) {
             </span>
           </div>
           <div className="row top-right">
+            {!ALONE && (board.marking || isWorkBoard(boardId)) && <Suspense fallback={null}>{board.marking ? <MarkBar me={me} store={store} offline={offline} /> : <WorkBar me={me} store={store} boardId={boardId} offline={offline} />}</Suspense>}
             {lesson.on && <LessonBar lesson={lesson} open={card?.kind === 'lesson'} onOpen={() => (card?.kind === 'lesson' ? setCard(null) : openCard('lesson'))} />}
             {liveId && (
               <div className="live-tools">
@@ -1063,6 +1075,9 @@ export default function BoardScreen({ me, boardId, offline }) {
       <Suspense fallback={null}>
         {dialog === 'templates' && <TemplatesDialog workspace={workspace} onPick={useTemplate} onClose={() => setDialog(null)} />}
         {(dialog === 'models' || dialog === 'sims') && <ModelLibrary key={dialog} sims={dialog === 'sims'} onSim={(s) => { setDialog(null); placePane({ id: uid('pane'), type: 'sim', title: s.name, sim: s.id }); }} onClose={() => setDialog(null)} onFile={() => { setDialog(null); importTarget.current = null; fileInput.current.click(); }} onPick={(m) => { setDialog(null); placePane({ id: uid('pane'), type: 'model', title: m.name, builtin: m.id }); }} />}
+        {dialog === 'assign' && <AssignDialog me={me} from={{ board, page: activeBoardPane?.pages[activeBoardPane.page].objects.length ? { pane: activeBoardPane.id, index: activeBoardPane.page } : null }}
+          start={lesson.on ? { title: lesson.plan.title, groups: lesson.plan.group ? [lesson.plan.group] : [] } : { title: '' }} onNote={() => { setDialog(null); addNote('Homework:', { tint: 'blue' }); }} onClose={() => setDialog(null)}
+          onDone={(r, given) => { setDialog(null); toast(given ? `Given to ${r.assignment.counts.people} student${r.assignment.counts.people === 1 ? '' : 's'}` : 'Saved. Nobody has it yet.', { label: 'Open it', run: async () => { await store.save(); go(`/assignment/${r.assignment.id}`); } }, 8000); }} />}
         {dialog === 'actions' && <ActionsDialog board={board} onGo={goToCard} onClose={() => setDialog(null)} />}
       </Suspense>
       {picture && <PictureDialog picture={picture} toast={toast} clip={{ put: putPart, show: setLarge, look: null }} onClose={() => setPicture(null)} />}

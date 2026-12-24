@@ -25,7 +25,7 @@ backup leaves out the server's secret, which has to be kept separately.
 
 The whiteboard on the start page is a real one. Pick up a pen from its tray and write; New board, or
 Continue full screen, then opens a board with that writing on it. Wipe clears it. Beside it is the
-board you used last, with Resume board, and your next lesson; a class that is live now is shown there to join. Below are
+board you used last, with Resume board, and your next lesson; a class that is live now is shown there to join. In a school, a teacher also sees work waiting to be marked, and a student the work due next. Below are
 your recent boards. Open a file is at the top, and a file can also be dropped anywhere on the page. The menu at the side goes to My
 boards, Lessons (Agendas in a company), Templates, Live, Display settings and Your data, and to Admin
 for administrators. Your drives, for Google Drive and OneDrive, is on the My boards page.
@@ -260,6 +260,27 @@ open them, and a live class is never sent them. Plans are kept on the device, an
 organisation's server if your boards are saved there, so they are on your other displays. If two
 displays change the same thing while apart, both plans are kept. When a session's review is finished, an approved draft of the next lesson can be made into a plan
 with Make a lesson plan.
+
+## Give work to a class and mark it
+
+On a board, open B, Class, Homework. Give it a title, say what to do, choose a class and a day, and press Give. This page
+goes with it unless you choose the whole board or only the words; each student gets their own copy to write on. Choose people gives it
+to some of the class only. Marks can be one score, a score for each part, or feedback only. Add marking notes for yourself keeps notes that
+only you see. Save for later gives it to nobody yet. Only write it on the board puts a note on the board instead.
+Assign work, in Lessons, Assignments, does the same without a board open.
+
+Students find it under My work, and on their start page. They choose Start on the board or Type an answer, or do both, and then
+Hand in. They can hand in again until it is marked. Once started, work can be done without a connection; handing in needs one.
+Work handed in after the day it was due is shown as late.
+
+To mark, open Lessons, Assignments, and choose the work, then a student. Their pages are on the right. Write on it
+opens a copy of their work with a red pen; Done puts your copy with the score. What the student handed in is never changed. Write the score and
+feedback; they are kept as a draft that only you see until you press Return feedback, and then the next one to mark opens. Ask for another try
+sends it back with what to do differently. Under More are Download marks, a sheet for Excel, Close, and Delete, which also deletes
+what was handed in.
+
+Assignments need the organisation's server and are part of Education. They are for tablets, panels and computers: a phone cannot do them. Nobody is sent an email or
+a message about them. Astra does not mark work.
 
 ## Astra scopes
 

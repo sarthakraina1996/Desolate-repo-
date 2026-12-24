@@ -42,8 +42,7 @@ export function createLicences({ db, config, accounts, mailer }) {
 
   const used = (tenantId) => ({
     people: Number(db.prepare("SELECT COUNT(*) n FROM users WHERE tenant_id = ? AND status IN ('active', 'invited')").get(tenantId).n),
-    storageBytes: Number(db.prepare(`SELECT COALESCE(SUM(size_bytes), 0) n FROM (SELECT DISTINCT v.sha256, v.size_bytes FROM board_versions v
-      JOIN boards b ON b.tenant_id = v.tenant_id AND b.id = v.board_id WHERE b.tenant_id = ? AND b.deleted_at IS NULL)`).get(tenantId).n)
+    storageBytes: Number(db.prepare(`SELECT COALESCE(SUM(size_bytes), 0) n FROM (SELECT DISTINCT sha256, size_bytes FROM stored_files WHERE tenant_id = ?)`).get(tenantId).n)
       + Number(db.prepare('SELECT COALESCE(SUM(size_bytes), 0) n FROM live_recordings WHERE tenant_id = ? AND deleted_at IS NULL').get(tenantId).n),
   });
   const current = (tenantId) => { const r = key && db.prepare('SELECT * FROM tenant_licences WHERE tenant_id = ?').get(tenantId); return r ? openLicence(r.token, key) : null; };

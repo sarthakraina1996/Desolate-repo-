@@ -179,6 +179,35 @@ Other things decide too: who hosts a session, who a board is shared with, and th
 | `PUT /api/plans/:id` | Keep a plan. Refused with the newer one if another device saved first | A member of an organisation; only the person who wrote it; needs “Run live sessions” |
 | `DELETE /api/plans/:id` | Delete a plan | A member of an organisation; only the person who wrote it |
 
+### Assignments
+
+| Address | What it does | Who |
+| --- | --- | --- |
+| `GET /api/assignments` | Work you have given out or drafted, with how much is in and marked | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `GET /api/assignments/classes` | Classes and the names of the people in them | A member of an organisation; needs “Run live sessions” |
+| `POST /api/assignments` | Draft a piece of work. Nobody sees it yet | A member of an organisation; needs “Run live sessions” |
+| `GET /api/assignments/:id` | One piece of work and where each person is with it | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `PATCH /api/assignments/:id` | Change it, give it out (open) or close it | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `DELETE /api/assignments/:id` | Delete it with everything handed in for it | A member of an organisation; only the teacher who gave the work |
+| `GET /api/assignments/:id/sheet` | The board that goes with it | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `PUT /api/assignments/:id/sheet` | Set the board that goes with it, before it is given out | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `DELETE /api/assignments/:id/sheet` | Send it without a board | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `GET /api/assignments/:id/work/:user` | What one person handed in, and its mark | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `GET /api/assignments/:id/work/:user/files/:number` | Their board as they handed it in | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `GET /api/assignments/:id/work/:user/marked` | The copy you wrote on | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `PUT /api/assignments/:id/work/:user/marked` | Keep the copy you wrote on. Theirs is never changed | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `DELETE /api/assignments/:id/work/:user/marked` | Throw away the copy you wrote on, before returning it | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `PUT /api/assignments/:id/work/:user/mark` | Keep a mark in draft. Only you see it | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `POST /api/assignments/:id/work/:user/return` | Return the mark. Now the person sees it | A member of an organisation; only the teacher who gave the work; needs “Run live sessions” |
+| `GET /api/work` | Work you have been given | A member of an organisation |
+| `GET /api/work/:id` | One piece of it | A member of an organisation; people the work was given to; only their own part of it |
+| `POST /api/work/:id/start` | Get a board for it | A member of an organisation; people the work was given to; only their own part of it |
+| `GET /api/work/:id/sheet` | The board that came with it | A member of an organisation; people the work was given to; only their own part of it |
+| `PUT /api/work/:id/board` | Send your board, before handing it in | A member of an organisation; people the work was given to; only their own part of it |
+| `POST /api/work/:id/hand-in` | Hand in the board you sent, a written answer or both | A member of an organisation; people the work was given to; only their own part of it |
+| `GET /api/work/:id/files/:number` | What you handed in | A member of an organisation; people the work was given to; only their own part of it |
+| `GET /api/work/:id/marked` | Your work with the teacher’s writing on it, once it is returned | A member of an organisation; people the work was given to; only their own part of it |
+
 ### Review and prepare
 
 | Address | What it does | Who |

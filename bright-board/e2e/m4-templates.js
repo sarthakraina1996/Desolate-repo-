@@ -148,7 +148,7 @@ try {
     await t.getByRole('button', { name: 'Start timer' }).click();
     await t.getByText('0:58').waitFor();
     await t.getByRole('button', { name: 'Close timer' }).click();
-    await launcher('Homework');
+    await launcher('Homework'); await teacher.getByRole('button', { name: 'Only write it on the board' }).click();
     await card('Homework:').waitFor();
   });
 

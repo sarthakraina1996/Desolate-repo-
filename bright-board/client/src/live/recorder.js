@@ -9,8 +9,7 @@
 // IndexedDB before the next. If the tab closes or the device restarts, the chunks recorded so far
 // remain and can be recovered into a playable file. Free space is checked before starting and
 // while recording; the recording stops cleanly before storage runs out.
-import manropeUrl from '@fontsource/manrope/files/manrope-latin-600-normal.woff2?url';
-import caveatUrl from '@fontsource/caveat/files/caveat-latin-700-normal.woff2?url';
+import { boardFonts as fonts } from '../lib/svg-fonts.js';
 
 const DB = 'bright-board-recordings';
 const W = 1280;
@@ -108,16 +107,6 @@ export function pickMime() {
 // ---------- board snapshot ----------
 // The audience <svg> as an image. Styles are inlined and the board fonts embedded, because an
 // SVG drawn as an image cannot read the page's style sheets or fonts.
-let fontCss = null;
-async function fonts() {
-  if (fontCss !== null) return fontCss;
-  const toData = async (u) => { const b = await (await fetch(u)).blob(); return new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); };
-  try {
-    const [m, c] = await Promise.all([toData(manropeUrl), toData(caveatUrl)]);
-    fontCss = `@font-face{font-family:Manrope;font-weight:600;src:url(${m}) format('woff2')}@font-face{font-family:Caveat;font-weight:700;src:url(${c}) format('woff2')}`;
-  } catch { fontCss = ''; }
-  return fontCss;
-}
 const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'opacity', 'mix-blend-mode', 'font-family', 'font-size', 'font-weight', 'display', 'visibility'];
 export async function svgImage(svg) {
   const css = await fonts();
