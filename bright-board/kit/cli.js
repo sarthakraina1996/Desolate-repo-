@@ -96,6 +96,8 @@ const DO = {
   // Every five minutes, by its timer.
   async watch() {
     set();
+    // One look at a time: two that cross would both write about the same thing. The second waits for the first.
+    if (!process.env.BB_WATCH_ALONE) { process.exitCode = spawnSync('flock', ['-w', '120', '/run/bright-board-watch.lock', process.execPath, ...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, BB_WATCH_ALONE: '1' } }).status ?? 1; return; }
     if (locked()) return;
     const f = await facts(), was = state.read('watch', {});
     if (shouldRestart(was, f, was.restartedAt)) { svc('restart', undefined, { ok: true }); was.restartedAt = f.at; }

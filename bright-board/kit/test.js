@@ -166,7 +166,8 @@ try {
     const had = mails().length; await on(names.one, 'bright-board watch');
     // A small disk in place of the real one: 8 GB of which 7.4 are taken.
     await on(names.one, 'systemctl stop bright-board; truncate -s 8G /disk && mkfs.ext4 -q -m0 /disk && mount -o loop /disk /mnt && cp -a /var/lib/bright-board/. /mnt/ && umount /mnt && mount -o loop /disk /var/lib/bright-board && systemctl start bright-board && fallocate -l 7300M /var/lib/bright-board/filler');
-    for (let i = 0; i < 3; i++) await on(names.one, 'bright-board watch');
+    // Two looks at the same moment, as when someone runs one while the timer does, and then two more.
+    await on(names.one, 'bright-board watch & bright-board watch & wait'); for (let i = 0; i < 2; i++) await on(names.one, 'bright-board watch');
     const full = () => mails().slice(had).filter((x) => /disk is almost full/.test(x.text)); assert.equal(full().length, 1); assert.match(full()[0].text, /MB|GB/);
     assert.match(await on(names.one, 'bright-board status'), /! The server’s disk is almost full/);
     await on(names.one, 'rm /var/lib/bright-board/filler'); await on(names.one, 'bright-board watch'); assert.equal(mails().filter((x) => /Over: The server’s disk is almost full/.test(x.text)).length, 1);
