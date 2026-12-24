@@ -510,6 +510,8 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
+- 0.24.0, `npm test`: 390 tests, all pass. All 37 browser suites pass under the accessibility check: 958 screen states, no rule broken, no target under 48 px. One of them (`m4-files`, a
+  PowerPoint file not open within 15 s) failed in the full run, while the unit tests ran at the same time, and passed twice on its own.
 - 0.23.0, `npm test`: 389 tests, all pass (3 new). All 36 browser suites pass, the last full run under the accessibility check; after it two small faults that run found were
   corrected (the toolbar could be put under My boards; the menu of activity kinds was not announced as a menu) and the ten suites that use those parts were run again. 855 screen
   states, no rule broken, no target under 48 px. Packages built as 0.23.0: Windows 14/14 under Wine, Android 42/42 (Robolectric), server kit 44/44 steps on clean Ubuntu
