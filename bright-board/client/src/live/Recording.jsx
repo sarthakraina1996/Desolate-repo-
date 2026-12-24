@@ -7,6 +7,7 @@ import { deviceId } from '../lib/device.js';
 import { app } from '../lib/native.js';
 import { saveBlob } from '../lib/download.js';
 import AudienceStage from './AudienceStage.jsx';
+import { ALONE } from '../edition.js';
 import { createRecorder, recordingSupported, recBlob, recDelete, recGet, recInterrupted, recPut } from './recorder.js';
 
 export const fmtDuration = (ms) => {
@@ -42,6 +43,8 @@ export function useRecording({ room, owner, sessionId, title, source, audio }) {
   const [review, setReview] = useState(null);
   const [interrupted, setInterrupted] = useState([]);
   const r = useRef(null);
+  const inClass = useRef(false); // a recording of the session itself; one made alone is nobody else’s news
+  const tellRoom = useCallback((state) => { if (inClass.current) room.send({ t: 'rec', state }); }, [room.send]);
   const src = useRef({ source, audio });
   src.current = { source, audio };
 
@@ -55,33 +58,33 @@ export function useRecording({ room, owner, sessionId, title, source, audio }) {
       onChange: (st) => setRec(st.state === 'finished' ? null : st),
       onStop: ({ reason }) => toast(reason === 'space' ? 'Recording stopped because this device is almost out of space. What was recorded is kept.' : 'Recording stopped because of a problem saving it. What was recorded is kept.'),
     });
-    r.current = recorder;
+    r.current = recorder; inClass.current = !!sessionId;
     try {
       await recorder.start();
-      room.send({ t: 'rec', state: 'recording' });
+      tellRoom('recording');
     } catch (e) {
       r.current = null;
       throw e;
     }
   }, [owner, sessionId, title, room.send]);
-  const pause = useCallback(async () => { await r.current?.pause(); room.send({ t: 'rec', state: 'paused' }); }, [room.send]);
-  const resume = useCallback(async () => { await r.current?.resume(); room.send({ t: 'rec', state: 'recording' }); }, [room.send]);
+  const pause = useCallback(async () => { await r.current?.pause(); tellRoom('paused'); }, [room.send]);
+  const resume = useCallback(async () => { await r.current?.resume(); tellRoom('recording'); }, [room.send]);
   const stop = useCallback(async () => {
     const recorder = r.current;
     if (!recorder) return;
     r.current = null;
     const meta = await recorder.stop();
-    room.send({ t: 'rec', state: 'off' });
+    tellRoom('off');
     setRec(null);
     setReview(meta);
   }, [room.send]);
 
   // After a reconnect, tell the room again that this device is recording.
   useEffect(() => {
-    if (room.status === 'in' && r.current && rec) room.send({ t: 'rec', state: rec.state === 'paused' ? 'paused' : 'recording' });
+    if (room.status === 'in' && r.current && rec) tellRoom(rec.state === 'paused' ? 'paused' : 'recording');
   }, [room.status, room.you?.cid]);
   // The session ending or this person leaving finishes the recording and opens the review.
-  useEffect(() => { if (r.current && ['ended', 'removed', 'failed', 'denied'].includes(room.status)) stop(); }, [room.status]);
+  useEffect(() => { if (r.current && inClass.current && ['ended', 'removed', 'failed', 'denied'].includes(room.status)) stop(); }, [room.status]);
   // Ask before closing the tab mid-recording; the chunks so far are safe either way.
   useEffect(() => {
     if (!rec) return undefined;
@@ -115,6 +118,7 @@ export function RecordControls({ recording, room, compact }) {
   if (!room.you?.mayRecord) return null;
   if (!recording.supported) return <button className="btn" disabled title="This browser cannot record here. Use a current Chrome, Edge or Firefox."><Icon name="record" />{!compact && 'Record'}</button>;
   const r = recording.rec;
+  if (r && !r.sessionId) return null; // made alone: it has its own controls
   if (r) {
     return (
       <div className="rec-controls" role="group" aria-label="Recording">
@@ -163,7 +167,7 @@ function ConsentDialog({ onClose, onStart }) {
 function upload(sessionId, meta, blob, title, onProgress) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
-    x.open('POST', `/api/live/sessions/${encodeURIComponent(sessionId)}/recordings`);
+    x.open('POST', sessionId ? `/api/live/sessions/${encodeURIComponent(sessionId)}/recordings` : '/api/live/recordings');
     x.setRequestHeader('content-type', (meta.mime || 'video/webm').split(';')[0]);
     x.setRequestHeader('x-bright-board', '1');
     x.setRequestHeader('x-bb-device', deviceId());
@@ -182,12 +186,16 @@ function upload(sessionId, meta, blob, title, onProgress) {
   });
 }
 
-// After stopping: watch it back, then save it to the session, download it or delete it.
+// The device’s own way of sending a file: WhatsApp, email and Drive among them, where it has one.
+const canHand = (f) => { try { return !!navigator.canShare?.({ files: [f] }); } catch { return false; } };
+
+// After stopping: watch it back, then save it to the session or send it, download it or delete it.
 export function ReviewDialog({ meta, onClose, onSaved }) {
   const toast = useToast();
   const [url, setUrl] = useState(null);
   const [blob, setBlob] = useState(null);
   const [title, setTitle] = useState(meta.title || 'Session recording');
+  const alone = !meta.sessionId;
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -199,6 +207,7 @@ export function ReviewDialog({ meta, onClose, onSaved }) {
   }, [meta.id]);
   const ext = (meta.mime || '').includes('mp4') ? 'mp4' : 'webm';
   const fileName = `${title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'recording'}.${ext}`;
+  const file = blob && new File([blob], fileName, { type: (meta.mime || 'video/webm').split(';')[0] });
   const save = async () => {
     setError(''); setProgress(0);
     try {
@@ -207,17 +216,18 @@ export function ReviewDialog({ meta, onClose, onSaved }) {
       if (r?.recording?.sizeBytes !== blob.size) throw new Error('The saved copy is incomplete. Try again.');
       await recPut({ ...(await recGet(meta.id)), state: 'uploaded', serverId: r.recording.id });
       setSaved(r.recording.id);
-      toast('Saved to the session. You can share it now.');
+      if (alone) onSaved?.(r.recording.id, meta); else toast('Saved to the session. You can share it now.');
     } catch (e) { setError(e.message); } finally { setProgress(null); }
   };
   return (
     <Dialog title="Review the recording" wide onClose={onClose} footer={<>
       <button className="btn danger" onClick={() => setConfirmDelete(true)}><Icon name="trash" />Delete</button>
       <span className="grow" />
-      {url && app && <button className="btn" onClick={() => saveBlob(fileName, blob).catch((e) => setError(e.message))}><Icon name="download" />Download</button>}
-      {url && !app && <a className="btn" href={url} download={fileName}><Icon name="download" />Download</a>}
-      {saved ? <button className="btn primary" onClick={() => onSaved?.(saved, meta)} data-testid="rec-share"><Icon name="share" />Share…</button>
-        : <button className="btn primary" onClick={save} disabled={!blob || progress !== null} data-testid="rec-save"><Icon name="cloud" />{progress !== null ? `Saving ${Math.round(progress * 100)}%` : 'Save to session'}</button>}
+      {url && app && <button className="btn" onClick={() => saveBlob(fileName, blob).catch((e) => setError(e.message))}><Icon name="download" />{alone ? 'Save the file' : 'Download'}</button>}
+      {url && !app && <a className="btn" href={url} download={fileName}><Icon name="download" />{alone ? 'Save the file' : 'Download'}</a>}
+      {ALONE && file && canHand(file) && <button className="btn primary" onClick={() => navigator.share({ files: [file], title }).catch(() => {})}><Icon name="send" />Send the file…</button>}
+      {ALONE ? null : saved ? <button className="btn primary" onClick={() => onSaved?.(saved, meta)} data-testid="rec-share"><Icon name="share" />Share…</button>
+        : <button className="btn primary" onClick={save} disabled={!blob || progress !== null} data-testid="rec-save"><Icon name="cloud" />{progress !== null ? `Saving ${Math.round(progress * 100)}%` : alone ? 'Save and send' : 'Save to session'}</button>}
     </>}>
       <div className="review-grid">
         <div className="review-player">{url ? <video src={url} controls playsInline data-testid="review-video" aria-label="Recording preview" /> : <div className="device-preview-off">Loading…</div>}</div>
@@ -229,7 +239,7 @@ export function ReviewDialog({ meta, onClose, onSaved }) {
             <dt>Recorded</dt><dd>{new Date(meta.startedAt).toLocaleString()}</dd>
             {meta.recovered && <><dt>Note</dt><dd>Recovered after an interruption. It ends at the last second saved.</dd></>}
           </dl>
-          <p className="small muted">{saved ? 'Saved to the session. Only hosts see it until you share it.' : 'It is on this device only. Saving puts a copy on your organisation’s server so you can share it; this copy stays until you delete it.'}</p>
+          <p className="small muted">{ALONE ? 'It is on this device only, until you delete it. Save the file to send it by WhatsApp or email yourself.' : alone ? (saved ? 'Saved on your organisation’s server. Only the people you send it to can open it.' : 'It is on this device only. “Save and send” puts a copy on your organisation’s server, then you choose who gets it.') : saved ? 'Saved to the session. Only hosts see it until you share it.' : 'It is on this device only. Saving puts a copy on your organisation’s server so you can share it; this copy stays until you delete it.'}</p>
           <ErrorText>{error}</ErrorText>
         </div>
       </div>
@@ -238,7 +248,7 @@ export function ReviewDialog({ meta, onClose, onSaved }) {
           <button className="btn" onClick={() => setConfirmDelete(false)}>Keep it</button>
           <button className="btn danger" onClick={async () => { await recDelete(meta.id); setConfirmDelete(false); onClose(); toast('Recording deleted from this device'); }}>Delete</button>
         </>}>
-          <p className="muted">{saved ? 'The copy saved to the session is not affected.' : 'It has not been saved anywhere else. This cannot be undone.'}</p>
+          <p className="muted">{saved ? 'The copy saved on the server is not affected.' : 'It has not been saved anywhere else. This cannot be undone.'}</p>
         </Dialog>
       )}
     </Dialog>

@@ -9,6 +9,7 @@ import { useFresh } from '../ui/fresh.jsx';
 import { Icon } from '../ui/icons.jsx';
 import AppShell from '../ui/Shell.jsx';
 import { PageHead, Field, ErrorText, Dialog, LoadingState, useAction, useRouter, useToast, fmtDate, fmtTime, timeAgo } from '../ui/common.jsx';
+import { showPhone } from '@shared/phone.js';
 import { ROLE_LABELS, ASSIGNABLE_BY, ROLE_PERMISSIONS, can } from '@shared/roles.js';
 
 const STATUS_CHIP = { active: 'green', invited: 'amber', suspended: 'grey', cancelled: 'red', expired: 'red' };
@@ -38,6 +39,7 @@ export default function Admin({ me, refresh, offline, onSignOut }) {
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState(null);
   const [csv, setCsv] = useState(false);
+  const [phones, setPhones] = useState(false);
   const [loadError, setLoadError] = useState('');
 
   const people = can(u, 'members.manage');
@@ -67,6 +69,7 @@ export default function Admin({ me, refresh, offline, onSignOut }) {
               <div className="spread">
                 <h2 className="h2">Members</h2>
                 <button className="btn" onClick={() => setCsv(true)}><Icon name="data" />Import CSV</button>
+                <button className="btn" onClick={() => setPhones(true)}><Icon name="chat" />Mobile numbers</button>
               </div>
               <input className="input" type="search" style={{ margin: '1.5rem 0 0.5rem' }} placeholder="Search by name, ID or email" aria-label="Search members" value={q} onChange={(e) => setQ(e.target.value)} />
               <div style={{ overflowX: 'auto' }}>
@@ -98,6 +101,7 @@ export default function Admin({ me, refresh, offline, onSignOut }) {
         {tab === 'privacy' && <PrivacyTab />}
         {tab === 'audit' && <Audit />}
       {selected && <ManageMember member={selected} me={u} mail={me.mail !== false} members={members || []} onClose={() => { setSelected(null); load(); }} onChanged={(msg) => { setSelected(null); load(); toast(msg); }} />}
+      {phones && <PastePhones onClose={() => { setPhones(false); load(); }} />}
       {csv && <CsvImport admin={u} onClose={() => { setCsv(false); load(); }} />}
     </AppShell>
   );
@@ -105,7 +109,7 @@ export default function Admin({ me, refresh, offline, onSignOut }) {
 
 function CreateMember({ admin, mail, onCreated }) {
   const roles = ASSIGNABLE_BY[admin.role] || [];
-  const empty = { displayName: '', memberId: '', email: '', role: roles.includes('teacher') ? 'teacher' : roles[0], group: '', workspace: admin.tenant?.kind === 'both' ? 'both' : admin.tenant?.kind, expiresAt: '' };
+  const empty = { displayName: '', memberId: '', email: '', phone: '', role: roles.includes('teacher') ? 'teacher' : roles[0], group: '', workspace: admin.tenant?.kind === 'both' ? 'both' : admin.tenant?.kind, expiresAt: '' };
   const [f, setF] = useState(empty);
   const [review, setReview] = useState(false);
   const [result, setResult] = useState(null);
@@ -117,7 +121,7 @@ function CreateMember({ admin, mail, onCreated }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const shared = Object.entries(share).map(([id, access]) => ({ id, access }));
   const create = () => run(async () => {
-    const r = await post('/api/admin/members', { ...f, email: f.email || null, expiresAt: f.expiresAt || null, boards: shared });
+    const r = await post('/api/admin/members', { ...f, email: f.email || null, phone: f.phone || null, expiresAt: f.expiresAt || null, boards: shared });
     setReview(false); setResult({ ...r, email: f.email }); setF(empty); setShare({}); onCreated();
   });
   return (
@@ -129,6 +133,7 @@ function CreateMember({ admin, mail, onCreated }) {
         <Field label="Invitation email" hint="Leave blank for a student or shared-room ID; you’ll get a one-time activation secret instead.">
           <input className="input" type="email" value={f.email} onChange={set('email')} />
         </Field>
+        <Field label="Mobile number" hint="Optional. A parent’s or the student’s, so that teachers can write on WhatsApp."><input className="input" type="tel" autoComplete="off" value={f.phone} onChange={set('phone')} /></Field>
         <div className="form-grid" style={{ gap: '1rem' }}>
           <Field label="Role">
             <select className="select" value={f.role} onChange={set('role')}>{roles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</select>
@@ -172,6 +177,7 @@ function CreateMember({ admin, mail, onCreated }) {
             <dt>Role</dt><dd>{ROLE_LABELS[f.role]}{f.group ? ` · ${f.group}` : ''}</dd>
             <dt>Workspace</dt><dd>{WS[f.workspace]}</dd>
             <dt>Sign-in</dt><dd>{f.email && mail ? `Invitation email to ${f.email}, valid 7 days` : 'Organisation ID with a one-time activation secret'}</dd>
+            {f.phone && <><dt>Mobile</dt><dd>{f.phone}</dd></>}
             {f.expiresAt && <><dt>Access ends</dt><dd>{fmtDate(f.expiresAt)}</dd></>}
             {shared.length > 0 && <><dt>Boards</dt><dd>{shared.map((x) => `${myBoards.find((b) => b.id === x.id)?.title} (${x.access === 'edit' ? 'can edit' : 'can view'})`).join(', ')}</dd></>}
           </dl>
@@ -223,7 +229,7 @@ function ManageMember({ member: initial, me, mail, members = [], onClose, onChan
   const take = useCallback((detail) => {
     setD(detail);
     const x = detail.member;
-    setF({ role: x.role, group: x.group || '', workspace: x.workspace, expiresAt: dateInput(x.expiresAt), storageLimitMb: x.storageLimitMb ?? '', features: x.features || {} });
+    setF({ role: x.role, group: x.group || '', workspace: x.workspace, phone: x.phone ? showPhone(x.phone) : '', expiresAt: dateInput(x.expiresAt), storageLimitMb: x.storageLimitMb ?? '', features: x.features || {} });
   }, []);
   useEffect(() => { get(`/api/admin/members/${initial.id}/detail`).then(take, (e) => setError(e.message)); }, [initial.id, take, setError]);
 
@@ -231,13 +237,14 @@ function ManageMember({ member: initial, me, mail, members = [], onClose, onChan
   const protectedMember = m.isOwner || isSelf;
   const roles = ASSIGNABLE_BY[me.role] || [];
   const rolePerms = ROLE_PERMISSIONS[f?.role] || new Set();
-  const dirty = d && f && (f.role !== d.member.role || f.group !== (d.member.group || '') || f.workspace !== d.member.workspace
+  const dirty = d && f && (f.role !== d.member.role || f.group !== (d.member.group || '') || f.workspace !== d.member.workspace || f.phone !== (d.member.phone ? showPhone(d.member.phone) : '')
     || f.expiresAt !== dateInput(d.member.expiresAt) || String(f.storageLimitMb) !== String(d.member.storageLimitMb ?? '')
     || JSON.stringify(f.features) !== JSON.stringify(d.member.features || {}));
 
   const save = () => run(async () => {
     const body = { group: f.group, workspace: f.workspace, storageLimitMb: f.storageLimitMb === '' ? null : Number(f.storageLimitMb), features: f.features };
     if (f.role !== d.member.role) body.role = f.role;
+    if (f.phone !== (d.member.phone ? showPhone(d.member.phone) : '')) body.phone = f.phone || null;
     if (f.expiresAt !== dateInput(d.member.expiresAt)) body.expiresAt = f.expiresAt ? new Date(`${f.expiresAt}T23:59:59`).toISOString() : null;
     take(await patch(`/api/admin/members/${m.id}`, body));
     toast('Changes saved. They apply straight away.');
@@ -312,6 +319,7 @@ function ManageMember({ member: initial, me, mail, members = [], onClose, onChan
                     {(roles.includes(f.role) ? roles : [f.role, ...roles]).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                   </select>
                 </Field>
+                <Field label="Mobile number"><input className="input" type="tel" autoComplete="off" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} data-testid="member-phone" /></Field>
                 <Field label="Class or team"><input className="input" maxLength={60} value={f.group} onChange={(e) => setF({ ...f, group: e.target.value })} /></Field>
                 <Field label="Workspace">
                   <select className="select" value={f.workspace} onChange={(e) => setF({ ...f, workspace: e.target.value })}>
@@ -529,6 +537,10 @@ function Organisation({ me, members, refresh, onChanged }) {
               <span>Allow hosts to record sessions<div className="small muted">Recordings are made on the host’s device, show an indicator to everyone, and never include private chat.</div></span>
             </label>
             <label className="check">
+              <input type="checkbox" checked={settings.streaming} disabled={busy} onChange={(e) => saveSettings({ streaming: e.target.checked })} data-testid="streaming-on" />
+              <span>Allow teachers to stream their board to YouTube and other places<div className="small muted">Only the board and the teacher’s own voice and camera. Who can watch is set on YouTube, not here.</div></span>
+            </label>
+            <label className="check">
               <input type="checkbox" checked={settings.shareLinks} disabled={busy} onChange={(e) => saveSettings({ shareLinks: e.target.checked })} data-testid="share-links" />
               <span>Allow recordings to be shared with anyone who has the link<div className="small muted">Off: recordings open only for signed-in people invited to the session. Leave off where participants are minors.</div></span>
             </label>
@@ -548,6 +560,7 @@ function Organisation({ me, members, refresh, onChanged }) {
               <input type="checkbox" checked={settings.browserCloudSpeech} disabled={busy || !settings.voice} onChange={(e) => saveSettings({ browserCloudSpeech: e.target.checked })} data-testid="voice-cloud" />
               <span>Allow the browser maker’s online speech service<div className="small muted">Voices are then sent to that company (Google for Chrome) once a person agrees. Leave off where participants are minors.</div></span>
             </label>
+            <ThresholdField label="Country code for mobile numbers" hint="Added to numbers typed without one. 91 is India." value={Number(settings.phoneCountry)} min={1} max={999} busy={busy} onSave={(v) => saveSettings({ phoneCountry: String(v) })} testid="phone-country" />
             <ThresholdField label="Late after (minutes)" hint="Joining this long after the start counts as late." value={settings.lateMinutes} min={0} max={240} busy={busy} onSave={(v) => saveSettings({ lateMinutes: v })} testid="late-minutes" />
             <ThresholdField label="Partial below (% of session)" hint="Attending less than this share of the session counts as partial." value={settings.partialPercent} min={1} max={100} busy={busy} onSave={(v) => saveSettings({ partialPercent: v })} testid="partial-percent" />
           </div>
@@ -707,7 +720,7 @@ function CsvImport({ admin, onClose }) {
     if (idx('name') < 0 || idx('memberid') < 0 || idx('role') < 0) return setError('The first row must include name, memberId and role columns.');
     if (lines.length > 501) return setError('Import up to 500 people at a time.');
     setRows(lines.slice(1).map(split).map((c) => ({
-      displayName: c[idx('name')], memberId: c[idx('memberid')], email: idx('email') >= 0 ? c[idx('email')] || null : null,
+      ...(idx('phone') >= 0 || idx('mobile') >= 0 ? { phone: c[idx('phone') >= 0 ? idx('phone') : idx('mobile')] || null } : {}), displayName: c[idx('name')], memberId: c[idx('memberid')], email: idx('email') >= 0 ? c[idx('email')] || null : null,
       role: (c[idx('role')] || '').toLowerCase(), workspace: idx('workspace') >= 0 ? (c[idx('workspace')] || 'both').toLowerCase() : 'both', group: idx('group') >= 0 ? c[idx('group')] : '',
     })));
   };
@@ -723,7 +736,7 @@ function CsvImport({ admin, onClose }) {
     <Dialog title="Import members from CSV" wide onClose={onClose} footer={rows && !results.length ? <><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy} onClick={importAll}>Create {rows.length} members</button></> : <button className="btn primary" onClick={onClose}>Close</button>}>
       {!rows && (
         <div className="stack">
-          <p className="muted">Columns: <code>name, memberId, email, role, workspace, group</code>. People with an email get an invitation; others get an activation secret shown here once.</p>
+          <p className="muted">Columns: <code>name, memberId, email, phone, role, workspace, group</code>. People with an email get an invitation; others get an activation secret shown here once.</p>
           <input type="file" accept=".csv,text/csv" onChange={(e) => e.target.files[0] && parse(e.target.files[0])} />
         </div>
       )}
@@ -739,6 +752,26 @@ function CsvImport({ admin, onClose }) {
         </table>
       )}
       {!rows && admin && null}
+    </Dialog>
+  );
+}
+
+// Numbers for people who are already members: one line each, as copied from a school register.
+function PastePhones({ onClose }) {
+  const [text, setText] = useState('');
+  const [wrong, setWrong] = useState(null);
+  const { busy, error, run } = useAction();
+  const toast = useToast();
+  const rows = text.split(/\r?\n/).map((l) => /^\s*"?([^\s,;"]+)"?\s*[,;\t ]\s*"?([+(\d][^"]*)"?\s*$/.exec(l)).filter(Boolean).map((m) => ({ memberId: m[1], phone: m[2].trim() }));
+  return (
+    <Dialog title="Add mobile numbers" onClose={onClose} footer={<><button className="btn" onClick={onClose}>{wrong ? 'Done' : 'Cancel'}</button>
+      <button className="btn primary" disabled={busy || !rows.length} onClick={() => run(async () => { const r = await put('/api/admin/phones', { rows }); toast(r.message || `${r.saved} saved`); if (r.wrong.length) setWrong(r.wrong); else onClose(); })}>Save {rows.length || ''} {rows.length === 1 ? 'number' : 'numbers'}</button></>}>
+      <div className="stack">
+        <Field label="Member ID and number, one person on each line"><textarea className="input" rows={8} value={text} onChange={(e) => { setText(e.target.value); setWrong(null); }} placeholder={'EDU-0042, 98765 43210\nEDU-0043, 98765 43211'} spellCheck={false} /></Field>
+        <p className="small muted">Copy the two columns from a spreadsheet and paste them here. Teachers see a number only for people a session or recording of theirs is for.</p>
+        {wrong && <div className="error" role="alert"><div><b>Not saved:</b><ul>{wrong.map((w, i) => <li key={i}>{w.memberId}: {w.why}</li>)}</ul></div></div>}
+        <ErrorText>{error}</ErrorText>
+      </div>
     </Dialog>
   );
 }

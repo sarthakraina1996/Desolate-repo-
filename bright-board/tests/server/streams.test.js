@@ -81,6 +81,7 @@ const open = async (c, placeId) => {
 test('the board reaches the other side as H.264 and AAC, and stops when told', { skip: !HAS && 'FFmpeg with libx264 is not installed' }, async () => {
   const port = await freePort(), file = path.join(dir, 'got.flv');
   const there = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-listen', '1', '-i', `rtmp://127.0.0.1:${port}/live2/${KEY}`, '-c', 'copy', file], { stdio: 'ignore' });
+  const gone = new Promise((r) => { there.on('exit', r); });
   await new Promise((r) => { setTimeout(r, 700); });
   const p = (await tara.post('/api/streams/places', { kind: 'other', name: 'Stand-in', address: `rtmp://127.0.0.1:${port}/live2`, key: KEY })).data.place;
   const { ws, said, ticket } = await open(tara, p.id);
@@ -96,7 +97,7 @@ test('the board reaches the other side as H.264 and AAC, and stops when told', {
   await new Promise((r) => { setTimeout(r, 5500); });
   ws.send('stop');
   await wait(() => said.some((m) => m.state === 'ended'));
-  await new Promise((r) => { there.on('exit', r); setTimeout(() => { there.kill('SIGINT'); }, 2500); });
+  const kill = setTimeout(() => there.kill('SIGINT'), 2500); await gone; clearTimeout(kill);
   const info = JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], { encoding: 'utf8' }).stdout);
   assert.deepEqual(info.streams.map((s) => s.codec_name).sort(), ['aac', 'h264']);
   const v = info.streams.find((s) => s.codec_name === 'h264');

@@ -110,7 +110,7 @@ export function createNotices({ db, config, accounts, live, mailer, storage }) {
     if (!can(publicUser(u), 'session.invite')) fail(403, 'not_allowed', 'Your account cannot invite people to sessions.');
     const list = audienceFor(s).map((p) => ({ id: p.id, name: p.display_name, phone: p.phone || null, email: !!p.email })).sort((a, b) => a.name.localeCompare(b.name));
     if (list.some((p) => p.phone)) audit({ tenantId: s.tenant_id, actorId: u.id, action: 'live.numbers_shown', targetType: 'live_session', targetId: s.id, detail: { people: list.filter((p) => p.phone).length } });
-    return { people: list, country: country(s.tenant_id) };
+    return { people: list, country: country(s.tenant_id), link: s.solo ? null : `${config.publicUrl}/live/${s.id}` };
   }
   // A host may fill in a missing number. Changing one is for administrators.
   function addPhone(u, id, userId, { phone } = {}) {

@@ -36,6 +36,8 @@ import { useMedia } from '../live/media.js';
 import { MediaControls, DevicesDialog, ScreenPreviewDialog, RemoteAudios, VideoTiles } from '../live/MediaUI.jsx';
 import { useRecording, RecordControls, ReviewDialog, RecoveryNotice, RecordingSource, createFeed } from '../live/Recording.jsx';
 import { RecordingsDialog } from '../live/Delivery.jsx';
+import GoLive, { RecordSetup, OnAirBar } from '../live/GoLive.jsx';
+import { useOwnMedia, useOnAir } from '../live/onair.js';
 import { can } from '@shared/roles.js';
 import { ALONE, CLAUDE, DEVICE } from '../edition.js';
 import { canListen } from '../voice/engine.js';
@@ -204,6 +206,7 @@ export default function BoardScreen({ me, boardId, offline }) {
     const wanted = /^template:(\w+)$/.exec(open)?.[1];
     const ready = /^(sim|game):([\w-]+)$/.exec(open);
     if (ready) { placeWhenShown(ready.slice(1)); return; }
+    if (open.startsWith('golive:')) { setGolive(open.slice(7)); return; }
     if (!wanted) setDialog(open);
     else import('@shared/templates.js').then((m) => { const t = m.TEMPLATES.find((x) => x.id === wanted); if (t) placeWhenShown(t); });
   }, [store.status]);
@@ -686,9 +689,10 @@ export default function BoardScreen({ me, boardId, offline }) {
   // Ink in progress and the laser go out at most every 50 and 33 ms; the last sample always does.
   const onLiveInk = useCallback((stroke, doneId) => {
     const st = pub.current;
-    if (!presenting) return;
+    if (!presenting && !showingRef.current) return;
     if (stroke) {
       recFeed.current.set({ ink: { ...recFeed.current.get().ink, [stroke.id]: stroke } });
+      if (!presenting) return;
       st.inkNext.set(stroke.id, stroke); // several people may be writing: the newest state of each stroke
       if (st.ink) return;
       st.ink = setTimeout(() => {
@@ -702,21 +706,35 @@ export default function BoardScreen({ me, boardId, offline }) {
     if (!st.inkNext.size) { clearTimeout(st.ink); st.ink = 0; }
     // After pen-up the page (with the finished stroke or the shape it became) goes first.
     setTimeout(() => {
-      publishRef.current(); room.send({ t: 'ink', cancel: doneId });
+      if (presenting) { publishRef.current(); room.send({ t: 'ink', cancel: doneId }); }
       const { [doneId]: _, ...rest } = recFeed.current.get().ink;
       recFeed.current.set({ ink: rest });
     }, 0);
   }, [presenting, room.send]);
   const onLaser = useCallback((w) => {
     const st = pub.current;
-    if (!presenting) return;
+    if (!presenting && !showingRef.current) return;
     st.laserNext = w;
     recFeed.current.set({ pointer: w ? { x: w.x, y: w.y } : null });
+    if (!presenting) return;
     if (!w) { clearTimeout(st.laser); st.laser = 0; room.send({ t: 'pointer', off: true }); return; }
     if (st.laser) return;
     st.laser = setTimeout(() => { st.laser = 0; const p = st.laserNext; if (p) room.send({ t: 'pointer', x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }); }, 33);
   }, [presenting, room.send]);
+  const showingRef = useRef(false);
   const presentingProps = useMemo(() => ({ onLiveInk, onLaser }), [onLiveInk, onLaser]);
+
+  // ---------- on air without a class: recording the board, a stream, a window for a call ----------
+  const own = useOwnMedia(toast);
+  // The page and the teacher’s own voice, camera and screen. In a class these are the class
+  // controls’; a student’s camera or voice is never among them.
+  const ownSource = () => ({
+    svg: recSource.current?.querySelector('svg.audience-stage') || null,
+    screen: own.screen || media.localScreen,
+    cams: [own.cam || media.localCam].filter(Boolean).map((stream) => ({ name: u.displayName || 'Teacher', stream })),
+  });
+  const ownAudio = () => (own.mic ? own.mic.getAudioTracks() : [media.micTrack]);
+  const air = useOnAir({ source: ownSource, audio: ownAudio, title: board?.title || 'Board', toast });
 
   // ---------- recording ----------
   // The recorder draws a hidden copy of the audience view (the same scene data the audience
@@ -725,6 +743,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const recFeed = useRef(null);
   if (!recFeed.current) recFeed.current = createFeed();
   const recSource = useRef(null);
+  const soloRec = useRef(true);
   const dataUrls = useRef(new Map());
   const recMediaUrl = useCallback((hash) => {
     if (!dataUrls.current.has(hash)) {
@@ -734,14 +753,22 @@ export default function BoardScreen({ me, boardId, offline }) {
   }, [u.id]);
   const recording = useRecording({
     room, owner: u.id, sessionId: liveId, title: room.session?.title || board?.title || 'Session',
-    source: () => ({
+    source: () => (soloRec.current ? ownSource() : {
       svg: recSource.current?.querySelector('svg.audience-stage') || null,
       screen: media.localScreen,
       cams: [...(media.localCam ? [{ name: room.you?.name || u.displayName || 'Host', stream: media.localCam }] : []), ...media.remote.filter((x) => x.cam).map((x) => ({ name: x.name, stream: x.cam }))],
     }),
-    audio: () => [media.micTrack, ...media.remote.filter((x) => x.audio).flatMap((x) => x.audio.getAudioTracks())],
+    audio: () => (soloRec.current ? ownAudio() : [media.micTrack, ...media.remote.filter((x) => x.audio).flatMap((x) => x.audio.getAudioTracks())]),
   });
+  const solo = !!recording.rec && !recording.rec.sessionId;
+  soloRec.current = solo || !liveId;
+  const onAir = solo || !!air.out;
+  useEffect(() => { if (!onAir) own.stopAll(); }, [onAir]);
+  // A class starting takes over the microphone and camera, so there is one switch for each.
+  useEffect(() => { if (liveId) { own.stop('mic'); own.stop('cam'); } }, [liveId]);
+  showingRef.current = onAir;
   const [recShare, setRecShare] = useState(null);
+  const [golive, setGolive] = useState(null); // the way of going live being set up, or 'pick'
 
   // ---------- keyboard ----------
   useEffect(() => {
@@ -864,6 +891,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const importHere = () => { importTarget.current = null; fileInput.current.click(); };
   const corporate = workspace === 'corporate';
   const mayPlan = can(u, 'session.run');
+  const mayRecord = ALONE || (canHost && can(u, 'media.record'));
   // Homework is given to a class from here, with this board; without a server it is a note on the board.
   const mayAssign = givesWork(u) && !board.marking && !isWorkBoard(boardId) && board.remoteAccess !== 'view';
   const homework = () => (mayAssign && !offline ? setDialog('assign') : addNote('Homework:', { tint: 'blue' }));
@@ -909,7 +937,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       ...(corporate ? [] : [{ label: 'Timer', icon: 'timer', run: () => setTimer(true) }]),
       card_('signs'), card_('noise'), card_('scores'), card_('dice'),
     ], note: 'For the room you are in. Names stay on this device, and nothing here is shown to a live audience.' },
-    { label: corporate ? 'Meeting' : 'Class', icon: corporate ? 'corporate' : 'education', tint: 'honey', text: corporate ? 'Agenda, timer, actions' : ALONE ? 'Lesson plan, homework' : 'Lesson plan, quiz, live', items: [
+    { label: corporate ? 'Meeting' : 'Class', icon: corporate ? 'corporate' : 'education', tint: 'honey', text: corporate ? 'Agenda, vote, record, live' : ALONE ? 'Lesson plan, homework, record' : 'Lesson plan, quiz, record, live', items: [
       mayPlan && { label: corporate ? 'Agenda' : 'Lesson plan', icon: 'plan', run: () => (lesson.on ? openCard('lesson') : setDialog('lessons')) },
       corporate && { label: 'Timer', icon: 'timer', run: () => setTimer(true) },
       corporate ? live('Vote', 'vote', 'polls') : live('Quiz', 'quiz', 'polls'),
@@ -917,8 +945,9 @@ export default function BoardScreen({ me, boardId, offline }) {
       live('Chat', 'chat', 'chat'),
       corporate ? { label: 'Decision', icon: 'decision', run: () => addNote('Decision:', { kind: 'task', tint: 'navy' }) } : { label: 'Homework', icon: 'homework', run: homework },
       { label: 'Actions', icon: 'tasks', run: () => setDialog('actions') },
-      live('Live studio', 'studio', null),
-    ].filter(Boolean), note: ALONE ? 'Live classes need the full Bright Board server.' : liveId ? 'You are live. The side panel is never shown to the audience.' : 'Nothing is broadcast until you start it in Live studio.' },
+      { label: 'Record', icon: 'record', disabled: !mayRecord || !!recording.rec, hint: !mayRecord ? 'Your account cannot record' : recording.rec ? 'Already recording' : 'Record this board and your voice, then send it', run: () => setDialog('record') },
+      { label: 'Go live', icon: 'live', disabled: !canHost && !ALONE, hint: canHost || ALONE ? 'To your class, YouTube, Discord and other places' : 'Your account cannot run live sessions', run: () => setGolive('pick') },
+    ].filter(Boolean), note: ALONE ? 'Live classes need the full Bright Board server.' : liveId ? 'You are live. The side panel is never shown to the audience.' : 'Nothing is broadcast until you start it.' },
     { label: 'Board', icon: 'layers', tint: 'coral', text: 'Pages, layout, save', items: [
       { label: 'New page', icon: 'plus', disabled: !activeBoardPane, run: () => activeBoardPane && store.apply({ kind: 'page.add', pane: activeBoardPane.id, index: activeBoardPane.page + 1, page: { id: uid('pg'), background: activeBoardPane.pages[activeBoardPane.page].background, objects: [] } }) },
       { label: 'All pages', icon: 'layers', disabled: !activeBoardPane, run: () => openCard('pages', activeBoardPane.id) },
@@ -1006,6 +1035,7 @@ export default function BoardScreen({ me, boardId, offline }) {
           <div className="row top-right">
             {!ALONE && (board.marking || isWorkBoard(boardId)) && <Suspense fallback={null}>{board.marking ? <MarkBar me={me} store={store} offline={offline} /> : <WorkBar me={me} store={store} boardId={boardId} offline={offline} />}</Suspense>}
             {lesson.on && <LessonBar lesson={lesson} open={card?.kind === 'lesson'} onOpen={() => (card?.kind === 'lesson' ? setCard(null) : openCard('lesson'))} />}
+            {onAir && <OnAirBar air={air} recording={recording} solo={solo} own={own} live={!!liveId} />}
             {liveId && (
               <div className="live-tools">
                 <MediaControls media={media} room={room} compact onDevices={() => setDevicesOpen(true)} />
@@ -1058,7 +1088,7 @@ export default function BoardScreen({ me, boardId, offline }) {
                 <Suspense fallback={<div className="pane-loading"><div className="spinner" /></div>}><View pane={pane} store={store} tool={tool} active={activePane?.id === pane.id} maximised={L.maximised === pane.id}
                   onActivate={() => { if (L.active !== pane.id) store.change((b) => { b.layout.active = pane.id; }); }}
                   views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version} toBoard={toBoard} openCard={openCard} clip={clipOf(pane)} quiet={simple} onEdit={() => setDialog({ game: { id: pane.id, title: pane.title, game: pane.game } })} inDock={full ? pageCard : undefined}
-                  presenting={presenting && presented?.id === pane.id ? presentingProps : null} /></Suspense>
+                  presenting={(presenting || onAir) && presented?.id === pane.id ? presentingProps : null} /></Suspense>
               </Lead.Provider></div>
             );
           })}
@@ -1230,10 +1260,13 @@ export default function BoardScreen({ me, boardId, offline }) {
       {liveId && <RemoteAudios media={media} />}
       <ScreenPreviewDialog media={media} />
       {devicesOpen && <DevicesDialog media={media} onClose={() => setDevicesOpen(false)} />}
-      {presenting && room.you?.mayRecord && presented && (
+      {presented && (onAir || golive || dialog === 'record' || (presenting && room.you?.mayRecord)) && (
         <RecordingSource scene={buildScene(presented)} frame={frameOf(presentedView, surfaceSize(presented.id))} mediaUrl={recMediaUrl} feed={recFeed.current} sourceRef={recSource} />
       )}
-      {canHost && <RecoveryNotice recording={recording} />}
+      {golive && <GoLive me={me} kind={golive === 'pick' ? null : golive} own={own} air={air} liveNow={!!liveId} hasPage={!!presented} offline={offline}
+        onClass={() => { setGolive(null); if (liveId) openPanel('people'); else setStudioOpen(true); }} onAudience={() => { setGolive(null); setShareOut(true); }} onClose={() => setGolive(null)} />}
+      {dialog === 'record' && <RecordSetup own={own} recording={recording} hasPage={!!presented} onClose={() => setDialog(null)} />}
+      {(canHost || ALONE) && <RecoveryNotice recording={recording} />}
       {recording.review && <ReviewDialog meta={recording.review} onClose={recording.closeReview} onSaved={(id) => { const sid = recording.review.sessionId; recording.closeReview(); setRecShare({ sessionId: sid, recordingId: id }); }} />}
       {recShare && <RecordingsDialog sessionId={recShare.sessionId} openShare={recShare.recordingId} onClose={() => setRecShare(null)} />}
       <Suspense fallback={null}>

@@ -1,11 +1,12 @@
-// Recordings saved to a session, and sharing them: a preview of audience, content, permissions
+// Recordings, made in a session or on the board alone, and sharing them: a preview of audience, content, permissions
 // and expiry before any link exists; then the secure link by copy, QR, the device's share sheet,
 // a WhatsApp message the host sends themselves, or email through the organisation's mail with
 // per-person tracking. Bright Board never sends a WhatsApp message on anyone's behalf.
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import { Dialog, ErrorText, LoadingState, useAction, useToast } from '../ui/common.jsx';
-import { api, get, post } from '../lib/api.js';
+import { api, get, post, put } from '../lib/api.js';
+import { ForWhom, useWho, firstChoice, audienceBody, whoProblem, chosenIn, WhatsAppList } from './ForWhom.jsx';
 import { download } from '../lib/download.js';
 import { fmtBytes, fmtDuration } from './Recording.jsx';
 
@@ -21,25 +22,25 @@ export function RecordingsDialog({ sessionId, openShare, onClose }) {
   const [deleting, setDeleting] = useState(null);
   // Coming from the review's "Share…", the share dialog opens once for that recording.
   const autoOpen = useRef(openShare);
-  const load = () => get(`/api/live/sessions/${encodeURIComponent(sessionId)}/recordings`).then((d) => {
+  const load = () => get(sessionId ? `/api/live/sessions/${encodeURIComponent(sessionId)}/recordings` : '/api/live/recordings').then((d) => {
     setData(d);
     if (autoOpen.current) { const r = d.recordings.find((x) => x.id === autoOpen.current); autoOpen.current = null; if (r) setSharing(r); }
   }, (e) => setError(e.message));
   useEffect(() => { load(); }, [sessionId]);
   const revoke = async (sh) => { await post(`/api/live/shares/${sh.id}/revoke`); toast('Link turned off. Copies people already downloaded cannot be recalled.'); load(); };
   return (
-    <Dialog title="Session recordings" wide onClose={onClose} footer={<button className="btn primary" onClick={onClose}>Done</button>}>
+    <Dialog title={sessionId ? 'Session recordings' : 'My recordings'} wide onClose={onClose} footer={<button className="btn primary" onClick={onClose}>Done</button>}>
       <ErrorText>{error}</ErrorText>
-      {!data ? <LoadingState /> : !data.recordings.length ? <p className="muted">No recordings are saved to this session. Recordings you make stay on your device until you save them from the review.</p> : (
+      {!data ? <LoadingState /> : !data.recordings.length ? <p className="muted">{sessionId ? 'No recordings are saved to this session.' : 'Nothing is saved yet. On a board, press B, Class, then Record.'} Recordings you make stay on your device until you save them from the review.</p> : (
         <div className="stack" style={{ gap: '0.75rem' }}>
           {data.recordings.map((r) => (
             <article key={r.id} className="rec-row" data-testid="recording-row">
               <div className="rec-row-head">
                 <Icon name="play" size={28} />
-                <div className="grow"><b>{r.title}</b><span className="sub">{fmtDuration(r.durationMs)} · {fmtBytes(r.sizeBytes)} · saved {when(r.createdAt)}{r.by ? ` by ${r.by}` : ''}</span></div>
+                <div className="grow"><b>{r.title}</b><span className="sub">{r.session && `${r.session} · `}{fmtDuration(r.durationMs)} · {fmtBytes(r.sizeBytes)} · saved {when(r.createdAt)}{r.by ? ` by ${r.by}` : ''}</span></div>
                 <button className="btn sm" onClick={() => setPlaying(r)}><Icon name="play" size={16} />Play</button>
                 <button className="btn sm" onClick={() => download(`/api/live/recordings/${r.id}/file?download=1`, 'recording.webm').catch((e) => toast(e.message))}><Icon name="download" size={16} />Download</button>
-                <button className="btn sm primary" onClick={() => setSharing(r)} data-testid="share-recording"><Icon name="share" size={16} />Share</button>
+                <button className="btn sm primary" onClick={() => setSharing(r)} data-testid="share-recording"><Icon name={r.alone ? 'send' : 'share'} size={16} />{r.alone ? 'Send' : 'Share'}</button>
                 <button className="btn sm ghost icon-only" onClick={() => setDeleting(r)} aria-label={`Delete ${r.title}`}><Icon name="trash" size={16} /></button>
               </div>
               {r.shares.length > 0 && (
@@ -84,9 +85,19 @@ export function ShareDialog({ recording, policy, onClose }) {
   const [preview, setPreview] = useState(null);
   const [qr, setQr] = useState(null);
   const [confirmEmail, setConfirmEmail] = useState(false);
+  const alone = !!recording.alone;
+  const who = useWho();
+  const [w, setW] = useState(null);
+  useEffect(() => { if (alone && who && !w) setW(firstChoice(who)); }, [who]);
+  const [wa, setWa] = useState(false);
+  const linkOnly = alone && w?.mode === 'links';
   const { busy, error, run } = useAction();
   const create = () => run(async () => {
-    const r = await post(`/api/live/recordings/${recording.id}/shares`, opts);
+    if (alone) {
+      const bad = whoProblem(w); if (bad) throw new Error(bad);
+      await put(`/api/live/recordings/${recording.id}/audience`, audienceBody(w));
+    }
+    const r = await post(`/api/live/recordings/${recording.id}/shares`, linkOnly ? { ...opts, access: 'link' } : opts);
     setShare(r.share);
     setPreview(await get(`/api/live/shares/${r.share.id}/preview`));
   });
@@ -104,9 +115,9 @@ export function ShareDialog({ recording, policy, onClose }) {
   });
 
   return (
-    <Dialog title={share ? 'Share the recording' : 'Before you share'} wide onClose={onClose} footer={share ? <button className="btn primary" onClick={onClose}>Done</button> : <>
+    <Dialog title={wa ? 'Send it on WhatsApp' : alone ? 'Send the recording' : share ? 'Share the recording' : 'Before you share'} wide onClose={onClose} footer={share ? <>{wa && <button className="btn" onClick={() => setWa(false)}>Back</button>}<button className="btn primary" onClick={onClose}>Done</button></> : <>
       <button className="btn" onClick={onClose}>Cancel</button>
-      <button className="btn primary" onClick={create} disabled={busy} data-testid="create-share"><Icon name="link" />Create secure link</button>
+      <button className="btn primary" onClick={create} disabled={busy || (alone && !w)} data-testid="create-share">{alone ? <>Next<Icon name="next" /></> : <><Icon name="link" />Create secure link</>}</button>
     </>}>
       {!share ? (
         <div className="stack" style={{ gap: '1rem' }}>
@@ -114,12 +125,13 @@ export function ShareDialog({ recording, policy, onClose }) {
             <Icon name="play" size={28} />
             <div><b>{recording.title}</b><span className="sub">{fmtDuration(recording.durationMs)} · {fmtBytes(recording.sizeBytes)}</span></div>
           </div>
-          <fieldset className="rules">
-            <legend>Who can open it</legend>
-            <label className="check"><input type="radio" name="access" checked={opts.access === 'members'} onChange={() => setOpts({ ...opts, access: 'members' })} /><span>People invited to this session<span className="hint">They sign in with their Bright Board account to watch.</span></span></label>
+          {alone && <ForWhom who={who} value={w} onChange={setW} title="Who gets it?" link={!!policy?.shareLinks} />}
+          {!linkOnly && <fieldset className="rules">
+            <legend>{alone ? 'Opening it' : 'Who can open it'}</legend>
+            <label className="check"><input type="radio" name="access" checked={opts.access === 'members'} onChange={() => setOpts({ ...opts, access: 'members' })} /><span>{alone ? 'They sign in' : 'People invited to this session'}<span className="hint">They sign in with their Bright Board account to watch.</span></span></label>
             <label className="check"><input type="radio" name="access" checked={opts.access === 'link'} disabled={!policy?.shareLinks} onChange={() => setOpts({ ...opts, access: 'link' })} />
               <span>Anyone with the link<span className="hint">{policy?.shareLinks ? 'No sign-in. Anyone the link is forwarded to can watch until it expires.' : 'Your organisation has not allowed this. An admin can change it in Admin → Organisation.'}</span></span></label>
-          </fieldset>
+          </fieldset>}
           <div className="form-grid">
             <label className="field"><span className="label">Link expires after</span>
               <select className="select" value={opts.expiresInHours} onChange={(e) => setOpts({ ...opts, expiresInHours: Number(e.target.value) })}>{EXPIRY.map(([h, l]) => <option key={h} value={h}>{l}</option>)}</select>
@@ -128,14 +140,14 @@ export function ShareDialog({ recording, policy, onClose }) {
           </div>
           <ErrorText>{error}</ErrorText>
         </div>
-      ) : (
+      ) : wa ? <WhatsAppList sessionId={recording.sessionId} text={message} /> : (
         <div className="share-grid">
           <div className="stack" style={{ gap: '1rem' }}>
             {preview && (
               <dl className="facts" data-testid="share-preview">
                 <dt>Content</dt><dd>{preview.content.title} · {fmtDuration(preview.content.durationMs)}</dd>
-                <dt>Audience</dt><dd>{share.access === 'link' ? 'Anyone with the link' : preview.audience.kind === 'links' ? 'People invited by link to this session' : `${preview.audience.kind === 'org' ? 'Everyone in your organisation' : preview.audience.groups.join(', ')} (${preview.audience.withEmail} with email${preview.audience.withoutEmail ? `, ${preview.audience.withoutEmail} without` : ''})`}</dd>
-                <dt>Permissions</dt><dd>{share.allowDownload ? 'Watch and download' : 'Watch in the browser only'}</dd>
+                <dt>Audience</dt><dd>{share.access === 'link' && !(alone && preview.audience.kind !== 'links') ? 'Anyone with the link' : preview.audience.kind === 'links' ? 'People invited by link to this session' : `${preview.audience.kind === 'org' ? 'Everyone in your organisation' : preview.audience.kind === 'people' ? 'The people you chose' : preview.audience.groups.join(', ')} (${preview.audience.withEmail} with email${preview.audience.withoutEmail ? `, ${preview.audience.withoutEmail} without` : ''})`}</dd>
+                <dt>Permissions</dt><dd>{share.access === 'link' && alone ? 'Opens without signing in. ' : ''}{share.allowDownload ? 'Watch and download' : 'Watch in the browser only'}</dd>
                 <dt>Expires</dt><dd>{when(share.expiresAt)}</dd>
               </dl>
             )}
@@ -146,10 +158,11 @@ export function ShareDialog({ recording, policy, onClose }) {
             </div>
             <div className="share-channels">
               {typeof navigator.share === 'function' && <button className="btn" onClick={() => navigator.share({ title: recording.title, text: `Recording of “${recording.title}”`, url: share.url }).catch(() => {})}><Icon name="share" />Share…</button>}
-              <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" data-testid="share-whatsapp"><Icon name="chat" />WhatsApp</a>
+              {preview && preview.audience.kind !== 'links' && <button className="btn primary" onClick={() => setWa(true)} data-testid="share-wa-people"><Icon name="chat" />WhatsApp to each</button>}
+              <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" data-testid="share-whatsapp"><Icon name="chat" />WhatsApp{preview && preview.audience.kind !== 'links' ? ' group' : ''}</a>
               <a className="btn" href={`mailto:?subject=${encodeURIComponent(`Recording: ${recording.title}`)}&body=${encodeURIComponent(message)}`}><Icon name="mail" />Write an email</a>
-              {share.access === 'members' && preview?.audience.kind !== 'links' && (
-                <button className="btn primary" onClick={() => setConfirmEmail(true)} disabled={busy || !preview?.audience.withEmail} data-testid="email-invited"><Icon name="mail" />Email invited people</button>
+              {(alone || share.access === 'members') && preview?.audience.kind !== 'links' && preview?.mail !== 'none' && (
+                <button className="btn primary" onClick={() => setConfirmEmail(true)} disabled={busy || !preview?.audience.withEmail} data-testid="email-invited"><Icon name="mail" />{alone ? 'Email them' : 'Email invited people'}</button>
               )}
             </div>
             <p className="small muted">WhatsApp and “Write an email” open a message for you to send from your own app. Bright Board does not send WhatsApp messages.</p>

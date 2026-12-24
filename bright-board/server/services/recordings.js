@@ -215,7 +215,7 @@ export function createRecordings({ db, config, accounts, live, mailer, storage }
     const people = audienceOf(s, u.id);
     return {
       content: { title: r.title, durationMs: r.duration_ms, sizeBytes: r.size_bytes, session: s.title },
-      audience: { kind: s.only_invited ? 'people' : s.audience, groups: json(s.groups, []), people: people.length, withEmail: people.filter((p) => p.email).length, withoutEmail: people.filter((p) => !p.email).length },
+      audience: { kind: s.only_invited ? 'people' : s.audience, groups: json(s.groups, []), withEmail: people.filter((p) => p.email).length, withoutEmail: people.filter((p) => !p.email).length },
       share: shareOut(sh),
       mail: mailer.transport,
     };

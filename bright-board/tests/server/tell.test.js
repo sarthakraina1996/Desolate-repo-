@@ -154,7 +154,7 @@ test('a recording made without a class is private until its maker says who it is
   const tok = share.url.split('/r/')[1];
   assert.equal((await asha.get(`/api/replay/${tok}`)).status, 200);
   assert.notEqual((await dev.get(`/api/replay/${tok}`)).status, 200);
-  assert.equal((await tara.post(`/api/live/shares/${share.id}/email`)).status, 200);
+  assert.equal((await tara.post(`/api/live/shares/${share.id}/email`, { url: share.url })).status, 200);
   await new Promise((d) => { setTimeout(d, 150); });
   assert.match(mailTo('asha@tell.test').at(-1).subject, /Prisms/);
   assert.equal(mailTo('dev@tell.test').some((m) => /Prisms/.test(m.subject)), false);

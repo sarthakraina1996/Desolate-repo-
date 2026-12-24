@@ -133,21 +133,19 @@ export async function svgImage(svg) {
   return img;
 }
 
-// ---------- the recorder ----------
+// ---------- the picture and the sound ----------
+// One 1280 × 720 picture and one sound track, put together from parts it is handed; used for a
+// recording, for a stream to another place, and for the window shown in a call.
 // source(): { svg: <svg> of the audience view | null, screen: MediaStream | null, cams: [{ name, stream }] }
 // audio(): MediaStreamTrack[] (voices to mix)
-export function createRecorder({ owner, sessionId, title, source, audio, onChange, onStop }) {
-  const id = (crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+export function createMixer({ source, audio }) {
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d');
   const videos = new Map();
   let board = null; let boardDirty = true; let boardBusy = false; let lastSnap = 0;
   let observer = null; let observed = null;
-  let timer = 0; let spaceTimer = 0; let mr = null; let seq = 0;
-  let meta = null;
-  let activeMs = 0; let resumedAt = 0;
-  let stopping = null;
+  let timer = 0;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const actx = new Ctx();
   const dest = actx.createMediaStreamDestination();
@@ -212,8 +210,36 @@ export function createRecorder({ owner, sessionId, title, source, audio, onChang
     if (++tick % FPS === 0) mixAudio();
   }
 
+  return {
+    canvas,
+    start() {
+      actx.resume?.().catch(() => {}); // made by a press, so it may sound
+      draw(); mixAudio();
+      timer = setInterval(draw, 1000 / FPS);
+      return new MediaStream([...canvas.captureStream(FPS).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    },
+    stop() {
+      clearInterval(timer);
+      observer?.disconnect();
+      for (const v of videos.values()) { v.srcObject = null; }
+      videos.clear();
+      for (const n of sources.values()) n.disconnect();
+      actx.close().catch(() => {});
+    },
+  };
+}
+
+// ---------- the recorder ----------
+export function createRecorder({ owner, sessionId, title, source, audio, onChange, onStop }) {
+  const id = (crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const mixer = createMixer({ source, audio });
+  let spaceTimer = 0; let mr = null; let seq = 0;
+  let meta = null;
+  let activeMs = 0; let resumedAt = 0;
+  let stopping = null;
+
   const durationMs = () => activeMs + (resumedAt ? performance.now() - resumedAt : 0);
-  const emit = () => onChange?.({ id, state: meta?.state, bytes: meta?.bytes || 0, durationMs: durationMs() });
+  const emit = () => onChange?.({ id, sessionId, state: meta?.state, bytes: meta?.bytes || 0, durationMs: durationMs() });
 
   async function checkSpace() {
     const free = await freeSpace();
@@ -225,10 +251,7 @@ export function createRecorder({ owner, sessionId, title, source, audio, onChang
     if (free !== null && free < MIN_START_BYTES) throw new Error(`There is not enough free space on this device to record (${Math.round(free / 1048576)} MB free; at least ${MIN_START_BYTES / 1048576} MB is needed).`);
     navigator.storage?.persist?.().catch(() => {});
     const mime = pickMime();
-    draw();
-    timer = setInterval(draw, 1000 / FPS);
-    mixAudio();
-    const stream = new MediaStream([...canvas.captureStream(FPS).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const stream = mixer.start();
     mr = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 2_500_000, audioBitsPerSecond: 96_000 });
     meta = { id, owner, sessionId, title, mime: mr.mimeType || mime || 'video/webm', startedAt: new Date().toISOString(), state: 'recording', bytes: 0, chunks: 0, durationMs: 0 };
     await recPut(meta);
@@ -271,14 +294,10 @@ export function createRecorder({ owner, sessionId, title, source, audio, onChang
     const wrote = new Promise((r) => { resolveWrites = r; });
     stopping = { resolveWrites, promise: null };
     stopping.promise = (async () => {
-      clearInterval(timer); clearInterval(spaceTimer);
+      clearInterval(spaceTimer);
       if (resumedAt) { activeMs += performance.now() - resumedAt; resumedAt = 0; }
       if (mr && mr.state !== 'inactive') { mr.stop(); await (await wrote); } else stopping.resolveWrites(Promise.resolve());
-      observer?.disconnect();
-      for (const v of videos.values()) { v.srcObject = null; }
-      videos.clear();
-      for (const n of sources.values()) n.disconnect();
-      actx.close().catch(() => {});
+      mixer.stop();
       meta = { ...meta, state: 'finished', durationMs: Math.round(activeMs), finishedAt: new Date().toISOString() };
       await recPut(meta);
       emit();

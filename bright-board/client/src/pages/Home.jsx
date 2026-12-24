@@ -20,6 +20,7 @@ import { useMyWork, givesWork, listAssignments } from '../lib/assignments.js';
 import { dueText } from '@shared/assignments.js';
 import { can } from '@shared/roles.js';
 import { localStamp } from '@shared/plans.js';
+import { Notices } from '../live/ForWhom.jsx';
 
 const TemplateGallery = lazy(() => import('../board/Templates.jsx').then((m) => ({ default: m.TemplateGallery })));
 const Ideas = lazy(() => import('./Ideas.jsx'));
@@ -131,6 +132,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
         {view === 'templates' && <Suspense fallback={<p className="muted">Loading…</p>}><TemplateGallery workspace={workspace} everything onPick={pickTemplate} /></Suspense>}
 
         {view === 'home' && !q && <>
+          {!ALONE && <Notices offline={offline} go={go} />}
           {mayCreate && <div className="starts">
             <button className="start main" disabled={busy} onClick={() => newBoard()}><Pic name="board" size={52} /><b>New board</b></button>
             <button className="start" disabled={busy} onClick={() => fileInput.current.click()}><Pic name="files" size={46} /><b>Open a file</b></button>
