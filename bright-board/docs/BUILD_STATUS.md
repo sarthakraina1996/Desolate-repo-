@@ -479,6 +479,9 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
+- 0.22.0, `npm test`: 386 tests, all pass (5 new). All 36 browser suites pass; `e2e/m9-shapes.js` 8/8 is new. Accessibility: 865 screen states, no rule broken, no target
+  under 48 px; in that run `m5-writers` failed once while the packages were being built beside it, and passed 26/26 in the three runs around it, one of them
+  under the same accessibility check. Packages built as 0.22.0: Windows 14/14 under Wine, Android 42/42 (Robolectric), server kit 44/44 steps on clean Ubuntu 24.04 and 26.04.
 - 0.21.0, `npm test`: 381 tests, 381 pass. All 35 browser suites pass; `e2e/m9-icons.js` 8/8 is new. Accessibility: 809 screen states, no rule
   broken, no target under 48 px. The Windows, Android, Google Play and
   server packages were built again as 0.21.0 and hold the new icons: Windows 14/14 under Wine, Android 42/42 (Robolectric), server kit 44/44 steps on clean Ubuntu 24.04 and 26.04.
