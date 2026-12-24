@@ -1,19 +1,9 @@
-// Physics simulations: the numbers and the drawing, with no browser in them, so the physics can be
-// tested on its own. Every drawing is an SVG in a 1000 × 600 space, made only from numbers.
-const R = Math.PI / 180;
-const rad = (d) => d * R, deg = (r) => r / R;
-const n1 = (v) => Math.round(v * 10) / 10;
-const q = (v, u, d = 2) => (Number.isFinite(v) ? `${v < 0 ? '−' : ''}${+Math.abs(v).toFixed(d)}${u ? (u === '°' ? '°' : ` ${u}`) : ''}` : 'at infinity');
-const BLUE = '#223F86', RED = '#C92026', INK = '#182742', GREEN = '#11786F', SOFT = '#8fa3cc';
-const L = (x1, y1, x2, y2, c = INK, w = 2, extra = '') => `<line x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
-const T = (x, y, s, c = INK, size = 18, anchor = 'middle', extra = '') => `<text x="${n1(x)}" y="${n1(y)}" fill="${c}" font-size="${size}" font-weight="700" font-family="Manrope, Arial, sans-serif" text-anchor="${anchor}" ${extra}>${s}</text>`;
-const DASH = 'stroke-dasharray="7 7"';
-const arrow = (x1, y1, x2, y2, c, w = 4) => { const a = Math.atan2(y2 - y1, x2 - x1), k = 10 + w; return L(x1, y1, x2 - Math.cos(a) * k * 0.7, y2 - Math.sin(a) * k * 0.7, c, w) + `<polygon points="${[[x2, y2], [x2 - k * Math.cos(a - 0.42), y2 - k * Math.sin(a - 0.42)], [x2 - k * Math.cos(a + 0.42), y2 - k * Math.sin(a + 0.42)]].map((p) => p.map(n1).join()).join(' ')}" fill="${c}"/>`; };
-// A ray with a small arrowhead half way along it.
-const ray = (x1, y1, x2, y2, c, w = 2.5) => { const a = Math.atan2(y2 - y1, x2 - x1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2; return L(x1, y1, x2, y2, c, w) + `<polygon points="${[[mx + 7 * Math.cos(a), my + 7 * Math.sin(a)], [mx - 8 * Math.cos(a - 0.5), my - 8 * Math.sin(a - 0.5)], [mx - 8 * Math.cos(a + 0.5), my - 8 * Math.sin(a + 0.5)]].map((p) => p.map(n1).join()).join(' ')}" fill="${c}"/>`; };
-const curve = (pts, c, w = 3, extra = '') => `<polyline points="${pts.map((p) => p.map(n1).join()).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" ${extra}/>`;
-const range = (key, label, min, max, step, unit, def) => ({ key, label, min, max, step, unit, def });
-const pick = (key, label, options, def) => ({ key, label, options, def });
+// Experiments: the numbers and the drawing, with no browser in them, so the science can be
+// tested on its own. Light, electricity and motion are here; the rest are in the lab files. Every drawing is an SVG in a 1000 × 600 space, made only from numbers.
+import { rad, deg, n1, q, BLUE, RED, INK, GREEN, SOFT, L, T, DASH, arrow, ray, curve, range, pick } from './sim-draw.js';
+import { CHEMISTRY } from './lab-chemistry.js';
+import { PHYSICS } from './lab-physics.js';
+import { BIOLOGY } from './lab-biology.js';
 
 // ---------- lenses and mirrors ----------
 // New Cartesian signs: light travels to the right, lengths to the left of the centre are negative.
@@ -260,7 +250,12 @@ const ohm = {
   },
 };
 
-export const SIMS = [optics, refraction, prism, ohm, pendulum, projectile, waves];
+export const AREAS = {
+  Chemistry: CHEMISTRY,
+  Physics: [PHYSICS[0], PHYSICS[1], pendulum, projectile, ...PHYSICS.slice(2, 5), optics, refraction, prism, ohm, PHYSICS[5], waves],
+  Biology: BIOLOGY,
+};
+export const SIMS = Object.values(AREAS).flat();
 export const simById = (id) => SIMS.find((s) => s.id === id);
 // Settings from a saved board, kept inside what each control allows.
 export function simParams(sim, saved = {}) {

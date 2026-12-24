@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, startServer, teacherPage, memberPage, out, root } from './harness.js';
-import { toolbar, openTools } from './toolbar.js';
+import { toolbar, openTools, goHome, boardTitle } from './toolbar.js';
 import { addDays } from '../shared/calendar.js';
 import { localStamp } from '../shared/plans.js';
 
@@ -65,7 +65,7 @@ try {
     await dialog(zoya).getByText('Your typed answer').waitFor(); await dialog(zoya).getByRole('button', { name: 'Hand in', exact: true }).click(); await zoya.getByRole('button', { name: 'Hand in again' }).waitFor();
   });
   await srv.step('The teacher is told there is work to mark, and sees who handed in and what', async () => {
-    await page.getByRole('button', { name: 'Bright Board home' }).click(); const card = page.getByTestId('task-card'); await card.waitFor(); assert.match(await card.innerText(), /2 to mark/); await shot('06-teacher-home');
+    await goHome(page); const card = page.getByTestId('task-card'); await card.waitFor(); assert.match(await card.innerText(), /2 to mark/); await shot('06-teacher-home');
     await card.click(); await page.getByText('2 of 2').waitFor(); await row('Aarav').getByRole('button').click(); await pictureOf(page); await shot('07-marking');
     assert.match(await page.locator('.as-panel').innerText(), /Submission 01/);
   });
@@ -81,7 +81,7 @@ try {
     assert.equal((await page.locator('.surface svg.ink > g > path[fill]:not(.live)').last().getAttribute('fill')).toUpperCase(), '#C92026'); await shot('08-red-pen');
     await page.getByTestId('mark-bar').getByRole('button', { name: 'Done' }).click(); await page.getByText('With your writing on it.').waitFor(); assert.equal(await page.getByLabel('Score, out of 10').inputValue(), '9'); await pictureOf(page);
     assert.equal((await get(aarav, `/api/work/${bee.id}/marked`)).status, 404, 'not theirs yet');
-    await page.getByRole('button', { name: 'Bright Board home' }).click(); await page.getByRole('heading', { name: /Meera/ }).waitFor(); assert.equal(await page.locator('.board-card').filter({ hasText: 'Aarav' }).count(), 0, 'the copy is not one of the teacher’s boards'); await page.goBack();
+    await goHome(page); await page.getByRole('heading', { name: /Meera/ }).waitFor(); assert.equal(await page.locator('.board-card').filter({ hasText: 'Aarav' }).count(), 0, 'the copy is not one of the teacher’s boards'); await page.goBack();
   });
   await srv.step('The marking copy is gone from this device once it is with the work', async () => {
     const left = await page.evaluate(async () => { const out = []; for (const { name } of await indexedDB.databases()) { const d = await new Promise((ok) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); }); if (d.objectStoreNames.contains('boards')) out.push(...await new Promise((ok) => { const r = d.transaction('boards').objectStore('boards').getAllKeys(); r.onsuccess = () => ok(r.result); })); d.close(); } return out.flat().map(String); });
@@ -108,7 +108,7 @@ try {
   });
   await srv.step('A PDF, chosen people and a score by part, given from the Assignments page', async () => {
     const chooser = page.waitForEvent('filechooser'); await page.getByRole('button', { name: 'Home', exact: true }).click(); await page.getByRole('button', { name: 'Open a file' }).click(); await (await chooser).setFiles(path.join(root, 'samples', 'Physics textbook.pdf'));
-    await page.locator('canvas.pdf-page').waitFor(); await page.getByLabel('Board title').fill('Forces sheet'); await page.waitForTimeout(400); await page.getByRole('button', { name: 'Bright Board home' }).click();
+    await page.locator('canvas.pdf-page').waitFor(); await boardTitle(page, 'Forces sheet'); await page.waitForTimeout(400); await goHome(page);
     await page.getByRole('button', { name: 'Lessons', exact: true }).click(); await page.getByRole('button', { name: 'Assignments', exact: true }).click(); await page.getByTestId('assignment-row').waitFor(); await shot('12-list');
     await page.getByRole('button', { name: 'Assign work' }).click(); await dialog().getByLabel('Title').fill('Forces'); await dialog().getByRole('button', { name: /^Class 7B/ }).click(); await dialog().getByRole('button', { name: 'Choose people' }).click(); await dialog().getByLabel('Zoya Shah').uncheck();
     await dialog().getByRole('button', { name: 'One of my boards' }).click(); await dialog().getByRole('combobox', { name: 'Board' }).selectOption({ label: 'Forces sheet' }); await dialog().getByText('Physics textbook.pdf').waitFor();
@@ -116,7 +116,7 @@ try {
     await shot('13-parts'); await dialog().getByRole('button', { name: 'Give to 1 student' }).click(); await page.getByRole('heading', { name: 'Forces', exact: true, level: 2 }).waitFor(); assert.equal(await page.getByTestId('as-person').count(), 1);
   });
   await srv.step('Started once, it is done without a connection; handing in waits for one', async () => {
-    await aarav.getByRole('button', { name: 'Bright Board home' }).click(); await aarav.getByTestId('task-card').click(); await aarav.getByRole('button', { name: 'Start on the board' }).click(); await aarav.locator('canvas.pdf-page').waitFor();
+    await goHome(aarav); await aarav.getByTestId('task-card').click(); await aarav.getByRole('button', { name: 'Start on the board' }).click(); await aarav.locator('canvas.pdf-page').waitFor();
     await aaravCtx.setOffline(true); const s = aarav.locator('.pane').filter({ has: aarav.locator('canvas.pdf-page') }).locator('.surface'), b = await s.boundingBox(); await draw(aarav, b.x + b.width / 2 - 60, b.y + b.height / 2, 120, 40);
     await aarav.waitForTimeout(300); assert.ok(await aarav.getByTestId('work-bar').getByRole('button', { name: 'Hand in' }).isDisabled()); await aarav.getByTestId('work-bar').getByRole('button', { name: /What to do/ }).click();
     await aarav.getByText('Handing in needs a connection. Your work is safe on this device.').waitFor(); await shot('14-offline', aarav); await aaravCtx.setOffline(false);

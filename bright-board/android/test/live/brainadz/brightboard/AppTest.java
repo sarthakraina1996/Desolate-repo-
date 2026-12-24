@@ -51,7 +51,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
  * WebView is a stand-in that shows no pages, so this does not replace a run on a tablet.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {30, 35}, qualifiers = "w1280dp-h800dp")
+@Config(sdk = {30, 35, 36}, qualifiers = "w1280dp-h800dp")
 public class AppTest {
     private static MainActivity start(ActivityController<MainActivity> c) {
         MainActivity a = c.setup().get();
@@ -224,6 +224,64 @@ public class AppTest {
         w.getWebChromeClient().onShowFileChooser(w, done, many);
         a.onActivityResult(1, 0, null);
         assertNull("cancelled", got.get(2));
+    }
+
+    /** As the device sends it: to the window's own listener from Android 13 on, by the old call before. */
+    private static void pressBack(MainActivity a) throws Exception {
+        if (android.os.Build.VERSION.SDK_INT < 33) {
+            a.onBackPressed();
+        } else {
+            java.lang.reflect.Field window = a.getOnBackInvokedDispatcher().getClass().getDeclaredField("mActualDispatcher");
+            window.setAccessible(true);
+            Object d = window.get(a.getOnBackInvokedDispatcher());
+            ((android.window.OnBackInvokedCallback) d.getClass().getMethod("getTopCallback").invoke(d)).onBackInvoked();
+        }
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test
+    public void backGoesBackAPageAndNeverClosesABoard() throws Exception {
+        MainActivity a = start();
+        WebView w = (WebView) shown(a);
+        shadowOf(w).pushEntryToHistory(Rules.LOCAL + "/");
+        shadowOf(w).pushEntryToHistory(Rules.LOCAL + "/board/7");
+        assertTrue(w.canGoBack());
+        pressBack(a);
+        assertEquals(1, shadowOf(w).getGoBackInvocations());
+        assertFalse(w.canGoBack());
+        pressBack(a);
+        assertEquals("nothing further back", 1, shadowOf(w).getGoBackInvocations());
+        assertFalse("the app waits behind the others", a.isFinishing());
+        assertSame(w, shown(a));
+    }
+
+    @Test
+    public void turningTheTabletOrSharingTheScreenKeepsThePage() {
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
+        MainActivity a = start(c);
+        android.view.View w = shown(a);
+        for (String size : new String[]{"w800dp-h1280dp-port", "w600dp-h800dp-port", "w480dp-h800dp-port-night", "w1280dp-h800dp-land-notnight-keysexposed-qwerty"}) {
+            RuntimeEnvironment.setQualifiers(size);
+            c.configurationChange();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertSame(size, a, c.get());
+            assertSame(size, w, shown(a));
+        }
+        assertEquals(Rules.LOCAL + "/", shadowOf((WebView) w).getLastLoadedUrl());
+    }
+
+    @Test
+    public void afterAndroidClosesTheAppTheSamePageOpensAgain() {
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class);
+        MainActivity a = start(c);
+        ((WebView) shown(a)).loadUrl(Rules.LOCAL + "/board/7");
+        android.os.Bundle kept = new android.os.Bundle();
+        c.pause().stop().saveInstanceState(kept).destroy();
+        MainActivity b = Robolectric.buildActivity(MainActivity.class).create(kept).start().restoreInstanceState(kept).resume().visible().get();
+        assertEquals(Rules.LOCAL + "/board/7", shadowOf((WebView) shown(b)).getLastLoadedUrl());
+        kept.putString("page", "https://evil.example/");
+        MainActivity d = Robolectric.buildActivity(MainActivity.class).create(kept).start().resume().visible().get();
+        assertEquals("only Bright Board's own", Rules.LOCAL + "/", shadowOf((WebView) shown(d)).getLastLoadedUrl());
     }
 
     @Test

@@ -18,6 +18,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Message;
@@ -47,6 +48,8 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.json.JSONObject;
 
@@ -68,7 +71,7 @@ import java.util.Map;
  */
 public class MainActivity extends Activity {
     private static final int FILES = 1, MEDIA = 2;
-    private static final String SERVER = "server";
+    private static final String SERVER = "server", PAGE = "page";
 
     private FrameLayout frame;
     private WebView web;
@@ -100,7 +103,16 @@ public class MainActivity extends Activity {
         });
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         home = prefs().getString(SERVER, Rules.LOCAL);
-        openWeb();
+        if (Build.VERSION.SDK_INT >= 33) Back33.listen(this);
+        // Android may close an app that waits behind another; the page that was open opens again.
+        String page = state == null ? null : state.getString(PAGE);
+        openWeb(Rules.own(page, home) ? page : home + "/");
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (web != null && web.getUrl() != null) state.putString(PAGE, web.getUrl());
     }
 
     private SharedPreferences prefs() {
@@ -120,7 +132,7 @@ public class MainActivity extends Activity {
 
     // ---------- the window ----------
 
-    private void openWeb() {
+    private void openWeb(String page) {
         if (web != null) {
             frame.removeView(web);
             web.destroy();
@@ -145,7 +157,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(bridge, "BrightBoardApp");
         frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
         web.requestFocus();
-        web.loadUrl(home + "/");
+        web.loadUrl(page);
     }
 
     @Override
@@ -158,8 +170,24 @@ public class MainActivity extends Activity {
         c.hide(WindowInsets.Type.systemBars());
     }
 
+    /** Android 13 and later tell the app of Back in this way, and 16 in no other. Apart, for Android 11 and 12 lack these classes. */
+    private static final class Back33 {
+        static void listen(final MainActivity a) {
+            a.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, new OnBackInvokedCallback() {
+                @Override
+                public void onBackInvoked() {
+                    a.back();
+                }
+            });
+        }
+    }
+
     @Override
     public void onBackPressed() {
+        back();
+    }
+
+    private void back() {
         if (web != null && web.canGoBack()) web.goBack();
         else moveTaskToBack(true); // never lose a board to a stray Back
     }
@@ -219,7 +247,7 @@ public class MainActivity extends Activity {
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             // The page ran out of memory. Every stroke is kept as it is made, so open it again.
             if (v == web) {
-                openWeb();
+                openWeb(home + "/");
                 say("Bright Board opened again. Your board was kept.");
             }
             return true;
@@ -505,7 +533,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Try again", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
-                        openWeb();
+                        openWeb(home + "/");
                     }
                 })
                 .setNeutralButton("Use this device alone", new DialogInterface.OnClickListener() {
@@ -520,7 +548,7 @@ public class MainActivity extends Activity {
         if (origin.equals(Rules.LOCAL)) prefs().edit().remove(SERVER).apply();
         else prefs().edit().putString(SERVER, origin).apply();
         home = origin;
-        openWeb();
+        openWeb(home + "/");
     }
 
     private void connect(final String typed) {

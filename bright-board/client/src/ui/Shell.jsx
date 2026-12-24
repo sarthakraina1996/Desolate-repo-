@@ -6,7 +6,6 @@ import { can, ROLE_LABELS } from '@shared/roles.js';
 import { Icon } from './icons.jsx';
 import { Wordmark, useRouter, useToast } from './common.jsx';
 import { getsWork } from '../lib/assignments.js';
-import { forgetStartInk } from '../pages/StartBoard.jsx';
 
 export const initials = (name) => (name || '').split(/\s+/).filter(Boolean).map((w) => [...w][0]).slice(0, 2).join('').toUpperCase();
 const ADMIN = ['members.manage', 'policy.manage', 'audit.view'];
@@ -48,7 +47,7 @@ export default function AppShell({ me, refresh, offline, onSignOut, at, extra, n
           <div className="side-user">
             {me.logo ? <img className="org-logo" src={me.logo} alt="" /> : <span className="avatar" aria-hidden="true">{initials(name)}</span>}
             <span className="side-who"><b>{name}</b>{u.tenant?.name && <span>{ROLE_LABELS[u.role] || u.role} · {u.tenant.name}</span>}</span>
-            {!ALONE && onSignOut && <button className="btn ghost icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { forgetStartInk(u.id); await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" size={20} /></button>}
+            {!ALONE && onSignOut && <button className="btn ghost icon-only" aria-label="Sign out" title="Sign out" onClick={async () => { await post('/api/auth/logout').catch(() => {}); onSignOut(); }}><Icon name="signout" size={20} /></button>}
           </div>
         </div>
       </nav>

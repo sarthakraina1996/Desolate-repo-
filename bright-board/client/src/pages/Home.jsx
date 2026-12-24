@@ -10,7 +10,6 @@ import { Icon } from '../ui/icons.jsx';
 import { ALONE, CLAUDE, DEVICE, STORE } from '../edition.js';
 import { app } from '../lib/native.js';
 import { START_KEY } from './Welcome.jsx';
-import StartBoard, { forgetStartInk, startInk } from './StartBoard.jsx';
 import AppShell from '../ui/Shell.jsx';
 import { PageHead, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo, fmtDate } from '../ui/common.jsx';
 import { usePlans } from '../lib/plans.js';
@@ -62,12 +61,11 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
 
   const shown = useMemo(() => (boards || []).filter((b) => !q || b.title.toLowerCase().includes(q.toLowerCase())), [boards, q]);
 
-  const newBoard = ({ files = [], open = null, ink = [], title } = {}) => run(async () => {
+  const newBoard = ({ files = [], open = null, title } = {}) => run(async () => {
     requestPersistence();
     const profile = await loadDisplayProfile(u.id, { online: false });
     const storage = orgAllowed && u.profile?.saveDestination === 'organisation' ? 'org' : 'device';
-    const b = await createBoard(u.id, { title, workspace, ink, layout: files.length ? 'two' : profile.layout, files, storage, backup: mayDrive ? DESTINATION[u.profile?.saveDestination] : null });
-    if (ink.length) forgetStartInk(u.id);
+    const b = await createBoard(u.id, { title, workspace, layout: files.length ? 'two' : profile.layout, files, storage, backup: mayDrive ? DESTINATION[u.profile?.saveDestination] : null });
     if (open) sessionStorage.setItem('bb-open', open);
     go(`/board/${b.id}`);
   });
@@ -97,7 +95,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
   const task = marking ? { icon: 'tasks', title: `${marking.n} to mark`, sub: marking.of.length === 1 ? marking.of[0].title : `In ${marking.of.length} assignments`, to: marking.of.length === 1 ? `/assignment/${marking.of[0].id}` : '/assignments' }
     : due?.length ? { icon: 'homework', title: due[0].title, sub: due[0].state === 'again' ? 'Have another try' : due.length > 1 ? `${dueText(due[0].dueAt)} · ${due.length - 1} more` : dueText(due[0].dueAt), to: due.length > 1 ? '/work' : `/work/${due[0].id}` } : null;
   const find = (boards?.length > 0 || q) && <label className="find"><Icon name="search" size={20} /><input type="search" placeholder="Search boards" aria-label="Search boards" value={q} onChange={(e) => setQ(e.target.value)} /></label>;
-  const create = mayCreate && <button className="btn primary" disabled={busy} onClick={() => newBoard({ ink: view === 'home' ? startInk(u.id) : [] })}><Icon name="plus" />New board</button>;
+  const create = mayCreate && <button className="btn primary" disabled={busy} onClick={() => newBoard()}><Icon name="plus" />New board</button>;
   const pickTemplate = (x) => newBoard({ open: `template:${x.id}`, title: x.name });
 
   return (
@@ -109,16 +107,20 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
         <input ref={fileInput} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { openFiles(e.target.files); e.target.value = ''; }} />
         {view === 'templates' ? <PageHead title="Templates" lead="Everything on them is yours to change once it is on the board." side={create} />
           : view === 'boards' ? <PageHead title="My boards" side={<>{find}{mayDrive && <button className="btn" onClick={() => setDrive({})} disabled={offline}><Icon name="cloud" size={20} />Your drives</button>}{create}</>} />
-          : <PageHead title={`${greeting}${name ? `, ${name}` : ''}`} side={<>{find}{mayCreate && <button className="btn" disabled={busy} onClick={() => fileInput.current.click()}><Icon name="files" size={20} />Open a file</button>}{create}</>} />}
+          : <PageHead title={`${greeting}${name ? `, ${name}` : ''}`} side={find} />}
         {me.licence && ['ending', 'grace', 'lapsed'].includes(me.licence.state) && <LicenceNote licence={me.licence} onOpen={() => go('/admin?tab=org')} />}
         <ErrorText>{error}</ErrorText>
 
         {view === 'templates' && <Suspense fallback={<p className="muted">Loading…</p>}><TemplateGallery workspace={workspace} everything onPick={pickTemplate} /></Suspense>}
 
         {view === 'home' && !q && <>
-          <div className={`hero${last || next || lesson || task || !mayCreate ? '' : ' alone'}`}>
-            {mayCreate && <StartBoard user={u.id} busy={busy} toast={toast} onOpen={(ink) => newBoard({ ink })} />}
-            <div className="hero-side">
+          {mayCreate && <div className="starts">
+            <button className="start main" disabled={busy} onClick={() => newBoard()}><Icon name="board" size={36} /><b>New board</b></button>
+            <button className="start" disabled={busy} onClick={() => fileInput.current.click()}><Icon name="files" size={32} /><b>Open a file</b></button>
+            <button className="start" disabled={busy} onClick={() => newBoard({ open: 'lab:Chemistry' })}><Icon name="flask" size={32} /><b>Experiments</b></button>
+            <button className="start" onClick={() => go('/templates')}><Icon name="template" size={32} /><b>Use a template</b></button>
+          </div>}
+          {(next || lesson || task || last) && <div className="todays">
               {next && (
                 <button className="next-card" onClick={() => go(next.status === 'live' ? `/live/${next.id}` : '/live')}>
                   <span className="tinted coral"><Icon name="live" /></span>
@@ -139,14 +141,12 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
               )}
               {last && (
                 <section className="resume" aria-label="Where you left off">
-                  <span className="resume-thumb" aria-hidden="true">{last.thumbnail ? <img src={last.thumbnail} alt="" /> : <Icon name="board" size={40} />}</span>
-                  <div><p className="small muted">Where you left off, {timeAgo(last.updatedAt)}</p>
-                    <h2 className="h2">{last.title}</h2></div>
-                  <button className="btn primary" aria-label={`Resume board ${last.title}`} onClick={() => go(`/board/${last.id}`)}><Icon name="next" />Resume board</button>
+                  <span className="resume-thumb" aria-hidden="true">{last.thumbnail ? <img src={last.thumbnail} alt="" /> : <Icon name="board" size={28} />}</span>
+                  <div><h2 className="h3">{last.title}</h2><p className="small muted">Where you left off, {timeAgo(last.updatedAt)}</p></div>
+                  <button className="btn" aria-label={`Resume board ${last.title}`} onClick={() => go(`/board/${last.id}`)}>Resume board</button>
                 </section>
               )}
-            </div>
-          </div>
+          </div>}
         </>}
 
         {view !== 'templates' && (
@@ -160,7 +160,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
               <div className="empty">
                 <span className="empty-boards" aria-hidden="true"><i /><i /><i /></span>
                 <p className="h3">{q ? 'No boards match that search' : 'No boards on this device yet'}</p>
-                <p className="muted">{q ? 'Try another word from the title.' : mayCreate ? `${view === 'home' ? 'Write on the board above' : 'Start a new board'}, or drop a file anywhere on this page.` : 'Boards shared with you appear here.'}</p>
+                <p className="muted">{q ? 'Try another word from the title.' : mayCreate ? 'Start a new board, or drop a file anywhere on this page.' : 'Boards shared with you appear here.'}</p>
               </div>
             ) : (
               <div className="board-grid">

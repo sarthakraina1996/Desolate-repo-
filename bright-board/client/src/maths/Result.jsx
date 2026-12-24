@@ -24,7 +24,7 @@ export function Result({ r }) {
         <ol className="maths-rows">
           {r.rows.map((row, i) => (
             <li key={i} className={row.mark || ''} data-testid="maths-row" data-mark={row.mark || ''}>
-              {row.mark && <span className="mark" aria-label={{ ok: 'Right', bad: 'Goes wrong here', carried: 'Carries the slip forward' }[row.mark]}><Icon name={row.mark === 'ok' ? 'check' : row.mark === 'bad' ? 'close' : 'down'} size={18} /></span>}
+              {row.mark && <span className="mark" role="img" aria-label={{ ok: 'Right', bad: 'Goes wrong here', carried: 'Carries the slip forward' }[row.mark]}><Icon name={row.mark === 'ok' ? 'check' : row.mark === 'bad' ? 'close' : 'down'} size={18} /></span>}
               <div>{row.tex ? <Tex tex={row.tex} label={row.src} /> : row.src && <code>{row.src}</code>}{row.note && <p className="muted">{row.note}</p>}</div>
             </li>
           ))}

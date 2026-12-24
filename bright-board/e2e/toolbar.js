@@ -17,9 +17,23 @@ export function withToolbar(chromium) {
     },
   };
 }
-// Presses B and opens one of its groups.
+// Presses B and opens one of its groups: in the card with the full toolbar, as a tray at the foot of
+// the clean board.
 export async function openTools(page, group) {
   await page.locator('.launcher').click();
-  if (group) await page.locator('.launcher-menu .cat').filter({ hasText: new RegExp(`^${group}`) }).click();
-  return page.locator('.launcher-menu');
+  if (!group) return page.locator('.launcher-menu');
+  await page.locator('.launcher-menu .cat').filter({ hasText: new RegExp(`^${group}`) }).click();
+  return page.locator('.launcher-menu, .tray').first();
+}
+// The way home, and the name of the board: on the bar of the full toolbar, behind B on the clean board.
+export async function goHome(page) {
+  const b = page.getByRole('button', { name: 'Bright Board home' });
+  if (!await b.count()) await openTools(page);
+  await b.click();
+}
+export async function boardTitle(page, name) {
+  await openTools(page); const t = page.getByLabel('Board title');
+  if (name) await t.fill(name);
+  const now = await t.inputValue(); await page.getByRole('button', { name: 'Close tools' }).click();
+  return now;
 }

@@ -25,7 +25,7 @@ const INKED = ['pdf', 'image', 'document', 'slides', 'drawing']; // files with a
 
 export const uid = (p = 'o') => `${p}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 
-export function newPage(background = 'dots') {
+export function newPage(background = 'plain') {
   return { id: uid('pg'), background, objects: [] };
 }
 export function newBoardPane(title = 'Whiteboard') {

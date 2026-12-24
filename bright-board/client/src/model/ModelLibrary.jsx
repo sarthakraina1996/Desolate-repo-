@@ -4,14 +4,15 @@ import { Dialog } from '../ui/common.jsx';
 import { Icon } from '../ui/icons.jsx';
 import { MODELS } from './library.js';
 import { createViewer } from './engine.js';
-import { SIMS, simParams } from '@shared/sims.js';
+import { AREAS, simParams } from '@shared/sims.js';
 
 const pics = new Map();
-export default function ModelLibrary({ onPick, onFile, onClose, sims, onSim }) {
+export default function ModelLibrary({ onPick, onFile, onClose, lab, onSim }) {
+  const [area, setArea] = useState(lab in AREAS ? lab : Object.keys(AREAS)[0]);
   const [, tick] = useState(0);
   // Previews are the models themselves, drawn once each on one small hidden view.
   useEffect(() => {
-    if (sims) return undefined;
+    if (lab) return undefined;
     let alive = true, view = null;
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-9999px;visibility:hidden;width:240px;height:160px';
@@ -31,15 +32,17 @@ export default function ModelLibrary({ onPick, onFile, onClose, sims, onSim }) {
       view?.dispose(); host.remove();
     })();
     return () => { alive = false; };
-  }, [sims]);
-  if (sims) return (
-    <Dialog title="Simulations" wide="gallery" onClose={onClose}>
-      <p className="muted small" style={{ marginBottom: '1rem' }}>Change a value or drag on the drawing, and read the result. Each one has questions to predict first.</p>
+  }, [lab]);
+  if (lab) return (
+    <Dialog title="Science experiments" wide="gallery" onClose={onClose}>
+      <div className="lab-tabs" role="group" aria-label="Subject">
+        {Object.entries({ Chemistry: 'flask', Physics: 'magnet', Biology: 'leaf' }).map(([a, icon]) => <button key={a} className="btn" aria-pressed={a === area} onClick={() => setArea(a)}><Icon name={icon} />{a}</button>)}
+      </div>
       <div className="tpl-grid">
-        {SIMS.map((s) => (
+        {AREAS[area].map((s) => (
           <button key={s.id} className="tpl" onClick={() => onSim(s)} data-testid={`sim-${s.id}`}>
-            <span className="mpic"><svg viewBox="0 0 1000 600" width="100%" aria-hidden="true" dangerouslySetInnerHTML={{ __html: s.draw(simParams(s), 0.7) }} /></span>
-            <b>{s.name}</b><span>{s.subject}. {s.note}</span>
+            <span className="mpic"><svg viewBox="0 0 1000 600" width="100%" aria-hidden="true" dangerouslySetInnerHTML={{ __html: s.draw(simParams(s), area === 'Chemistry' ? 6 : 0.7) }} /></span>
+            <b>{s.name}</b><span>{s.subject}</span>
           </button>
         ))}
       </div>

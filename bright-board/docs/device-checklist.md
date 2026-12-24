@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.16.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.17.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -34,7 +34,7 @@ Board or the device freezes and does not come back.
 | W2 | Open Bright Board from the desktop icon | Open one window of its own, with no address bar, within about 10 seconds | |
 | W3 | Look at the taskbar and the Start menu | Show the BR icon, sharp and not stretched | |
 | W4 | Choose Start writing, no account needed, then New board | Open an empty whiteboard | |
-| W5 | On the start page, pick up the red pen from the tray, write a word on the board there, then choose New board | Wipe the greeting at the first stroke, and open the new board with your word on it | |
+| W5 | On the new board, write a word straight away, without choosing anything | Write at once, on a board that shows only B | |
 | W6 | Click the desktop icon again while it is open | Not start a second server or show an error | |
 
 ## A. Start on Android
@@ -44,9 +44,11 @@ Board or the device freezes and does not come back.
 | A1 | Copy the .apk to the device, open it, and allow installing from that place | Install. If it says the package is not valid or cannot be installed, write down the Android version and the exact words | |
 | A2 | Turn Wi-Fi off and open Bright Board | Open on the home page with no account and no connection | |
 | A3 | Choose New board | Open an empty whiteboard that fills the screen | |
-| A4 | On the start page, write a word on the board there with a pen or finger, then choose New board | Follow the pen closely, and open the new board with your word on it | |
+| A4 | Write a word straight away with a pen or finger, without choosing anything | Follow the pen closely, on a board that shows only B | |
 | A5 | On a tablet: turn it from wide to tall and back while a board is open | Fit the screen both ways, and keep what you wrote | |
-| A6 | Press the device's Back button on a board | Go back a page, and lose nothing | |
+| A6 | Press the device's Back button, or swipe back, on a board. On the home page do it again, then open Bright Board again | Go back a page; then step aside like any app. Lose nothing | |
+| A7 | Put Bright Board beside another app (split screen), and drag the line between them | Keep the board, and fit the new width without cutting anything off | |
+| A8 | With a keyboard and a mouse plugged in: write with the mouse, press Ctrl+Z, zoom with Ctrl and the wheel | Do each of these | |
 
 If the page stays white on Android, update Android System WebView (or Chrome) from the device's
 store or its maker, and note its version.
@@ -79,7 +81,7 @@ before the pen may zoom the page instead of letting you write.
 | P6 | After using the pen, slide one finger | Move the page, not draw | |
 | P7 | Draw a rough circle and hold still at the end | Turn into a clean circle. Undo brings your own back | |
 | P8 | Write quickly: 0 O 1 l i t, and your name in cursive | Stay as you wrote it: no letter turns into a shape | |
-| P9 | Drag the B button to another corner, then tap it and choose Write | Move without drawing on the board, then ask what you need and open that group | |
+| P9 | Drag the B button to another corner, then tap it and choose Write | Move without drawing on the board, then bring one tray of pens. Close puts it away | |
 | P10 | Two people, an arm's length apart, write on the same whiteboard at the same moment. Try fingers first; after a pen has been used, both need pens | Show both, whole, and not move the page. Not for tablets and laptops | |
 | P11 | Open B, Write, Together. Two people write at once, each on their own side. One changes colour, erases and presses Undo while the other goes on writing | Give each side its own colour, and leave the other side alone. Try it on a tablet too | |
 | P12 | Rub over some writing with the other end of the pen, if it has one | Erase it, and write again with the tip | |
@@ -101,11 +103,12 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 | B1 | Stand where you teach, then look from the back row | Let you reach every button, and be readable from the back. If not, try Interface scale in Display settings and write down which one works: ____ | |
 | B2 | Open B, Write and try Highlight, Shapes, Text and Select in turn, then the eraser | Do what each says at the first tap | |
 | B2a | Open B, Board, Background, and try Chalk green and Midnight with the lights on and off | Keep every colour easy to read from the back row. Say which board you would teach on: ____ | |
-| B2b | Choose the round Colour button, then another pen, width and colour | Write with it at once | |
+| B2b | In B, Write, choose another colour, then More colours, another pen and width | Write with it at once | |
 | B3 | Choose Text, tap the board, and type with the on-screen keyboard | Bring the keyboard up and keep the text in sight. Try Hindi too, if you use it | |
 | B4 | Open B, Board, Split, choose two panes, and drag the line between them | Resize smoothly, with nothing cut off | |
 | B5 | Open B, Maths, Ruler. Draw along its red edge | Draw a straight line, with its length | |
-| B6 | Open B, Insert, 3D model, choose one and turn it for a minute | Turn smoothly. Write down if it stutters or stays blank | |
+| B6 | Open B, Science, 3D model, choose one and turn it for a minute | Turn smoothly. Write down if it stutters or stays blank | |
+| B6a | Open B, Science, Chemistry, Titration. Press 5 mL until the colour changes, then try one experiment of your own subject | Show the drawing and its buttons together, readable from the back row. Write down anything a teacher of that subject would correct: ____ | |
 | B7 | Open B, Insert, Template and drag a card with Select | Follow your hand, and stay where you drop it | |
 | B8 | Hand the board to a colleague who has not seen it. Ask them to put in a picture, then a second page, without help | Take them to B by themselves. Write down where they got stuck: ____ | |
 | B9 | In Lessons, tap a time in the week, write a title and choose Add and write it. Move a part by its handle with a finger, then Start lesson | Follow the finger, then show the part and its time at the top of the board, readable from the back row | |
@@ -137,7 +140,7 @@ On a board, open B, Insert, File, and use the samples folder.
 |---|---|---|---|
 | S1 | Write something, wait 5 seconds, close Bright Board, open it again | Have the board, exactly as you left it | |
 | S2 | Write something, wait 5 seconds, then turn the device off by its power button. Turn it on and open the board | Have what you wrote | |
-| S3 | Open B, Board, Save, then Save to device | Say where it is saved. On Android it is Downloads, Bright Board | |
+| S3 | Open B, Board, Save (or Save and share), then Save to device | Say where it is saved. On Android it is Downloads, Bright Board | |
 | S4 | Open that .brightboard file with Open a file, or on a second device | Look the same, with the ink sharp when zoomed in | |
 | S5 | Let the device sleep, or turn the panel's screen off, and wake it | Carry on where you were | |
 | S6 | Plug the panel or laptop into another screen, or change the source and come back | Fit the screen again, and lose nothing | |

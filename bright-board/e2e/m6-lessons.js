@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { chromium, startServer, teacherPage, out } from './harness.js';
-import { toolbar, openTools } from './toolbar.js';
+import { toolbar, openTools, goHome, boardTitle } from './toolbar.js';
 
 toolbar.mode = 'simple';
 const srv = await startServer('lessons'), browser = await chromium.launch();
@@ -78,7 +78,7 @@ try {
   });
   await srv.step('Start opens its board; the bar shows the part and its time, and no notes', async () => {
     await page.getByRole('button', { name: 'Start Pollination' }).click();
-    await bar.waitFor(); assert.equal(await page.getByLabel('Board title').inputValue(), 'Pollination');
+    await bar.waitFor(); assert.equal(await boardTitle(page), 'Pollination');
     assert.match(await bar.innerText(), /Starter\s+1 of 5/); assert.match(await clock(), /^(5:00|4:5\d)$/);
     assert.equal(await page.getByText('Draw it large').count(), 0);
     await until(() => !!kept()[0].boardId, 'the board linked to the plan');
@@ -118,19 +118,21 @@ try {
     await bar.getByRole('button', { name: 'Next: Wrap up' }).click(); await bar.getByRole('button', { name: 'Finish' }).click();
     await page.locator('.toast', { hasText: 'Lesson finished' }).waitFor(); assert.equal(await bar.count(), 0);
     await page.clock.resume();
-    await page.getByRole('button', { name: 'Bright Board home' }).click(); await page.getByRole('button', { name: 'Lessons', exact: true }).click(); await page.getByRole('button', { name: /^Pollination/ }).click();
+    await goHome(page); await page.getByRole('button', { name: 'Lessons', exact: true }).click(); await page.getByRole('button', { name: /^Pollination/ }).click();
     await page.getByText(/^took 6:/).waitFor(); await shot('14-taught');
   });
   await srv.step('On an open board, B → Class → Lesson plan starts one there', async () => {
-    await page.getByRole('button', { name: 'Home', exact: true }).click(); await page.getByRole('button', { name: 'New board' }).click(); await page.locator('.dock').waitFor();
+    await page.getByRole('button', { name: 'Home', exact: true }).click(); await page.getByRole('button', { name: 'New board' }).click(); await page.locator('.surface').waitFor();
     await (await openTools(page, 'Class')).getByRole('button', { name: 'Lesson plan' }).click();
     await page.getByRole('dialog', { name: 'Lesson plans' }).getByRole('button', { name: /Pollination/ }).click(); await bar.waitFor();
     // On dark paper the bar is dark too, and its words are light.
-    await (await openTools(page, 'Board')).getByRole('button', { name: /^Background/ }).click(); await page.getByRole('radio', { name: 'Midnight' }).click(); await page.getByRole('button', { name: 'Close board background' }).click(); await page.waitForTimeout(300);
+    await (await openTools(page, 'Board')).getByRole('button', { name: /^Background/ }).click(); await page.getByRole('radio', { name: 'Midnight' }).click();
+    const [over, under] = [await bar.boundingBox(), await page.locator('.side-card').boundingBox()]; assert.ok(under.y >= over.y + over.height, 'the panel opens under the lesson bar');
+    await page.getByRole('button', { name: 'Close board background' }).click(); await page.waitForTimeout(300);
     const light = await page.locator('.lesson-words b').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e.closest('.lesson-bar')).backgroundColor].map((c) => c.match(/[\d.]+/g).slice(0, 3).reduce((n, v) => n + Number(v), 0)));
     assert.ok(light[0] > 700 && light[1] < 250, `${light}`); await page.screenshot({ path: path.join(out, 'm6-dark-lesson.png') });
     await page.locator('.lesson-now').click(); await page.getByRole('button', { name: 'Stop without keeping the times' }).click(); assert.equal(await bar.count(), 0);
-    await page.getByRole('button', { name: 'Bright Board home' }).click();
+    await goHome(page);
   });
 
   // ---------- without a connection, and on two displays ----------
@@ -184,7 +186,7 @@ try {
     await p2.getByRole('button', { name: 'New agenda' }).click(); await p2.getByTestId('step').nth(4).waitFor();
     assert.deepEqual(await p2.locator('.step-words b').allTextContents(), ['Welcome', 'Last time', 'Discuss', 'Decide', 'Next steps']); await shot('15-agenda', p2);
     await p2.getByRole('button', { name: 'Start meeting' }).click(); await p2.getByTestId('lesson-bar').waitFor();
-    assert.deepEqual((await (await openTools(p2, 'Meeting')).locator('.tile').allInnerTexts()).slice(0, 2), ['Agenda', 'Timer']);
+    assert.deepEqual((await (await openTools(p2, 'Meeting')).locator('.tool').allInnerTexts()).slice(0, 2), ['Agenda', 'Timer']);
   });
   await srv.step('Nothing broke on the way', async () => { assert.deepEqual(errors, []); });
   await second.close(); await ctx.close();

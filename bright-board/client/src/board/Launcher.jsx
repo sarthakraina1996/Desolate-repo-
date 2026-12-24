@@ -12,7 +12,7 @@ import { toProportional, fromProportional, clampToBounds, defaultPosition, isDra
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const sizeNow = () => Math.round(4.25 * rem());
 
-export default function Launcher({ stage, userId, hand, initial, groups, hint, open, setOpen }) {
+export default function Launcher({ stage, userId, hand, initial, groups, hint, open, setOpen, head, onGroup }) {
   const [SIZE, setSize] = useState(sizeNow);
   const home = (b) => defaultPosition(hand, b, SIZE, { left: 0.75 * rem(), right: 0.75 * rem(), bottom: 0.375 * rem() });
   const [pos, setPos] = useState(null);
@@ -123,6 +123,7 @@ export default function Launcher({ stage, userId, hand, initial, groups, hint, o
   // Going into a group, or back out of it, keeps the keyboard inside the card.
   // In a group the way back has the focus; back out, the group that was open has it.
   const step = (label) => {
+    if (label && onGroup) { const keyed = document.activeElement?.matches(':focus-visible'); setOpen(false); onGroup(label, keyed); return; } // its tools come to the tray
     flushSync(() => setTab(label));
     (label ? menu.current?.querySelector('.launcher-back') : menu.current?.querySelectorAll('.cat')[Math.max(0, groups.findIndex((x) => x.label === tab))])?.focus({ preventScroll: true });
   };
@@ -132,20 +133,20 @@ export default function Launcher({ stage, userId, hand, initial, groups, hint, o
   return (
     <>
       {hint && !open && (
-        <p className="b-hint hand" aria-hidden="true" style={pos.x > bounds().width / 2 ? { right: bounds().width - pos.x + 16, top: pos.y + SIZE / 2 } : { left: pos.x + SIZE + 16, top: pos.y + SIZE / 2 }}>Everything else is in here</p>
+        <p className="b-hint" aria-hidden="true" style={pos.x > bounds().width / 2 ? { right: bounds().width - pos.x + 16, top: pos.y + SIZE / 2 } : { left: pos.x + SIZE + 16, top: pos.y + SIZE / 2 }}>Press B for pens and tools</p>
       )}
       <BRTile size={SIZE} className="launcher" role="button" tabIndex={0} aria-label="Bright Board tools. Drag, or press the arrow keys, to move. Home puts it back." aria-haspopup="dialog" aria-expanded={!!open}
         ref={btn} style={{ left: pos.x, top: pos.y }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKey} />
       {open && (
         <div ref={menu} className="launcher-menu" role="dialog" aria-label="Tools"
           style={menuPos ? { left: menuPos.x, top: menuPos.y, maxHeight: menuPos.maxHeight } : { visibility: 'hidden', left: 0, top: 0 }}>
-          <div className="spread">
+          {head ? <div className="b-head">{head}<button className="btn ghost icon-only" aria-label="Close tools" onClick={() => { setOpen(false); btn.current?.focus({ preventScroll: true }); }}><Icon name="close" size={20} /></button></div> : <div className="spread">
             {g ? <button className="btn ghost launcher-back" aria-label={`${g.label}: back to all groups`} onClick={() => step(null)}><Icon name="back" size={20} /><span className="h2" role="heading" aria-level={2}>{g.label}</span></button> : <h2 className="h2">What do you need?</h2>}
             <button className="btn icon-only round" aria-label="Close tools" onClick={() => { setOpen(false); btn.current?.focus({ preventScroll: true }); }}><Icon name="close" size={20} /></button>
-          </div>
+          </div>}
           {!g ? (
             <div className="cat-grid" role="group" aria-label="Tool groups">
-              {groups.map((x) => <button key={x.label} className="cat" onClick={() => step(x.label)}><span className={`tinted ${x.tint}`}><Icon name={x.icon} size={28} /></span><b>{x.label}</b><span>{x.text}</span></button>)}
+              {groups.map((x) => <button key={x.label} className="cat" onClick={() => step(x.label)}><Icon name={x.icon} size={32} /><b>{x.label}</b><span>{x.text}</span></button>)}
             </div>
           ) : <>
             <div className="tile-grid" role="group" aria-label={g.label}>

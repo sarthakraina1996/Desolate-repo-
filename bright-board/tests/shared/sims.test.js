@@ -55,14 +55,14 @@ test('projectile, waves and circuits', () => {
 });
 
 test('every simulation draws clean SVG at the ends of every control, and refuses bad settings', () => {
-  for (const s of SIMS) {
+  for (const s of SIMS) { // sodium nitrate is written NaNO₃
     assert.equal(simById(s.id), s);
     const base = simParams(s);
     const sets = [base, ...s.asks.map((a) => ({ ...base, ...a[2] })), ...s.params.flatMap((c) => (c.options || [c.min, c.max]).map((v) => ({ ...base, [c.key]: v })))];
     for (const p of sets) for (const t of [0, 1.234]) {
       const svg = s.draw(p, t);
-      assert.ok(!/NaN|Infinity|undefined/.test(svg), `${s.id} ${JSON.stringify(p)}`);
-      assert.ok(s.read(p, t).every(([a, b]) => a && b && !/NaN|undefined/.test(b)));
+      assert.ok(!/NaN(?!O)|Infinity|undefined/.test(svg), `${s.id} ${JSON.stringify(p)}`);
+      assert.ok(s.read(p, t).every(([a, b]) => a && b && !/NaN(?!O)|undefined/.test(b)));
     }
     for (const a of s.asks) assert.deepEqual(simParams(s, a[2]), { ...base, ...a[2] }, `${s.id} question values fit the controls`);
     assert.deepEqual(simParams(s, Object.fromEntries(s.params.map((c) => [c.key, '<script>']))), base);

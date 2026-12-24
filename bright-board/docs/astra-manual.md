@@ -23,35 +23,36 @@ backup leaves out the server's secret, which has to be kept separately.
 
 ## The start page
 
-The whiteboard on the start page is a real one. Pick up a pen from its tray and write; New board, or
-Continue full screen, then opens a board with that writing on it. Wipe clears it. Beside it is the
-board you used last, with Resume board, and your next lesson; a class that is live now is shown there to join. In a school, a teacher also sees work waiting to be marked, and a student the work due next. Below are
-your recent boards. Open a file is at the top, and a file can also be dropped anywhere on the page. The menu at the side goes to My
+Four buttons begin your work: New board, Open a file, Experiments and Use a template. Under them are your next lesson,
+and Resume board, which opens the board you used last; a class that is live now is shown there to join. In a school, a
+teacher also sees work waiting to be marked, and a student the work due next. Below are your recent boards. A file can
+also be dropped anywhere on the page. The menu at the side goes to My
 boards, Lessons (Agendas in a company), Templates, Live, Display settings and Your data, and to Admin
 for administrators. Your drives, for Google Drive and OneDrive, is on the My boards page.
 
 ## Find a tool with B
 
-The board shows only what you need while you write: Pen, Eraser, the tool you used last, Colour and Undo.
-Everything else is under B, the button with the BR logo. Press it and choose what you need: Write, Insert, Maths, Class
-(Meeting in a company), Board or Astra. Each opens its own tools, and the arrow at the top goes back.
+A board is only a board: white, with B, the button with the BR logo, in the corner. A pen or a finger writes at once. For anything else,
+press B and choose Write, Insert, Maths, Science, Class (Meeting in a company), Board or Astra. The tools of that group
+come up in a tray at the bottom of the board, one group at a time. Close, at the end of the tray, puts them away and gives you the pen
+back. At the top of B are Home, the name of the board, and whether it is saved.
 
-- Write: pens, highlighter, eraser, shapes, text, select, laser, pen settings and Together.
-- Insert: file, image, template, sticky note, look up, cut out, 3D model, simulation, dictate and a second whiteboard.
+- Write: pen, highlighter, eraser, colours, shapes, text, select, undo and redo; under More, laser, move view, pen settings and Together.
+- Insert: file, image, template, sticky note, look up, cut out, dictate and a second whiteboard.
 - Maths: calculator, solve, equation, graph, ruler, protractor and compass.
+- Science: experiments in chemistry, physics and biology, the periodic table and 3D models.
 - Class: lesson plan, timer, quiz, roll call, chat, homework, actions and Live studio.
-- Board: new page, all pages, background, split, save and share, focus, undo, redo, keyboard and display.
+- Board: new page, all pages, background, split, save and share, full toolbar, keyboard and display.
 - Astra: ask, summarise, write a quiz, diagram and research.
 
 To keep every tool on the screen, choose B, Board, Full toolbar. It is remembered on that display, and
 the same button takes it away again. B starts at the left, or at the right if you write
-with your left hand. Drag it to any corner. With the keyboard, focus it and use the arrow keys to
-move it; Escape closes it.
+with your left hand. Drag it to any corner. With a mouse, a right-click on the board opens it too. With the keyboard, focus it and use the arrow keys to
+move it; Escape closes it, and closes a tray.
 
 ## Pens and colours
 
-Pen and Eraser are at the bottom of the board; Highlight, Shapes, Text and Select are under B, Write. The one you
-used last stays beside the pen. The round Colour button
+Press B, then Write, for the pens. Four colours are in the tray, or behind the round Colour button on a small screen; More colours
 opens Pen settings, with five kinds of pen, the width of the stroke, any colour, opacity and recent
 colours. What you change there is used at once. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. A finger draws until a pen is
 used; from then on one finger moves the page and a resting palm is ignored. The rubber end of a pen
@@ -66,7 +67,7 @@ the four pens write in chalk colours, and dark ink that was already there is sho
 can be read. Its own colour is kept, and comes back on a white board.
 
 All pages, in the same place or at the page number, shows a small picture of every page. Choose one to go to it, or
-duplicate, move, delete or add a page. Undo brings a deleted page back. Focus hides everything but the board.
+duplicate, move, delete or add a page. Undo brings a deleted page back. With the full toolbar on, Focus, under B, Board, hides everything but the board.
 
 ## Two people writing at once
 
@@ -128,14 +129,27 @@ too, and the quotation keeps its source. A copied picture can be pasted straight
 Ctrl+V, and in a computer's browser Picture of a window takes one still picture of a window you pick, so that you can cut out a part of
 it. Check that you may show what you copy to your class.
 
-## Drawings, models and simulations
+## Science experiments
+
+Press B, Science, then Chemistry, Physics or Biology, or Experiments on the start page. Choose an experiment and it opens beside the
+whiteboard. Change a value, press a button such as 5 mL, or drag on the drawing, and read the result under it. Think first asks a question before it
+shows the answer. In the three dots, Put this picture on a whiteboard lets you write on it, and Reset values starts again.
+
+- Chemistry: periodic table, build an atom, mix two solutions, acids, bases and indicators, titration, metals and the reactivity
+  series, balance an equation, electrolysis, flame tests, speed of a reaction, melting and boiling, and gas pressure.
+- Physics: lenses and mirrors, refraction, prism, pendulum, projectile, waves, Ohm's law, distance and speed graphs, force and
+  friction, floating and sinking, levers, springs and electromagnets.
+- Biology: photosynthesis, osmosis, genetics (a Punnett square), enzymes and food tests.
+
+The experiments are models with stated limits. A subject expert has not reviewed them, and they do not replace the safety rules of a real laboratory.
+
+## Drawings and models
 
 A DXF opens to scale with its layers; Measure gives lengths in the drawing's units. A picture can be
 measured after you set its scale from a known length. A 3D model turns by dragging; it has fixed views,
 an apart slider, a cut, measuring, comments and parts you can label, and an IFC building shows storeys and
-properties. B, Insert, 3D model opens the built-in library, such as the eye. B, Insert, Simulation
-has lenses and mirrors, refraction, prism, pendulum, projectile, waves and Ohm's law: set values, predict,
-then see. The built-in models and simulations have not been reviewed by a subject expert.
+properties. B, Science, 3D model opens the built-in library, such as the eye. The built-in models have not been
+reviewed by a subject expert.
 
 ## Voice typing and captions
 

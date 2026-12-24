@@ -1,4 +1,4 @@
-// A physics simulation in a pane: change a value, or drag on the drawing, and read the result.
+// An experiment in a pane: change a value, or drag on the drawing, and read the result.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
 import { PaneFrame, PaneError } from '../board/Panes.jsx';
@@ -22,7 +22,7 @@ export default function SimPane(props) {
     id = requestAnimationFrame(go);
     return () => cancelAnimationFrame(id);
   }, [run, slow, sim, p]);
-  if (!sim) return <PaneFrame {...props} menu={menuExtra}><PaneError message="This simulation is not in this version of Bright Board." /></PaneFrame>;
+  if (!sim) return <PaneFrame {...props} menu={menuExtra}><PaneError message="This experiment is not in this version of Bright Board." /></PaneFrame>;
   const set = (patch) => store.change((b) => { const x = b.panes.find((y) => y.id === pane.id); x.params = simParams(sim, { ...p, ...patch }); });
   const drag = (e) => {
     if (!sim.drag || readOnly || !(e.buttons & 1)) return;
@@ -48,11 +48,12 @@ export default function SimPane(props) {
           <dl className="sim-read">{sim.read(p, t).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
         </div>
         <div className="sim-side">
-          {sim.params.map((c) => (c.options ? (
+          {sim.params.filter((c) => !sim.uses || sim.uses(p, c.key)).map((c) => (c.options ? (
             <label key={c.key} className="sim-c"><span>{c.label}</span><select className="input" disabled={readOnly} value={p[c.key]} onChange={(e) => { set({ [c.key]: e.target.value }); setT(0); }}>{c.options.map((o) => <option key={o} value={o}>{o[0].toUpperCase() + o.slice(1)}</option>)}</select></label>
           ) : (
-            <label key={c.key} className="sim-c"><span>{c.label}<output>{+p[c.key].toFixed(2)}{c.unit === '°' ? '°' : ` ${c.unit}`}</output></span><input type="range" min={c.min} max={c.max} step={c.step} disabled={readOnly} value={p[c.key]} aria-label={c.label} onChange={(e) => set({ [c.key]: Number(e.target.value) })} /></label>
+            <label key={c.key} className="sim-c"><span>{c.label}<output>{+p[c.key].toFixed(2)}{c.unit === '°' || c.unit === '%' ? c.unit : ` ${c.unit}`}</output></span><input type="range" min={c.min} max={c.max} step={c.step} disabled={readOnly} value={p[c.key]} aria-label={c.label} onChange={(e) => set({ [c.key]: Number(e.target.value) })} /></label>
           )))}
+          {sim.acts && <div className="sim-acts">{sim.acts.map(([l, f]) => <button key={l} className="btn sm" disabled={readOnly} onClick={() => set(f(p))}>{l}</button>)}</div>}
           {sim.moving && <div className="row sim-play"><button className="btn sm" onClick={() => setRun(!run)}><Icon name={run ? 'pause' : 'play'} size={20} />{run ? 'Pause' : 'Play'}</button><button className="btn ghost sm" onClick={() => setT(0)}>Restart</button><button className="btn ghost sm" aria-pressed={slow} onClick={() => setSlow(!slow)}>Slow</button></div>}
           <div className="sim-ask">
             <b>Think first</b>

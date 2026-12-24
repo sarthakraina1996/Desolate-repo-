@@ -170,7 +170,7 @@ try {
   });
 
   await step('The library: the eye with labels, its lens found in the quiz, and the view put on the board', async () => {
-    await (await openTools(t, 'Insert')).getByRole('button', { name: '3D model' }).click();
+    await (await openTools(t, 'Science')).getByRole('button', { name: '3D model' }).click();
     await t.waitForFunction(() => document.querySelectorAll('.mpic img').length === 8);
     await shot(t, 'm4-files-library.png');
     await t.getByTestId('model-eye').click();

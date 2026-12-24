@@ -75,7 +75,7 @@ test('operations and their inverses: undo restores exactly, including erasing', 
     { kind: 'remove', pane, page: 0, ids: ['b'] },
     { kind: 'replace', pane, page: 0, remove: ['a'], add: [{ id: 'sh', type: 'shape', color: '#223F86', width: 4, shape: { kind: 'line', x1: 0, y1: 0, x2: 9, y2: 9 }, raw: stroke('a') }] },
     { kind: 'page.add', pane, index: 1, page: newPage('squared') },
-    { kind: 'page.background', pane, index: 0, before: 'dots', after: 'ruled' },
+    { kind: 'page.background', pane, index: 0, before: 'plain', after: 'ruled' },
   ];
   const history = [];
   for (const op of ops) {

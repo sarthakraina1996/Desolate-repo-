@@ -8,26 +8,10 @@
   border: 0.625rem solid #dbe2ee; border-bottom-width: 0.375rem; border-radius: 1.25rem 1.25rem 0.375rem 0.375rem; background: #fff;
   box-shadow: 0 1.5rem 3rem #182d5a26;
 }
-.sb-face.can { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
-.sb-date, .sb-hello, .sb-hint, .sb-say { font-family: var(--hand); font-weight: 700; pointer-events: none; transition: opacity 200ms var(--ease); }
-/* The first stroke wipes the greeting: from then on the board shows only what will be carried over. */
-.sb-face.written :is(.sb-date, .sb-hello, .sb-hint, .sb-line) { opacity: 0; }
-.sb-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-
 .sb-tray {
   position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0 -0.5rem; padding: 0.625rem 0.75rem 0.625rem 1rem;
   border-radius: 0.375rem 0.375rem 1.125rem 1.125rem; background: #eef2f8; box-shadow: inset 0 -0.25rem 0 #c9d3e4, 0 1rem 2rem #182d5a1f;
 }
-.sb-pens { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
-.sb-pen { min-height: var(--touch); padding: 0 0.375rem; display: grid; place-items: center; border: 0; border-radius: 0.75rem; background: none; }
-button.sb-pen { cursor: pointer; }
-.marker { width: 5.25rem; height: auto; transition: transform var(--t) var(--ease), filter var(--t) var(--ease); filter: drop-shadow(0 2px 1px #182d5a26); }
-button.sb-pen:hover .marker { transform: translateY(-2px); }
-.sb-pen[aria-pressed='true'] .marker { transform: translateY(-0.375rem); filter: drop-shadow(0 6px 3px #182d5a33); }
-.sb-pen[aria-pressed='true'] { box-shadow: inset 0 -3px 0 -0px var(--c); border-radius: 0.375rem; }
-.sb-wipe { padding: 0 0.875rem; }
-.sb-new { flex: none; }
 
 /* ---------- boards and templates ---------- */
 .board-thumb svg { color: var(--lite-line); }

@@ -71,7 +71,6 @@ const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penK
 // other tool in sight and everything else behind B; 'full' has the whole toolbar.
 const BAR_KEY = 'bb-toolbar';
 const barNow = () => { try { return localStorage.getItem(BAR_KEY) === 'full' ? 'full' : 'simple'; } catch { return 'simple'; } };
-const ONE = { select: ['select', 'Select'], highlighter: ['highlight', 'Highlight'], shapes: ['shapes', 'Shapes'], text: ['text', 'Text'], hand: ['pan', 'Move view'], laser: ['laser', 'Laser'] };
 const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane, document: DocumentPane, slides: SlidesPane, drawing: DrawingPane, model: ModelPane, sim: SimPane };
 
 export default function BoardScreen({ me, boardId, offline }) {
@@ -102,8 +101,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [bar, setBar] = useState(barNow);
   const simple = bar === 'simple';
-  const [other, setOther] = useState('select'); // the tool beside the pen and the eraser: the last one chosen
-  useEffect(() => { if (ONE[tool.tool]) setOther(tool.tool); }, [tool.tool]);
+  const [tray, setTray] = useState(null); // the group of tools B brought out, on the clean board
   const lesson = useLesson(u.id, boardId);
   const [views, setViews] = useState({});
   const [profile, setProfile] = useState(null);
@@ -263,6 +261,8 @@ export default function BoardScreen({ me, boardId, offline }) {
         const p = plan(box, profile?.diagonal, next, { customInches: profile?.customInches });
         if (p.usable.includes(next) && next !== b.layout.kind) {
           b.layout.kind = next;
+          // An experiment needs room for its drawing and its controls together; the board beside it keeps enough to write on.
+          if (pane.type === 'sim' && next === 'two' && paneRects('two', box, { ...layoutOpts(b.layout), ratio: 0.62 }).every((r) => r.width >= 400)) b.layout.ratio = 0.62;
           // A document opens on the left, beside the whiteboard.
           order.splice(pane.type === 'board' ? LAYOUTS[next].panes - 1 : 0, 0, pane.id);
         } else {
@@ -778,8 +778,6 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Sticky note', icon: 'sticky', run: () => addNote('Write here') },
       { label: 'Look up', icon: 'search', run: () => lookUp() },
       { label: 'Cut out', icon: 'cut', run: cutHere, hint: 'Take a sentence or a part of a page out, and put it on the whiteboard' },
-      { label: '3D model', icon: 'model', run: () => setDialog('models') },
-      { label: 'Simulation', icon: 'sim', run: () => setDialog('sims') },
       ...(canListen() ? [{ label: 'Dictate', icon: 'mic', run: () => setDialog('dictate') }] : []),
       { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
     ] },
@@ -792,6 +790,13 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Protractor', icon: 'protractor', run: () => takeOut('protractor') },
       { label: 'Compass', icon: 'compass', run: () => takeOut('compass') },
     ], note: 'Worked out on this device. Answers are checked, and you see how.' },
+    { label: 'Science', icon: 'flask', tint: 'mint', text: 'Experiments, elements, 3D', items: [
+      { label: 'Chemistry', icon: 'flask', run: () => setDialog('lab:Chemistry') },
+      { label: 'Physics', icon: 'magnet', run: () => setDialog('lab:Physics') },
+      { label: 'Biology', icon: 'leaf', run: () => setDialog('lab:Biology') },
+      { label: 'Periodic table', icon: 'elements', run: () => addSim('elements', 'Periodic table') },
+      { label: '3D model', icon: 'model', run: () => setDialog('models') },
+    ], note: 'Experiments are worked out on this device. They show the idea, not every detail of a real laboratory.' },
     { label: corporate ? 'Meeting' : 'Class', icon: corporate ? 'corporate' : 'education', tint: 'honey', text: corporate ? 'Agenda, timer, actions' : ALONE ? 'Lesson plan, timer' : 'Lesson plan, timer, live', items: [
       mayPlan && { label: corporate ? 'Agenda' : 'Lesson plan', icon: 'plan', run: () => (lesson.on ? openCard('lesson') : setDialog('lessons')) },
       { label: 'Timer', icon: 'timer', run: () => setTimer(true) },
@@ -808,9 +813,9 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Background', icon: 'paper', disabled: !activeBoardPane, run: () => openCard('paper', activeBoardPane.id) },
       { label: 'Split', icon: 'split', run: () => setSplitOpen(true) },
       { label: ALONE ? 'Save' : 'Save and share', icon: ALONE ? 'save' : 'share', run: () => setSaveOpen(true) },
-      { label: focus ? 'Exit focus' : 'Focus', icon: focus ? 'restore' : 'focus', run: () => setFocus(!focus) },
+      ...(simple ? [] : [{ label: focus ? 'Exit focus' : 'Focus', icon: focus ? 'restore' : 'focus', run: () => setFocus(!focus) },
       { label: 'Undo', icon: 'undo', disabled: !activePane || !store.canUndo(activePane.id), run: () => store.undo(activePane.id), keepOpen: true },
-      { label: 'Redo', icon: 'redo', disabled: !activePane || !store.canRedo(activePane.id), run: () => store.redo(activePane.id), keepOpen: true },
+      { label: 'Redo', icon: 'redo', disabled: !activePane || !store.canRedo(activePane.id), run: () => store.redo(activePane.id), keepOpen: true }]),
       { label: 'Full toolbar', icon: 'sliders', pressed: !simple, hint: 'Keep every tool on the screen, on this display', run: () => { const next = simple ? 'full' : 'simple'; try { localStorage.setItem(BAR_KEY, next); } catch { /* for this visit only */ } setBar(next); } },
       { label: 'Keyboard', icon: 'keyboard', run: () => setDialog('keys') },
       { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
@@ -834,26 +839,46 @@ export default function BoardScreen({ me, boardId, offline }) {
     <button className="tool" aria-pressed={tool.tool === t} aria-label={label} {...(t === 'pen' ? { 'data-palette-toggle': true, title: 'Pen. Press again for its settings' } : {})}
       onClick={() => { if (t === 'pen' && tool.tool === 'pen') setPalette(!palette); else { setTool({ tool: t }); setPalette(false); } }}><Icon name={icon} /><span className="lbl">{label}</span></button>
   );
+  const addSim = (sim, title) => placePane({ id: uid('pane'), type: 'sim', title, sim });
+  // The clean board: only B is on it. A group chosen there brings its tools to one tray, which stays
+  // until it is put away. What is in the hand is always shown, so putting the tray away picks the pen up again.
+  const trayName = !simple || focus ? null : sharing || (tool.tool !== 'pen' && !tray) ? 'Write' : tray;
+  const trayGroup = groups.find((g) => g.label === trayName);
+  const putAway = () => { setTray(null); setPalette(false); if (sharing) stopTogether(); if (tool.tool !== 'pen') setTool({ tool: 'pen' }); };
+  const openTray = (label, keyed) => { if (label !== 'Write' && !sharing && tool.tool !== 'pen') setTool({ tool: 'pen' }); setPalette(false); setTray(label); if (keyed) setTimeout(() => document.querySelector('.tray .tool')?.focus()); };
+  const loudNow = loud || !!store.saveState.error;
+  const needsTop = !simple || liveId || lesson.on || loudNow || (!ALONE && (board.marking || isWorkBoard(boardId)));
+  const goHome = async () => { await store.save(); go('/'); };
+  const titleField = <input className="title-input" aria-label="Board title" value={board.title} maxLength={120} onChange={(e) => store.change((b) => { b.title = e.target.value; })} />;
+  const inkButton = <button className="tool ink-now" data-palette-toggle aria-expanded={palette} aria-label={`Colour, ${colourName(inkOn(tool.color, inkDark))}`} title="Colour and pen settings" onClick={() => setPalette(!palette)}><span className={`swatch on${inkDark ? ' chalk' : ''}`} style={{ '--c': inkOn(tool.color, inkDark) }} /><span className="lbl">Colour</span></button>;
+  const quickColours = (
+    <div className="quick-colours" role="group" aria-label="Quick colours">
+      {QUICK_COLOURS.map((c, i) => {
+        const ink = inkOn(c.hex, inkDark), on = inkOn(tool.color, inkDark) === ink;
+        return <button key={c.hex} className={`swatch${on ? ' on' : ''}${inkDark ? ' chalk' : ''}`} style={{ '--c': ink }} aria-label={`${inkDark ? CHALK_NAMES[i] : c.name} ink (${i + 1})`} aria-pressed={on} onClick={() => applyColour(c.hex)}>{on && <Icon name="check" size={16} />}</button>;
+      })}
+      <button className="swatch rainbow" data-palette-toggle aria-label="More colours" aria-expanded={palette} onClick={() => setPalette(!palette)} />
+    </div>
+  );
   const toolsAt = (label) => (e) => { const r = e.currentTarget.getBoundingClientRect(); setLauncherOpen(launcherOpen?.from === label ? false : { from: label, tab: label === 'Tools' ? null : label, x: r.left, y: r.top, size: r.width }); };
 
   return (
     <div style={dark ? { background: paperOf(inkPane.pages[inkPane.page].background).bg } : undefined} className={`board-screen${simple ? ' simple' : ''}${focus ? ' focus' : ''}${dark ? ' dark' : ''}${((liveId && panel.open) || astra.open || maths.open) && !focus ? ' with-panel' : ''}`}>
       <OfflineBanner offline={offline} leaseUntil={me.offlineLeaseUntil} />
-      {!focus && (
+      {!focus && needsTop && (
         <header className={`topbar board-top${liveId ? ' live' : ''}${calm ? ' calm' : ''}`}>
-          <div className="row top-left">
-            <button className="home-mark" aria-label="Bright Board home" title="Home" onClick={async () => { await store.save(); go('/'); }}><Icon name="home" size={22} />{!simple && <Wordmark />}</button>
+          <div className={`row top-left${simple && !liveId && !loudNow ? ' none' : ''}`}>
+            {!simple && <button className="home-mark" aria-label="Bright Board home" title="Home" onClick={goHome}><Icon name="home" size={22} /><Wordmark /></button>}
             {!simple && <span className="bar-line" />}
             {liveId && <span className="live-pill" data-testid="live-pill"><span className="dot" />{room.status === 'reconnecting' ? 'Reconnecting' : 'Live'} · {people.length}</span>}
-            <span className="title-fit" data-title={board.title || ' '}><input className="title-input" aria-label="Board title" value={board.title} maxLength={120}
-              onChange={(e) => store.change((b) => { b.title = e.target.value; })} /></span>
-            <button className={`btn ghost icon-only save-mark ${state}`} aria-label="Save session" title={busy || store.saveState.error || (board?.storage === 'org' && sync ? sync.error || STATE_LABEL[sync.state] : saved)} onClick={() => setSaveOpen(true)}><Icon name={saveIcon} size={22} /></button>
-            <span className={`save-status${loud ? ' loud' : ''}`} aria-live="polite">
+            {!simple && <span className="title-fit" data-title={board.title || ' '}>{titleField}</span>}
+            {(!simple || loudNow) && <button className={`btn ghost icon-only save-mark ${state}`} aria-label="Save session" title={busy || store.saveState.error || (board?.storage === 'org' && sync ? sync.error || STATE_LABEL[sync.state] : saved)} onClick={() => setSaveOpen(true)}><Icon name={saveIcon} size={22} /></button>}
+            {(!simple || loudNow) && <span className={`save-status${loud ? ' loud' : ''}`} aria-live="polite">
               {busy ? <span className="busy-line"><span>{busy}</span>{busy !== 'Cancelling…' && importAbort.current && <button className="linkbtn" onClick={cancelImport} data-testid="cancel-import">Cancel</button>}</span> : (store.saveState.error ? <span className="error">{store.saveState.error}</span>
                 : board?.remoteAccess === 'view' ? <span className="sync-synced" data-testid="sync-status" title="Shared with you to view. Writing is turned off.">View only</span>
                 : board?.storage === 'org' && sync ? <span className={`sync-${sync.state}`} data-testid="sync-status" title={sync.error || STATE_LABEL[sync.state]}>{STATE_LABEL[sync.state]}{sync.state === 'synced' && sync.version ? ` · v${sync.version}` : ''}</span>
                 : saved)}
-            </span>
+            </span>}
           </div>
           <div className="row top-right">
             {!ALONE && (board.marking || isWorkBoard(boardId)) && <Suspense fallback={null}>{board.marking ? <MarkBar me={me} store={store} offline={offline} /> : <WorkBar me={me} store={store} boardId={boardId} offline={offline} />}</Suspense>}
@@ -886,7 +911,7 @@ export default function BoardScreen({ me, boardId, offline }) {
         </header>
       )}
       <div className="board-body">
-      <main className={`stage${full ? ' full' : ''}`} ref={stage}>
+      <main className={`stage${full ? ' full' : ''}`} ref={stage} onContextMenu={(e) => { if (e.nativeEvent.pointerType === 'mouse' && e.target.closest('.surface')) setLauncherOpen(true); }}>
         <h1 className="sr-only">{board.title || 'Board'}</h1>
         <div className="panes" ref={panesBox}>
           {shownPanes.map((pane, i) => {
@@ -921,17 +946,31 @@ export default function BoardScreen({ me, boardId, offline }) {
           { label: 'Open file', icon: 'files', tint: 'mint', run: importHere },
           mayAstra ? { label: 'Ask Astra', icon: 'astra', tint: 'lilac', run: () => openAstra({ command: 'ask' }) } : { label: 'Background', icon: 'paper', tint: 'lilac', run: () => openCard('paper', shownPanes[0].id) },
         ]} />}
-        {!focus && simple && (
+        {!focus && simple && (trayGroup || (full && shownPanes[0].pages.length > 1)) && (
           <nav className={`dock lean ${hand === 'left' ? 'left-hand' : 'right-hand'}`} aria-label="Board tools">
-            <div className="dock-card dock-tools">
-              {toolButton('pen', 'pen', 'Pen')}
-              {toolButton('eraser', 'eraser', 'Eraser')}
-              {toolButton(other, ...ONE[other])}
-              {sharing ? <TogetherDock /> : <button className="tool ink-now" data-palette-toggle aria-expanded={palette} aria-label={`Colour, ${colourName(inkOn(tool.color, inkDark))}`} title="Colour and pen settings" onClick={() => setPalette(!palette)}><span className={`swatch on${inkDark ? ' chalk' : ''}`} style={{ '--c': inkOn(tool.color, inkDark) }} /><span className="lbl">Colour</span></button>}
-              <span className="dock-sep" />
-              <button className="tool" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Icon name="undo" /><span className="lbl">Undo</span></button>
-              {activePane && store.canRedo(activePane.id) && <button className="tool" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" onClick={() => store.redo(activePane.id)}><Icon name="redo" /><span className="lbl">Redo</span></button>}
-            </div>
+            {trayGroup && (
+              <div className="dock-card dock-tools tray" role="group" aria-label={trayGroup.label} onKeyDown={(e) => { if (e.key === 'Escape' && !palette && !more) { putAway(); document.querySelector('.launcher')?.focus(); } }}>
+                {trayName === 'Write' ? <>
+                  {toolButton('pen', 'pen', 'Pen')}
+                  {toolButton('highlighter', 'highlight', 'Highlight')}
+                  {toolButton('eraser', 'eraser', 'Eraser')}
+                  <span className="dock-sep" />
+                  {sharing ? <TogetherDock /> : <>{quickColours}{inkButton}</>}
+                  <span className="dock-sep" />
+                  {toolButton('shapes', 'shapes', 'Shapes')}
+                  {toolButton('text', 'text', 'Text')}
+                  {toolButton('select', 'select', 'Select')}
+                  <span className="dock-sep" />
+                  <button className="tool" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!activePane || !store.canUndo(activePane.id)} onClick={() => store.undo(activePane.id)}><Icon name="undo" /><span className="lbl">Undo</span></button>
+                  {activePane && store.canRedo(activePane.id) && <button className="tool" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" onClick={() => store.redo(activePane.id)}><Icon name="redo" /><span className="lbl">Redo</span></button>}
+                  <MoreMenu tool open={more} setOpen={setMore} items={trayGroup.items.filter((it) => ['Laser', 'Move view', 'Pen settings', 'Together'].includes(it.label) && !it.disabled).map((it) => [it.icon, it.label, it.run])} />
+                </> : trayGroup.items.map((it) => (
+                  <button key={it.label} className="tool" aria-pressed={it.pressed ?? undefined} disabled={it.disabled} title={it.hint} onClick={() => { it.run(); if (!it.keepOpen) setTray(null); }}><Icon name={it.icon} /><span className="lbl">{it.label}</span></button>
+                ))}
+                <span className="dock-sep" />
+                <button className="tool bare put-away" aria-label="Close, put the tools away" title="Put the tools away" onClick={putAway}><Icon name="close" /><span className="lbl">Close</span></button>
+              </div>
+            )}
             {full && shownPanes[0].pages.length > 1 && <div className="dock-card dock-page"><div ref={setPageCard} /></div>}
           </nav>
         )}
@@ -953,13 +992,7 @@ export default function BoardScreen({ me, boardId, offline }) {
               <button className="tool" data-launcher-toggle aria-haspopup="dialog" aria-expanded={launcherOpen?.from === 'Tools'} aria-label="Tools" onClick={toolsAt('Tools')}><Icon name="grid" /><span className="lbl">Tools</span></button>
               <span className="dock-sep" />
               {sharing ? <TogetherDock /> : (
-                <div className="quick-colours" role="group" aria-label="Quick colours">
-                  {QUICK_COLOURS.map((c, i) => {
-                    const ink = inkOn(c.hex, inkDark), on = inkOn(tool.color, inkDark) === ink;
-                    return <button key={c.hex} className={`swatch${on ? ' on' : ''}${inkDark ? ' chalk' : ''}`} style={{ '--c': ink }} aria-label={`${inkDark ? CHALK_NAMES[i] : c.name} ink (${i + 1})`} aria-pressed={on} onClick={() => applyColour(c.hex)}>{on && <Icon name="check" size={16} />}</button>;
-                  })}
-                  <button className="swatch rainbow" data-palette-toggle aria-label="More colours" aria-expanded={palette} onClick={() => setPalette(!palette)} />
-                </div>
+                quickColours
               )}
               {mayAstra && <><span className="dock-sep" /><button className="tool" aria-pressed={astra.open} onClick={() => (astra.open ? setAstra((a) => ({ ...a, open: false })) : openAstra())} aria-label="Astra" data-testid="open-astra"><Icon name="astra" /><span className="lbl">Astra</span></button></>}
             </div>
@@ -974,7 +1007,10 @@ export default function BoardScreen({ me, boardId, offline }) {
         {card?.kind === 'lesson' && lesson.on && <LessonCard lesson={lesson} onQuiz={putQuiz} onEdit={async () => { await store.save(); go(`/lesson/${lesson.plan.id}`); }} onClose={() => setCard(null)} />}
         {look && <LookUpPanel key={look.n} start={look} toast={toast} onPut={putPart} onShow={setLarge} onPicture={setPicture} onAstra={mayAstra ? (words) => { setLook(null); openAstra({ scope: 'web', prompt: words }); } : null} onClose={() => setLook(null)} />}
         {palette && <Palette tool={tool} setTool={setTool} dark={inkDark} recent={recent} onUsed={colourUsed} onClose={() => setPalette(false)} />}
-        <Launcher stage={stage} userId={u.id} hand={hand} initial={profile?.launcher} groups={groups} hint={simple && fresh} open={launcherOpen} setOpen={setLauncherOpen} />
+        <Launcher onGroup={simple ? openTray : null} head={simple && <>
+          <button className="btn ghost" aria-label="Bright Board home" onClick={goHome}><Icon name="home" size={22} />Home</button>
+          <span className="b-name">{titleField}<span className="small muted">{board?.storage === 'org' && sync ? STATE_LABEL[sync.state] : saved}</span></span>
+        </>} stage={stage} userId={u.id} hand={hand} initial={profile?.launcher} groups={groups} hint={simple && fresh && !trayGroup} open={launcherOpen} setOpen={setLauncherOpen} />
         {focus && <button className="btn focus-exit" onClick={() => setFocus(false)}><Icon name="restore" />Exit focus</button>}
         {liveId && <VideoTiles media={media} room={room} className="board-tiles" />}
         {liveId && room.groupBoard && <div className="group-visit"><GroupBoard room={room} toast={toast} onCopy={onGroupCopy} /></div>}
@@ -1074,7 +1110,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       {recShare && <RecordingsDialog sessionId={recShare.sessionId} openShare={recShare.recordingId} onClose={() => setRecShare(null)} />}
       <Suspense fallback={null}>
         {dialog === 'templates' && <TemplatesDialog workspace={workspace} onPick={useTemplate} onClose={() => setDialog(null)} />}
-        {(dialog === 'models' || dialog === 'sims') && <ModelLibrary key={dialog} sims={dialog === 'sims'} onSim={(s) => { setDialog(null); placePane({ id: uid('pane'), type: 'sim', title: s.name, sim: s.id }); }} onClose={() => setDialog(null)} onFile={() => { setDialog(null); importTarget.current = null; fileInput.current.click(); }} onPick={(m) => { setDialog(null); placePane({ id: uid('pane'), type: 'model', title: m.name, builtin: m.id }); }} />}
+        {(dialog === 'models' || String(dialog).startsWith('lab:')) && <ModelLibrary key={dialog} lab={dialog.startsWith('lab:') && dialog.slice(4)} onSim={(s) => { setDialog(null); addSim(s.id, s.name); }} onClose={() => setDialog(null)} onFile={() => { setDialog(null); importTarget.current = null; fileInput.current.click(); }} onPick={(m) => { setDialog(null); placePane({ id: uid('pane'), type: 'model', title: m.name, builtin: m.id }); }} />}
         {dialog === 'assign' && <AssignDialog me={me} from={{ board, page: activeBoardPane?.pages[activeBoardPane.page].objects.length ? { pane: activeBoardPane.id, index: activeBoardPane.page } : null }}
           start={lesson.on ? { title: lesson.plan.title, groups: lesson.plan.group ? [lesson.plan.group] : [] } : { title: '' }} onNote={() => { setDialog(null); addNote('Homework:', { tint: 'blue' }); }} onClose={() => setDialog(null)}
           onDone={(r, given) => { setDialog(null); toast(given ? `Given to ${r.assignment.counts.people} student${r.assignment.counts.people === 1 ? '' : 's'}` : 'Saved. Nobody has it yet.', { label: 'Open it', run: async () => { await store.save(); go(`/assignment/${r.assignment.id}`); } }, 8000); }} />}
@@ -1090,7 +1126,7 @@ export default function BoardScreen({ me, boardId, offline }) {
 const CHALK_NAMES = ['White chalk', 'Yellow chalk', 'Mint chalk', 'Coral chalk'];
 
 // What the bar has no room for, behind the three dots.
-function MoreMenu({ open, setOpen, items }) {
+function MoreMenu({ open, setOpen, items, tool }) {
   const ref = useRef(null), opener = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -1109,7 +1145,7 @@ function MoreMenu({ open, setOpen, items }) {
   }, [open, setOpen]);
   return (
     <div className="pane-menu more-menu" ref={ref}>
-      <button ref={opener} className="btn ghost icon-only" aria-label="More" title="More" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="dots" /></button>
+      <button ref={opener} className={tool ? 'tool' : 'btn ghost icon-only'} aria-label="More" title="More" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="dots" />{tool && <span className="lbl">More</span>}</button>
       {open && <div className="menu" role="group" aria-label="More">{items.map(([icon, label, run]) => <button key={label} className="menu-item with-icon" onClick={() => { setOpen(false); run(); }}><Icon name={icon} size={20} />{label}</button>)}</div>}
     </div>
   );
