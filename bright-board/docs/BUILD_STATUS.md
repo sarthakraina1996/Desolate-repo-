@@ -1,6 +1,6 @@
 # Bright Board build status
 
-Last updated: 2026-12-22. Branch `claude/affectionate-einstein-c1o5qh`.
+Last updated: 2026-12-24. Branch `claude/affectionate-einstein-c1o5qh`.
 
 The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md`
 (sections §1–§11) with `reference/START-HERE.txt`. Visual references live in
@@ -16,8 +16,31 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M2 admin, cloud saves, conflicts, documents | Done, tested against stand-ins only for Drive, OneDrive, Google and Microsoft sign-in. PPTX, DXF, IFC and 3D models open on the device; old Office, OpenDocument, DWG, Revit and STEP are refused with the way round | E2E 9/9 sync, 12/12 documents, 11/11 admin, 9/9 files, 8/8 drives; `npm audit` clean |
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). breakout groups with their own boards, chat, help and collecting work; live captions with corrections. Not done: translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media, 10/10 groups and captions |
 | M4 Astra | Built, except what needs a real model. Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model; lesson and meeting templates with cards, actions and a timer; built-in 3D models and seven simulations; voice typing; class lists, webhooks, report keys and calendar feeds. Not done: a run against a real self-hosted model, a real Google call, measured handwriting and speech accuracy, embeddings, subject-expert review of models and simulations | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths, 9/9 templates, 9/9 simulations, 7/7 connections; benchmark without a model 55/55 run, 153 skipped |
-| Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 15/15 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
-| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 26 browser suites with 0 accessibility rules broken; see Evidence |
+| Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
+| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 28 browser suites with 0 accessibility rules broken; see Evidence |
+
+## Lesson planner, and a board that shows less (0.14.0)
+
+- **The clean board** (`board/BoardScreen.jsx`, `board/Launcher.jsx`, `styles/bench.css`): Pen, Eraser, the tool
+  used last, Colour and Undo stay on the screen, with a small card for the name. Everything else is under B,
+  first by category (Write, Insert, Maths, Class or Meeting, Board, Astra), then by tool. Board, Full toolbar
+  brings the bar of 0.12.0 back; each display remembers its choice. Split views and live classes keep the bars they need.
+- **Home** has the board, Resume, the next lesson and recent boards; the quick actions, drives and ready-made boards are in
+  the menu.
+- **Lessons, or Agendas in a company** (`pages/Lessons.jsx`, `shared/plans.js`): timed parts that are dragged or moved
+  by keys, kinds, private notes, Fit to the length, title, class, goal, day, the board to teach on, and an exit
+  quiz with its answers. Saved as written; duplicate, print and delete.
+- **Teaching with it** (`board/Lesson.jsx`): the part, its time, next, pause and finish at the top of the board.
+  Nothing moves on by itself. The plan opens beside the board; the quiz goes on the board without its answers.
+  What each part took is kept for next time. A reload carries on.
+- **From a review**: an approved draft of the next lesson or meeting becomes a plan.
+- **Where plans are** (`client/src/lib/plans.js`, `server/services/plans.js`, migration 012): on the device first, then on the
+  organisation's server or the person's private space on Claude. Only their owner can read them. Changes to different
+  parts made on two devices are joined; if both changed the same thing, both plans are kept. They are in the
+  member's copy of their data, erased with the account, and handed over with other work.
+- **Not checked:** a teacher using either in a real lesson. The bar with the time is on the teacher's board, so a
+  projector that mirrors the screen shows it; a live class is not sent it.
+- **Not built:** a week or term calendar, plans shared between teachers, and alerts.
 
 ## Look up, and cut out what to show (0.13.0)
 
@@ -62,7 +85,7 @@ Ink, Teal, Mist, Sky and Midnight, Manrope for the interface and Caveat for hand
 - **Sign-in and set-up**: a lesson on a board beside the form; three numbered steps.
 - Still true: 48 px targets, reduced motion, more contrast, contrast themes and interface scale.
 
-**In the concept, not built:** assignments and marking, classes and the lesson planner, a week calendar, a file
+**In the concept, not built:** assignments and marking, classes, a week calendar, a file
 centre with USB and scanning, a layers panel, sign-in by scanning with a phone, comments pinned to a 3D
 part from the audience, votes on sticky notes by the audience, a toolbar that moves to other edges, own grid
 spacing, notifications, and saving a board as a template.
@@ -319,13 +342,14 @@ secret is used per process, so MFA secrets and sessions don't survive a
 restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 (gitignored).
 
-## Evidence (last run 2026-12-22)
+## Evidence (last run 2026-12-24)
 
-- `npm test`: 291 tests, 291 pass. `e2e/m5-clip.js` 11/11. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
+- `npm test`: 307 tests, 307 pass. `e2e/m6-simple.js` 11/11 (the clean board and B), `e2e/m6-lessons.js` 18/18 (plan, teach, a reload, no
+  connection, two displays, agendas), `e2e/m5-clip.js` 11/11. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
   `android/test.js` 22 (11 checks on Android 11 and on 15). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
-  m3-stage 14, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 8, m4-research 8,
-  m4-sims 9, m4-templates 9, m5-claude 15, m5-keyboard 8, m5-start 13 (the start page's board), m5-board 8 (the offer on a new board, dark boards keep the stored ink, pages, pen settings, resizing with a fingertip), m5-writers 25 (two and four writers, a pinch, palms, two pens, the rubber
+  m3-stage 14, m4-astra 9, m4-connect 7, m4-files 9, m4-maths 13, m4-prepare 9, m4-research 8,
+  m4-sims 9, m4-templates 9, m5-claude 16, m5-keyboard 8, m5-start 13 (the start page's board), m5-board 8 (the offer on a new board, dark boards keep the stored ink, pages, pen settings, resizing with a fingertip), m5-writers 26 (a lesson without an account, two and four writers, a pinch, palms, two pens, the rubber
   end, a page turned while writing, places with their own colour, eraser and undo), m5-privacy 9 (licence, logo, limits, erasing,
   a member's copy, the operator page, a paused organisation, switches for one person). Earlier detail (13 maths engine tests, 4 geometry tests,
   maths in the audience scene; 8 preparation tests with a scripted model:
@@ -350,13 +374,13 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   audit export, live rooms, attendance, the audience stage and scene cleaning,
   media signalling and permissions, TURN credentials, recording rules, recording
   upload/links/email/delete, documents, XLSX reader, layouts, package, shapes).
-- Accessibility rules over every browser suite: 386 states, 0 rules broken, no touch target under 48
-  (two buttons read 47 while their dialog was still opening).
+- Accessibility rules over every browser suite: 553 states, 0 rules broken, no touch target under 48.
+  The older suites run with the full toolbar on; the two m6 suites with the clean board.
 - `npm run test:load`, 300 students and 40 teachers against one server on the same 4-core machine:
   nobody refused; sign-in 227 ms in the middle and 502 ms at the 95th percentile with 340 at once;
   ink reaches 300 screens in 5 ms at the 95th percentile, 54 ms while 40 boards of 2 MB are saved;
   chat 7 ms; all 300 in the attendance report; the server stays under 200 MB.
-- The API contract: 145 addresses, equal to the server's own routes; each called signed out, as a
+- The API contract: 148 addresses, equal to the server's own routes; each called signed out, as a
   member, as an administrator without a two-step code, and by roles without the permission.
 - `npm audit`: 0 vulnerabilities in the app (with tesseract.js added) and in `astra-service/` (tar is
   pinned to 8.1.12 there through an override; exceljs removed; Vite bumped to 6.4.6 for
@@ -578,7 +602,7 @@ reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
 Try Drive, OneDrive, Moodle or OneRoster and a speech server with the
 owner's own test accounts. Install the two packages on a real Windows 11 computer, a tablet
-and a panel and go through `docs/device-checklist.md`, get signing certificates for both, and have people who use a screen reader or a keyboard
+and a panel and go through `docs/device-checklist.md` (B8 and B9 are about the clean board and the planner), get signing certificates for both, and have people who use a screen reader or a keyboard
 try it. Resume with:
 
 ```bash

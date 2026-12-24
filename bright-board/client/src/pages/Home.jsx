@@ -13,9 +13,11 @@ import { START_KEY } from './Welcome.jsx';
 import StartBoard, { forgetStartInk, startInk } from './StartBoard.jsx';
 import AppShell from '../ui/Shell.jsx';
 import { PageHead, Dialog, ErrorText, useAction, useRouter, useToast, timeAgo, fmtDate } from '../ui/common.jsx';
+import { usePlans } from '../lib/plans.js';
+import { planTitle, whenText } from './Lessons.jsx';
 import { can } from '@shared/roles.js';
+import { localStamp } from '@shared/plans.js';
 
-const TemplateStrip = lazy(() => import('../board/Templates.jsx').then((m) => ({ default: m.TemplateStrip })));
 const TemplateGallery = lazy(() => import('../board/Templates.jsx').then((m) => ({ default: m.TemplateGallery })));
 const FIRST = 6; // boards on the start page; the rest are under My boards
 const ACCEPT = '.brightboard,.zip,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
@@ -81,6 +83,10 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
   const name = u.profile?.preferredName || u.displayName.split(' ')[0];
   const mayCreate = can(u, 'board.create');
   const last = view === 'home' && boards?.[0];
+  // The next lesson planned for today, or for the days just ahead. Two hours into it, it is past.
+  const plans = usePlans(u.id);
+  const from = localStamp(new Date(Date.now() - 2 * 3600_000)), until = localStamp(new Date(Date.now() + 7 * 86_400_000));
+  const lesson = can(u, 'session.run') && plans?.find((p) => p.at >= from && p.at <= until);
   const find = (boards?.length > 0 || q) && <label className="find"><Icon name="search" size={20} /><input type="search" placeholder="Search boards" aria-label="Search boards" value={q} onChange={(e) => setQ(e.target.value)} /></label>;
   const create = mayCreate && <button className="btn primary" disabled={busy} onClick={() => newBoard({ ink: view === 'home' ? startInk(u.id) : [] })}><Icon name="plus" />New board</button>;
   const pickTemplate = (x) => newBoard({ open: `template:${x.id}`, title: x.name });
@@ -93,21 +99,27 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
       <AppShell me={me} refresh={refresh} offline={offline} onSignOut={onSignOut} at={view} extra={<OtherPlace />} className="home">
         <input ref={fileInput} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { openFiles(e.target.files); e.target.value = ''; }} />
         {view === 'templates' ? <PageHead title="Templates" lead="Everything on them is yours to change once it is on the board." side={create} />
-          : view === 'boards' ? <PageHead title="My boards" side={<>{find}{create}</>} />
-          : <PageHead title={`${greeting}${name ? `, ${name}` : ''}`} side={<>{find}{create}</>} />}
+          : view === 'boards' ? <PageHead title="My boards" side={<>{find}{mayDrive && <button className="btn" onClick={() => setDrive({})} disabled={offline}><Icon name="cloud" size={20} />Your drives</button>}{create}</>} />
+          : <PageHead title={`${greeting}${name ? `, ${name}` : ''}`} side={<>{find}{mayCreate && <button className="btn" disabled={busy} onClick={() => fileInput.current.click()}><Icon name="files" size={20} />Open a file</button>}{create}</>} />}
         {me.licence && ['ending', 'grace', 'lapsed'].includes(me.licence.state) && <LicenceNote licence={me.licence} onOpen={() => go('/admin?tab=org')} />}
         <ErrorText>{error}</ErrorText>
 
         {view === 'templates' && <Suspense fallback={<p className="muted">Loading…</p>}><TemplateGallery workspace={workspace} everything onPick={pickTemplate} /></Suspense>}
 
         {view === 'home' && !q && <>
-          <div className={`hero${last || next || !mayCreate ? '' : ' alone'}`}>
+          <div className={`hero${last || next || lesson || !mayCreate ? '' : ' alone'}`}>
             {mayCreate && <StartBoard user={u.id} busy={busy} toast={toast} onOpen={(ink) => newBoard({ ink })} />}
             <div className="hero-side">
               {next && (
                 <button className="next-card" onClick={() => go(next.status === 'live' ? `/live/${next.id}` : '/live')}>
                   <span className="tinted coral"><Icon name="live" /></span>
                   <span><b>{next.title}</b><span>{next.status === 'live' ? 'Live now' : `Today at ${new Date(next.scheduledFor).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}</span></span><Icon name="next" size={20} />
+                </button>
+              )}
+              {lesson && (
+                <button className="next-card" onClick={() => go(`/lesson/${lesson.id}`)}>
+                  <span className="tinted honey"><Icon name="plan" /></span>
+                  <span><b>{planTitle(lesson)}</b><span>{[whenText(lesson.at), lesson.group].filter(Boolean).join(' · ')}</span></span><Icon name="next" size={20} />
                 </button>
               )}
               {last && (
@@ -119,12 +131,6 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
                 </section>
               )}
             </div>
-          </div>
-          <div className="quick">
-            {mayCreate && <Quick icon="files" tint="sky" title="Open a file" text="PDF, slides, Word, 3D" onClick={() => fileInput.current.click()} disabled={busy} />}
-            {mayCreate && <Quick icon="template" tint="honey" title="Use a template" text={workspace === 'corporate' ? 'Kanban, SWOT, timeline' : 'Lesson plan, mind map'} onClick={() => go('/templates')} />}
-            {!ALONE && <Quick icon={can(u, 'session.run') ? 'calendar' : 'live'} tint="mint" title={can(u, 'session.run') ? 'Plan a session' : 'Live sessions'} text={can(u, 'session.run') ? 'Classroom or meeting' : 'Join your class or team'} onClick={() => go('/live')} disabled={offline} />}
-            {mayDrive && <Quick icon="cloud" tint="lilac" title="Your drives" text="Google Drive, OneDrive" onClick={() => setDrive({})} disabled={offline} />}
           </div>
         </>}
 
@@ -167,15 +173,6 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
             )}
         </section>)}
 
-        {view === 'home' && mayCreate && !q && (
-          <section className="ready">
-            <h2 className="h2">{workspace === 'corporate' ? 'Ready for a meeting' : 'Ready for a lesson'}</h2>
-            <Suspense fallback={<div className="tpl-strip" />}>
-              <TemplateStrip workspace={workspace} disabled={busy} onPick={pickTemplate} />
-            </Suspense>
-          </section>
-        )}
-
         {view !== 'templates' && <footer className="home-foot">
           {storage?.quota && (
             <p className="small muted" >
@@ -210,10 +207,6 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
       )}
     </div>
   );
-}
-
-function Quick({ icon, tint, title, text, ...rest }) {
-  return <button className="quick-card" {...rest}><span className={`tinted ${tint}`}><Icon name={icon} /></span><span><b>{title}</b><span>{text}</span></span><Icon name="next" size={18} /></button>;
 }
 
 function LicenceNote({ licence: l, onOpen }) {

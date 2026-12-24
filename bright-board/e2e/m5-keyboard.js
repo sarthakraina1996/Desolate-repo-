@@ -103,9 +103,10 @@ try {
     await key('Home');
     assert.deepEqual(await place(), home);
     await key('Enter');
-    assert.equal((await tabTo(/^Write$/, { max: 1 })).name, 'Write');
-    await key('ArrowRight'); await key('ArrowRight'); await key('ArrowRight');
-    assert.equal((await at()).name, 'Tools');
+    assert.match((await at()).name, /^Write/, 'opened by a key, B puts it on its first group');
+    await tabTo(/^Board/, { max: 6 }); await key('Enter');
+    assert.match((await at()).name, /^Board: back/);
+    await key('Enter'); assert.match((await at()).name, /^Board Pages/, 'and back out, to the group it came from'); await key('Enter');
     await tabTo(/^Keyboard$/); await key('Enter');
     await page.getByRole('dialog', { name: 'Keyboard' }).waitFor();
     await page.waitForTimeout(400);

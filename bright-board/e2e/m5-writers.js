@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium, root, out } from './harness.js';
+import { openTools } from './toolbar.js';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.json': 'application/json' };
 const files = http.createServer((q, r) => {
@@ -228,7 +229,7 @@ step('Before the screen size is set, two people far apart can still write', asyn
 // ---------- places with a colour of their own ----------
 const BLUE = '#223F86', RED = '#C92026', GREEN = '#11786F', BLACK = '#182742';
 async function together(p, people) {
-  await p.locator('.launcher').click(); await p.getByRole('tab', { name: 'Tools' }).click(); await p.getByRole('button', { name: 'Together' }).click();
+  await (await openTools(p, 'Write')).getByRole('button', { name: 'Together' }).click();
   await p.getByTestId('place-1').waitFor();
   if (people) await p.getByRole('button', { name: `${people} people` }).click();
 }
@@ -318,7 +319,7 @@ step('Together: one writes with a pen, the other with a finger, and the pen’s 
 
 step('Together: a line along the ruler takes the colour of its place, and a spare finger draws nothing', async ({ p, finger, ink, settle }) => {
   await together(p);
-  await p.locator('.launcher').click(); await p.getByRole('tab', { name: 'Maths' }).click(); await p.getByRole('button', { name: 'Ruler' }).click();
+  await (await openTools(p, 'Maths')).getByRole('button', { name: 'Ruler' }).click();
   await p.getByRole('button', { name: 'Green ink, place 1' }).focus(); await p.keyboard.press('Enter');
   const edge = await p.getByTestId('ruler').locator('.inst-body').boundingBox(), s = await p.locator('.surface').boundingBox();
   const x = edge.x - s.x + 60, y = edge.y - s.y - 4;
@@ -350,6 +351,17 @@ step('Two people who start writing are offered a colour each, once', async ({ p,
   await both(250); await p.getByRole('button', { name: 'Give each a colour' }).click(); await p.getByTestId('place-2').waitFor();
   await both(400); assert.deepEqual(await colours(p), [BLUE, BLUE, BLUE, RED]);
   await p.getByRole('button', { name: 'Done' }).click(); await both(500); assert.equal(await p.getByRole('button', { name: 'Give each a colour' }).count(), 0);
+});
+
+step('With no account: a lesson is planned, moved with a finger, started and still there after a reload', async ({ p, settle }) => {
+  await p.getByRole('button', { name: 'Bright Board home' }).click(); await p.getByRole('button', { name: 'Lessons', exact: true }).click(); await p.getByRole('button', { name: 'New lesson' }).click();
+  await p.getByLabel('Title').fill('Light'); await p.getByRole('button', { name: 'Done' }).click();
+  const grip = async (n) => { const b = await p.locator('.step-grip').nth(n).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const from = await grip(0), to = await grip(1), cdp = await p.context().newCDPSession(p), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: from.x, y, id: 1 }] });
+  await touch('touchStart', from.y); for (let i = 1; i <= 8; i++) { await touch('touchMove', from.y + ((to.y - from.y) * i) / 8); await p.waitForTimeout(16); } await touch('touchEnd'); await settle();
+  assert.deepEqual((await p.locator('.step-words b').allTextContents()).slice(0, 2), ['Explain', 'Starter']);
+  await p.getByRole('button', { name: 'Start lesson' }).click(); await p.getByTestId('lesson-bar').getByText('Explain').waitFor();
+  await p.reload(); await p.getByTestId('lesson-bar').getByText('Explain').waitFor();
 });
 
 step('Together with a keyboard: every control in a place is named and works', async ({ p, settle }) => {

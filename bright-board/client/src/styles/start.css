@@ -38,12 +38,6 @@ button.sb-pen:hover .marker { transform: translateY(-2px); }
 .empty { display: grid; justify-items: center; gap: 0.5rem; padding: 2.5rem 1rem 1rem; text-align: center; }
 .empty-boards { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; }
 .empty-boards i { width: 5.5rem; aspect-ratio: 16 / 10; border: 1.5px dashed var(--lite-line); border-bottom-width: 0.3125rem; border-bottom-style: solid; border-radius: 0.5rem; }
-.ready { margin-top: 2.75rem; }
-.tpl-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.25rem; min-height: 11rem; }
-.tpl-strip .tpl { padding: 0; border: 0; border-radius: 0.875rem; background: none; }
-.tpl-strip .tpl svg { border: 1px solid var(--line); border-radius: 0.875rem; padding: 0.5rem; transition: border-color var(--t) var(--ease); }
-.tpl-strip .tpl:hover { box-shadow: none; }
-.tpl-strip .tpl:hover svg { border-color: var(--blue); }
 
 /* ---------- the same hand across the rest ---------- */
 .pane { border-color: transparent; border-radius: 1.25rem; box-shadow: 0 1px 2px #182d5a1f, 0 0.5rem 1.5rem #182d5a0f; }

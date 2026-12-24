@@ -66,8 +66,9 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.surface svg.ink path[fill]').length >= 4);
     await home();
   });
-  await srv.step('a template on the start page opens as a board of that name', async () => {
-    await page.getByTestId('start-lesson').click();
+  await srv.step('a template from its page opens as a board of that name', async () => {
+    await page.getByRole('button', { name: 'Templates' }).click();
+    await page.getByTestId('template-lesson').click();
     await page.getByText('Lesson plan added').first().waitFor();
     assert.equal(await page.getByLabel('Board title').inputValue(), 'Lesson plan');
   });

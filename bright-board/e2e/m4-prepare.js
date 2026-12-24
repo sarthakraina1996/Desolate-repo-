@@ -180,6 +180,13 @@ try {
     assert.equal(s.boardId, decodeURIComponent(teacher.url().split('/board/')[1]), 'the new board is linked to the next session');
   });
 
+  await step('The approved draft becomes a lesson plan: its parts, goal and quiz', async () => {
+    await teacher.goBack(); await teacher.getByRole('button', { name: 'Make a lesson plan' }).click();
+    await teacher.getByTestId('plan-total').waitFor(); await teacher.getByText('Explain how a convex lens forms an image').first().waitFor();
+    assert.ok((await teacher.getByTestId('step').count()) >= 2); await teacher.getByRole('button', { name: /Exit quiz.*question/ }).waitFor();
+    await shot(teacher, 'm6-from-draft.png');
+  });
+
   await step('Live sessions shows the next class as prepared; a student cannot open the review', async () => {
     await teacher.goto(`${srv.base}/live`);
     await teacher.getByTestId('session-prep').filter({ hasText: 'Lesson ready' }).waitFor();

@@ -14,6 +14,7 @@ import { createRecordings } from './services/recordings.js';
 import { createAttendance } from './services/attendance.js';
 import { createAstra } from './services/astra.js';
 import { createPrep } from './services/prep.js';
+import { createPlans } from './services/plans.js';
 import { createSpeech, MAX_AUDIO } from './services/speech.js';
 import { createConnectors } from './services/connectors.js';
 import { createDrives, PIECE } from './services/drives.js';
@@ -42,6 +43,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const astra = createAstra({ db, config, accounts, storage, fetchImpl, provider: astraProvider });
   const drives = createDrives({ config, db, storage, can, audit: accounts.audit, fetchImpl });
   const speech = createSpeech(config.speech, { storage, fetchImpl });
+  const plans = createPlans({ db, accounts, storage });
   const prep = createPrep({ db, config, accounts, storage, live, attendance, astra });
   const connectors = createConnectors({ db, config, accounts, admin, live, attendance, fetchImpl });
   const privacy = createPrivacy({ db, config, accounts, storage, admin });
@@ -128,7 +130,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     req.user = req.session?.user || null;
     // In a paused organisation people can sign in, open, download and delete their work. Nothing new.
     if (req.user && !/^(GET|HEAD|OPTIONS)$/.test(req.method) && !/^\/(auth|mfa|me|operator)\//.test(req.path)
-      && !(req.method === 'DELETE' && /^\/(boards|live\/recordings)\//.test(req.path)) && accounts.tenantOf(req.user.tenant_id).status !== 'active') {
+      && !(req.method === 'DELETE' && /^\/(boards|plans|live\/recordings)\//.test(req.path)) && accounts.tenantOf(req.user.tenant_id).status !== 'active') {
       return res.status(403).json({ error: 'org_paused', message: 'Your organisation’s Bright Board is paused. You can open and download your work; changes are kept on this device.' });
     }
     next();
@@ -457,6 +459,11 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     const download = req.query.download === '1';
     sendVideo(res, recordings.openFile(req.params.token, req.user, { download }), download);
   });
+
+  // ---------- lesson plans and agendas, for their owner ----------
+  app.get('/api/plans', requireUser, (req, res) => res.json(plans.list(req.user)));
+  app.put('/api/plans/:id', requireUser, limit(240, 60_000), (req, res) => res.json(plans.put(req.user, req.params.id, req.body || {})));
+  app.delete('/api/plans/:id', requireUser, limit(120, 60_000), (req, res) => res.json(plans.remove(req.user, req.params.id)));
 
   // ---------- organisation storage (versioned boards) ----------
   const rawPackage = express.raw({ type: () => true, limit: `${config.storage.maxPackageMb}mb` });

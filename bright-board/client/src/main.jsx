@@ -17,6 +17,7 @@ import './styles/files.css';
 import './styles/groups.css';
 import './styles/start.css';
 import './styles/screens.css';
+import './styles/lessons.css';
 import './styles/shell.css';
 import './styles/bench.css';
 import './styles/touch.css';

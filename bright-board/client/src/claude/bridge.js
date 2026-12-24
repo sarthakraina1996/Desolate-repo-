@@ -64,6 +64,9 @@ export async function answer(path, init = {}) {
     if (method === 'POST' && p === '/api/astra/ask') return json(200, await astra.ask(await body()));
     if (method === 'POST' && p === '/api/astra/web/prepare') return json(200, await astra.webPrepare(await body()));
     if (method === 'POST' && p === '/api/astra/web/search') return json(200, await astra.webSearch(await body()));
+    if (p === '/api/plans') return json(200, await needCloud().plans());
+    const plan = /^\/api\/plans\/([\w-]+)$/.exec(p)?.[1];
+    if (plan) return json(200, method === 'DELETE' ? await needCloud().removePlan(plan) : await needCloud().putPlan(plan, await body()));
     if (p === '/api/boards') return json(200, await needCloud().list());
     const m = /^\/api\/boards\/([^/]+)(?:\/(package|restore|versions)(?:\/([^/]+)\/package)?)?$/.exec(p);
     if (m) {

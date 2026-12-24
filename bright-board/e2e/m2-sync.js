@@ -12,9 +12,11 @@ import { createRequire } from 'node:module';
 import { loadConfig } from '../server/config.js';
 import { createApp } from '../server/app.js';
 import { freePort } from './port.js';
+import { withToolbar } from './toolbar.js';
 
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
+chromium = withToolbar(chromium);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'e2e', 'output');

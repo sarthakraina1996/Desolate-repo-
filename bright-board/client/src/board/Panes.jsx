@@ -154,7 +154,7 @@ export function BoardPane(props) {
       <Surface paneId={pane.id} page={pane.page} objects={page.objects} view={view} setView={setView} tool={tool}
         apply={store.apply} paper={page.background} active={active} onActivate={onActivate} toast={toast} mediaUrl={store.mediaUrl} readOnly={!!pane.locked || store.board?.remoteAccess === 'view'}
         onLiveInk={props.presenting?.onLiveInk} onLaser={props.presenting?.onLaser} sharable />
-      {together.pane !== pane.id && <ZoomChip view={view} setView={setView} />}
+      {together.pane !== pane.id && (!props.quiet || view.zoom !== 1 || tool.tool === 'hand') && <ZoomChip view={view} setView={setView} />}
     </PaneFrame>
   );
 }

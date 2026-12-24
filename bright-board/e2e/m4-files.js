@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { chromium, startServer, teacherPage, out, root } from './harness.js';
+import { openTools } from './toolbar.js';
 
 const srv = await startServer('files');
 const step = (t, fn) => srv.step(t, fn);
@@ -169,9 +170,7 @@ try {
   });
 
   await step('The library: the eye with labels, its lens found in the quiz, and the view put on the board', async () => {
-    await t.locator('.launcher').click();
-    await t.getByRole('tab', { name: 'Insert', exact: true }).click();
-    await t.locator('.launcher-menu').getByRole('button', { name: '3D model' }).click();
+    await (await openTools(t, 'Insert')).getByRole('button', { name: '3D model' }).click();
     await t.waitForFunction(() => document.querySelectorAll('.mpic img').length === 8);
     await shot(t, 'm4-files-library.png');
     await t.getByTestId('model-eye').click();

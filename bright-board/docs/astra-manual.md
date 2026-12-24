@@ -25,30 +25,48 @@ backup leaves out the server's secret, which has to be kept separately.
 
 The whiteboard on the start page is a real one. Pick up a pen from its tray and write; New board, or
 Continue full screen, then opens a board with that writing on it. Wipe clears it. Beside it is the
-board you used last, with Resume board; a class that is live now is shown there to join. Below are
-Open a file, Use a template and, with an organisation, Plan a session, then your recent boards and a
-few ready-made ones. A file can also be dropped anywhere on the page. The menu at the side goes to My
-boards, Templates, Live, Display settings and Your data, and to Admin for administrators.
+board you used last, with Resume board, and your next lesson; a class that is live now is shown there to join. Below are
+your recent boards. Open a file is at the top, and a file can also be dropped anywhere on the page. The menu at the side goes to My
+boards, Lessons (Agendas in a company), Templates, Live, Display settings and Your data, and to Admin
+for administrators. Your drives, for Google Drive and OneDrive, is on the My boards page.
+
+## Find a tool with B
+
+The board shows only what you need while you write: Pen, Eraser, the tool you used last, Colour and Undo.
+Everything else is under B, the button with the BR logo. Press it and choose what you need: Write, Insert, Maths, Class
+(Meeting in a company), Board or Astra. Each opens its own tools, and the arrow at the top goes back.
+
+- Write: pens, highlighter, eraser, shapes, text, select, laser, pen settings and Together.
+- Insert: file, image, template, sticky note, look up, cut out, 3D model, simulation, dictate and a second whiteboard.
+- Maths: calculator, solve, equation, graph, ruler, protractor and compass.
+- Class: lesson plan, timer, quiz, roll call, chat, homework, actions and Live studio.
+- Board: new page, all pages, background, split, save and share, focus, undo, redo, keyboard and display.
+- Astra: ask, summarise, write a quiz, diagram and research.
+
+To keep every tool on the screen, choose B, Board, Full toolbar. It is remembered on that display, and
+the same button takes it away again. B starts at the left, or at the right if you write
+with your left hand. Drag it to any corner. With the keyboard, focus it and use the arrow keys to
+move it; Escape closes it.
 
 ## Pens and colours
 
-Pick Select, Pen, Highlight, Eraser, Shapes or Text in the dock at the bottom of the board. Insert,
-Maths, Tools and Astra are there too. The four quick colours sit beside the tools; the rainbow button
+Pen and Eraser are at the bottom of the board; Highlight, Shapes, Text and Select are under B, Write. The one you
+used last stays beside the pen. The round Colour button
 opens Pen settings, with five kinds of pen, the width of the stroke, any colour, opacity and recent
-colours. What you change there is used at once. Undo and Redo are at the left. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. A finger draws until a pen is
+colours. What you change there is used at once. Undo is Ctrl+Z and Redo is Ctrl+Shift+Z. A finger draws until a pen is
 used; from then on one finger moves the page and a resting palm is ignored. The rubber end of a pen
 erases, whichever tool is chosen. Two fingers of one hand zoom and move the page.
 
 ## Board background and pages
 
 A board can be white, cream, chalk green or midnight, and plain or with dots, squares, ruled lines,
-graph paper, isometric lines or music staves. Open the three dots at the top right, or the page number
-in the dock, and choose Board background; it can be used on one page or on all of them. On a dark board
+graph paper, isometric lines or music staves. Press B, then Board, then
+Background; it can be used on one page or on all of them. On a dark board
 the four pens write in chalk colours, and dark ink that was already there is shown light, so that it
 can be read. Its own colour is kept, and comes back on a white board.
 
-All pages, in the same places, shows a small picture of every page. Choose one to go to it, or
-duplicate, move, delete or add a page. Undo brings a deleted page back. Focus hides the bar at the top.
+All pages, in the same place or at the page number, shows a small picture of every page. Choose one to go to it, or
+duplicate, move, delete or add a page. Undo brings a deleted page back. Focus hides everything but the board.
 
 ## Two people writing at once
 
@@ -59,7 +77,7 @@ forearm apart, and zoom with one hand. They share the chosen tool and colour, an
 the last thing written by either. After a pen has been used, fingers move the page, so then
 everyone needs a pen. On a tablet or a laptop only pens can write together this way.
 
-To give everyone a colour of their own, open BR, Tools, Together, or press Give each a colour when
+To give everyone a colour of their own, open B, Write, Together, or press Give each a colour when
 Bright Board offers it. The whiteboard is divided into two, three or four places side by side. What
 starts in a place is written in the colour of that place, and each place has its own colours, eraser and
 Undo, which work while the neighbour goes on writing. The page keeps still meanwhile. Fingers and
@@ -74,12 +92,6 @@ To give each person a page of their own, choose Split and write on one side each
 Draw a rough line, arrow, rectangle, circle, ellipse or triangle and hold the pen still for a
 moment: Bright Board replaces it with a clean shape. Undo brings your original stroke back.
 
-## The BR launcher
-
-The BR button opens All tools: your favourites, then Write, Insert, Maths, Tools, Session, Share and
-Astra. It starts at the left of the dock, or at the right if you write with your left hand. Drag it to any corner. With the keyboard, focus it and use
-the arrow keys to move it; Escape closes it.
-
 ## Split the screen
 
 Split shows layouts: 50/50, 60/40, stacked, one large and two small, and 2 × 2. Each pane keeps its
@@ -89,7 +101,7 @@ offers fewer panes instead of squeezing them.
 
 ## Import files
 
-Open the three dots at the top right, then Import. It opens images, PDF, PowerPoint (PPTX), Excel workbooks (XLSX), CSV and TSV, Word (DOCX), EPUB
+Press B, Insert, File. It opens images, PDF, PowerPoint (PPTX), Excel workbooks (XLSX), CSV and TSV, Word (DOCX), EPUB
 books, Markdown and text, DXF drawings, IFC buildings and STL, OBJ, GLB and glTF models. Files are
 converted on this device; nothing is uploaded to do it. Old Office formats, OpenDocument, DWG, Revit,
 STEP, SketchUp and FBX are refused with the way round, such as saving as DXF or GLB. Slides are drawn
@@ -108,7 +120,7 @@ the part away again; the page it came from is never changed.
 
 ## Look something up on Google
 
-Open the three dots at the top right, then Look up on Google, or press G. Type the words and search
+Press B, Insert, Look up, or press the G key. Type the words and search
 the web, pictures or books. Google opens in a window of its own, because it cannot be shown inside
 another program, and it gets the words you typed. Copy what you need there and come back: paste it in the
 Look up panel, choose the sentences to show, and put them on the board or show them large. Paste the address
@@ -121,7 +133,7 @@ it. Check that you may show what you copy to your class.
 A DXF opens to scale with its layers; Measure gives lengths in the drawing's units. A picture can be
 measured after you set its scale from a known length. A 3D model turns by dragging; it has fixed views,
 an apart slider, a cut, measuring, comments and parts you can label, and an IFC building shows storeys and
-properties. Insert, then 3D model opens the built-in library, such as the eye. Insert, then Simulation
+properties. B, Insert, 3D model opens the built-in library, such as the eye. B, Insert, Simulation
 has lenses and mirrors, refraction, prism, pendulum, projectile, waves and Ohm's law: set values, predict,
 then see. The built-in models and simulations have not been reviewed by a subject expert.
 
@@ -144,7 +156,7 @@ without asking.
 
 ## Live sessions
 
-Live studio starts a private room for a class or team. People wait until a host admits them. In the panel's People tab, the three dots beside a name pause that person's chat or remove them.
+Live studio, under B, Class, starts a private room for a class or team. People wait until a host admits them. In the panel's People tab, the three dots beside a name pause that person's chat or remove them.
 The side panel has Chat, Q&A, People and Polls. Hosts can pause someone's chat or remove them.
 The audience sees only the presented whiteboard page, drawn from board data: tools, panels, chat
 and notes are never part of what they see.
@@ -191,7 +203,7 @@ the people invited to the session. Copies that were already downloaded cannot be
 
 ## Maths and geometry
 
-Choose Maths in the dock, or open the BR launcher and choose Maths. Calculate keeps fractions exact
+Press B and choose Maths. Calculate keeps fractions exact
 and shows ≈ when an answer is rounded; Deg and Rad set the angle unit. Algebra solves equations,
 checks working line by line, factorises, expands and differentiates. Mark these lines puts a green
 tick on right lines and a red underline on the first wrong one. Read this page's handwriting makes a
@@ -205,7 +217,7 @@ model.
 
 ## Templates, cards and actions
 
-Open Insert in the dock, then Template, or Templates on the start page. Lessons has a lesson plan, know-want-learned, Cornell
+Press B, Insert, Template, or open Templates in the menu of the start page. Lessons has a lesson plan, know-want-learned, Cornell
 notes, compare, story map, lab report, a Class 10 convex lens and a timetable. Meetings has Kanban,
 SWOT, timeline, agenda, decisions and actions, org chart, retrospective, effort and impact, who does
 what, retail launch, training plan and sales pipeline. Mind map, brainstorm and process map are in
@@ -214,9 +226,29 @@ both. A template fills an empty page, or gets a new page if yours has something 
 With Select, drag a card to move it. Columns restack by themselves and lines follow their boxes.
 Double-tap a card or a column title to write. The bar under a selected card changes its colour,
 owner, due date and status, adds a vote, connects it to another card or adds one. Select several
-notes to sort them by colour or group them in a box. Session, then Actions, lists every card with an
+notes to sort them by colour or group them in a box. B, Class, Actions lists every card with an
 owner, date or status, marks what is late and downloads it as CSV. Sticky note, Homework, Decision
-and Timer are in the launcher too. Nothing is sent to anyone.
+and Timer are under B too. Nothing is sent to anyone.
+
+## Plan a lesson or a meeting
+
+Open Lessons in the menu of the start page (Agendas in a company) and choose New lesson. It starts with five timed parts that add up to
+40 minutes. Tap a part to change its kind, name and minutes and to write a private note; drag its handle, or
+press the up and down arrows on it, to move it. If the parts do not add up to the length, Fit to 40 min shares the time out
+again. On the right are the title, class, subject, goal, day, the board to teach on and an exit quiz.
+Everything is saved as you write.
+
+Start lesson opens the board with the current part and its time at the top. The arrow goes to the next part;
+nothing moves on by itself, and time that runs over is shown in red. Tap the part to open the plan
+with your note. In a quiz part, Put the quiz on the board adds the questions without the answers. Show answers opens them on this
+screen, so mind who can see it. Finish keeps how long each part took, for next time. On a board that is
+already open, use B, Class, Lesson plan.
+
+A plan, its notes and its answers are yours alone: other teachers, administrators and students cannot
+open them, and a live class is never sent them. Plans are kept on the device, and also on the
+organisation's server if your boards are saved there, so they are on your other displays. If two
+displays change the same thing while apart, both plans are kept. When a session's review is finished, an approved draft of the next lesson can be made into a plan
+with Make a lesson plan.
 
 ## Astra scopes
 

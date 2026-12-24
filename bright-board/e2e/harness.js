@@ -8,9 +8,11 @@ import { createRequire } from 'node:module';
 import { loadConfig } from '../server/config.js';
 import { createApp } from '../server/app.js';
 import { freePort } from './port.js';
+import { withToolbar } from './toolbar.js';
 
-export let chromium;
-try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
+let playwright;
+try { playwright = await import('playwright'); } catch { playwright = createRequire(import.meta.url)('playwright'); }
+export const chromium = withToolbar(playwright.chromium);
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const out = path.join(root, 'e2e', 'output');

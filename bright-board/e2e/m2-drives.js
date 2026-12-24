@@ -73,7 +73,7 @@ await step('a board set to stay up to date is saved when it is closed, through a
   await page.locator('.sync-chip.sync-synced', { hasText: 'Google Drive' }).waitFor();
 });
 await step('opening it from the drive on the home screen brings the board back, ink and all', async () => {
-  await page.getByRole('button', { name: 'Your drives' }).click();
+  await page.getByRole('button', { name: 'My boards' }).click(); await page.getByRole('button', { name: 'Your drives' }).click();
   const list = page.getByTestId('drive-files');
   await list.getByRole('button').first().waitFor();
   must(await list.getByRole('button').count() === 2, 'expected two files');
@@ -83,7 +83,7 @@ await step('opening it from the drive on the home screen brings the board back, 
 });
 await step('OneDrive, chosen for new boards, gets the next board and only that one', async () => {
   await page.getByRole('button', { name: 'Bright Board home' }).first().click();
-  await page.getByRole('button', { name: 'Your drives' }).click();
+  await page.getByRole('button', { name: 'My boards' }).click(); await page.getByRole('button', { name: 'Your drives' }).click();
   await page.getByRole('button', { name: 'OneDrive', exact: true }).click();
   await page.getByRole('button', { name: 'Connect OneDrive' }).click();
   await page.getByText('Connected as asha@gmail.test').waitFor();
@@ -99,7 +99,7 @@ await step('OneDrive, chosen for new boards, gets the next board and only that o
   await until(() => files().filter((f) => f.svc === 'microsoft').length === 1, 'OneDrive copy');
 });
 await step('disconnecting forgets the account and leaves the files', async () => {
-  await page.getByRole('button', { name: 'Your drives' }).click();
+  await page.getByRole('button', { name: 'My boards' }).click(); await page.getByRole('button', { name: 'Your drives' }).click();
   await page.getByRole('button', { name: 'Google Drive', exact: true }).click();
   await page.getByRole('button', { name: 'Disconnect' }).click();
   await page.getByRole('button', { name: 'Connect Google Drive' }).waitFor();

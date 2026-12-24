@@ -15,10 +15,12 @@ import { createApp } from '../server/app.js';
 import { totp } from '../server/security.js';
 import { readPackage } from '../shared/package.js';
 import { freePort } from './port.js';
+import { withToolbar, openTools } from './toolbar.js';
 
 // Playwright is used from the project if installed, otherwise from the global install.
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(import.meta.url)('playwright')); }
+chromium = withToolbar(chromium);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'e2e', 'output');
@@ -244,6 +246,7 @@ try {
     await page.locator('.launcher-menu').waitFor();
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${out}/05-launcher.png` });
+    await page.locator('.cat').first().click();
     await page.locator('.launcher-menu').getByRole('button', { name: 'Highlight' }).click();
     assert.equal(await page.getByRole('button', { name: 'Highlight' }).getAttribute('aria-pressed'), 'true');
     await page.getByRole('button', { name: 'Pen', exact: true }).click();

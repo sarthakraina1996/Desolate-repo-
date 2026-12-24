@@ -5,6 +5,7 @@
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium, startServer, teacherPage, memberPage, out } from './harness.js';
+import { openTools } from './toolbar.js';
 
 const srv = await startServer('groups');
 const step = (t, fn) => srv.step(t, fn);
@@ -164,9 +165,7 @@ try {
   });
 
   await step('Dictation: Hinglish is reviewed, then placed on the board as text', async () => {
-    await teacher.locator('.launcher').click();
-    await teacher.getByRole('tab', { name: 'Insert' }).click();
-    await teacher.locator('.launcher-menu').getByRole('button', { name: 'Dictate' }).click();
+    await (await openTools(teacher, 'Insert')).getByRole('button', { name: 'Dictate' }).click();
     const dlg = teacher.getByRole('dialog', { name: 'Dictate to the board' });
     await dlg.getByTestId('dictate-mic').click();
     await dlg.locator('.dictate.on').waitFor();

@@ -35,6 +35,7 @@ export const DATA_MAP = [
   { group: 'Attendance', holds: 'When people joined and left, and corrections with their reasons', tables: ['attendance_intervals', 'attendance_corrections'], keep: '{keepAttendanceDays}', erase: 'Kept without the name; reasons are removed' },
   { group: 'Recordings', holds: 'Recordings of sessions, links to them and who was emailed', tables: ['live_recordings', 'live_shares', 'live_deliveries'], keep: '{keepRecordingsDays}', erase: 'Not changed: a recording may show or name the person, so the session’s host decides' },
   { group: 'Lesson and meeting notes', holds: 'Reviews, decisions, actions, outlines and prepared drafts', tables: ['live_reviews', 'meeting_items', 'course_outlines', 'prep_drafts'], keep: 'Kept for the organisation', erase: 'Kept without the name; words typed by others are not searched' },
+  { group: 'Lesson and meeting notes', holds: 'Lesson plans and agendas: their parts, private notes and quiz answers', tables: ['lesson_plans'], keep: 'Until the owner deletes them', erase: 'Deleted, or first moved to someone else' },
   { group: 'Lesson and meeting notes', holds: 'Drafting jobs', tables: ['astra_jobs'], keep: '30 days; the text sent to a job goes when it ends', erase: 'Deleted' },
   { group: 'Google Drive and OneDrive', holds: 'The connected drive’s name and a sealed key to it, and which file belongs to which board', tables: ['cloud_connections', 'cloud_files', 'cloud_uploads'], keep: 'Until the person disconnects', erase: 'Deleted here; files in the person’s own drive are theirs' },
   { group: 'Connections', holds: 'Links between people here and in the school’s or company’s own system', tables: ['connector_people'], keep: 'While the connection exists', erase: 'Deleted' },
@@ -88,6 +89,7 @@ export function eraseUser(db, dataDir, userId) {
     run("UPDATE attendance_corrections SET reason = '' WHERE user_id = ?", u.id);
     for (const s of ['identities', 'invitations', 'recovery_codes', 'display_profiles', 'cloud_connections', 'cloud_flows', 'cloud_files', 'cloud_uploads', 'connector_people', 'calendar_feeds']) done.signIn = (done.signIn || 0) + run(`DELETE FROM ${s} WHERE user_id = ?`, u.id);
     run('DELETE FROM astra_jobs WHERE owner_id = ?', u.id);
+    run('DELETE FROM lesson_plans WHERE owner_id = ?', u.id);
     run('UPDATE data_keys SET revoked_at = COALESCE(revoked_at, ?) WHERE created_by = ?', now(), u.id);
     const devices = db.prepare('SELECT DISTINCT device_id d FROM sessions WHERE user_id = ? AND device_id IS NOT NULL').all(u.id);
     done.devices = devices.length;
@@ -155,6 +157,7 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
       recordingsMade: all('SELECT title, duration_ms durationMs, created_at createdAt FROM live_recordings WHERE created_by = ? AND deleted_at IS NULL', u.id),
       actions: all('SELECT text, due_date dueDate, status, created_at createdAt FROM meeting_items WHERE owner_id = ?', u.id),
       preparedDrafts: all('SELECT kind, focus, sections, status, created_at createdAt FROM prep_drafts WHERE owner_id = ?', u.id).map((d) => ({ ...d, sections: json(d.sections) })),
+      lessonPlans: all('SELECT data FROM lesson_plans WHERE owner_id = ? ORDER BY updated_at', u.id).map((d) => json(d.data)),
       drives: all('SELECT provider, account_name accountName, created_at connectedAt FROM cloud_connections WHERE user_id = ?', u.id),
       calendarAddress: all('SELECT created_at createdAt, last_used_at lastUsedAt FROM calendar_feeds WHERE user_id = ?', u.id)[0] || null,
       activity: all('SELECT action, at FROM audit_events WHERE actor_id = ? ORDER BY id', u.id),

@@ -171,6 +171,14 @@ Other things decide too: who hosts a session, who a board is shared with, and th
 | `GET /api/voice/status` | How speech can be read here | A member of an organisation |
 | `POST /api/voice/transcribe` | Read speech on the organisation’s own speech server | A member of an organisation |
 
+### Lesson plans
+
+| Address | What it does | Who |
+| --- | --- | --- |
+| `GET /api/plans` | Your lesson plans and agendas | A member of an organisation; only the person who wrote it; needs “Run live sessions” |
+| `PUT /api/plans/:id` | Keep a plan. Refused with the newer one if another device saved first | A member of an organisation; only the person who wrote it; needs “Run live sessions” |
+| `DELETE /api/plans/:id` | Delete a plan | A member of an organisation; only the person who wrote it |
+
 ### Review and prepare
 
 | Address | What it does | Who |

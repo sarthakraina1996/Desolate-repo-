@@ -9,6 +9,7 @@ import { sourcedAnswer as linkSources } from '../../client/src/claude/sources.js
 import { createAsk, manualPassages } from '../../shared/astra/ask.js';
 import { writePackage, readPackage } from '../../shared/package.js';
 import { newBoard, uid } from '../../shared/board-model.js';
+import { newPlan } from '../../shared/plans.js';
 import { createStore, dbOver } from '../fake-claude.js';
 
 const sha = async (b) => Buffer.from(await crypto.subtle.digest('SHA-256', b)).toString('hex');
@@ -120,7 +121,7 @@ test('page addresses use plain names and ignore ones that are not ours', () => {
   assert.equal(toHash('/board/bb_ab12'), 'board-ab12');
   assert.equal(fromHash('#board-ab12'), '/board/bb_ab12');
   assert.equal(fromHash(toHash('/settings/display')), '/settings/display');
-  for (const p of ['/boards', '/templates']) assert.equal(fromHash(toHash(p)), p);
+  for (const p of ['/boards', '/templates', '/lessons', '/lesson/pl_ab12']) assert.equal(fromHash(toHash(p)), p);
   assert.equal(fromHash(''), '/');
   assert.equal(fromHash('#web-w1'), null);
   assert.equal(toHash('/'), '');
@@ -151,4 +152,14 @@ test('web answers: listed pages become numbers, anything else is taken out and c
   assert.equal(r.sources.length, r.sources.filter((s) => /^https:/.test(s.url)).length + r.sources.filter((s) => /^http:/.test(s.url)).length);
   assert.ok(!r.sources.some((s) => s.url.includes('127.0.0.1')));
   assert.equal(r.lost, 1); assert.deepEqual(r.cited, ['w1']);
+});
+
+test('lesson plans: kept whole, versioned, and a save over a newer one is refused with that one', async () => {
+  const { cloud } = setup(), plan = { ...newPlan('lesson', uid), title: 'Light' };
+  assert.deepEqual(await cloud.putPlan(plan.id, { plan, base: 0 }), { version: 1 });
+  assert.equal((await cloud.putPlan(plan.id, { plan: { ...plan, title: 'Light 2' }, base: 1 })).version, 2);
+  await assert.rejects(cloud.putPlan(plan.id, { plan, base: 1 }), (e) => e.status === 409 && e.code === 'conflict' && e.extra.version === 2 && e.extra.plan.title === 'Light 2');
+  await assert.rejects(cloud.putPlan(plan.id, { plan: 'x' }), status(400));
+  assert.deepEqual((await cloud.plans()).plans.map((p) => [p.version, p.plan.title]), [[2, 'Light 2']]);
+  await cloud.removePlan(plan.id); assert.deepEqual((await cloud.plans()).plans, []);
 });

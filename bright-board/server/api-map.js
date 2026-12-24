@@ -129,6 +129,12 @@ add('Astra and voice', [
   ['GET /api/voice/status', 'member', 'How speech can be read here'],
   ['POST /api/voice/transcribe', 'member', 'Read speech on the organisation’s own speech server', { body: 'binary audio/wav', query: 'language:string' }],
 ]);
+const planner = { needs: 'session.run', who: 'only the person who wrote it' };
+add('Lesson plans', [
+  ['GET /api/plans', 'member', 'Your lesson plans and agendas', planner],
+  ['PUT /api/plans/:id', 'member', 'Keep a plan. Refused with the newer one if another device saved first', { ...planner, body: 'plan:{}! base:integer!' }],
+  ['DELETE /api/plans/:id', 'member', 'Delete a plan', { who: planner.who }],
+]);
 add('Review and prepare', [
   ['GET /api/prep/summary', 'member', 'Reviews and drafts waiting for you', { who: 'sessions you host' }],
   ['GET /api/prep/sessions/:id/review', 'member', 'The review of an ended session', { who: host }],

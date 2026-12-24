@@ -14,12 +14,15 @@ import Invite from './pages/Invite.jsx';
 import Setup from './pages/Setup.jsx';
 import Mfa from './pages/Mfa.jsx';
 import Home from './pages/Home.jsx';
+import { can } from '@shared/roles.js';
+import { startPlans } from './lib/plans.js';
 
 const Admin = !ALONE && lazy(() => import('./pages/Admin.jsx'));
 const Operator = !ALONE && lazy(() => import('./pages/Operator.jsx'));
 const YourData = !ALONE && lazy(() => import('./pages/YourData.jsx'));
 const DevMailbox = !ALONE && lazy(() => import('./pages/DevMailbox.jsx'));
 const BoardScreen = lazy(() => import('./board/BoardScreen.jsx'));
+const Lessons = lazy(() => import('./pages/Lessons.jsx'));
 const Live = !ALONE && lazy(() => import('./pages/Live.jsx'));
 const Prepare = !ALONE && lazy(() => import('./pages/Prepare.jsx'));
 const LiveRoom = !ALONE && lazy(() => import('./live/MemberRoom.jsx'));
@@ -86,6 +89,10 @@ function Session() {
   const syncOwner = me?.state === 'active' && !me.offline && me.user.permissions?.includes('storage.org') ? me.user.id : null;
   useEffect(() => (syncOwner ? startSync(syncOwner) : undefined), [syncOwner]);
 
+  // Lesson plans go where the person keeps their boards.
+  const planOwner = syncOwner && can(me.user, 'session.run') && me.user.profile?.saveDestination === 'organisation' ? syncOwner : null;
+  useEffect(() => (planOwner ? startPlans(planOwner) : undefined), [planOwner]);
+
   const signedOut = useCallback(async () => {
     await kvDel('me').catch(() => {});
     setMe(null);
@@ -144,6 +151,7 @@ function Session() {
   let page;
   if (pathname.startsWith('/board/')) page = <BoardScreen {...shared} boardId={decodeURIComponent(pathname.slice(7))} />;
   else if (pathname === '/admin') page = <Admin {...shared} />;
+  else if (/^\/lessons?(\/|$)/.test(pathname) && can(me.user, 'session.run')) page = <Lessons {...shared} id={pathname.startsWith('/lesson/') ? decodeURIComponent(pathname.slice(8)) : null} />;
   else if (pathname === '/live') page = <Live {...shared} />;
   else if (pathname.startsWith('/review/')) page = <Prepare {...shared} sessionId={decodeURIComponent(pathname.slice(8))} />;
   else if (pathname.startsWith('/prepare/')) page = <Prepare {...shared} prepId={decodeURIComponent(pathname.slice(9))} />;

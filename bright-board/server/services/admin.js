@@ -198,7 +198,7 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     return { ...r, boards: boards.length };
   }
 
-  // Moves every server board a member owns to another member, for example when someone leaves.
+  // Moves every server board and lesson plan a member owns to another member, for example when someone leaves.
   // The receiving member must be able to use server storage and have room for the boards.
   function reassignWork(admin, id, { toMemberId, keepAccess = 'none' } = {}) {
     const from = getMember(admin, id);
@@ -208,7 +208,8 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     if (to.id === from.id) fail(400, 'same_member', 'Choose a different member to receive the boards.');
     if (!accounts.publicUser(to).permissions.includes('storage.org')) fail(409, 'storage_not_allowed', `${to.display_name} cannot keep boards on the server. Change their role or features first.`);
     const boards = db.prepare('SELECT id FROM boards WHERE tenant_id = ? AND owner_id = ? AND deleted_at IS NULL').all(admin.tenant_id, from.id).map((b) => b.id);
-    if (!boards.length) return { moved: 0, ...memberDetail(admin, id) };
+    const plans = Number(db.prepare('SELECT COUNT(*) n FROM lesson_plans WHERE tenant_id = ? AND owner_id = ?').get(admin.tenant_id, from.id).n);
+    if (!boards.length && !plans) return { moved: 0, ...memberDetail(admin, id) };
     // Space the receiving member would need: packages they don't already hold.
     const extra = Number(db.prepare(`SELECT COALESCE(SUM(size_bytes), 0) n FROM (SELECT DISTINCT v.sha256, v.size_bytes FROM board_versions v
         JOIN boards b ON b.tenant_id = v.tenant_id AND b.id = v.board_id
@@ -228,9 +229,10 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
                       ON CONFLICT (tenant_id, board_id, user_id) DO UPDATE SET access = excluded.access`).run(admin.tenant_id, b, from.id, keepAccess, admin.id, now());
         }
       }
-      audit({ tenantId: admin.tenant_id, actorId: admin.id, action: 'member.work_reassigned', targetType: 'user', targetId: from.id, detail: { to: to.member_id, boards: boards.length, keepAccess } });
+      db.prepare('UPDATE lesson_plans SET owner_id = ? WHERE tenant_id = ? AND owner_id = ?').run(to.id, admin.tenant_id, from.id);
+      audit({ tenantId: admin.tenant_id, actorId: admin.id, action: 'member.work_reassigned', targetType: 'user', targetId: from.id, detail: { to: to.member_id, boards: boards.length, plans, keepAccess } });
     });
-    return { moved: boards.length, to: { name: to.display_name, memberId: to.member_id }, ...memberDetail(admin, id) };
+    return { moved: boards.length, plans, to: { name: to.display_name, memberId: to.member_id }, ...memberDetail(admin, id) };
   }
 
   // ---------- audit export ----------

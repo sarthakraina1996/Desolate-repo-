@@ -105,7 +105,7 @@ export function pageThumb(page, { places = false } = {}) {
     if (o.type === 'math' || o.type === 'graph') return mathsSvg(o);
     if (o.type === 'stroke') return `<path d="${strokePath(o)}" fill="${o.color}" fill-opacity="${o.opacity}"/>`;
     if (o.type === 'shape') { const s = shapeSvg(o); return s.ellipse ? `<ellipse cx="${s.ellipse.cx}" cy="${s.ellipse.cy}" rx="${s.ellipse.rx}" ry="${s.ellipse.ry}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>` : `<path d="${s.d}" fill="none" stroke="${o.color}" stroke-width="${o.width}"/>`; }
-    if (o.type === 'text') return `<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="${o.font === 'hand' ? 'Segoe Print, Comic Sans MS, cursive' : 'Segoe UI, Roboto, Arial, sans-serif'}" font-weight="700">${esc(String(o.text).split('\n')[0])}</text>`;
+    if (o.type === 'text') return `<text x="${o.x}" y="${o.y}" fill="${o.color}" font-size="${o.size}" font-family="${o.font === 'hand' ? 'Segoe Print, Comic Sans MS, cursive' : 'Segoe UI, Roboto, Arial, sans-serif'}" font-weight="700">${String(o.text).split('\n').map((l, i) => `<tspan x="${o.x}" dy="${i ? o.size * 1.2 : 0}">${esc(l) || ' '}</tspan>`).join('')}</text>`;
     return '';
   }).join('');
   const paper = art.surface === 'white' ? '' : `<rect x="${x - w}" y="${y - h}" width="${3 * w}" height="${3 * h}" fill="${art.bg}"/>`;

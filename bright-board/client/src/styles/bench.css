@@ -268,12 +268,8 @@ input[role='switch']:checked::before { transform: translateX(1.25rem); }
 
 /* ---------- all tools ---------- */
 .launcher-menu { width: min(39rem, calc(100% - 1.5rem)); padding: 1.25rem 1.5rem 1.5rem; }
-.fav-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; margin: 0.875rem 0 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
-.fav-row .tile { min-width: 0; min-height: 4.25rem; background: #f5f7fb; font-size: 0.8125rem; }
-.fav-row .tile:hover:not(:disabled), .fav-row .tile[aria-pressed='true'] { background: var(--blue); }
 .launcher-menu .tile { font-size: 0.8125rem; }
 .launcher-menu .tile svg { width: 1.625rem; height: 1.625rem; }
-.launcher-tabs { margin-bottom: 0.75rem; }
 
 /* ---------- an empty board ---------- */
 .starters { position: absolute; z-index: 6; left: 0; right: 0; top: calc(44% - var(--dock) / 2); transform: translateY(-50%); display: grid; justify-items: center; gap: 1.75rem; pointer-events: none; animation: fade 300ms var(--ease); }
@@ -283,7 +279,7 @@ input[role='switch']:checked::before { transform: translateX(1.25rem); }
 .starter > span { display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 1.25rem; background: var(--tint); transition: transform 180ms var(--ease), box-shadow 180ms var(--ease); }
 .starter svg { color: var(--blue); }
 .starter:hover > span { transform: translateY(-3px); box-shadow: 0 0.75rem 1.5rem #182d5a1f; }
-.sky { --tint: #e6eefc; } .honey { --tint: #ffedaa; } .mint { --tint: #d3f2ea; } .lilac { --tint: #ebe5ff; } .coral { --tint: #ffdbd3; }
+.sky { --tint: #e6eefc; --deep: #a9c1f3; } .honey { --tint: #ffedaa; --deep: #f2cd4e; } .mint { --tint: #d3f2ea; --deep: #7bd3bb; } .lilac { --tint: #ebe5ff; --deep: #b9a6f3; } .coral { --tint: #ffdbd3; --deep: #f3a797; }
 .dark .starters .hand, .dark .starter { color: #fff; }
 @container stage (max-width: 40rem) { .starter { width: 5.5rem; font-size: 0.8125rem; } }
 
@@ -353,3 +349,81 @@ body:has(.board-screen .pane > .pane-head):not(:has(.dialog, .save-screen, .stud
 .pane-lock.conv span { min-width: 0; overflow: hidden; white-space: nowrap; }
 /* An open menu lies over the zoom buttons: they come back when it closes. */
 .pane:has(.pane-menu .menu) .zoom-chip { visibility: hidden; }
+
+/* ---------- the clean board ---------- */
+/* Only what a hand needs while writing stays in sight; B holds the rest, by what it is for. */
+.board-screen.simple .board-top { padding: 0 1rem; gap: 0.75rem; }
+.board-screen.simple .home-mark { min-width: var(--touch); padding: 0 0.75rem; margin: 0; }
+/* On a full-screen board even the bar goes: its name floats over the page, and so does the lesson. */
+.board-top.calm { position: absolute; inset: 0 0 auto; z-index: 26; min-height: 0; height: auto; padding: 0.75rem 1rem !important; border: 0; background: none; box-shadow: none; pointer-events: none; align-items: flex-start; }
+.board-top.calm > .row { pointer-events: none; }
+.board-top.calm .top-left { flex: 0 1 auto; }
+.board-top.calm .top-left, .board-top.calm .lesson-bar { pointer-events: auto; border: 1px solid var(--line); border-radius: 1rem; background: #fffffff2; box-shadow: var(--shadow-float); }
+.board-top.calm .top-left { padding: 0.125rem 0.375rem; }
+.board-top.calm .home-mark { justify-content: center; min-width: var(--touch); padding: 0; }
+.board-top.calm .home-mark > svg { display: block; }
+.board-top.calm .top-right { margin-left: auto; }
+.cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+.cat { display: grid; justify-items: start; align-content: start; gap: 0.125rem; min-height: 8.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1.25rem; background: #fff; color: var(--ink); text-align: left; cursor: pointer; transition: border-color var(--t) var(--ease), background var(--t) var(--ease), transform var(--t) var(--ease); }
+.cat .tinted { margin-bottom: 0.625rem; }
+.cat b { font-size: 1.125rem; font-weight: 800; }
+.cat > span:last-child { color: var(--muted); font-size: 0.875rem; line-height: 1.35; }
+.cat:active { transform: scale(0.98); }
+@media (hover: hover) { .cat:hover { border-color: var(--blue); background: #f8faff; } }
+.launcher-back { margin-left: -0.75rem; gap: 0.5rem; }
+.launcher-back .h2 { color: var(--ink); }
+.launcher-menu .tile-grid { margin-top: 0.875rem; grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr)); }
+.launcher-menu .tile { min-height: 6rem; font-size: 0.875rem; }
+.launcher-note { margin-top: 1rem; }
+@media (max-width: 30rem) { .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.b-hint { position: absolute; z-index: 20; margin: 0; padding: 0; transform: translateY(-50%); font-family: var(--hand); font-weight: 700; font-size: 1.625rem; line-height: 1; color: #5b6b8c; white-space: nowrap; pointer-events: none; }
+.dock.lean .dock-tools { gap: 0.25rem; }
+/* The short toolbar has room beside B on a tablet too. */
+@container stage (min-width: 40rem) and (max-width: 69rem) {
+  .simple .stage > * { --dock: 6.5rem; }
+  .dock.lean { grid-template-columns: 1fr auto 1fr; grid-template-areas: 'undo tools page'; bottom: 0.5rem; left: 1rem; right: 1rem; }
+  .dock.lean.left-hand { grid-template-areas: 'page tools undo'; }
+}
+.board-screen:has(.board-top.calm) .side-card { top: 5rem; right: 1rem; max-height: calc(100% - var(--dock) - 5.5rem); }
+
+/* ---------- a lesson under way ---------- */
+.lesson-bar { display: flex; align-items: center; gap: 0.125rem; padding: 0.125rem 0.25rem; border: 1px solid var(--line); border-radius: 1rem; background: #fff; min-width: 0; }
+.lesson-now { display: flex; align-items: center; gap: 0.75rem; min-height: var(--touch); min-width: 0; padding: 0 0.625rem 0 0.25rem; border: 0; border-radius: 0.75rem; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.lesson-ring { flex: none; position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: conic-gradient(var(--blue) calc(var(--p) * 1turn), #dfe6f3 0); }
+.lesson-ring::before { content: ''; position: absolute; inset: 0.25rem; border-radius: 50%; background: #fff; }
+.lesson-ring svg { position: relative; color: var(--blue); }
+.lesson-words { display: grid; line-height: 1.25; min-width: 0; }
+.lesson-words b { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.lesson-words span { color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+.lesson-now output { min-width: 3.75rem; text-align: right; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lesson-bar.over output { color: var(--red); }
+.lesson-bar.over .lesson-ring { background: var(--red); }
+.board-top.live .lesson-words { display: none; }
+@media (max-width: 64rem) { .lesson-words b { max-width: 8rem; } }
+@media (max-width: 40rem) { .lesson-words { display: none; } .lesson-now output { min-width: 3rem; font-size: 1.0625rem; } }
+.run-list { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.25rem; }
+.run-list li { border-radius: 1rem; }
+.run-list li.here { background: var(--mist, #f5f7fb); padding-bottom: 0.125rem; }
+.run-list li > button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.375rem 0.75rem 0.375rem 0.375rem; border: 0; border-radius: 1rem; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.run-list li > button b { flex: 1; min-width: 0; }
+.run-list li > button .small { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--soft); }
+.run-list .tinted { width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; }
+.run-list .past b { color: var(--muted); font-weight: 600; }
+.run-note { margin: 0 0.875rem 0.875rem 3.625rem; white-space: pre-wrap; line-height: 1.5; }
+.run-quiz { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0.875rem 0.875rem 3.625rem; }
+.run-answers { flex-basis: 100%; margin: 0.25rem 0 0; padding-left: 1.5rem; display: grid; gap: 0.25rem; }
+.plan-pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.plan-pick button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.75rem; padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: #fff; color: var(--ink); text-align: left; cursor: pointer; }
+.plan-pick button:hover { border-color: var(--blue); }
+.plan-pick button > span { display: grid; min-width: 0; }
+.plan-pick svg { flex: none; color: var(--blue); }
+/* A card at the side never lies half over the zoom buttons: they stand beside it, or wait until it closes. */
+.board-screen:has(.side-card) .stage:not(.full) .zoom-chip { visibility: hidden; }
+.board-screen:has(.side-card) .stage.full .zoom-chip { right: calc(min(26rem, 100% - 1.5rem) + 2.5rem); }
+@media (max-width: 48rem) { .board-screen:has(.side-card) .stage.full .zoom-chip { visibility: hidden; } }
+/* On dark paper the floating name, the lesson and the hint go dark with the rest. */
+.dark .board-top.calm .top-left, .dark .board-top.calm .lesson-bar, .dark .board-top .lesson-bar { background: var(--chrome); border-color: var(--chrome-line); }
+.dark .lesson-now, .dark .lesson-words span, .dark .lesson-bar .btn, .dark .lesson-bar .btn svg { color: #fff; }
+.dark .lesson-bar .btn:hover { background: #ffffff1a; }
+.dark .lesson-bar.over output { color: #ff9a9d; }
+.dark .b-hint { color: #c3cee4; }

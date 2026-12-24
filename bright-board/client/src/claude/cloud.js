@@ -7,8 +7,10 @@
 //   main/parts/<board>.<v>.<n>   one version's pages and layout, zipped
 //   main/files/<sha256>          an original: its size, type and number of pieces
 //   main/pieces/<sha256>.<n>     its bytes
+//   main/plans/<plan>            a lesson plan or agenda, whole, with its version
 //   main/locks/<board>           a short lease, so two devices cannot save at the same moment
 import { unzipSync, zipSync } from 'fflate';
+import { cleanPlan } from '../../../shared/plans.js';
 
 const PIECE = 240_000; // characters of base64; a document holds 256 KiB
 export const MAX_FILE = 15 * 1024 * 1024;
@@ -54,7 +56,7 @@ export function thin(versions) {
 
 export function createCloud({ db, uid, device, clock = () => new Date() }) {
   const at = (name) => db.collection(`data/users/${uid}/main/${name}`);
-  const boards = at('boards'), parts = at('parts'), files = at('files'), pieces = at('pieces'), locks = at('locks');
+  const boards = at('boards'), parts = at('parts'), files = at('files'), pieces = at('pieces'), locks = at('locks'), plans = at('plans');
 
   async function all(collection) {
     const snap = await collection.get();
@@ -85,8 +87,8 @@ export function createCloud({ db, uid, device, clock = () => new Date() }) {
     }
   }
 
-  async function lock(id) {
-    const l = await locks.doc(id).acquire({ holder: device, ttlMs: 20_000 });
+  async function lock(id, ttlMs = 20_000) {
+    const l = await locks.doc(id).acquire({ holder: device, ttlMs });
     if (!l.acquired) throw fail(429, 'Another device is saving this board. It will be tried again.');
   }
   const headOf = async (id) => { const d = await boards.doc(id).get(); return d.exists ? d.data() : null; };
@@ -157,6 +159,19 @@ export function createCloud({ db, uid, device, clock = () => new Date() }) {
       const old = await api.load(id, version);
       return api.save(id, { base: baseVersion, op: opId, bytes: old.bytes, note: `Restored from v${version}` });
     },
+
+    async plans() { return { plans: (await all(plans)).map(({ version, plan }) => ({ version, plan })) }; },
+    async putPlan(id, { plan, base = 0 }) {
+      const clean = cleanPlan({ ...plan, id });
+      if (!clean) throw fail(400, 'That is not a lesson plan.');
+      await lock(`plan-${id}`, 3000);
+      const d = await plans.doc(id).get(), was = d.exists ? d.data() : null;
+      if (was && was.version !== base) throw Object.assign(fail(409, 'This plan was changed on another device.', { version: was.version, plan: was.plan }), { code: 'conflict' });
+      const version = (was?.version || base) + 1;
+      await plans.doc(id).set({ version, plan: clean });
+      return { version };
+    },
+    async removePlan(id) { await plans.doc(id).delete(); return { ok: true }; },
 
     async remove(id) {
       const head = await headOf(id);

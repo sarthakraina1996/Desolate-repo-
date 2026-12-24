@@ -258,7 +258,7 @@ function ManageMember({ member: initial, me, mail, members = [], onClose, onChan
       const r = await post(`/api/admin/members/${m.id}/reassign`, { toMemberId: moveTo, keepAccess: keep });
       take(r);
       setMoveTo('');
-      toast(`Moved ${r.moved} board${r.moved === 1 ? '' : 's'} to ${r.to.name}`);
+      toast(`Moved ${r.moved} board${r.moved === 1 ? '' : 's'}${r.plans ? ` and ${r.plans} lesson plan${r.plans === 1 ? '' : 's'}` : ''} to ${r.to.name}`);
     } else if (c === 'reset-mfa') {
       take(await fresh(() => post(`/api/admin/members/${m.id}/reset-mfa`)));
       toast('Two-step verification cleared. They set it up again at next sign-in.');

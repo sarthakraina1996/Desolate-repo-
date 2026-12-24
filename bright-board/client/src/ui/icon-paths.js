@@ -3,6 +3,7 @@
 // bulb, cut, flag, homework, info, key, keyboard, laser, maths, micOff, offline, palette, pan, paste, pause, quote, restore, signout, together, trash, vote, warning, web, window.
 // Each icon is its line and, where it has one, the detail drawn in the accent colour.
 export default {
+  ask: ['M6 4L18 4A3.6 3.6 0 0 1 22 8L22 14A3.6 3.6 0 0 1 18 18L9 18L3 22L4 16C2.67 15.33 2 14 2 12L2 8A3.6 3.6 0 0 1 6 4Z', 'M9.6 9.2A2.4 2.4 0 1 1 13 11.2C12.3 11.6 12 12 12 12.6M12 15L12.01 15'],
   astra: ['M10 3C10.67 9 13.67 12.33 19 13A9.54 9.54 0 0 0 10 22A9.54 9.54 0 0 0 1 13C6.33 12.33 9.33 9 10 3Z', 'M19 2L19 8M16 5L22 5'],
   attach: ['M16 6L7.59 14.58A2 2 0 1 0 10.42 17.41L18.83 8.83A4 4 0 1 0 13.17 3.17L4.79 11.72A6 6 0 1 0 13.28 20.21L21.66 11.66'],
   back: ['M12 19L5 12L12 5M19 12L5 12'],

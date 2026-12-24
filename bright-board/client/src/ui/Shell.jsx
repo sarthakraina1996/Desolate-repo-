@@ -34,6 +34,7 @@ export default function AppShell({ me, refresh, offline, onSignOut, at, extra, n
         <div className="side-list">
           {item('home', 'home', 'Home', '/')}
           {item('boards', 'boards', 'My boards', '/boards')}
+          {can(u, 'session.run') && item('lessons', 'plan', workspace === 'corporate' ? 'Agendas' : 'Lessons', '/lessons')}
           {can(u, 'board.create') && item('templates', 'template', 'Templates', '/templates')}
           {!ALONE && item('live', 'sessions', 'Live', '/live', offline)}
           {!ALONE && ADMIN.some((p) => can(u, p)) && item('admin', 'shield', 'Admin', '/admin', offline)}

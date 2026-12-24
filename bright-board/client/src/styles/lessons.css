@@ -1,0 +1,65 @@
+/* The lesson planner: a list that shows the shape of each lesson, and the plan itself. */
+.plan-strip { display: flex; gap: 0.1875rem; height: 0.5rem; }
+.plan-strip i { flex: 1 1 0; border-radius: 999px; background: var(--deep); }
+.plan-strip.big { width: 14rem; height: 0.75rem; margin-bottom: 0.75rem; }
+.plan-group { margin-top: 1.75rem; }
+.plan-group:first-of-type { margin-top: 1.25rem; }
+.plan-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.75rem; }
+.plan-row { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.25rem 0.75rem 0.75rem; border: 1px solid var(--line); border-radius: 1.25rem; background: #fff; }
+.plan-open { flex: 1; min-width: 0; display: grid; gap: 0.25rem; padding: 0.375rem 0.75rem; border: 0; border-radius: 0.875rem; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.plan-open b { font-size: 1.125rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-open .sub, .part .sub { color: var(--muted); font-size: 0.9375rem; }
+.plan-open .plan-strip { margin-top: 0.375rem; max-width: 26rem; }
+@media (hover: hover) { .plan-row:hover { border-color: var(--lite-line); box-shadow: 0 0.5rem 1.5rem #182d5a14; } }
+
+.plan-top { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1rem -0.75rem; }
+.plan-top > .small { margin-left: auto; }
+.plan-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(19rem, 1fr); gap: 1.5rem; align-items: start; }
+.plan-steps, .plan-about { padding: 1.5rem; }
+.plan-about { position: sticky; top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.plan-about .form-grid { gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.plan-title { font-size: 1.75rem; line-height: 1.2; overflow-wrap: anywhere; }
+.plan-goal { white-space: pre-wrap; color: var(--soft); line-height: 1.55; }
+.plan-over { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.75rem; padding: 0.375rem 0.5rem 0.375rem 1rem; border-radius: 0.875rem; background: #fff8e3; color: #6b4700; font-weight: 700; }
+.plan-links { display: grid; border-block: 1px solid var(--line); }
+.plan-link { display: flex; align-items: center; gap: 0.75rem; min-height: 3.5rem; padding: 0 0.25rem; border: 0; background: none; color: var(--ink); font-weight: 700; text-align: left; cursor: pointer; }
+.plan-link + .plan-link { border-top: 1px solid var(--line); }
+.plan-link > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-link svg { flex: none; color: var(--blue); }
+.plan-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.plan-when > :first-child { grid-column: 1 / -1; }
+.btn.wide { width: 100%; min-height: 3.5rem; font-size: 1.0625rem; }
+
+.step-list { list-style: none; margin: 0.75rem 0 0.5rem; padding: 0; }
+.part { position: relative; background: #fff; border-bottom: 1px solid var(--line); }
+.part.dragging { z-index: 2; border-radius: 1rem; border-color: transparent; box-shadow: var(--shadow-float); }
+.step-line { display: flex; align-items: center; gap: 0.25rem; }
+.step-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1rem; min-height: 5rem; padding: 0.625rem 0.5rem; border: 0; border-radius: 1rem; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.step-min { flex: none; justify-content: center; min-width: 4.5rem; font-variant-numeric: tabular-nums; }
+.step-words { flex: 1; min-width: 0; display: grid; gap: 0.125rem; }
+.step-words b { font-size: 1.0625rem; font-weight: 800; }
+.step-words .sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.step-took { white-space: nowrap; }
+.step-grip { flex: none; cursor: grab; touch-action: none; color: var(--muted); }
+.step-grip svg { color: var(--muted); }
+.part.dragging .step-grip { cursor: grabbing; }
+.step-form { display: grid; gap: 1rem; padding: 0.25rem 0.5rem 1.25rem; animation: rise var(--t) var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(-0.25rem); } }
+@media (prefers-reduced-motion: reduce) { .step-form { animation: none; } }
+.step-kinds { background: none; padding: 0; }
+.step-kinds .btn[aria-checked='true'] { --accent: #fff; }
+.step-kinds .btn[aria-checked='true'] svg { color: #fff; }
+.step-kinds .btn { min-height: var(--touch); padding: 0 0.875rem; border: 1px solid var(--line); }
+.step-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; }
+.stepper { display: flex; gap: 0.25rem; }
+.stepper .input { width: 4.25rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepper .btn { font-size: 1.375rem; font-weight: 700; }
+.textarea.sm { min-height: 5.5rem; }
+.push { margin-left: auto; }
+.quiz-edit { margin-top: 0.75rem; }
+.quiz-opt { display: flex; align-items: center; gap: 0.5rem; border-radius: 0.75rem; }
+.quiz-opt .check { display: grid; place-items: center; min-width: var(--touch); min-height: var(--touch); }
+.quiz-opt.right { background: #e6f4f2; }
+.quiz-opt .input { flex: 1; }
+@media (max-width: 68rem) { .plan-grid { grid-template-columns: minmax(0, 1fr); } .plan-about { position: static; order: -1; } }
+@media (max-width: 40rem) { .step-open { gap: 0.625rem; } .step-open .tinted, .step-took { display: none; } .step-fields, .plan-when { grid-template-columns: minmax(0, 1fr); } .plan-row { padding: 0.5rem; } }

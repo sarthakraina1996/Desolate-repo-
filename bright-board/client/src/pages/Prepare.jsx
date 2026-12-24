@@ -7,6 +7,9 @@ import { get, post, put, patch } from '../lib/api.js';
 import { getBoard, readJournal, getMedia } from '../lib/idb.js';
 import { applyOp } from '@shared/board-model.js';
 import { createBoard } from '../lib/boards.js';
+import { savePlan } from '../lib/plans.js';
+import { planFromPrep } from '@shared/plans.js';
+import { uid } from '@shared/board-model.js';
 import { collect } from '../astra/extract.js';
 import { Icon } from '../ui/icons.jsx';
 import AppShell from '../ui/Shell.jsx';
@@ -348,6 +351,7 @@ export function PrepEditor({ prepId, me, offline }) {
     await load();
   });
   const approveAll = () => run(async () => { setD(await post(`/api/prep/drafts/${p.id}/approve`)); toast('Draft approved'); });
+  const makePlan = () => run(async () => { const made = await savePlan(me.user.id, planFromPrep(p, uid)); go(`/lesson/${made.id}`); });
   const addToBoard = () => run(async () => {
     let boardId = p.target?.boardId || null;
     if (!boardId || !(await getBoard(me.user.id, boardId))) {
@@ -392,6 +396,7 @@ export function PrepEditor({ prepId, me, offline }) {
       <div className="row wrap">
         {owner && p.status !== 'approved' && <button className="btn primary" onClick={approveAll} disabled={busy || offline} data-testid="prep-approve"><Icon name="check" size={18} />Approve the draft</button>}
         <button className="btn" onClick={addToBoard} disabled={busy || !p.approved} data-testid="prep-board"><Icon name="board" size={18} />Add approved sections to a board</button>
+        {p.sections.some((s) => ['plan', 'agenda'].includes(s.key) && s.status === 'approved') && <button className="btn" onClick={makePlan} disabled={busy}><Icon name="plan" size={18} />{p.kind === 'agenda' ? 'Make an agenda' : 'Make a lesson plan'}</button>}
       </div>
     </div>
   );

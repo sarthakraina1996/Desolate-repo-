@@ -90,7 +90,7 @@ try {
   });
 
   await step('A board starts from a template', async () => {
-    await a.f.getByText('Use a template').click();
+    await a.f.getByRole('button', { name: 'Templates' }).click();
     await a.f.getByText('Cornell notes').click();
     await a.f.locator('.surface').getByText('Topic and date').first().waitFor();
     id = `bb_${/#board-(.+)$/.exec(a.f.url())[1]}`;
@@ -193,6 +193,17 @@ try {
     await b.f.locator('.pane', { hasText: 'Prism.png' }).locator('image, img').first().waitFor();
     await b.f.locator('.pane', { hasText: 'pavilion.ifc' }).locator('canvas').waitFor({ timeout: 20_000 });
     assert.ok(b.f.url().endsWith(id.replace('bb_', '#board-')));
+  });
+
+  await step('A lesson plan is written on one device, kept on Claude, and started on the other', async () => {
+    await a.page.keyboard.press('Escape'); await a.f.locator('.save-screen').waitFor({ state: 'detached' });
+    await a.f.getByRole('button', { name: 'Bright Board home' }).click(); await a.f.getByRole('button', { name: 'Lessons', exact: true }).click(); await a.f.getByRole('button', { name: 'New lesson' }).click();
+    await a.f.getByLabel('Title').fill('Pavilion walk'); await a.f.getByRole('button', { name: 'Done' }).click();
+    assert.match(a.f.url(), /#lesson-/);
+    for (let i = 0; i < 60 && ![...store.docs].some(([k, v]) => k.includes('/plans/') && v.includes('Pavilion walk')); i++) await a.page.waitForTimeout(100);
+    const c = await device(); shown = c.page;
+    await c.f.getByRole('button', { name: 'Lessons', exact: true }).click(); await c.f.getByRole('button', { name: 'Start Pavilion walk' }).click();
+    await c.f.getByTestId('lesson-bar').getByText('1 of 5').waitFor(); await c.ctx.close(); shown = b.page;
   });
 
   await step('Reloading the page returns to the same board', async () => {

@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.13.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.14.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -79,9 +79,9 @@ before the pen may zoom the page instead of letting you write.
 | P6 | After using the pen, slide one finger | Move the page, not draw | |
 | P7 | Draw a rough circle and hold still at the end | Turn into a clean circle. Undo brings your own back | |
 | P8 | Write quickly: 0 O 1 l i t, and your name in cursive | Stay as you wrote it: no letter turns into a shape | |
-| P9 | Drag the BR button to another corner, then tap it | Move without drawing on the board, then open its tools | |
+| P9 | Drag the B button to another corner, then tap it and choose Write | Move without drawing on the board, then ask what you need and open that group | |
 | P10 | Two people, an arm's length apart, write on the same whiteboard at the same moment. Try fingers first; after a pen has been used, both need pens | Show both, whole, and not move the page. Not for tablets and laptops | |
-| P11 | Open BR, Tools, Together. Two people write at once, each on their own side. One changes colour, erases and presses Undo while the other goes on writing | Give each side its own colour, and leave the other side alone. Try it on a tablet too | |
+| P11 | Open B, Write, Together. Two people write at once, each on their own side. One changes colour, erases and presses Undo while the other goes on writing | Give each side its own colour, and leave the other side alone. Try it on a tablet too | |
 | P12 | Rub over some writing with the other end of the pen, if it has one | Erase it, and write again with the tip | |
 | P13 | Fill a page with writing, then keep writing | Stay as quick as on an empty page | |
 
@@ -99,19 +99,21 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 | Code | Do this | It should | Result |
 |---|---|---|---|
 | B1 | Stand where you teach, then look from the back row | Let you reach every button, and be readable from the back. If not, try Interface scale in Display settings and write down which one works: ____ | |
-| B2 | Try Highlight, Eraser, Shapes, Text and Select, and the four colours | Do what each says at the first tap | |
-| B2a | Open the three dots at the top right, Board background, and try Chalk green and Midnight with the lights on and off | Keep every colour easy to read from the back row. Say which board you would teach on: ____ | |
-| B2b | Choose the rainbow button, then another pen, width and colour | Write with it at once | |
+| B2 | Open B, Write and try Highlight, Shapes, Text and Select in turn, then the eraser | Do what each says at the first tap | |
+| B2a | Open B, Board, Background, and try Chalk green and Midnight with the lights on and off | Keep every colour easy to read from the back row. Say which board you would teach on: ____ | |
+| B2b | Choose the round Colour button, then another pen, width and colour | Write with it at once | |
 | B3 | Choose Text, tap the board, and type with the on-screen keyboard | Bring the keyboard up and keep the text in sight. Try Hindi too, if you use it | |
-| B4 | Choose Split, then two panes, and drag the line between them | Resize smoothly, with nothing cut off | |
-| B5 | Open BR, Maths, Ruler. Draw along its red edge | Draw a straight line, with its length | |
-| B6 | Open BR, Insert, 3D model, choose one and turn it for a minute | Turn smoothly. Write down if it stutters or stays blank | |
-| B7 | Open BR, Insert, Template and drag a card with Select | Follow your hand, and stay where you drop it | |
-| B8 | Leave a board open for an hour with something written each few minutes | Stay quick. Note a hot device or a slow pen | |
+| B4 | Open B, Board, Split, choose two panes, and drag the line between them | Resize smoothly, with nothing cut off | |
+| B5 | Open B, Maths, Ruler. Draw along its red edge | Draw a straight line, with its length | |
+| B6 | Open B, Insert, 3D model, choose one and turn it for a minute | Turn smoothly. Write down if it stutters or stays blank | |
+| B7 | Open B, Insert, Template and drag a card with Select | Follow your hand, and stay where you drop it | |
+| B8 | Hand the board to a colleague who has not seen it. Ask them to put in a picture, then a second page, without help | Take them to B by themselves. Write down where they got stuck: ____ | |
+| B9 | In Lessons, make a lesson, move a part by its handle with a finger, then Start lesson | Follow the finger, then show the part and its time at the top of the board, readable from the back row | |
+| B10 | Leave a board open for an hour with something written each few minutes | Stay quick. Note a hot device or a slow pen | |
 
 ## F. Files
 
-On a board, open the three dots at the top right, choose Import, and use the samples folder.
+On a board, open B, Insert, File, and use the samples folder.
 
 | Code | Do this | It should | Result |
 |---|---|---|---|
@@ -123,7 +125,7 @@ On a board, open the three dots at the top right, choose Import, and use the sam
 | F6 | In Physics textbook.pdf choose the scissors, tap a sentence, then Put on the board | Mark the whole sentence, and put it on the whiteboard with "Physics textbook" and the page | |
 | F7 | Scissors again: drag over the prism, then Show large | Fill the screen with only the prism, sharp from the back row | |
 | F8 | Photograph a page of a book, open the photo, choose the scissors, drag over a paragraph, then Read the words | Offer the words to check. Count the wrong ones: ____ | |
-| F9 | Three dots, Look up on Google (needs the internet). Search, copy a sentence from a result, come back and paste it | Open Google in its own window, and put the sentence on the board | |
+| F9 | B, Insert, Look up (needs the internet). Search, copy a sentence from a result, come back and paste it | Open Google in its own window, and put the sentence on the board | |
 | F10 | Copy a picture from a web page, come back to the board and press Ctrl+V (Windows) or use Paste in Look up (Android) | Put the picture on the board. On Android, write down if it does not | |
 
 ## S. Saving, and when things go wrong
@@ -132,7 +134,7 @@ On a board, open the three dots at the top right, choose Import, and use the sam
 |---|---|---|---|
 | S1 | Write something, wait 5 seconds, close Bright Board, open it again | Have the board, exactly as you left it | |
 | S2 | Write something, wait 5 seconds, then turn the device off by its power button. Turn it on and open the board | Have what you wrote | |
-| S3 | Choose Save, then Save to device | Say where it is saved. On Android it is Downloads, Bright Board | |
+| S3 | Open B, Board, Save, then Save to device | Say where it is saved. On Android it is Downloads, Bright Board | |
 | S4 | Open that .brightboard file with Open a file, or on a second device | Look the same, with the ink sharp when zoomed in | |
 | S5 | Let the device sleep, or turn the panel's screen off, and wake it | Carry on where you were | |
 | S6 | Plug the panel or laptop into another screen, or change the source and come back | Fit the screen again, and lose nothing | |
@@ -146,7 +148,7 @@ This can be done on one computer. Use made-up names.
 | L1 | On the home page choose Sign in, then Set up a school or company | Take you through it, two-step code and recovery codes included | |
 | L2 | In Admin, create a member ID for a student, without an email address | Show an activation secret, once | |
 | L3 | Open Microsoft Edge, a new InPrivate window, and go to `http://localhost:4100`. Sign in there as the student, with First time here | Let the student in. If nothing answers, use the BB_PORT number in `%LOCALAPPDATA%\Bright Board\settings.env`. Do not send that file to anyone: it holds a secret | |
-| L4 | As the owner, open a board, choose Live studio, let anyone in the organisation join, and start. As the student, open Live and join | Keep the student waiting until you admit them | |
+| L4 | As the owner, open a board, then B, Class, Live studio, let anyone in the organisation join, and start. As the student, open Live and join | Keep the student waiting until you admit them | |
 | L5 | Write on the board as the owner | Appear on the student's side while you write, without your tools or panels | |
 | L6 | Turn on your camera and microphone. Listen on the student's side with headphones | Show and sound right, with no long delay. Note the camera and microphone used | |
 | L7 | Send a chat message each way | Arrive at once | |

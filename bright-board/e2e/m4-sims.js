@@ -2,6 +2,7 @@
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium, startServer, teacherPage, out } from './harness.js';
+import { openTools } from './toolbar.js';
 
 const srv = await startServer('sims');
 const step = (t, fn) => srv.step(t, fn);
@@ -11,7 +12,7 @@ try {
   console.log(`Bright Board simulations on ${srv.base}`);
   let t; const errors = [];
   const menu = async (pane, item) => { await t.getByRole('button', { name: `${pane} options` }).click(); await t.locator('.pane-menu .menu').getByRole('button', { name: item, exact: true }).click(); };
-  const open = async (id) => { await t.locator('.launcher').click(); await t.getByRole('tab', { name: 'Insert', exact: true }).click(); await t.locator('.launcher-menu').getByRole('button', { name: 'Simulation' }).click(); await t.getByTestId(`sim-${id}`).click(); await t.getByTestId('sim').waitFor(); };
+  const open = async (id) => { await (await openTools(t, 'Insert')).getByRole('button', { name: 'Simulation' }).click(); await t.getByTestId(`sim-${id}`).click(); await t.getByTestId('sim').waitFor(); };
   const read = async (k) => t.locator('.sim-read > div').filter({ has: t.locator('dt', { hasText: new RegExp(`^${k}`) }) }).locator('dd').textContent();
 
   await step('The lens: values, dragging the object, and predict then see', async () => {
@@ -20,9 +21,7 @@ try {
     t.on('pageerror', (e) => errors.push(e.message));
     await t.getByRole('button', { name: /New board/ }).click();
     await t.waitForURL(/\/board\//);
-    await t.locator('.launcher').click();
-    await t.getByRole('tab', { name: 'Insert', exact: true }).click();
-    await t.locator('.launcher-menu').getByRole('button', { name: 'Simulation' }).click();
+    await (await openTools(t, 'Insert')).getByRole('button', { name: 'Simulation' }).click();
     await t.getByTestId('sim-waves').waitFor();
     await shot(t, 'm4-sims-library.png');
     await t.getByTestId('sim-optics').click();
