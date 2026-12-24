@@ -26,7 +26,7 @@ export function sanitiseQuery(text, { names = [], max = 200 } = {}) {
   return { query: q, removed: [...removed] };
 }
 
-export const googleSearchUrl = (query) => `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+export const googleSearchUrl = (query) => `https://www.google.com/search?q=${encodeURIComponent(query)}&safe=active`;
 
 function privateHost(host) {
   const h = host.replace(/^\[|\]$/g, '').toLowerCase();

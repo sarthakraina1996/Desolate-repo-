@@ -22,9 +22,10 @@ boards or messages. Customer data is not used to train a model.
 
 Other services see something only when someone turned them on: Google or Microsoft for sign-in and
 drives, the mail server, a connected school or business system, a speech server, a model server, and
-Google for an approved web search, which gets the approved words and nothing else. Look up on Google
-opens Google in the person's own browser with the words they typed, as if they had searched there; what they
-bring back stays on the board.
+Google for an approved web search, which gets the approved words and nothing else. Search on Google
+opens Google, or Google Translate, in the person's own browser with the words in the box, when they press one of its
+buttons, as if they had searched there. Selecting something sends nothing, handwriting is read on the device, and a picture
+goes to Google only if the person uploads it there. What they bring back stays on the board.
 
 ## Who can see what
 

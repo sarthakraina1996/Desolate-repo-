@@ -850,8 +850,9 @@ export default function Surface({
       )}
       {selected.length === 1 && selected[0].type === 'image' && !drag && !marquee && !readOnly && tool.tool === 'select' && (
         <div className="block-bar" role="toolbar" aria-label="Picture tools" onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
-          style={{ left: Math.max(8, Math.min((host.current?.clientWidth || 0) - 330, v.x + (selected[0].x + selected[0].w / 2) * v.zoom - 160)), top: Math.max(room.top, Math.min(v.y + (selected[0].y + selected[0].h) * v.zoom + 40, room.h - 64)) }}>
+          style={{ left: Math.max(8, Math.min((host.current?.clientWidth || 0) - 440, v.x + (selected[0].x + selected[0].w / 2) * v.zoom - 215)), top: Math.max(room.top, Math.min(v.y + (selected[0].y + selected[0].h) * v.zoom + 40, room.h - 64)) }}>
           <div className="row">
+            <button className="btn ghost" onClick={() => askPart('look', { picture: { media: selected[0].media } })}><Icon name="search" size={20} />Google</button>
             <button className="btn ghost" onClick={() => askPart('cut', selected[0])}><Icon name="cut" size={20} />Cut out a part</button>
             <button className="btn ghost" onClick={() => askPart('show', selected[0])}><Icon name="maximize" size={20} />Show large</button>
           </div>

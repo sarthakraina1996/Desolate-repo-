@@ -18,3 +18,22 @@ export function describeObject(o) {
     default: return 'Object';
   }
 }
+
+// ---------- what to look for ----------
+const SIDES = { 3: 'Triangle', 4: 'Quadrilateral', 5: 'Pentagon', 6: 'Hexagon', 7: 'Heptagon', 8: 'Octagon' };
+const near = (a, b) => Math.abs(a - b) <= 0.03 * Math.max(Math.abs(a), Math.abs(b), 1);
+function shapeName(o) {
+  const s = o.shape || {};
+  if (s.kind === 'ellipse') return near(s.rx, s.ry) ? 'Circle' : 'Ellipse';
+  if (s.kind === 'rect') return near(s.w, s.h) ? 'Square' : 'Rectangle';
+  if (s.kind === 'polygon' && !isForm(s.form)) return SIDES[s.points?.length] || 'Polygon';
+  return describeObject(o).split(',')[0];
+}
+const WORDS = { text: (o) => o.text, card: (o) => o.text, zone: (o) => o.title, math: (o) => o.src || o.tex, graph: (o) => `graph of ${(o.fns || []).map((f) => (/=/.test(f.src) ? f.src : `y = ${f.src}`)).join(' and ')}` };
+// The words to search for when these objects are selected: what is written, or else the names of the
+// shapes. Handwriting has no words until it is read, and a picture has none of its own.
+export function searchWords(objects) {
+  const list = objects.map((o) => WORDS[o.type]?.(o)).filter((t) => t && t.trim());
+  const found = list.length ? list : [...new Set(objects.filter((o) => o.type === 'shape').map(shapeName))];
+  return found.join(' ').replace(/\s+/g, ' ').trim();
+}

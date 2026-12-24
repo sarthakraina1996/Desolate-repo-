@@ -57,7 +57,7 @@ try {
     assert.ok(Object.values(inside).every((x) => x.length >= 4 && x.length <= 13), JSON.stringify(inside));
     const all = Object.values(inside).flat();
     assert.equal(new Set(all).size, all.length, 'nothing is in two places');
-    for (const t of ['Highlight', 'Shapes', 'Text', 'Together', 'Undo', 'File', 'Look up', 'Cut out', 'Calculator', 'Ruler', 'Chemistry', 'Physics', 'Biology', 'Periodic table', '3D model', 'Lesson plan', 'Timer', 'Pick a name', 'Make groups', 'Games', 'Noise meter', 'Live studio', 'Split', 'Background', 'All pages', 'Save and share', 'Display', 'Keyboard', 'Ask Astra']) assert.ok(all.includes(t), `${t}: ${all}`);
+    for (const t of ['Highlight', 'Shapes', 'Text', 'Together', 'Undo', 'File', 'Google', 'Cut out', 'Calculator', 'Ruler', 'Chemistry', 'Physics', 'Biology', 'Periodic table', '3D model', 'Lesson plan', 'Timer', 'Pick a name', 'Make groups', 'Games', 'Noise meter', 'Live studio', 'Split', 'Background', 'All pages', 'Save and share', 'Display', 'Keyboard', 'Ask Astra']) assert.ok(all.includes(t), `${t}: ${all}`);
     await tray.getByRole('button', { name: 'Put the tools away' }).click();
     assert.equal(await dock.count(), 0, 'and the board is clear again');
   });

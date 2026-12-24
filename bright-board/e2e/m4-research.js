@@ -104,7 +104,7 @@ try {
     assert.equal(await card.getByTestId('astra-web-query').inputValue(), 'wants the speed of light in glass');
     await card.getByTestId('astra-web-removed').filter({ hasText: 'name' }).waitFor();
     assert.equal(await card.getByTestId('astra-web-search').count(), 0);
-    assert.equal(await card.getByTestId('astra-web-open').getAttribute('href'), 'https://www.google.com/search?q=wants%20the%20speed%20of%20light%20in%20glass');
+    assert.equal(await card.getByTestId('astra-web-open').getAttribute('href'), 'https://www.google.com/search?q=wants%20the%20speed%20of%20light%20in%20glass&safe=active');
     assert.equal(googleCalls.length, 0);
   });
 

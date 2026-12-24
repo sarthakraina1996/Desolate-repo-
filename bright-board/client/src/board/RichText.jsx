@@ -7,7 +7,6 @@ import { Icon } from '../ui/icons.jsx';
 import { uid } from '@shared/board-model.js';
 import { SWATCHES, QUICK_COLOURS, hexToHsv, hsvToHex, colourName } from '@shared/color.js';
 import { inkOn } from '@shared/paper.js';
-import { lookUpUrl } from '@shared/clip.js';
 import {
   FONTS, SPACINGS, SPACING, MAX_TEXT, fontOf, familyOf, cssFont, layOut, plain, parasOf, tidy, lengthOf, numbers,
   restyle, reparagraph, sliceOf, without, insertAt, wordAround, styleAt, styleAll, nextSize, richBounds,
@@ -131,7 +130,7 @@ export function TextBar({ box, room, style, dark, part, words, onPress, onMove, 
       onMouseDown={(e) => { if (!e.target.closest('input')) e.preventDefault(); }}>
       <div className="row acts">
         <button type="button" className="btn ghost" onPointerDown={onMove} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onMove(e); } }} style={{ touchAction: 'none', cursor: 'grab' }}><Icon name="move" size={20} />{part ? 'Move these words' : 'Move'}</button>
-        {words && <a className="btn ghost" href={lookUpUrl(words)} target="_blank" rel="noopener noreferrer" onClick={() => onLook(words)}><Icon name="search" size={20} />Google</a>}
+        {words && <button type="button" className="btn ghost" onClick={() => onLook(words)}><Icon name="search" size={20} />Google</button>}
         {onEdit && <button type="button" className="btn ghost" onClick={onEdit}><Icon name="text" size={20} />Edit</button>}
         <button type="button" className="btn ghost" onClick={onCopy}><Icon name="copy" size={20} />Copy</button>
         {btn('trash', 'Delete', undefined, onDelete)}

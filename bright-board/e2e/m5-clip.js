@@ -168,15 +168,15 @@ try {
   });
 
   await srv.step('Look up: the address holds only the words, and a found sentence comes back with its source', async () => {
-    await btn('More').click(); await btn('Look up on Google').click();
-    const card = page.getByRole('dialog', { name: 'Look up' });
-    assert.equal(await card.getByRole('button', { name: 'Search on Google' }).isDisabled(), true);
-    await card.getByLabel('What are you looking for?').fill('why does a prism split light');
-    const go = card.getByTestId('look-go');
-    assert.equal(await go.getAttribute('href'), 'https://www.google.com/search?q=why%20does%20a%20prism%20split%20light');
+    await btn('More').click(); await btn('Search on Google').click();
+    const card = page.getByRole('dialog', { name: 'Search on Google' });
+    assert.equal(await card.getByTestId('look-web').isDisabled(), true);
+    await card.getByLabel('What to look for').fill('why does a prism split light');
+    const go = card.getByTestId('look-web');
+    assert.equal(await go.getAttribute('href'), 'https://www.google.com/search?q=why%20does%20a%20prism%20split%20light&safe=active');
     assert.deepEqual([await go.getAttribute('target'), await go.getAttribute('rel')], ['_blank', 'noopener noreferrer']);
-    await card.getByRole('radio', { name: 'Books' }).click();
-    assert.match(await go.getAttribute('href'), /&tbm=bks$/);
+    assert.match(await card.getByRole('link', { name: 'Books' }).getAttribute('href'), /&udm=36&safe=active$/);
+    await card.getByRole('button', { name: 'Bring something back' }).click();
     await card.getByLabel('Paste words, a picture or a link').click();
     await paste('text', 'https://www.example.org/optics?chapter=9');
     assert.equal(await card.getByLabel('Where it is from').inputValue(), 'example.org');
@@ -186,7 +186,7 @@ try {
     await card.getByRole('button', { name: 'Put on the board' }).click();
     await page.locator('.surface [data-block=card]').getByText('He showed that').waitFor(); // on a new page if this one is full
     assert.deepEqual((await cards()).at(-1), ['He showed that white light is a mixture.', 'example.org']);
-    await card.getByRole('button', { name: 'Close look up' }).click();
+    await card.getByRole('button', { name: 'Close search on google' }).click();
     const bar = page.getByRole('toolbar', { name: 'Card tools' });
     assert.equal(await bar.getByRole('link', { name: 'Open link' }).getAttribute('href'), 'https://www.example.org/optics?chapter=9');
     await bar.getByRole('button', { name: 'Source' }).click();
@@ -205,9 +205,9 @@ try {
     await shot('pasted');
     await page.evaluate(() => document.activeElement?.blur());
     await paste('text', 'First sentence here. Second sentence here.');
-    const card = page.getByRole('dialog', { name: 'Look up' });
+    const card = page.getByRole('dialog', { name: 'Search on Google' });
     await card.getByRole('button', { name: 'Second sentence here.' }).waitFor();
-    await card.getByRole('button', { name: 'Close look up' }).click();
+    await card.getByRole('button', { name: 'Close search on google' }).click();
   });
 
   await srv.step('a part of a picture on the board is cut out; the picture stays', async () => {
@@ -245,8 +245,8 @@ try {
 
   await srv.step('a picture of a window comes into the cutting window, never straight onto the board', async () => {
     const pics = await images();
-    await btn('More').click(); await btn('Look up on Google').click();
-    await btn('Picture of a window').click();
+    await btn('More').click(); await btn('Search on Google').click();
+    await btn('Bring something back').click(); await btn('Picture of a window').click();
     const dlg = page.getByRole('dialog', { name: 'Cut out a part' });
     await dlg.locator('.cut-stage > img').waitFor();
     assert.equal(await images(), pics);

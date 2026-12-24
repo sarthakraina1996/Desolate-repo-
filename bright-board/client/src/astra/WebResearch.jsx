@@ -7,6 +7,7 @@ import { Icon } from '../ui/icons.jsx';
 import { CLAUDE } from '../edition.js';
 import { post as apiPost } from '../lib/api.js';
 import { layerOf } from '@shared/board-model.js';
+import { googleSearchUrl } from '@shared/astra/query.js';
 import { referenceCard } from './place.js';
 
 const fmtTime = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -19,7 +20,7 @@ export function WebItem({ item, board, store, activePane, frameFor, toast }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
-  const openUrl = `https://www.google.com/search?q=${encodeURIComponent(query.trim())}`;
+  const openUrl = googleSearchUrl(query.trim());
 
   async function search() {
     setBusy(true);

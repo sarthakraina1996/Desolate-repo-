@@ -40,7 +40,7 @@ come up in a tray at the bottom of the board, one group at a time. Close, at the
 back. At the top of B are Home, the name of the board, and whether it is saved.
 
 - Write: pen, highlighter, eraser, colours, stroke width, shapes, text, select, undo and redo; under More, laser, move view, pen settings and Together.
-- Insert: file, image, template, sticky note, look up, cut out, dictate and a second whiteboard.
+- Insert: file, image, template, sticky note, Google, cut out, dictate and a second whiteboard.
 - Maths: hands-on activities, calculator, solve, equation, graph, ruler, protractor and compass.
 - Science: experiments in chemistry, physics and biology, the periodic table and 3D models.
 - Activities: pick a name, make groups, games, timer, signs, noise meter, scores and dice.
@@ -71,10 +71,10 @@ Cousine like Courier New; Andika is made for early readers, and Baloo has Hindi 
 
 ## Search or move what you select
 
-With Select, press words, handwriting or a shape, or drag around several. The bar has Move, Google, Copy and Delete. Google opens a
-search for those words in a tab of its own; handwriting is read first, and you check what was read. Move these words takes only the
-chosen words out of a text, to put anywhere. In a PDF, Word file or slides, press a sentence with Select, or drag around a part of
-the page: the same bar opens, and Move drags it onto the whiteboard. The page itself is never changed.
+With Select, press words, handwriting, a shape, a graph or a picture, or drag around several things. The bar has Google; for writing
+and shapes also Move, Copy and Delete. Google opens the section Search on Google beside the board, with the words you selected. Move
+these words takes only the chosen words out of a text, to put anywhere. In a PDF, Word file or slides, press a sentence with Select, or
+drag around a part of the page: the same choices open, and Move drags it onto the whiteboard. The page itself is never changed.
 
 ## Pens and colours
 
@@ -145,15 +145,24 @@ adds nothing to the board. A part of a scanned page or a photo can be read into 
 use them. To cut a picture that is on the whiteboard, select it and choose Cut out a part. Undo takes
 the part away again; the page it came from is never changed.
 
-## Look something up on Google
+## Search on Google
 
-Press B, Insert, Look up, or press the G key. Type the words and search
-the web, pictures or books. Google opens in a window of its own, because it cannot be shown inside
-another program, and it gets the words you typed. Copy what you need there and come back: paste it in the
-Look up panel, choose the sentences to show, and put them on the board or show them large. Paste the address
-too, and the quotation keeps its source. A copied picture can be pasted straight onto the board with
-Ctrl+V, and in a computer's browser Picture of a window takes one still picture of a window you pick, so that you can cut out a part of
-it. Check that you may show what you copy to your class.
+Select something and press Google in its bar, or press B, Insert, Google, or the G key. The section opens beside the board with what
+you selected: the words, the name of a shape, or the formula of a graph. Handwriting is read on this device first, and you check what was
+read. While the section is open it follows what you select next. You can also type. Only some of the words lets you tap the words to
+keep.
+
+Then press Web, Pictures, Videos, Books, Meaning, or In Hindi (In English, for words in Hindi or another script). Google opens in a
+window of its own, because it cannot be shown inside another program. It gets only the words in the box, and only when you press.
+Bright Board asks Google for safe search; your school's own Google settings decide what is really shown.
+
+A picture: Read the words in it, or save it, open Google, press the camera there and choose Upload a file. Bright Board never sends the
+picture itself. Do not upload photos of students.
+
+Bring something back: copy what you need on Google and paste it in the section, choose the sentences to show, and put them on the board
+or show them large. Paste the address too, and the quotation keeps its source. A copied picture can be pasted straight onto the board
+with Ctrl+V, and in a computer's browser Picture of a window takes one still picture of a window you pick, so that you can cut out a
+part of it. Check that you may show what you copy to your class.
 
 ## Science experiments
 

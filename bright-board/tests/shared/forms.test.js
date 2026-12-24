@@ -5,7 +5,7 @@ import { FORMS, FORM_LIST, GROUPS, formIn, formFrom, formAt, dashes } from '../.
 import { detectNamed, detectShape, shapeLines, shapePath, shapeOutline } from '../../shared/shapes.js';
 import { cleanObject, objectBounds, transformObject } from '../../shared/board-model.js';
 import { cleanObject as cleanLive } from '../../client/src/live/scene.js';
-import { describeObject } from '../../shared/describe.js';
+import { describeObject, searchWords } from '../../shared/describe.js';
 
 const obj = (shape) => ({ id: 's1', type: 'shape', shape, color: '#223F86', width: 4 });
 const span = (lines) => { const p = lines.flat(), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
@@ -74,4 +74,18 @@ test('the plain shapes stay what they were, and a scribble stays a scribble', ()
   const scribble = Array.from({ length: 300 }, (_, i) => ({ x: 100 + 80 * Math.cos(i / 4) + i / 3, y: 100 + 60 * Math.sin(i / 3.1) }));
   assert.equal(detectNamed(scribble), null);
   assert.equal(detectNamed(byHand(shapeOutline(formIn('heart', { x: 0, y: 0, w: 14, h: 12 })), 3)), null, 'small writing is left alone');
+});
+
+test('what is selected becomes words to search for: writing first, or else the names of the shapes', () => {
+  const shape = (shape) => ({ type: 'shape', shape });
+  assert.equal(searchWords([shape({ kind: 'polygon', form: 'hexagon', points: [] })]), 'Hexagon');
+  assert.equal(searchWords([shape({ kind: 'polygon', points: [1, 2, 3] }), shape({ kind: 'polygon', points: [1, 2, 3] })]), 'Triangle');
+  assert.equal(searchWords([shape({ kind: 'form', form: 'cylinder' })]), 'Cylinder');
+  assert.equal(searchWords([shape({ kind: 'ellipse', rx: 50, ry: 50.4 })]), 'Circle');
+  assert.equal(searchWords([shape({ kind: 'rect', w: 80, h: 80 }), shape({ kind: 'rect', w: 80, h: 40 })]), 'Square Rectangle');
+  assert.equal(searchWords([shape({ kind: 'form', form: 'right' })]), 'Block arrow');
+  assert.equal(searchWords([shape({ kind: 'rect', w: 9, h: 4 }), { type: 'text', text: 'Water\n cycle' }, { type: 'card', text: 'rain' }]), 'Water cycle rain');
+  assert.equal(searchWords([{ type: 'graph', fns: [{ src: 'x^2' }, { src: 'y = 2x' }] }]), 'graph of y = x^2 and y = 2x');
+  assert.equal(searchWords([{ type: 'math', src: '(a+b)^2' }]), '(a+b)^2');
+  assert.equal(searchWords([{ type: 'stroke' }, { type: 'image' }, { type: 'link' }]), '');
 });

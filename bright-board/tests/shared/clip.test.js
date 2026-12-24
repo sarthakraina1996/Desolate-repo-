@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { script, pdfWords, textOf, sentenceSpans, splitSentences, sentencesOf, wordAt, wordsIn, linesOf, boxOf, rectOf, within, lookUpUrl, asLink, siteOf } from '../../shared/clip.js';
+import { script, pdfWords, textOf, sentenceSpans, splitSentences, sentencesOf, wordAt, wordsIn, linesOf, boxOf, rectOf, within, lookUpUrl, wordsToPick, asLink, siteOf } from '../../shared/clip.js';
 import { cleanBlock, fitCard, cardMinHeight, blockSvg, blockText } from '../../shared/cards.js';
 import { cleanObject as cleanScene } from '../../client/src/live/scene.js';
 
@@ -52,9 +52,13 @@ test('places: a tap finds the nearest word in reach, an area takes the words who
 });
 
 test('looking up: the address holds only the words; a link must be a web address', () => {
-  assert.equal(lookUpUrl(' prism & glass \n'), 'https://www.google.com/search?q=prism%20%26%20glass');
-  assert.match(lookUpUrl('x', 'books'), /&tbm=bks$/);
-  assert.match(lookUpUrl('x', 'pictures'), /&tbm=isch$/);
+  assert.equal(lookUpUrl(' prism & glass \n'), 'https://www.google.com/search?q=prism%20%26%20glass&safe=active');
+  for (const [where, udm] of [['pictures', 2], ['videos', 7], ['books', 36]]) assert.ok(lookUpUrl('x', where).endsWith(`&udm=${udm}&safe=active`), where);
+  assert.equal(new URL(lookUpUrl('osmosis', 'meaning')).searchParams.get('q'), 'osmosis meaning');
+  const into = (w) => { const u = new URL(lookUpUrl(w, 'translate')); assert.equal(u.hostname, 'translate.google.com'); assert.equal(u.searchParams.get('text'), w); return u.searchParams.get('tl'); };
+  assert.deepEqual([into('Water boils'), into('पानी उबलता है'), into('3 + 4')], ['hi', 'en', 'hi']);
+  assert.doesNotThrow(() => lookUpUrl(`${'a'.repeat(299)}😀 more`), 'a long selection is never cut through a letter');
+  assert.deepEqual(wordsToPick(' “Light” bends, (in glass)! — 9.2 '), ['Light', 'bends', 'in', 'glass', '9.2']);
   assert.equal(asLink(' https://example.org/a?b=1 '), 'https://example.org/a?b=1');
   for (const bad of ['javascript:alert(1)', 'see https://example.org', 'https://user:pw@example.org/', 'data:text/html,x', 'https://', '']) assert.equal(asLink(bad), null, bad);
   assert.equal(siteOf('https://www.example.org/x'), 'example.org');

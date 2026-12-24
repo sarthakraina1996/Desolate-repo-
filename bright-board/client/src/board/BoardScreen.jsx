@@ -43,7 +43,7 @@ import AstraPanel from '../astra/AstraPanel.jsx';
 import { boundsOf, cardMark, cardPage, freeSpot, quizPage, textCard, textPage, wrap } from '../astra/place.js';
 import { fitCard, textWidth } from '@shared/cards.js';
 import { asLink, splitSentences } from '@shared/clip.js';
-import { Spotlight, PictureDialog, LookUpPanel, fromTransfer, sourceText } from './Clips.jsx';
+import { Spotlight, PictureDialog, fromTransfer, sourceText } from './Clips.jsx';
 import { unionBounds } from './ink.js';
 import Timer from './Timer.jsx';
 import ClassCards, { CARDS } from './ClassCards.jsx';
@@ -55,7 +55,8 @@ import { givesWork } from '../lib/assignments.js';
 import { isWorkBoard } from '@shared/assignments.js';
 import { SlidesPane, DrawingPane } from './FilePanes.jsx';
 import { AREAS } from '@shared/sims.js';
-import { onOpenMaths, onChooseTool, requestSelection, onPart } from './selection.js';
+import GooglePanel, { markedWords } from './Google.jsx';
+import { onOpenMaths, onChooseTool, requestSelection, onPart, useSelection } from './selection.js';
 import KeysDialog from './Keys.jsx';
 import { useTogether, startTogether, stopTogether } from './together.js';
 import { TogetherDock } from './Together.jsx';
@@ -572,9 +573,27 @@ export default function BoardScreen({ me, boardId, offline }) {
       toast(onFile ? 'A copy lies on the page now. The page itself is unchanged.' : taken ? 'Added on a new page of the whiteboard.' : 'Added to the whiteboard.', { label: 'Undo', run: () => store.undo(pane.id) });
     } catch (e) { setImportError(e.message); }
   };
-  const lookUp = (start = {}) => { setCard(null); setPalette(false); setShapes(false); setLook((l) => ({ ...start, n: (l?.n || 0) + 1 })); };
+  // With nothing chosen yet, the Google section puts Select in the hand; `lent` is the tool to go back to.
+  const lent = useRef(null), chosen = useSelection();
+  const lookUp = (start = {}) => {
+    const given = start.words || start.ink || start.picture || start.text;
+    if (!given && !chosen && !markedWords() && tool.tool !== 'select') { lent.current = tool.tool === 'eraser' || tool.tool === 'laser' ? 'pen' : tool.tool; setTool({ tool: 'select' }); }
+    setCard(null); setPalette(false); setShapes(false); setLook((l) => ({ ...start, marked: markedWords(), n: (l?.n || 0) + 1 }));
+  };
+  // Once nothing is selected and no section is working with the selection, the tool from before is back.
+  const lending = !chosen && !look && !astra.open && !maths.open && cutting === null;
+  useEffect(() => {
+    if (tool.tool !== 'select' || tray === 'Write') { lent.current = null; return undefined; }
+    if (!lent.current || !lending) return undefined;
+    const back = () => { if (lent.current) setTool({ tool: lent.current }); lent.current = null; };
+    let t = setTimeout(back, 400);
+    // Never while a finger is drawing a box round something.
+    const watch = (e) => { if (e.buttons) clearTimeout(t); else if (e.type === 'pointerup') { clearTimeout(t); t = setTimeout(back, 400); } }, kinds = ['pointerdown', 'pointermove', 'pointerup'];
+    for (const k of kinds) window.addEventListener(k, watch, true);
+    return () => { clearTimeout(t); for (const k of kinds) window.removeEventListener(k, watch, true); };
+  }, [lending, tool.tool, tray]); // eslint-disable-line react-hooks/exhaustive-deps
   const cuttable = (p) => ['pdf', 'image', 'document', 'slides', 'drawing'].includes(p?.type);
-  const startCutting = (p, first = null) => { setLook(null); firstPick.current = first; setCutting(p.id); };
+  const startCutting = (p, first = null) => { if (!first) setLook(null); firstPick.current = first; setCutting(p.id); };
   const firstPick = useRef(null); // what was chosen on the page before the cutting began
   const clipOf = (pane) => ({ on: cutting === pane.id, start: () => startCutting(pane), stop: () => setCutting(null), first: firstPick, from: (pick) => startCutting(pane, pick), put: putPart,
     drop: (part, x, y) => {
@@ -582,7 +601,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       if (!m) { toast('Drop it on a whiteboard or on a page.'); return false; }
       const at = new DOMPoint(x, y).matrixTransform(m.inverse());
       return putPart(part, { pane: el.dataset.pane, x: at.x, y: at.y, frame: { w: el.clientWidth / m.a, h: el.clientHeight / m.a } });
-    }, show: setLarge, look: (words) => lookUp({ words }) });
+    }, show: setLarge, look: lookUp, looking: !!look });
   // Cut out from what is in use: its page, or the picture chosen on a whiteboard.
   const cutHere = () => {
     const p = cuttable(activePane) ? activePane : (L.maximised ? [byId.get(L.maximised)] : visible).find(cuttable);
@@ -591,18 +610,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   };
   const partOf = useRef(null);
   partOf.current = async (what, o) => {
-    if (what === 'look') { lookUp({ words: o.words }); return; }
-    if (what === 'read') {
-      toast('Reading the handwriting on this device…');
-      try {
-        const { recogniseInk } = await import('../astra/ocr.js');
-        const { text } = await recogniseInk(o.ink);
-        if (text) toast('Check the words, then search.');
-        else toast('That could not be read. Type the words here instead.');
-        lookUp({ words: text });
-      } catch (e) { toast(e.message || 'That could not be read.'); lookUp(); }
-      return;
-    }
+    if (what === 'look') { lookUp(o); return; }
     if (o.type === 'card') { setLarge({ kind: 'words', text: o.text, source: o.from ? { title: o.from } : null, placed: true }); return; }
     const url = await store.mediaUrl(o.media);
     if (!url) { toast('That picture is not on this device.'); return; }
@@ -873,7 +881,7 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Image', icon: 'image', run: () => imageInput.current.click(), disabled: !board.panes.some((p) => p.type === 'board') },
       { label: 'Template', icon: 'template', run: () => setDialog('templates') },
       { label: 'Sticky note', icon: 'sticky', run: () => addNote('Write here') },
-      { label: 'Look up', icon: 'search', run: () => lookUp() },
+      { label: 'Google', icon: 'search', run: () => lookUp(), hint: 'Search for what is selected, or type what to look for' },
       { label: 'Cut out', icon: 'cut', run: cutHere, hint: 'Take a sentence or a part of a page out, and put it on the whiteboard' },
       ...(canListen() ? [{ label: 'Dictate', icon: 'mic', run: () => setDialog('dictate') }] : []),
       { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
@@ -956,7 +964,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   const trayName = !simple || focus ? null : sharing || (tool.tool !== 'pen' && !tray) ? 'Write' : tray;
   const trayGroup = groups.find((g) => g.label === trayName);
   const putAway = () => { setTray(null); setPalette(false); setShapes(false); if (sharing) stopTogether(); if (tool.tool !== 'pen') setTool({ tool: 'pen' }); };
-  const openTray = (label, keyed) => { if (label !== 'Write' && !sharing && tool.tool !== 'pen') setTool({ tool: 'pen' }); setPalette(false); setShapes(false); setTray(label); if (keyed) setTimeout(() => document.querySelector('.tray .tool')?.focus()); };
+  const openTray = (label, keyed) => { if (label !== 'Write' && tool.tool === 'select' && chosen) lent.current = 'pen'; else if (label !== 'Write' && !sharing && tool.tool !== 'pen' && !lent.current) setTool({ tool: 'pen' }); setPalette(false); setShapes(false); setTray(label); if (keyed) setTimeout(() => document.querySelector('.tray .tool')?.focus()); };
   const loudNow = loud || !!store.saveState.error;
   const needsTop = !simple || full || liveId || lesson.on || loudNow || (!ALONE && (board.marking || isWorkBoard(boardId)));
   const goHome = async () => { await store.save(); go('/'); };
@@ -1015,7 +1023,7 @@ export default function BoardScreen({ me, boardId, offline }) {
             {liveId && room.you?.role === 'host' && <button className="btn end-live" onClick={() => setConfirmEnd(true)}>End</button>}
             {!simple && <MoreMenu open={more} setOpen={setMore} items={[
               ['files', 'Import', importHere],
-              ['search', 'Look up on Google', () => lookUp()],
+              ['search', 'Search on Google', () => lookUp()],
               ['template', 'Templates', () => setDialog('templates')],
               activeBoardPane && ['layers', 'All pages', () => openCard('pages', activeBoardPane.id)],
               activeBoardPane && ['paper', 'Board background', () => openCard('paper', activeBoardPane.id)],
@@ -1123,7 +1131,7 @@ export default function BoardScreen({ me, boardId, offline }) {
         {card?.kind === 'paper' && cardPane && <PaperPanel pane={cardPane} apply={store.apply} onClose={() => setCard(null)} />}
         {card?.kind === 'pages' && cardPane && <PagesPanel pane={cardPane} version={store.version} store={store} onClose={() => setCard(null)} />}
         {card?.kind === 'lesson' && lesson.on && <LessonCard lesson={lesson} onShow={showPart} onEdit={async () => { await store.save(); go(`/lesson/${lesson.plan.id}`); }} onClose={() => setCard(null)} />}
-        {look && <LookUpPanel key={look.n} start={look} toast={toast} onPut={putPart} onShow={setLarge} onPicture={setPicture} onAstra={mayAstra ? (words) => { setLook(null); openAstra({ scope: 'web', prompt: words }); } : null} onClose={() => setLook(null)} />}
+        {look && <GooglePanel start={look} mediaUrl={store.mediaUrl} objectsOf={(sel) => { const p = byId.get(sel.pane); return p ? layerOf(p, sel.page).filter((o) => sel.ids.includes(o.id)) : []; }} toast={toast} onPut={putPart} onShow={setLarge} onPicture={setPicture} onAstra={mayAstra ? (words) => { setLook(null); openAstra({ scope: 'web', prompt: words }); } : null} onClose={() => setLook(null)} />}
         {shapes && tool.tool === 'shapes' && !focus && <ShapesPanel form={isForm(tool.form) ? tool.form : null} onPick={pickShape} onClose={closeShapes} focusIn={shapes === 'keys'} />}
         {palette && <Palette tool={tool} setTool={setTool} dark={inkDark} recent={recent} onUsed={colourUsed} onClose={() => setPalette(false)} />}
         <Launcher onGroup={simple ? openTray : null} head={simple && <>

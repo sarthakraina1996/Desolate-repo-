@@ -152,8 +152,17 @@ export function boxOf(list, pad = 0) {
 }
 
 // ---------- looking up and bringing back ----------
-const PLACES = { web: '', pictures: '&tbm=isch', books: '&tbm=bks' };
-export const lookUpUrl = (words, where = 'web') => `https://www.google.com/search?q=${encodeURIComponent(words.trim().replace(/\s+/g, ' ').slice(0, 300))}${PLACES[where] || ''}`;
+const PLACES = { web: '', pictures: '&udm=2', videos: '&udm=7', books: '&udm=36', meaning: '' };
+// Hindi and other scripts are translated into English, everything else into Hindi.
+export const isLatin = (words) => (words.match(/\p{Script=Latin}/gu) || []).length * 2 >= (words.match(/\p{L}/gu) || []).length;
+// The address of a search. Safe search is asked for each time, because a class may be watching.
+export function lookUpUrl(words, where = 'web') {
+  const w = [...words.trim().replace(/\s+/g, ' ')].slice(0, 300).join('').trim();
+  if (where === 'translate') return `https://translate.google.com/?sl=auto&tl=${isLatin(w) ? 'hi' : 'en'}&text=${encodeURIComponent(w)}&op=translate`;
+  return `https://www.google.com/search?q=${encodeURIComponent(where === 'meaning' ? `${w} meaning` : w)}${PLACES[where] || ''}&safe=active`;
+}
+// The words of a selection one by one, without the punctuation round them, for a finger to choose from.
+export const wordsToPick = (text) => String(text || '').split(/\s+/).map((w) => w.replace(/^[\p{P}]+|[\p{P}]+$/gu, '')).filter(Boolean).slice(0, 60);
 // An address on its own, as copied from a browser's address bar. Only web addresses.
 export function asLink(text) {
   const t = String(text || '').trim();

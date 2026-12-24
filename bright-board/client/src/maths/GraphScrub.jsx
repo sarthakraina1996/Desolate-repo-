@@ -3,6 +3,8 @@
 // is one step for Undo.
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../ui/icons.jsx';
+import { askPart } from '../board/selection.js';
+import { searchWords } from '@shared/describe.js';
 
 const nice = (v) => Math.round(v * 100) / 100;
 export function Letters({ graph, change, compact }) {
@@ -54,6 +56,7 @@ export default function GraphScrub({ graph, view, height, change, onEdit }) {
     <div className="graph-scrub" style={style} onPointerDown={stop} onPointerMove={stop} onPointerUp={stop} data-testid="graph-scrub">
       <Letters graph={graph} change={change} compact />
       <button className="btn ghost" onClick={onEdit}><Icon name="graph" size={20} />{Object.keys(graph.params || {}).length ? 'Edit' : 'Edit graph'}</button>
+      <button className="btn ghost" onClick={() => askPart('look', { words: searchWords([graph]) })}><Icon name="search" size={20} />Google</button>
     </div>
   );
 }

@@ -16,7 +16,7 @@ try {
   const btn = (name) => page.getByRole('button', { name, exact: true });
   const shot = (n) => page.screenshot({ path: path.join(out, `m6-text-${n}.png`) });
   const bar = page.getByTestId('text-bar'), B = (n) => bar.getByRole('button', { name: n, exact: typeof n === 'string' });
-  const link = (l) => l.getByRole('link', { name: 'Google' }).getAttribute('href').then((h) => new URL(h).searchParams.get('q'));
+  const google = page.getByRole('dialog', { name: 'Search on Google' }), asked = () => google.getByLabel('What to look for').inputValue();
   // Every piece of text drawn on the board, with its style.
   const drawn = () => page.locator('.surface svg.ink text').evaluateAll((l) => l.map((e) => ({ t: e.textContent.trim(), font: e.getAttribute('font-family').split(',')[0].replace(/['"]/g, ''), bold: +e.getAttribute('font-weight') >= 700, italic: e.getAttribute('font-style') === 'italic', fill: e.getAttribute('fill'), x: e.getBoundingClientRect().x, y: e.getBoundingClientRect().y, r: e.getBoundingClientRect().right })));
   const find = async (t) => (await drawn()).find((x) => x.t.includes(t));
@@ -111,13 +111,15 @@ try {
     await page.locator('.text-editor').waitFor();
     await page.keyboard.press('Control+a'); await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Control+Shift+ArrowLeft');
-    await until(async () => (await link(bar)) === 'minerals', 'the chosen word in the address', 3000).catch(async (e) => { throw new Error(`${e.message}: ${await link(bar)}, selection ${await page.evaluate(() => `${getSelection()}|${document.activeElement.className}`)}`); });
-    const [tab] = await Promise.all([ctx.waitForEvent('page'), bar.getByRole('link', { name: 'Google' }).click()]);
-    await tab.close(); await page.bringToFront();
-    await btn('Close look up').click(); // it opened beside the board, to bring back what was found
+    await B('Google').click(); await google.waitFor();
+    assert.equal(await asked(), 'minerals', 'only the chosen word');
+    const [tab] = await Promise.all([ctx.waitForEvent('page'), google.getByRole('link', { name: 'Web' }).click()]);
+    await tab.close(); await page.bringToFront(); await page.waitForTimeout(400);
+    assert.equal(await asked(), 'minerals');
+    await btn('Close search on google').click();
     const again = await find('Water'); await page.mouse.dblclick(again.x + 30, again.y + 12); await page.locator('.text-editor').waitFor();
     await page.keyboard.press('Control+End'); await page.keyboard.press('Control+Shift+ArrowLeft');
-    await until(async () => (await link(bar)) === 'minerals', 'the word chosen again');
+    await B('Move these words').waitFor();
     await B('Move these words').click();
     await until(async () => (await drawn()).some((x) => x.t === 'minerals'), 'the words on their own');
     assert.ok(!(await find('Water')).t.includes('minerals'));
@@ -139,7 +141,7 @@ try {
     assert.equal(await layer.count(), 0, 'a tap where there are no words does nothing');
     await page.mouse.click(b.x + b.width / 2, b.y + (115 / 842) * b.height);
     await page.getByTestId('clip-text').waitFor();
-    assert.match(await link(layer), /^A glass prism separates/);
+    await layer.getByRole('button', { name: 'Google' }).click(); assert.match(await asked(), /^A glass prism separates/); await btn('Close search on google').click();
     await shot('sentence');
     const m = await layer.getByRole('button', { name: 'Move' }).boundingBox(), to = await page.locator('.surface').last().boundingBox();
     await drag(m.x + 20, m.y + 20, to.x + to.width / 2, to.y + 120);

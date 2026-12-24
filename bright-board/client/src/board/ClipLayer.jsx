@@ -6,11 +6,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../ui/icons.jsx';
 import { ZOOM } from './Surface.jsx';
-import { script as scripted, textOf, sentencesOf, wordAt, wordsIn, linesOf, boxOf, rectOf, within, lookUpUrl } from '@shared/clip.js';
+import { script as scripted, textOf, sentencesOf, wordAt, wordsIn, linesOf, boxOf, rectOf, within } from '@shared/clip.js';
 
 const PAD = 5;
 
-// clip: { on, stop(), put(part), show(part), look(words) }. size: the page in page units.
+// clip: { on, stop(), put(part), show(part), look({ words } or { picture }), looking }. size: the page in page units.
 // getWords(): the words on the page, or [] if it has none. picture(rect): the area as a File.
 export default function ClipLayer({ clip, view, setView, box, size, getWords, picture, notes = [], source, wordsKey, toast }) {
   const [words, setWords] = useState(null);
@@ -52,6 +52,9 @@ export default function ClipLayer({ clip, view, setView, box, size, getWords, pi
   const chosen = run || inArea;
   const text = useMemo(() => (chosen.length ? textOf(chosen, words) : ''), [chosen, words]); // eslint-disable-line react-hooks/exhaustive-deps
   const area = pick ? pick.rect || within(boxOf(run, PAD * 2), size) : null;
+
+  // While the Google section is open, it follows the sentence or the part that is chosen here.
+  useEffect(() => { if (clip.looking && text) clip.look({ words: text }); }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const at = (e) => { const r = host.current.getBoundingClientRect(), v = now.current.view; return { x: (e.clientX - r.left - v.x) / v.zoom, y: (e.clientY - r.top - v.y) / v.zoom }; };
   const sentenceOf = (i) => sentences.findIndex(([a, b]) => i >= a && i < b);
@@ -220,7 +223,7 @@ export default function ClipLayer({ clip, view, setView, box, size, getWords, pi
                 : text ? <button className="btn" onClick={putWords}><Icon name="quote" size={20} />Only the words</button>
                   : <button className="btn" onClick={read}><Icon name="text" size={20} />Read the words</button>}
               {clip.drop && <button className="btn" style={{ touchAction: 'none', cursor: 'grab' }} onPointerDown={carry}><Icon name="move" size={20} />Move</button>}
-              {text && clip.look && <a className="btn" href={lookUpUrl(text)} target="_blank" rel="noopener noreferrer" onClick={() => clip.look(text)}><Icon name="search" size={20} />Google</a>}
+              {clip.look && <button className="btn" onClick={() => (text ? clip.look({ words: text }) : doing('Cutting it out…', async () => clip.look({ picture: { file: await picture(area) } })))}><Icon name="search" size={20} />Google</button>}
               <button className="btn ghost icon-only" aria-label="Choose again" title="Choose again" onClick={() => { setPick(null); host.current.focus(); }}><Icon name="close" size={20} /></button>
             </div>
           </>

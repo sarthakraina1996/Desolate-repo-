@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.23.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.24.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -140,8 +140,11 @@ On a board, open B, Insert, File, and use the samples folder.
 | F6 | In Physics textbook.pdf choose the scissors, tap a sentence, then Put on the board | Mark the whole sentence, and put it on the whiteboard with "Physics textbook" and the page | |
 | F7 | Scissors again: drag over the prism, then Show large | Fill the screen with only the prism, sharp from the back row | |
 | F8 | Photograph a page of a book, open the photo, choose the scissors, drag over a paragraph, then Read the words | Offer the words to check. Count the wrong ones: ____ | |
-| F9 | B, Insert, Look up (needs the internet). Search, copy a sentence from a result, come back and paste it | Open Google in its own window, and put the sentence on the board | |
-| F10 | Copy a picture from a web page, come back to the board and press Ctrl+V (Windows) or use Paste in Look up (Android) | Put the picture on the board. On Android, write down if it does not | |
+| F9 | With Select, press some words on the board, then Google, then Web (needs the internet). Copy a sentence from a result, come back and paste it under Bring something back | Open Google in its own window with those words, and put the sentence on the board | |
+| F9a | Leave the section open. Select a shape, then a sentence in a book; press Pictures, Videos, Books, Meaning and In Hindi once each | Show the new words each time, and open the right kind of page on Google. Write down any that does not | |
+| F9b | Write a word by hand, select it, press Google | Read the word; correct it if needed. Read rightly? ____ | |
+| F9c | Select a picture, press Google, Save the picture, Open Google, then the camera and Upload a file | Find the saved picture and search with it | |
+| F10 | Copy a picture from a web page, come back to the board and press Ctrl+V (Windows) or use Paste under Bring something back in the Google section (Android) | Put the picture on the board. On Android, write down if it does not | |
 
 ## S. Saving, and when things go wrong
 

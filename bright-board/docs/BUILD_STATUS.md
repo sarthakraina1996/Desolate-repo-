@@ -19,6 +19,19 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 34 browser suites, 0 accessibility rules broken at 0.19.0; the server kit on two Ubuntu versions; see Evidence |
 
+## Whatever is selected can be searched on Google (0.24.0)
+
+- **One section, Search on Google** (`board/Google.jsx`), in place of the Look up card. It opens from Google in the bar of a selection, from B, Insert, Google, or with G, and follows
+  the selection while it is open: text, part of a text, cards, equations, a graph's formula, the names of shapes, words marked in a panel such as Astra's, a sentence or a part of a
+  book, a document, slides or a picture. Shapes, graphs, columns, several cards and pictures had no Google button before.
+- **Six places**: Web, Pictures, Videos, Books, Meaning, In Hindi (In English for other scripts). Only some of the words lets a finger choose, without a keyboard.
+- **What is sent**: nothing by selecting; the words in the box when a button is pressed. Every search asks for safe search (`safe=active`), Astra's own link to Google too. The
+  school's Google settings decide what is really filtered.
+- **Handwriting and pictures** are read on the device. A web page cannot hand a picture to Google by itself, so it is saved and the person uploads it there.
+- **A selection outlives B.** On the clean board, opening a group used to let go of what was selected. It stays now, and the pen is back once nothing is selected.
+- **Not checked:** the real Google. It cannot be reached from where this was built, so only the addresses are tested; Google may change what its addresses for pictures, videos and
+  books mean. Also not checked: a real panel.
+
 ## The new icon set, and a lesson planned on the screen the class will see (0.23.0)
 
 - **Icons** (`ui/pics.jsx`, `ui/icons.jsx`, `styles/pics.css`): drawn again after the owner's icon sheet, one 24-unit grid, one line width, soft tints. The sheet came as

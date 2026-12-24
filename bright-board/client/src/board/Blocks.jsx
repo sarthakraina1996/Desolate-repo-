@@ -6,7 +6,8 @@ import { uid } from '@shared/board-model.js';
 import { TINTS, STATUSES, fitCard, route, withLinks, zoneOf, settle, ZONE_HEAD } from '@shared/cards.js';
 import { unionBounds } from './ink.js';
 import { askPart } from './selection.js';
-import { asLink, lookUpUrl } from '@shared/clip.js';
+import { asLink } from '@shared/clip.js';
+import { searchWords } from '@shared/describe.js';
 
 const PICK = ['white', 'yellow', 'blue', 'green', 'red', 'violet', 'grey', 'navy'];
 
@@ -66,7 +67,7 @@ export function BlockBar({ selected, objects, view, height, width, head = 8, pan
     select([z.id]);
   };
   const quote = one?.kind === 'quote' ? one : null;
-  const cards = selected.filter((o) => o.type === 'card');
+  const cards = selected.filter((o) => o.type === 'card'), found = searchWords(selected);
   const tall = open ? 190 : 64, under = view.y + (b.y + b.h) * view.zoom + 16, over = view.y + b.y * view.zoom - tall - 8;
   const top = under + tall <= height || over < head ? under : over; // above, where the tools would cover it
   const left = Math.max(8, Math.min(width - w - 8, view.x + (b.x + b.w / 2) * view.zoom - w / 2));
@@ -81,7 +82,7 @@ export function BlockBar({ selected, objects, view, height, width, head = 8, pan
         {(cards.length > 0 || one?.type === 'zone') && <button className="btn ghost icon-only" aria-label="Colour" title="Colour" {...toggle('tint')}><span className="tint-dot" style={{ background: TINTS[(one || cards[0]).tint].fill, borderColor: TINTS[(one || cards[0]).tint].line }} /></button>}
         {quote && <button className="btn ghost" onClick={() => askPart('show', quote)}><Icon name="maximize" size={20} />Show large</button>}
         {quote && <button className="btn ghost" {...toggle('from')}><Icon name="book" size={20} />Source</button>}
-        {one?.type === 'card' && one.text.trim() && <a className="btn ghost" href={lookUpUrl(one.text)} target="_blank" rel="noopener noreferrer" onClick={() => askPart('look', { words: one.text })}><Icon name="search" size={20} />Google</a>}
+        {found && <button className="btn ghost" onClick={() => askPart('look', { words: found })}><Icon name="search" size={20} />Google</button>}
         {quote?.url && <a className="btn ghost" href={quote.url} target="_blank" rel="noopener noreferrer"><Icon name="external" size={20} />Open link</a>}
         {one?.type === 'card' && !quote && <button className="btn ghost" {...toggle('details')}><Icon name="user" size={20} />Owner and date</button>}
         {one?.type === 'card' && !quote && tool('vote', 'Add a vote', () => patch({ votes: (one.votes || 0) + 1 }), { 'data-testid': 'card-vote' })}

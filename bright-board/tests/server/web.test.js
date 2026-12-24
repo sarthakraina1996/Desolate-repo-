@@ -71,7 +71,7 @@ test('prepare shows the exact query and sends nothing; without the organisationâ
   assert.deepEqual(p.data.removed, ['name']);
   assert.equal(p.data.live, false);
   assert.equal(p.data.reason, 'org_off');
-  assert.equal(p.data.openUrl, 'https://www.google.com/search?q=wants%20the%20speed%20of%20light%20in%20glass');
+  assert.equal(p.data.openUrl, 'https://www.google.com/search?q=wants%20the%20speed%20of%20light%20in%20glass&safe=active');
   const s = await tara.post('/api/astra/web/search', { query: p.data.query });
   assert.equal(s.data.mode, 'unavailable');
   assert.match(s.data.answer, /^Live lookup was not available\./);
