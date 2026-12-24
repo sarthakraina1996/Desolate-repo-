@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyOp, inverse } from '@shared/board-model.js';
 import { getBoard, readJournal, appendJournal, checkpoint, getMedia, isQuotaError } from '../lib/idb.js';
-import { registerEditor, schedule } from '../lib/sync.js';
+import { registerEditor, scheduleWriting, hurry } from '../lib/sync.js';
 import { CLAUDE } from '../edition.js';
 import { summarise } from '../lib/boards.js';
 
@@ -62,7 +62,7 @@ export function useBoard(owner, id, { onClosed } = {}) {
     try {
       await checkpoint(b);
       setSaveState({ at: b.updatedAt, error: null });
-      if (b.storage === 'org') schedule(owner, b.id, CLAUDE ? 5000 : 1500); // Claude's storage takes fewer, larger saves
+      if (b.storage === 'org') scheduleWriting(owner, b.id, CLAUDE ? 5000 : 1500); // Claude's storage takes fewer, larger saves
     } catch (e) {
       dirty.current = true;
       setSaveState({ at: null, error: isQuotaError(e) ? 'This device is out of storage. Export a copy or free space; recent edits are still in memory.' : e.message });
@@ -82,16 +82,16 @@ export function useBoard(owner, id, { onClosed } = {}) {
   useEffect(() => {
     if (state.status !== 'ready') return;
     const t = setInterval(save, CHECKPOINT_MS);
-    const hide = () => { if (document.visibilityState === 'hidden') save(); };
+    const hide = () => { if (document.visibilityState === 'hidden') save().then(() => hurry(owner, id)); };
     window.addEventListener('pagehide', save);
     document.addEventListener('visibilitychange', hide);
     return () => {
       clearInterval(t);
       window.removeEventListener('pagehide', save);
       document.removeEventListener('visibilitychange', hide);
-      save().then(() => closed.current?.(id));
+      save().then(() => { hurry(owner, id); closed.current?.(id); });
     };
-  }, [state.status, save]);
+  }, [state.status, save, owner, id]);
 
   useEffect(() => () => { for (const u of mediaUrls.current.values()) URL.revokeObjectURL(u); }, []);
 

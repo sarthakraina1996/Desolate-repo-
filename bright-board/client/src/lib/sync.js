@@ -6,14 +6,15 @@
 //   version     server head this device last had
 //   syncedGen   local checkpoint generation that version contains
 //   pendingOp   idempotency key for the upload in flight, tied to pendingGen
+//   held        the files of this board that the server has: later saves send only the writing
 //   state       saved-local | syncing | synced | offline | conflict | failed
 // Uploads retry with backoff. A 409 means another device saved first: this device's edits are
 // kept as a new board ("… (this device)") and the server's version replaces the original, so
 // both versions survive and nothing is merged silently.
 import { useEffect, useState } from 'react';
 import { deviceId } from './device.js';
-import { kvGet, kvSet, getBoard, checkpoint, putMedia, listBoards, clearJournal } from './idb.js';
-import { readPackage, MIME } from '@shared/package.js';
+import { kvGet, kvSet, getBoard, checkpoint, putMedia, getMedia, listBoards, clearJournal } from './idb.js';
+import { readPackage, LIMITS, MIME } from '@shared/package.js';
 import { uid } from '@shared/board-model.js';
 import { summarise } from './boards.js';
 
@@ -91,16 +92,22 @@ async function http(path, init) {
 }
 
 // Downloads a version and stores it as board `asId` (the server's board id by default).
-async function importRemote(owner, id, version = 'head', { asId = id, title } = {}) {
+// Files this device already has are not fetched again.
+async function importRemote(owner, id, version = 'head', { asId = id, title, whole } = {}) {
+  whole ??= !(await getBoard(owner, id).catch(() => null));
   let res;
   try {
-    res = await fetch(`/api/boards/${encodeURIComponent(id)}/versions/${version}/package`, { credentials: 'same-origin', headers: headers() });
+    res = await fetch(`/api/boards/${encodeURIComponent(id)}/versions/${version}/package`, { credentials: 'same-origin', headers: headers(whole ? {} : { 'x-bb-slim': '1' }) });
   } catch {
     throw Object.assign(new Error('You are offline.'), { offline: true });
   }
   if (!res.ok) throw new Error(`Download failed (${res.status}).`);
   const v = Number(res.headers.get('x-bb-version'));
-  const { board, media } = await readPackage(new Uint8Array(await res.arrayBuffer()));
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  let read;
+  try { read = await readPackage(bytes, LIMITS, whole ? undefined : async (h) => { const m = await getMedia(owner, h); return m && new Uint8Array(await m.blob.arrayBuffer()); }); }
+  catch (e) { if (whole) throw e; return importRemote(owner, id, version, { asId, title, whole: true }); }
+  const { board, media } = read;
   for (const [hash, m] of media) await putMedia(owner, hash, new Blob([m.bytes], { type: m.mime }), { name: m.name, mime: m.mime, size: m.bytes.byteLength });
   board.id = asId;
   board.owner = owner;
@@ -114,7 +121,7 @@ async function importRemote(owner, id, version = 'head', { asId = id, title } = 
   try { board.thumbnail = (await import('../board/exports.js')).thumbnailOf(board); } catch { /* optional */ }
   await clearJournal(asId);
   await checkpoint(board);
-  return { board, version: v };
+  return { board, version: v, held: [...media.keys()] };
 }
 
 async function uploadOnce(owner, id) {
@@ -135,7 +142,7 @@ async function uploadOnce(owner, id) {
   }
   const { buildPackage } = await import('../board/exports.js');
   // The home-screen preview is an SVG rebuilt from the vectors on each device, so it is not sent.
-  const blob = await buildPackage(b, owner);
+  const blob = await buildPackage(b, owner, { leaveOut: new Set(meta.held || []) });
   const r = await http(`/api/boards/${encodeURIComponent(id)}/package`, {
     method: 'PUT', body: blob,
     headers: { 'content-type': MIME, 'x-bb-base-version': String(meta.version || 0), 'x-bb-op': meta.pendingOp },
@@ -144,8 +151,11 @@ async function uploadOnce(owner, id) {
     emit(id, { state: navigator.onLine && !r.offline ? 'syncing' : 'offline', version: meta.version, error: r.data?.message || null });
     return 'retry';
   }
+  // The server no longer has one of the files: once more, with all of them.
+  if (r.status === 428 && meta.held) { meta.held = null; await setMeta(owner, id, meta); return 'again'; }
   if (r.status === 200 || r.status === 201) {
-    Object.assign(meta, { version: r.data.version, syncedGen: gen, pendingOp: null, pendingGen: null, failedGen: null, syncedAt: new Date().toISOString() });
+    sentAt.set(id, Date.now());
+    Object.assign(meta, { held: r.data.media || meta.held || null, version: r.data.version, syncedGen: gen, pendingOp: null, pendingGen: null, failedGen: null, syncedAt: new Date().toISOString() });
     await setMeta(owner, id, meta);
     failures.delete(id);
     const now = await getBoard(owner, id);
@@ -178,8 +188,8 @@ async function keepBoth(owner, id, headVersion) {
   const copy = { ...mine, id: copyId, title: `${mine.title} (this device, ${stamp})`.slice(0, 120), gen: 1, seq: 0, updatedAt: new Date().toISOString() };
   await checkpoint(copy);
   await setMeta(owner, copyId, { version: 0, syncedGen: 0 });
-  const { version } = await importRemote(owner, id, 'head');
-  await setMeta(owner, id, { version, syncedGen: 1 });
+  const { version, held } = await importRemote(owner, id, 'head');
+  await setMeta(owner, id, { version, syncedGen: 1, held });
   emit(id, { state: 'conflict', version: headVersion ?? version, copyId, copyTitle: copy.title, error: null });
   editor?.reload();
   schedule(owner, copyId, 0);
@@ -187,8 +197,17 @@ async function keepBoth(owner, id, headVersion) {
 
 export function schedule(owner, id, delay = 1500) {
   clearTimeout(timers.get(id));
-  timers.set(id, setTimeout(() => run(owner, id), delay));
+  timers.set(id, setTimeout(() => { timers.delete(id); run(owner, id); }, delay));
 }
+// While someone writes, a save goes at most every ten seconds; it is on this device within two.
+// Leaving the board, or the window, sends what is waiting at once.
+const GAP_MS = 10_000;
+const sentAt = new Map();
+export function scheduleWriting(owner, id, delay) {
+  if (status.get(id)?.state === 'synced') emit(id, { state: 'syncing' });
+  schedule(owner, id, Math.max(delay, (sentAt.get(id) || 0) + GAP_MS - Date.now()));
+}
+export const hurry = (owner, id) => { if (timers.has(id)) schedule(owner, id, 0); };
 
 async function run(owner, id) {
   if (running.get(id)) { schedule(owner, id, 1000); return; }
@@ -230,9 +249,9 @@ export async function pull(owner) {
       continue;
     }
     try {
-      const { board, version } = await importRemote(owner, rb.id, 'head');
+      const { board, version, held } = await importRemote(owner, rb.id, 'head');
       if (rb.access === 'view') { board.remoteAccess = 'view'; await checkpoint(board); }
-      await setMeta(owner, rb.id, { version, syncedGen: 1 });
+      await setMeta(owner, rb.id, { version, syncedGen: 1, held });
       emit(rb.id, { state: 'synced', version, error: null });
       pulled.push(rb.id);
     } catch (e) {
@@ -311,8 +330,8 @@ export async function restoreVersion(owner, id, version) {
   if (r.offline) throw new Error('Restoring needs a connection.');
   if (r.status !== 200) throw new Error(r.data?.message || 'Restore failed.');
   editor?.freeze();
-  const { version: v } = await importRemote(owner, id, r.data.version);
-  await setMeta(owner, id, { version: v, syncedGen: 1 });
+  const { version: v, held } = await importRemote(owner, id, r.data.version);
+  await setMeta(owner, id, { version: v, syncedGen: 1, held });
   emit(id, { state: 'synced', version: v, error: null });
   editor?.reload();
   return v;

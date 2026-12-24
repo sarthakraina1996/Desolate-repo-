@@ -21,7 +21,7 @@ import { isBlock, cleanBlock, blockBounds, moveBlock } from './cards.js';
 export { BACKGROUNDS } from './paper.js';
 import { cleanRich, plain, richBounds, FONTS } from './rich.js';
 export const TOOLS = ['pen', 'pencil', 'fountain', 'marker', 'highlighter'];
-export const PANE_TYPES = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim', 'empty'];
+export const PANE_TYPES = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim', 'game', 'empty'];
 const INKED = ['pdf', 'image', 'document', 'slides', 'drawing']; // files with a layer of notes over them
 
 export const uid = (p = 'o') => `${p}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;

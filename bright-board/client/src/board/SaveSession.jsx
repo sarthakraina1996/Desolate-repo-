@@ -122,7 +122,7 @@ export default function SaveSession({ board, me, store, onClose, offline }) {
             <p className="muted" style={{ marginTop: '0.375rem' }}>Review the files before sharing.</p>
             {files.map((p) => (
               <div key={p.id} className="listrow">
-                <Icon name={p.type === 'board' ? 'pen' : p.type === 'pdf' ? 'paper' : p.type === 'image' ? 'image' : { document: 'book', slides: 'screen', drawing: 'ruler', model: 'model', sim: 'play' }[p.type] || 'data'} />
+                <Icon name={p.type === 'board' ? 'pen' : p.type === 'pdf' ? 'paper' : p.type === 'image' ? 'image' : { document: 'book', slides: 'screen', drawing: 'ruler', model: 'model', sim: 'play', game: 'game' }[p.type] || 'data'} />
                 <div className="grow"><b>{p.title}</b><div className="sub">{p.type === 'board' ? `Whiteboard · ${p.pages.length} page${p.pages.length > 1 ? 's' : ''}` : p.type === 'pdf' ? `PDF · ${p.pageCount} pages · original + notes` : p.type === 'image' ? 'Image · original + notes' : p.type === 'document' ? `Document · ${p.pageCount || 1} sections · original + notes` : p.type === 'slides' ? `Slides · ${p.pageCount || 1} · original + notes` : p.type === 'drawing' ? 'Drawing · original + notes' : p.type === 'model' ? (p.builtin ? 'Built-in 3D model' : '3D model · original file') : p.type === 'sim' ? 'Simulation and its settings' : 'Workbook · original file'}</div></div>
                 <span className="chip green"><Icon name="check" size={16} />Included</span>
               </div>

@@ -45,14 +45,14 @@ button.side-space:hover { background: var(--lite); }
 .find input { display: block; width: 100%; min-height: var(--touch); padding: 0 0.875rem 0 2.875rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; font-size: 0.9688rem; }
 
 /* ---------- start page ---------- */
-.starts { display: grid; grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.starts { display: grid; grid-template-columns: 1.7fr; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1rem; }
 .start { display: grid; align-content: end; justify-items: start; gap: 0.75rem; min-height: 9rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: #fff; box-shadow: var(--shadow-card); color: var(--ink); text-align: left; cursor: pointer; transition: border-color var(--t) var(--ease), background var(--t) var(--ease); }
 .start svg { color: var(--blue); }
 .start b { font-size: 1.1875rem; font-weight: 800; }
 .start:hover { border-color: var(--blue); }
 .start.main { background: var(--blue); border-color: var(--blue); color: #fff; --accent: #fff; } .start.main svg { color: #fff; } .start.main b { font-size: 1.5rem; }
 .start.main:hover { background: #1b3270; }
-@media (max-width: 60rem) { .starts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .start { min-height: 7.5rem; } .start.main { grid-column: 1 / -1; } }
+@media (max-width: 60rem) { .starts { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); grid-auto-flow: row; } .start { min-height: 7.5rem; } .start.main { grid-column: 1 / -1; } }
 @media (max-width: 34rem) { .starts { grid-template-columns: 1fr; } .start { display: flex; align-items: center; min-height: 4rem; } }
 .todays { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; margin-top: 1rem; }
 .resume { display: flex; align-items: center; gap: 0.875rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: #fff; box-shadow: var(--shadow-card); min-width: 0; }

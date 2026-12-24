@@ -4,6 +4,7 @@ import { rad, deg, n1, q, BLUE, RED, INK, GREEN, SOFT, L, T, DASH, arrow, ray, c
 import { CHEMISTRY } from './lab-chemistry.js';
 import { PHYSICS } from './lab-physics.js';
 import { BIOLOGY } from './lab-biology.js';
+import { MATHS } from './lab-maths.js';
 
 // ---------- lenses and mirrors ----------
 // New Cartesian signs: light travels to the right, lengths to the left of the centre are negative.
@@ -254,6 +255,7 @@ export const AREAS = {
   Chemistry: CHEMISTRY,
   Physics: [PHYSICS[0], PHYSICS[1], pendulum, projectile, ...PHYSICS.slice(2, 5), optics, refraction, prism, ohm, PHYSICS[5], waves],
   Biology: BIOLOGY,
+  Maths: MATHS,
 };
 export const SIMS = Object.values(AREAS).flat();
 export const simById = (id) => SIMS.find((s) => s.id === id);

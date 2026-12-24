@@ -21,9 +21,10 @@ import { can } from '@shared/roles.js';
 import { localStamp } from '@shared/plans.js';
 
 const TemplateGallery = lazy(() => import('../board/Templates.jsx').then((m) => ({ default: m.TemplateGallery })));
+const Ideas = lazy(() => import('./Ideas.jsx'));
 const FIRST = 6; // boards on the start page; the rest are under My boards
 const ACCEPT = '.brightboard,.zip,.pdf,.png,.jpg,.jpeg,.webp,.gif,.svg,.xlsx,.xlsm,.csv,.tsv,.docx,.pptx,.dxf,.stl,.obj,.glb,.gltf,.ifc,.epub,.txt,.md,.markdown';
-const TYPE_ICON = { board: 'board', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'screen', model: 'model', drawing: 'ruler', sim: 'graph' };
+const TYPE_ICON = { board: 'board', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'screen', model: 'model', drawing: 'ruler', sim: 'graph', game: 'game' };
 
 // The start page, and the two lists it opens into: every board, and every template.
 export default function Home({ me, refresh, offline, onSignOut, view = 'home' }) {
@@ -133,6 +134,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
             <button className="start main" disabled={busy} onClick={() => newBoard()}><Icon name="board" size={36} /><b>New board</b></button>
             <button className="start" disabled={busy} onClick={() => fileInput.current.click()}><Icon name="files" size={32} /><b>Open a file</b></button>
             <button className="start" disabled={busy} onClick={() => newBoard({ open: 'lab:Chemistry' })}><Icon name="flask" size={32} /><b>Experiments</b></button>
+            {workspace !== 'corporate' && <button className="start" disabled={busy} onClick={() => newBoard({ open: 'games' })}><Icon name="game" size={32} /><b>Games</b></button>}
             <button className="start" onClick={() => go('/templates')}><Icon name="template" size={32} /><b>Use a template</b></button>
           </div>}
           {(next || lesson || task || last) && <div className="todays">
@@ -162,6 +164,7 @@ export default function Home({ me, refresh, offline, onSignOut, view = 'home' })
                 </section>
               )}
           </div>}
+          {mayCreate && workspace !== 'corporate' && <Suspense fallback={<div className="ideas" style={{ minHeight: '17rem' }} />}><Ideas busy={busy} onOpen={(open, title) => newBoard({ open, title })} /></Suspense>}
         </>}
 
         {view !== 'templates' && (

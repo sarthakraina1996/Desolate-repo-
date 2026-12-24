@@ -65,7 +65,7 @@ test('biology: limits, water, genes and enzymes', () => {
 });
 
 test('the shelf: every experiment once, each with a question whose settings are real', () => {
-  assert.deepEqual(Object.keys(AREAS), ['Chemistry', 'Physics', 'Biology']); assert.equal(new Set(SIMS.map((s) => s.id)).size, SIMS.length); assert.equal(SIMS.length, 30);
+  assert.deepEqual(Object.keys(AREAS), ['Chemistry', 'Physics', 'Biology', 'Maths']); assert.equal(new Set(SIMS.map((s) => s.id)).size, SIMS.length); assert.equal(SIMS.length, 44);
   for (const s of SIMS) {
     assert.ok(s.asks.length >= 2 && s.note && s.subject, s.id);
     for (const [, , set] of s.asks) for (const [k, v] of Object.entries(set)) { const c = s.params.find((x) => x.key === k); assert.ok(c, `${s.id}.${k}`); if (c.options) assert.ok(c.options.includes(v), `${s.id}.${k} ${v}`); else assert.ok(v >= c.min && v <= c.max, `${s.id}.${k} ${v}`); }

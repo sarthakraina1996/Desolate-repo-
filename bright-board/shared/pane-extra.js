@@ -1,6 +1,7 @@
 // What a pane remembers beyond its file and notes: hidden layers or parts, a measured scale, pinned
 // comments on a model, and which built-in model or simulation it shows. Everything is checked, as
 // boards arrive from other people.
+import { cleanGame, missing } from './games.js';
 export const LENGTH_UNITS = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8 };
 const num = (v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e9;
 const SLUG = /^[a-z][a-z0-9-]{0,29}$/;
@@ -16,6 +17,7 @@ export function cleanExtra(p) {
   if (p.upright === true) o.upright = true;
   if (SLUG.test(p.builtin || '')) o.builtin = p.builtin;
   if (SLUG.test(p.sim || '')) o.sim = p.sim;
+  if (p.game) { const g = cleanGame(p.game); if (g && !missing(g)) o.game = g; }
   if (p.params && typeof p.params === 'object' && !Array.isArray(p.params)) {
     o.params = {};
     for (const [k, v] of Object.entries(p.params).slice(0, 30)) if (/^[a-z][A-Za-z0-9]{0,24}$/.test(k) && k !== 'constructor' && (num(v) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 40))) o.params[k] = v;

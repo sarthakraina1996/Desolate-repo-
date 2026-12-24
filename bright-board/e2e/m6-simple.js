@@ -74,7 +74,7 @@ try {
     await draw(500, 500); assert.equal(await strokes(), 3, 'with the tools away the pen is in the hand, never the eraser');
   });
   await srv.step('A chosen tool puts its tray away when it has done its work', async () => {
-    await (await openTools(page, 'Class')).getByRole('button', { name: 'Timer' }).click();
+    await (await openTools(page, 'Activities')).getByRole('button', { name: 'Timer' }).click();
     assert.equal(await dock.count(), 0); await page.keyboard.press('Escape');
     await openTools(page, 'Science'); await tray.getByRole('button', { name: 'Chemistry' }).click();
     await page.getByRole('dialog').getByRole('heading', { name: 'Science experiments' }).waitFor(); await page.keyboard.press('Escape'); assert.equal(await dock.count(), 0);

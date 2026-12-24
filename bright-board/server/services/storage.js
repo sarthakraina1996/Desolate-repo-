@@ -8,11 +8,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { readPackage, PackageError } from '../../shared/package.js';
+import { readPackage, splitPackage, LIMITS, PackageError } from '../../shared/package.js';
 import { can } from '../../shared/roles.js';
 import { AppError } from './accounts.js';
 import { tx, now } from '../db.js';
-import { blobFile, dropBlobs } from '../blobs.js';
+import { blobFile, dropBlobs, versionFile, thinVersions } from '../blobs.js';
 
 const ID_RE = /^[A-Za-z0-9_-]{4,80}$/;
 const OP_RE = /^[A-Za-z0-9_:.-]{8,120}$/;
@@ -97,7 +97,7 @@ export function createStorage({ db, config, accounts }) {
     checkId(id);
     const b = boardRow(user.tenant_id, id);
     if (!accessOf(user, b)) throw new AppError(404, 'not_found', 'Board not found.');
-    const versions = db.prepare(`SELECT v.version, v.size_bytes sizeBytes, v.base_version baseVersion, v.note, v.created_at createdAt,
+    const versions = db.prepare(`SELECT v.version, v.size_bytes + COALESCE((SELECT SUM(m.size_bytes) FROM board_media m WHERE m.tenant_id = v.tenant_id AND m.board_id = v.board_id AND m.version = v.version), 0) sizeBytes, v.base_version baseVersion, v.note, v.created_at createdAt,
           u.display_name author
         FROM board_versions v JOIN users u ON u.id = v.created_by
         WHERE v.tenant_id = ? AND v.board_id = ? ORDER BY v.version DESC LIMIT 100`).all(user.tenant_id, id);
@@ -112,28 +112,31 @@ export function createStorage({ db, config, accounts }) {
     const v = version === 'head' ? b.head_version : Number(version);
     const row = db.prepare('SELECT * FROM board_versions WHERE tenant_id = ? AND board_id = ? AND version = ?').get(user.tenant_id, id, v);
     if (!row) throw new AppError(404, 'not_found', 'That version does not exist.');
-    const file = blobPath(user.tenant_id, row.sha256);
-    if (!fs.existsSync(file)) throw new AppError(500, 'blob_missing', 'The stored copy of this version is missing on the server.');
-    return { file, version: row.version, sha256: row.sha256, title: b.title };
+    const kept = versionFile(db, config.dataDir, { tenantId: user.tenant_id, boardId: id, version: v, sha: row.sha256 });
+    if (!kept) throw new AppError(500, 'blob_missing', 'The stored copy of this version is missing on the server.');
+    return { ...kept, version: row.version, sha256: row.sha256, title: b.title };
   }
 
   // Is this really a board, and not too large?
-  async function checked(bytes) {
+  async function checked(bytes, have) {
     if (!bytes?.length) throw new AppError(400, 'empty', 'The upload was empty.');
     if (bytes.length > limits.maxPackageMb * MB) throw new AppError(413, 'too_large', `Boards over ${limits.maxPackageMb} MB cannot be stored on this server.`);
     try {
-      return await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+      return await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), LIMITS, have);
     } catch (e) {
       throw new AppError(400, 'bad_package', e instanceof PackageError ? e.message : 'The upload is not a valid Bright Board file.');
     }
   }
   // Writes it into this person's space, if there is room.
-  function write(owner, bytes) {
+  function write(owner, bytes, media = new Map()) {
     const u = usage(owner);
-    if (u.usedBytes + bytes.length > u.limitBytes) {
+    const mine = db.prepare('SELECT 1 FROM stored_files WHERE tenant_id = ? AND owner_id = ? AND sha256 = ? LIMIT 1');
+    const added = [...media].filter(([h]) => !mine.get(owner.tenant_id, owner.id, h)).reduce((n, [, b]) => n + b.byteLength, bytes.length);
+    if (u.usedBytes + added > u.limitBytes) {
       throw new AppError(507, 'quota_exceeded', `Storage limit reached (${Math.round(u.limitBytes / MB)} MB). Delete old boards or ask your administrator for more space.`);
     }
-    gates.store(owner.tenant_id, bytes.length);
+    gates.store(owner.tenant_id, added);
+    for (const [h, b] of media) writeBlob(owner.tenant_id, h, b);
     const sha = crypto.createHash('sha256').update(bytes).digest('hex');
     writeBlob(owner.tenant_id, sha, bytes);
     return { sha, size: bytes.length };
@@ -172,12 +175,20 @@ export function createStorage({ db, config, accounts }) {
     const dup = db.prepare('SELECT version FROM board_versions WHERE tenant_id = ? AND board_id = ? AND op_id = ?').get(user.tenant_id, id, opId);
     if (dup) return { version: dup.version, duplicate: true };
 
-    const parsed = await checked(bytes);
+    // Files that this same board already has here need not be sent again. Of any other file only its name is
+    // known, and knowing a name must never open someone else's file: it has to be sent.
+    const here = new Map(!existing ? [] : db.prepare('SELECT DISTINCT sha256, size_bytes FROM board_media WHERE tenant_id = ? AND board_id = ?').all(user.tenant_id, id).map((r) => [r.sha256, r.size_bytes]));
+    const wanting = [];
+    const parsed = await checked(bytes, (h) => { if (here.has(h) && fs.existsSync(blobPath(user.tenant_id, h))) return true; wanting.push(h); return true; });
+    if (wanting.length) throw new AppError(428, 'media_missing', 'Send the board with its files.', { missing: wanting.slice(0, 100) });
     if (parsed.board.id !== id) throw new AppError(400, 'id_mismatch', 'The file belongs to a different board.');
-    const { sha } = write(existing ? accounts.userRow(existing.owner_id) : user, bytes);
+    const { slim, media } = splitPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    const shown = [...parsed.media.keys()].map((h) => ({ sha: h, size: media.get(h)?.byteLength ?? here.get(h) }));
+    const { sha, size } = write(existing ? accounts.userRow(existing.owner_id) : user, Buffer.from(slim.buffer, slim.byteOffset, slim.byteLength), media);
     const title = String(parsed.board.title || 'Board').slice(0, 120);
 
-    const result = tx(db, () => {
+    let result;
+    try { result = tx(db, () => {
       // Reading the file took a moment: someone removed or erased meanwhile leaves nothing behind.
       if (accounts.userRow(user.id)?.status !== 'active') throw new AppError(401, 'signed_out', 'Sign in to continue.');
       const b = boardRow(user.tenant_id, id);
@@ -189,19 +200,21 @@ export function createStorage({ db, config, accounts }) {
       if (!b) {
         // A deleted board with the same id is replaced, never resurrected with its old grants.
         db.prepare('DELETE FROM board_grants WHERE tenant_id = ? AND board_id = ?').run(user.tenant_id, id);
-        db.prepare('DELETE FROM board_versions WHERE tenant_id = ? AND board_id = ?').run(user.tenant_id, id);
+        for (const t of ['board_media', 'board_versions']) db.prepare(`DELETE FROM ${t} WHERE tenant_id = ? AND board_id = ?`).run(user.tenant_id, id);
         db.prepare('DELETE FROM boards WHERE tenant_id = ? AND id = ?').run(user.tenant_id, id);
         db.prepare('INSERT INTO boards (tenant_id, id, owner_id, title, workspace, head_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)')
           .run(user.tenant_id, id, user.id, title, parsed.board.workspace || null, t, t);
       }
       const version = head + 1;
       db.prepare(`INSERT INTO board_versions (tenant_id, board_id, version, sha256, size_bytes, base_version, op_id, device_id, created_by, created_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(user.tenant_id, id, version, sha, bytes.length, base, opId, deviceId, user.id, t);
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(user.tenant_id, id, version, sha, size, base, opId, deviceId, user.id, t);
+      for (const m of shown) db.prepare('INSERT INTO board_media (tenant_id, board_id, version, sha256, size_bytes) VALUES (?, ?, ?, ?, ?)').run(user.tenant_id, id, version, m.sha, m.size);
       db.prepare('UPDATE boards SET head_version = ?, title = ?, updated_at = ? WHERE tenant_id = ? AND id = ?').run(version, title, t, user.tenant_id, id);
       if (!b) accounts.audit({ tenantId: user.tenant_id, actorId: user.id, action: 'board.stored', targetType: 'board', targetId: id });
-      return { version, duplicate: false };
-    });
-    if (!result.duplicate) emit({ type: 'version', tenantId: user.tenant_id, boardId: id, version: result.version });
+      return { version, duplicate: false, media: shown.map((m) => m.sha) };
+    }); } catch (e) { dropBlobs(db, config.dataDir, user.tenant_id, [sha, ...media.keys()]); throw e; }
+    thinVersions(db, config.dataDir, user.tenant_id, id);
+    emit({ type: 'version', tenantId: user.tenant_id, boardId: id, version: result.version });
     return result;
   }
 
@@ -225,6 +238,7 @@ export function createStorage({ db, config, accounts }) {
       const t = now();
       db.prepare(`INSERT INTO board_versions (tenant_id, board_id, version, sha256, size_bytes, base_version, op_id, device_id, created_by, note, created_at)
                   VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`).run(user.tenant_id, id, next, old.sha256, old.size_bytes, cur.head_version, opId, user.id, `Restored from version ${old.version}`, t);
+      db.prepare('INSERT INTO board_media SELECT tenant_id, board_id, ?, sha256, size_bytes FROM board_media WHERE tenant_id = ? AND board_id = ? AND version = ?').run(next, user.tenant_id, id, old.version);
       db.prepare('UPDATE boards SET head_version = ?, updated_at = ? WHERE tenant_id = ? AND id = ?').run(next, t, user.tenant_id, id);
       accounts.audit({ tenantId: user.tenant_id, actorId: user.id, action: 'board.restored', targetType: 'board', targetId: id, detail: { from: old.version, to: next } });
       return { version: next, duplicate: false };
@@ -279,9 +293,9 @@ export function createStorage({ db, config, accounts }) {
     const b = boardRow(tenantId, id);
     if (!b || !b.head_version) return null;
     const row = db.prepare('SELECT sha256 FROM board_versions WHERE tenant_id = ? AND board_id = ? AND version = ?').get(tenantId, id, b.head_version);
-    const file = row && blobPath(tenantId, row.sha256);
-    if (!file || !fs.existsSync(file)) return null;
-    const bytes = fs.readFileSync(file);
+    const kept = row && versionFile(db, config.dataDir, { tenantId, boardId: id, version: b.head_version, sha: row.sha256 });
+    if (!kept) return null;
+    const bytes = kept.file ? fs.readFileSync(kept.file) : kept.bytes();
     return { board: b, version: b.head_version, parsed: await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)) };
   }
 

@@ -90,6 +90,9 @@ async function paneSources(store, pane, which, selection, boardId) {
     const { simById, simParams, simText } = await import('@shared/sims.js');
     const s = simById(pane.sim);
     if (s) add(0, pane.title, simText(s, simParams(s, pane.params)));
+  } else if (pane.type === 'game') {
+    const { gameText, cleanGame } = await import('@shared/games.js'), g = cleanGame(pane.game);
+    if (g) add(0, pane.title, gameText(pane.title, g));
   } else if (pane.type === 'slides' || pane.type === 'drawing') {
     const { openSlides, openDrawing } = await import('../board/FilePanes.jsx');
     const bytes = new Uint8Array(await (await fetch(await store.mediaUrl(pane.source.hash))).arrayBuffer());

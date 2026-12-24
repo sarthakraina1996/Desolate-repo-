@@ -504,7 +504,10 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.get('/api/boards/:id/versions/:version/package', requireUser, (req, res) => {
     const v = storage.readVersion(req.user, req.params.id, req.params.version);
     res.set({ 'Content-Type': MIME, 'x-bb-version': String(v.version), 'x-bb-sha256': v.sha256 });
-    res.sendFile(v.file);
+    if (v.file) return res.sendFile(v.file);
+    // A device that has the files already asks for the writing alone.
+    if (req.get('x-bb-slim') === '1') return res.sendFile(v.slim);
+    res.end(v.bytes());
   });
   app.put('/api/boards/:id/package', requireUser, rawPackage, wrap(async (req, res) => {
     const r = await storage.putVersion(req.user, req.params.id, {

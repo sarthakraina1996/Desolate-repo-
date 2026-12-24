@@ -19,7 +19,7 @@ try {
   const mid = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   const drag = async (from, to) => { await teacher.mouse.move(from.x, from.y); await teacher.mouse.down(); await teacher.mouse.move(to.x, to.y, { steps: 10 }); await teacher.mouse.up(); };
   const within = async (a, b) => { const p = await mid(a), z = await b.boundingBox(); return p.x > z.x && p.x < z.x + z.width && p.y > z.y && p.y < z.y + z.height; };
-  const TAB = { Template: 'Insert', 'Sticky note': 'Insert', Actions: '(Class|Meeting)', Homework: 'Class', Timer: '(Class|Meeting)' };
+  const TAB = { Template: 'Insert', 'Sticky note': 'Insert', Actions: '(Class|Meeting)', Homework: 'Class', Timer: '(Activities|Meeting)' };
   const launcher = async (label) => { await (await openTools(teacher, TAB[label])).getByRole('button', { name: label, exact: true }).click(); };
   const useTemplate = async (id, corporate = true) => { await launcher('Template'); if (corporate) await teacher.getByRole('button', { name: 'Meetings' }).click(); await teacher.getByTestId(`template-${id}`).click(); };
   const undo = () => teacher.locator('.dock').getByRole('button', { name: 'Undo' }).click();

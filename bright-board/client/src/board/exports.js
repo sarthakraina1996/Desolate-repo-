@@ -25,7 +25,7 @@ function mediaHashes(board) {
   return set;
 }
 
-export async function buildPackage(board, owner, { author, audience = 'owner', thumbnail } = {}) {
+export async function buildPackage(board, owner, { author, audience = 'owner', thumbnail, leaveOut } = {}) {
   const media = new Map();
   for (const h of mediaHashes(board)) {
     const m = await getMedia(owner, h);
@@ -35,7 +35,7 @@ export async function buildPackage(board, owner, { author, audience = 'owner', t
   const thumbnails = {};
   if (thumbnail instanceof Uint8Array) thumbnails.board = thumbnail; // PNG bytes only
   const panes = board.panes.filter((p) => p.type !== 'empty');
-  const bytes = await writePackage({ ...board, panes }, { media, thumbnails, audience, author });
+  const bytes = await writePackage({ ...board, panes }, { media, thumbnails, audience, author, leaveOut });
   return new Blob([bytes], { type: 'application/vnd.brainadz.brightboard+zip' });
 }
 

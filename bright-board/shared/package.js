@@ -25,11 +25,14 @@ export async function sha256(bytes) {
 export const extFor = (mime, name = '') => EXT[mime] || (/\.([a-z0-9]{1,8})$/i.exec(name)?.[1] || 'bin').toLowerCase();
 
 // board: the in-memory board. media: Map(hash → { bytes, mime, name }).
-export async function writePackage(board, { media = new Map(), thumbnails = {}, audience = 'owner', appVersion = '0.1.0', author } = {}) {
+export async function writePackage(board, { media = new Map(), thumbnails = {}, audience = 'owner', appVersion = '0.1.0', author, leaveOut } = {}) {
   const files = {};
   const listed = {};
   const add = async (path, bytes) => {
     files[path] = bytes;
+    // leaveOut: files whoever receives this already has. They are listed, by the hash that is their name, and not sent.
+    const held = leaveOut?.has(path.slice(6, 70)) && path.startsWith('media/');
+    if (held) { listed[path] = { sha256: path.slice(6, 70), size: bytes.byteLength }; return; }
     listed[path] = { sha256: await sha256(bytes), size: bytes.byteLength };
   };
   const panes = [];
@@ -89,13 +92,28 @@ export async function writePackage(board, { media = new Map(), thumbnails = {}, 
   };
   files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
   // Media is usually compressed already; store it, deflate the JSON.
-  const entries = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, [b, { level: p.startsWith('media/') || p.endsWith('.png') ? 0 : 6 }]]));
+  const entries = Object.fromEntries(Object.entries(files).filter(([p]) => !(leaveOut?.has(p.slice(6, 70)) && p.startsWith('media/'))).map(([p, b]) => [p, [b, { level: p.startsWith('media/') || p.endsWith('.png') ? 0 : 6 }]]));
   return zipSync(entries);
 }
 
 export class PackageError extends Error {}
 
-export async function readPackage(bytes, limits = LIMITS) {
+// A package apart: the writing, and the files it shows. Kept so, a file is stored once however often its board is saved.
+export function splitPackage(bytes) {
+  const media = new Map(), rest = {};
+  for (const [p, b] of Object.entries(unzipSync(bytes))) { if (p.startsWith('media/')) media.set(p.slice(6, 70), b); else rest[p] = [b, { level: p.endsWith('.png') ? 0 : 6 }]; }
+  return { slim: media.size ? zipSync(rest) : bytes, media };
+}
+// And together again. get: hash → bytes. The same files, so every hash in the manifest still holds.
+export function joinPackage(slim, get) {
+  const files = unzipSync(slim), listed = Object.keys(JSON.parse(strFromU8(files['manifest.json'])).files || {});
+  for (const p of listed) if (!files[p] && PATH_RE.test(p) && p.startsWith('media/')) files[p] = get(p.slice(6, 70));
+  return zipSync(Object.fromEntries(Object.entries(files).map(([p, b]) => [p, [b, { level: p.startsWith('media/') || p.endsWith('.png') ? 0 : 6 }]])));
+}
+
+// have: for a package sent without files the reader already holds, hash → its bytes, or true when it is
+// enough to know that it is there. Anything else that is missing makes the package incomplete.
+export async function readPackage(bytes, limits = LIMITS, have) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   if (u8.byteLength < 22 || u8[0] !== 0x50 || u8[1] !== 0x4b) throw new PackageError('This is not a Bright Board file, or it is damaged.');
   const seen = [];
@@ -123,6 +141,13 @@ export async function readPackage(bytes, limits = LIMITS) {
   try { m = JSON.parse(strFromU8(files['manifest.json'])); } catch { throw new PackageError('The package manifest is damaged.'); }
   if (m.format !== FORMAT) throw new PackageError('This is not a Bright Board file.');
   if (!Number.isInteger(m.version) || m.version > VERSION) throw new PackageError(`This file was made by a newer Bright Board (format ${m.version}). Update to open it.`);
+  const held = new Set();
+  for (const [path, entry] of Object.entries(have ? m.files || {} : {})) {
+    const hash = path.slice(6, 70);
+    if (files[path] || !path.startsWith('media/') || !PATH_RE.test(path) || entry?.sha256 !== hash) continue;
+    const got = await have(hash);
+    if (got === true) held.add(path); else if (got) files[path] = got;
+  }
   // Every file must be listed with a matching hash, and nothing unlisted may be present.
   for (const path of Object.keys(files)) {
     if (path === 'manifest.json') continue;
@@ -130,17 +155,17 @@ export async function readPackage(bytes, limits = LIMITS) {
     if (!entry) throw new PackageError(`Unlisted item in package: ${path}`);
     if ((await sha256(files[path])) !== entry.sha256) throw new PackageError(`${path} does not match its recorded checksum. The file may be damaged.`);
   }
-  for (const path of Object.keys(m.files || {})) if (!files[path]) throw new PackageError(`Missing item: ${path}`);
+  for (const path of Object.keys(m.files || {})) if (!files[path] && !held.has(path)) throw new PackageError(`Missing item: ${path}`);
 
   const json = (p) => { try { return JSON.parse(strFromU8(files[p])); } catch { throw new PackageError(`${p} is damaged.`); } };
   const clean = (arr) => (Array.isArray(arr) ? arr.map(cleanObject).filter(Boolean) : []);
   const media = new Map();
-  for (const path of Object.keys(files)) {
+  for (const path of [...Object.keys(files), ...held]) {
     const mm = /^media\/([a-f0-9]{64})\./.exec(path);
     if (!mm) continue;
-    if ((await sha256(files[path])) !== mm[1]) throw new PackageError('A media file does not match its name.');
+    if (files[path] && m.files[path].sha256 !== mm[1]) throw new PackageError('A media file does not match its name.');
     const info = m.mediaIndex?.[mm[1]] || {};
-    media.set(mm[1], { bytes: files[path], mime: String(info.mime || 'application/octet-stream').slice(0, 100), name: String(info.name || path.split('/').pop()).slice(0, 200) });
+    media.set(mm[1], { bytes: files[path] || null, mime: String(info.mime || 'application/octet-stream').slice(0, 100), name: String(info.name || path.split('/').pop()).slice(0, 200) });
   }
 
   const panes = [];
@@ -154,7 +179,7 @@ export async function readPackage(bytes, limits = LIMITS) {
       }));
       if (!pages.length) pages.push({ id: uid('pg'), background: 'dots', objects: [] });
       panes.push({ ...base, type: 'board', page: Math.min(Math.max(0, p.page | 0), pages.length - 1), pages });
-    } else if ((p.type === 'model' && cleanExtra(p).builtin) || (p.type === 'sim' && cleanExtra(p).sim)) {
+    } else if ((p.type === 'model' && cleanExtra(p).builtin) || (p.type === 'sim' && cleanExtra(p).sim) || (p.type === 'game' && cleanExtra(p).game)) {
       panes.push({ ...base, type: p.type, ...cleanExtra(p) });
     } else if (['pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model'].includes(p.type) && p.source && /^[a-f0-9]{64}$/.test(p.source.hash) && media.has(p.source.hash)) {
       const annotations = {};

@@ -16,7 +16,7 @@ import { layerOf, newPage } from '@shared/board-model.js';
 import { getter, displayCell, verifyCell, colName, refOf, parseRange, parseRef } from '@shared/workbook.js';
 
 const PDF_SCALE = 1.5; // world units per PDF point
-const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'notes', drawing: 'ruler', model: 'model', sim: 'sim', empty: 'plus' };
+const TYPE_ICON = { board: 'pen', pdf: 'paper', image: 'image', workbook: 'data', document: 'book', slides: 'notes', drawing: 'ruler', model: 'model', sim: 'sim', game: 'game', empty: 'plus' };
 
 const CUTS = ['pdf', 'image', 'document', 'slides', 'drawing'];
 // Notes over a page with the room each takes, so that those inside a cut-out part can go along.
@@ -70,7 +70,7 @@ export function PaneFrame({ pane, clip, active, maximised, onActivate, menu, con
     <section className={`pane${active ? ' active' : ''}${maximised ? ' maximised' : ''}`} onPointerDownCapture={onActivate} aria-label={slotLabel}>
       <header className="pane-head">
         {lead.before}
-        {lead.back && <button className="btn back" title={pane.type === 'model' ? 'Back to the 3D models' : 'Back to the experiments'} onClick={lead.back}><Icon name="back" size={20} />Back</button>}
+        {lead.back && <button className="btn back" title={pane.type === 'model' ? 'Back to the 3D models' : pane.type === 'game' ? 'Back to the games' : 'Back to the experiments'} onClick={lead.back}><Icon name="back" size={20} />Back</button>}
         <Icon name={TYPE_ICON[pane.type]} size={22} />
         <h2 className="pane-title" title={pane.title}>{pane.title}</h2>
         {lock}

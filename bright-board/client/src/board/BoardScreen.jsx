@@ -43,6 +43,7 @@ import { asLink, splitSentences } from '@shared/clip.js';
 import { Spotlight, PictureDialog, LookUpPanel, fromTransfer, sourceText } from './Clips.jsx';
 import { unionBounds } from './ink.js';
 import Timer from './Timer.jsx';
+import ClassCards, { CARDS } from './ClassCards.jsx';
 import { useLesson, LessonBar, LessonCard, LessonPicker } from './Lesson.jsx';
 import { quizForBoard } from '@shared/plans.js';
 import { givesWork } from '../lib/assignments.js';
@@ -59,6 +60,8 @@ import { defaultInstrument } from '../maths/Instruments.jsx';
 const MathsPanel = lazy(() => import('../maths/MathsPanel.jsx'));
 const TemplatesDialog = lazy(() => import('./Templates.jsx').then((m) => ({ default: m.TemplatesDialog })));
 const ModelPane = lazy(() => import('../model/ModelPane.jsx'));
+const GamePane = lazy(() => import('../game/GamePane.jsx'));
+const GameDialog = lazy(() => import('../game/GameDialog.jsx'));
 const SimPane = lazy(() => import('../sim/SimPane.jsx'));
 const ModelLibrary = lazy(() => import('../model/ModelLibrary.jsx'));
 const WorkBar = !ALONE && lazy(() => import('./Work.jsx').then((m) => ({ default: m.WorkBar })));
@@ -72,7 +75,7 @@ const DEFAULT_TOOL = { tool: 'pen', color: '#223F86', width: 4, opacity: 1, penK
 // other tool in sight and everything else behind B; 'full' has the whole toolbar.
 const BAR_KEY = 'bb-toolbar';
 const barNow = () => { try { return localStorage.getItem(BAR_KEY) === 'full' ? 'full' : 'simple'; } catch { return 'simple'; } };
-const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane, document: DocumentPane, slides: SlidesPane, drawing: DrawingPane, model: ModelPane, sim: SimPane };
+const PANE_VIEW = { board: BoardPane, pdf: PdfPane, image: ImagePane, workbook: WorkbookPane, document: DocumentPane, slides: SlidesPane, drawing: DrawingPane, model: ModelPane, sim: SimPane, game: GamePane };
 
 export default function BoardScreen({ me, boardId, offline }) {
   const u = me.user;
@@ -183,13 +186,16 @@ export default function BoardScreen({ me, boardId, offline }) {
   useEffect(() => { if (store.status === 'ready' && store.recovered) toast(`Recovered ${store.recovered} unsaved edit${store.recovered === 1 ? '' : 's'}`); }, [store.status]);
   // Home can ask for a dialog on a new board, such as the templates, or for one template.
   const pickTemplate = useRef(null);
-  const placeWhenShown = (t, tries = 40) => (document.querySelector('.surface') || !tries ? requestAnimationFrame(() => pickTemplate.current(t)) : setTimeout(() => placeWhenShown(t, tries - 1), 50));
+  const openReady = useRef(null);
+  const placeWhenShown = (t, tries = 40) => (document.querySelector('.surface') || !tries ? requestAnimationFrame(() => (Array.isArray(t) ? openReady : pickTemplate).current(t)) : setTimeout(() => placeWhenShown(t, tries - 1), 50));
   useEffect(() => {
     if (store.status !== 'ready') return;
     const open = sessionStorage.getItem('bb-open');
     if (!open) return;
     sessionStorage.removeItem('bb-open');
     const wanted = /^template:(\w+)$/.exec(open)?.[1];
+    const ready = /^(sim|game):([\w-]+)$/.exec(open);
+    if (ready) { placeWhenShown(ready.slice(1)); return; }
     if (!wanted) setDialog(open);
     else import('@shared/templates.js').then((m) => { const t = m.TEMPLATES.find((x) => x.id === wanted); if (t) placeWhenShown(t); });
   }, [store.status]);
@@ -387,6 +393,8 @@ export default function BoardScreen({ me, boardId, offline }) {
   // ---------- templates, notes and actions ----------
   const [dialog, setDialog] = useState(null); // 'templates' | 'actions'
   const [timer, setTimer] = useState(false);
+  const [cards, setCards] = useState([]); // class tools that are out: names, groups, signs…
+  const card_ = (k) => ({ label: CARDS[k][0], icon: CARDS[k][1], pressed: cards.includes(k), run: () => setCards((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k])) });
   const boardPaneInUse = () => (activePane?.type === 'board' ? activePane : visible.find((p) => p.type === 'board'));
   const waiting = useRef(null); // a page to show in full once its pane is on screen again
   useEffect(() => { const w = waiting.current; if (w && !L?.maximised) { waiting.current = null; setTimeout(() => showAll(...w), 80); } }, [L?.maximised]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -417,6 +425,19 @@ export default function BoardScreen({ me, boardId, offline }) {
     store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects: [{ ...card, ...at }] });
     setTool({ tool: 'select' });
     setTimeout(() => requestSelection(pane.id, pane.page, [card.id]), 30);
+  };
+  // Groups from the class list, as one note for each group.
+  const putGroups = (groups) => {
+    const pane = boardPaneInUse();
+    if (!pane) { toast('Add a whiteboard pane to put the groups on.'); return; }
+    const page = pane.pages[pane.page], frame = frameFor(pane.id), objects = [];
+    const made = groups.map((g, i) => fitCard({ id: uid('c'), type: 'card', kind: 'note', x: 0, y: 0, w: 220, h: 0, text: [`Group ${i + 1}`, ...g].join('\n'), tint: ['blue', 'red', 'green', 'yellow'][i % 4], size: 20 }, 120));
+    // Side by side, in rows, each row as tall as its longest group.
+    const across = Math.min(made.length, made.length <= 4 ? made.length : Math.ceil(made.length / Math.ceil(made.length / 4))), tall = made.reduce((h, c, i) => { const r = Math.floor(i / across); h[r] = Math.max(h[r] || 0, c.h); return h; }, []);
+    const at = freeSpot(page.objects, frame, { w: across * 240 - 20, h: tall.reduce((x, h) => x + h + 20, -20) });
+    made.forEach((c, i) => { const r = Math.floor(i / across); objects.push({ ...c, x: at.x + (i % across) * 240, y: at.y + tall.slice(0, r).reduce((x, h) => x + h + 20, 0) }); });
+    store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects });
+    setTool({ tool: 'select' });
   };
   // A page of a file, a drawing or a view of a model as a picture on a whiteboard page, with the
   // notes written over it. This is also how such a page reaches a live audience.
@@ -745,7 +766,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   // An experiment or a model goes back to the list it was chosen from.
   const backOf = (pane) => {
     const area = pane.type === 'sim' && Object.keys(AREAS).find((a) => AREAS[a].some((x) => x.id === pane.sim));
-    const to = area && ['Chemistry', 'Physics', 'Biology'].includes(area) ? `lab:${area}` : pane.type === 'sim' ? 'lab:Chemistry' : pane.type === 'model' && pane.model ? 'models' : null;
+    const to = area ? `lab:${area}` : pane.type === 'sim' ? 'lab:Chemistry' : pane.type === 'model' && pane.model ? 'models' : pane.type === 'game' ? 'games' : null;
     return to && (() => { closePane(pane); setDialog(to); });
   };
   const paneMenu = (pane) => (
@@ -763,7 +784,7 @@ export default function BoardScreen({ me, boardId, offline }) {
           [o[i], o[j]] = [o[j], o[i]];
         })}>Swap with the next pane</button>
       )}
-      {pane.type !== 'empty' && !['workbook', 'sim'].includes(pane.type) && (
+      {pane.type !== 'empty' && !['workbook', 'sim', 'game'].includes(pane.type) && (
         <button className="menu-item" onClick={() => store.change((b) => { const p = b.panes.find((x) => x.id === pane.id); p.locked = !p.locked; })}>
           {pane.locked ? 'Unlock writing' : 'Lock this pane'}
         </button>
@@ -825,7 +846,8 @@ export default function BoardScreen({ me, boardId, offline }) {
       ...(canListen() ? [{ label: 'Dictate', icon: 'mic', run: () => setDialog('dictate') }] : []),
       { label: 'Whiteboard', icon: 'board', run: () => placePane(newBoardPane(`Whiteboard ${board.panes.filter((p) => p.type === 'board').length + 1}`)) },
     ] },
-    { label: 'Maths', icon: 'maths', tint: 'lilac', text: 'Solve, graph, measure', items: [
+    { label: 'Maths', icon: 'maths', tint: 'lilac', text: 'Hands-on, solve, graph', items: [
+      { label: 'Hands-on', icon: 'blocks', run: () => setDialog('lab:Maths'), hint: 'Clocks, blocks, fractions, triangles, circles, graphs and chance' },
       { label: 'Calculator', icon: 'calculator', run: () => openMathsPanel('calculate') },
       { label: 'Solve', icon: 'maths', run: () => openMathsPanel('algebra') },
       { label: 'Equation', icon: 'equation', run: () => openMathsPanel('equation') },
@@ -841,9 +863,15 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Periodic table', icon: 'elements', run: () => addSim('elements', 'Periodic table') },
       { label: '3D model', icon: 'model', run: () => setDialog('models') },
     ], note: 'Experiments are worked out on this device. They show the idea, not every detail of a real laboratory.' },
-    { label: corporate ? 'Meeting' : 'Class', icon: corporate ? 'corporate' : 'education', tint: 'honey', text: corporate ? 'Agenda, timer, actions' : ALONE ? 'Lesson plan, timer' : 'Lesson plan, timer, live', items: [
+    { label: 'Activities', icon: 'activities', tint: 'coral', text: 'Names, groups, games', items: [
+      card_('names'), card_('groups'),
+      { label: 'Games', icon: 'game', run: () => setDialog('games'), hint: 'Quiz, sort, match, order, gaps and cards, from your own words' },
+      ...(corporate ? [] : [{ label: 'Timer', icon: 'timer', run: () => setTimer(true) }]),
+      card_('signs'), card_('noise'), card_('scores'), card_('dice'),
+    ], note: 'For the room you are in. Names stay on this device, and nothing here is shown to a live audience.' },
+    { label: corporate ? 'Meeting' : 'Class', icon: corporate ? 'corporate' : 'education', tint: 'honey', text: corporate ? 'Agenda, timer, actions' : ALONE ? 'Lesson plan, homework' : 'Lesson plan, quiz, live', items: [
       mayPlan && { label: corporate ? 'Agenda' : 'Lesson plan', icon: 'plan', run: () => (lesson.on ? openCard('lesson') : setDialog('lessons')) },
-      { label: 'Timer', icon: 'timer', run: () => setTimer(true) },
+      corporate && { label: 'Timer', icon: 'timer', run: () => setTimer(true) },
       corporate ? live('Vote', 'vote', 'polls') : live('Quiz', 'quiz', 'polls'),
       !corporate && live('Roll call', 'rollcall', 'people'),
       live('Chat', 'chat', 'chat'),
@@ -883,6 +911,12 @@ export default function BoardScreen({ me, boardId, offline }) {
     <button className="tool" aria-pressed={tool.tool === t} aria-label={label} {...(t === 'pen' ? { 'data-palette-toggle': true, title: 'Pen. Press again for its settings' } : {})}
       onClick={() => { if (t === 'pen' && tool.tool === 'pen') setPalette(!palette); else { setTool({ tool: t }); setPalette(false); } }}><Icon name={icon} /><span className="lbl">{label}</span></button>
   );
+  // A game takes the whole board; closing it, or Back, brings the board again.
+  const addGame = (title, game) => { const id = uid('pane'); placePane({ id, type: 'game', title, game }); store.change((b) => { b.layout.maximised = id; b.layout.active = id; }); };
+  openReady.current = async ([kind, id]) => {
+    if (kind === 'sim') { const { simById } = await import('@shared/sims.js'), s = simById(id); if (s) addSim(s.id, s.name); return; }
+    const { READY, cleanGame } = await import('@shared/games.js'), r = READY.find((x) => x.id === id); if (r) addGame(r.title, cleanGame(r.game));
+  };
   const addSim = (sim, title) => placePane({ id: uid('pane'), type: 'sim', title, sim });
   // The clean board: only B is on it. A group chosen there brings its tools to one tray, which stays
   // until it is put away. What is in the hand is always shown, so putting the tray away picks the pen up again.
@@ -981,7 +1015,7 @@ export default function BoardScreen({ me, boardId, offline }) {
               <div key={pane.id} className="pane-slot" style={style}><Lead.Provider value={{ before: i === 0 && !needsTop && !focus ? myBoards : null, back: board.remoteAccess === 'view' ? null : backOf(pane), close: board.remoteAccess === 'view' ? null : () => closePane(pane) }}>
                 <Suspense fallback={<div className="pane-loading"><div className="spinner" /></div>}><View pane={pane} store={store} tool={tool} active={activePane?.id === pane.id} maximised={L.maximised === pane.id}
                   onActivate={() => { if (L.active !== pane.id) store.change((b) => { b.layout.active = pane.id; }); }}
-                  views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version} toBoard={toBoard} openCard={openCard} clip={clipOf(pane)} quiet={simple} inDock={full ? pageCard : undefined}
+                  views={views} setViews={setViews} toast={toast} menuExtra={paneMenu(pane)} slotLabel={`${pane.title} pane`} version={store.version} toBoard={toBoard} openCard={openCard} clip={clipOf(pane)} quiet={simple} onEdit={() => setDialog({ game: { id: pane.id, title: pane.title, game: pane.game } })} inDock={full ? pageCard : undefined}
                   presenting={presenting && presented?.id === pane.id ? presentingProps : null} /></Suspense>
               </Lead.Provider></div>
             );
@@ -1064,6 +1098,7 @@ export default function BoardScreen({ me, boardId, offline }) {
         {liveId && room.groupBoard && <div className="group-visit"><GroupBoard room={room} toast={toast} onCopy={onGroupCopy} /></div>}
         {liveId && <CaptionBar room={room} media={media} addText={addCaptions} />}
         {liveId && media.screen && <div className="sharing-chip" role="status"><Icon name="screen" size={18} />You are sharing your screen<button className="linkbtn" onClick={media.stopScreen}>Stop</button></div>}
+        {cards.length > 0 && <ClassCards u={u} offline={offline} open={cards} low={timer} onClose={(k) => setCards((c) => c.filter((x) => x !== k))} onGroups={putGroups} />}
         {timer && <Timer onClose={() => setTimer(false)} onDone={() => toast('Time is up')} />}
       </main>
       {astra.open && !focus && (
@@ -1158,6 +1193,10 @@ export default function BoardScreen({ me, boardId, offline }) {
       {recShare && <RecordingsDialog sessionId={recShare.sessionId} openShare={recShare.recordingId} onClose={() => setRecShare(null)} />}
       <Suspense fallback={null}>
         {dialog === 'templates' && <TemplatesDialog workspace={workspace} onPick={useTemplate} onClose={() => setDialog(null)} />}
+        {(dialog === 'games' || dialog?.game) && <GameDialog start={dialog.game || null} onClose={() => setDialog(null)} onPlay={(title, game) => {
+          const was = dialog.game; setDialog(null);
+          if (was) store.change((b) => { const p = b.panes.find((x) => x.id === was.id); if (p) Object.assign(p, { title, game }); }); else addGame(title, game);
+        }} />}
         {(dialog === 'models' || String(dialog).startsWith('lab:')) && <ModelLibrary key={dialog} lab={dialog.startsWith('lab:') && dialog.slice(4)} onSim={(s) => { setDialog(null); addSim(s.id, s.name); }} onClose={() => setDialog(null)} onFile={() => { setDialog(null); importTarget.current = null; fileInput.current.click(); }} onPick={(m) => { setDialog(null); placePane({ id: uid('pane'), type: 'model', title: m.name, builtin: m.id }); }} />}
         {dialog === 'assign' && <AssignDialog me={me} from={{ board, page: activeBoardPane?.pages[activeBoardPane.page].objects.length ? { pane: activeBoardPane.id, index: activeBoardPane.page } : null }}
           start={lesson.on ? { title: lesson.plan.title, groups: lesson.plan.group ? [lesson.plan.group] : [] } : { title: '' }} onNote={() => { setDialog(null); addNote('Homework:', { tint: 'blue' }); }} onClose={() => setDialog(null)}

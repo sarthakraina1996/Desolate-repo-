@@ -7,7 +7,7 @@ import { Dialog, ErrorText, Spinner } from '../ui/common.jsx';
 import { fetchPackage } from '../lib/assignments.js';
 
 const SCALE = 1.5; // the size a PDF page has on the board, which its notes are measured in
-const KIND = { workbook: 'Spreadsheet', document: 'Document', slides: 'Slides', drawing: 'Drawing', model: '3D model', sim: 'Simulation' };
+const KIND = { workbook: 'Spreadsheet', document: 'Document', slides: 'Slides', drawing: 'Drawing', model: '3D model', sim: 'Simulation', game: 'Game' };
 
 async function pagesOf({ board, media }) {
   const find = (h) => { const m = media.get(h); return m ? { ...m, blob: new Blob([m.bytes], { type: m.mime }) } : null; };

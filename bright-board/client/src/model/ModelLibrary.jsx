@@ -5,10 +5,12 @@ import { Icon } from '../ui/icons.jsx';
 import { MODELS } from './library.js';
 import { createViewer } from './engine.js';
 import { AREAS, simParams } from '@shared/sims.js';
+import { LEVELS, suits } from '@shared/levels.js';
 
 const pics = new Map();
 export default function ModelLibrary({ onPick, onFile, onClose, lab, onSim }) {
   const [area, setArea] = useState(lab in AREAS ? lab : Object.keys(AREAS)[0]);
+  const [level, setLevel] = useState('');
   const [, tick] = useState(0);
   // Previews are the models themselves, drawn once each on one small hidden view.
   useEffect(() => {
@@ -34,12 +36,14 @@ export default function ModelLibrary({ onPick, onFile, onClose, lab, onSim }) {
     return () => { alive = false; };
   }, [lab]);
   if (lab) return (
-    <Dialog title="Science experiments" wide="gallery" onClose={onClose} back="Back to the board">
+    <Dialog title={area === 'Maths' ? 'Hands-on maths' : 'Science experiments'} wide="gallery" onClose={onClose} back="Back to the board">
       <div className="lab-tabs" role="group" aria-label="Subject">
-        {Object.entries({ Chemistry: 'flask', Physics: 'magnet', Biology: 'leaf' }).map(([a, icon]) => <button key={a} className="btn" aria-pressed={a === area} onClick={() => setArea(a)}><Icon name={icon} />{a}</button>)}
+        {Object.entries({ Chemistry: 'flask', Physics: 'magnet', Biology: 'leaf', Maths: 'maths' }).map(([a, icon]) => <button key={a} className="btn" aria-pressed={a === area} onClick={() => setArea(a)}><Icon name={icon} />{a}</button>)}
+        <select className="input lab-level" aria-label="Classes" value={level} onChange={(e) => setLevel(e.target.value)}><option value="">All classes</option>{Object.entries(LEVELS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>
       </div>
       <div className="tpl-grid">
-        {AREAS[area].map((s) => (
+        {!AREAS[area].some((s) => suits(s.subject, level)) && <p className="muted">Nothing in {area} for these classes yet. Try another subject.</p>}
+        {AREAS[area].filter((s) => suits(s.subject, level)).map((s) => (
           <button key={s.id} className="tpl" onClick={() => onSim(s)} data-testid={`sim-${s.id}`}>
             <span className="mpic"><svg viewBox="0 0 1000 600" width="100%" aria-hidden="true" dangerouslySetInnerHTML={{ __html: s.draw(simParams(s), area === 'Chemistry' ? 6 : 0.7) }} /></span>
             <b>{s.name}</b><span>{s.subject}</span>

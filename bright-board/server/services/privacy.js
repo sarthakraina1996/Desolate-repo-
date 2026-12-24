@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { AppError } from './accounts.js';
 import { tx, now, later } from '../db.js';
-import { blobFile, dropBlobs, dropAssignments, dropWork } from '../blobs.js';
+import { versionFile, thinVersions, dropBlobs, dropAssignments, dropWork } from '../blobs.js';
 
 const DAY = 864e5;
 const fail = (status, code, message) => { throw new AppError(status, code, message); };
@@ -28,7 +28,7 @@ export const DATA_MAP = [
   { group: 'Sign-in', holds: 'One-time codes and half-finished sign-ins', tables: ['email_codes', 'oidc_flows', 'cloud_flows'], keep: '1 day', erase: 'Deleted' },
   { group: 'Account', holds: 'Requests to join: name, email address and note', tables: ['access_requests'], keep: '90 days after the answer', erase: 'Deleted' },
   { group: 'Account', holds: 'Screen size and layout for each display', tables: ['display_profiles'], keep: 'While the account exists', erase: 'Deleted' },
-  { group: 'Boards', holds: 'Boards saved on this server, every saved version, who saved it, who may open it', tables: ['boards', 'board_versions', 'board_grants'], keep: 'Until the owner deletes the board; its files go within the hour', erase: 'The person’s boards are deleted, or first moved to someone else' },
+  { group: 'Boards', holds: 'Boards saved on this server, every saved version, who saved it, who may open it', tables: ['boards', 'board_versions', 'board_media', 'board_grants'], keep: 'Until the owner deletes the board; its files go within the hour', erase: 'The person’s boards are deleted, or first moved to someone else' },
   { group: 'Boards', holds: 'Text of boards approved for Astra’s library', tables: ['astra_library', 'astra_passages', 'astra_passages_fts'], keep: 'While the board is in the library', erase: 'Deleted with the board' },
   { group: 'Live sessions', holds: 'Sessions: title, times, host, co-hosts, links', tables: ['live_sessions', 'live_cohosts', 'live_links', 'live_removals'], keep: 'Kept for the organisation', erase: 'Kept without the name; sessions still to come are closed' },
   { group: 'Live sessions', holds: 'Names guests typed', tables: ['live_guests'], keep: '{keepAttendanceDays}', erase: 'Not linked to an account' },
@@ -53,8 +53,8 @@ export const DATA_MAP = [
 
 // ---------- files behind deleted boards ----------
 function dropBoardRows(db, tenantId, id) {
-  const shas = db.prepare('SELECT DISTINCT sha256 FROM board_versions WHERE tenant_id = ? AND board_id = ?').all(tenantId, id).map((r) => r.sha256);
-  for (const t of ['astra_passages', 'astra_library', 'board_grants', 'board_versions']) db.prepare(`DELETE FROM ${t} WHERE tenant_id = ? AND board_id = ?`).run(tenantId, id);
+  const shas = db.prepare('SELECT sha256 FROM board_versions WHERE tenant_id = ?1 AND board_id = ?2 UNION SELECT sha256 FROM board_media WHERE tenant_id = ?1 AND board_id = ?2').all(tenantId, id).map((r) => r.sha256);
+  for (const t of ['astra_passages', 'astra_library', 'board_grants', 'board_media', 'board_versions']) db.prepare(`DELETE FROM ${t} WHERE tenant_id = ? AND board_id = ?`).run(tenantId, id);
   db.prepare('DELETE FROM boards WHERE tenant_id = ? AND id = ?').run(tenantId, id);
   return shas;
 }
@@ -167,7 +167,7 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
   // .brightboard file. Works in a paused organisation too: people can always take their work.
   async function sendExport(u, res, { boards = true } = {}) {
     const data = dataOf(u);
-    const files = !boards ? [] : db.prepare(`SELECT b.id, b.title, v.sha256 FROM boards b JOIN board_versions v ON v.tenant_id = b.tenant_id AND v.board_id = b.id AND v.version = b.head_version
+    const files = !boards ? [] : db.prepare(`SELECT b.id, b.title, v.sha256, v.version FROM boards b JOIN board_versions v ON v.tenant_id = b.tenant_id AND v.board_id = b.id AND v.version = b.head_version
       WHERE b.tenant_id = ? AND b.owner_id = ? AND b.deleted_at IS NULL ORDER BY b.created_at`).all(u.tenant_id, u.id).map((b) => ({ ...b, dir: 'boards' }));
     if (boards) {
       for (const h of db.prepare('SELECT a.data, s.number, s.sha256 FROM assignment_submissions s JOIN assignments a ON a.tenant_id = s.tenant_id AND a.id = s.assignment_id WHERE s.tenant_id = ? AND s.user_id = ? AND s.sha256 IS NOT NULL ORDER BY s.handed_in_at').all(u.tenant_id, u.id)) files.push({ title: `${json(h.data).title} ${h.number}`, sha256: h.sha256, dir: 'handed in' });
@@ -185,10 +185,11 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
       const base = b.title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim().slice(0, 80) || 'Board';
       let name = `${b.dir}/${base}`; for (let i = 2; used.has(name.toLowerCase()); i += 1) name = `${b.dir}/${base} (${i})`;
       used.add(name.toLowerCase());
-      const file = blobFile(config.dataDir, u.tenant_id, b.sha256);
-      if (!fs.existsSync(file)) { missing.push(b.title); continue; }
+      const kept = versionFile(db, config.dataDir, { tenantId: u.tenant_id, boardId: b.id || '', version: b.version || 0, sha: b.sha256 });
+      if (!kept) { missing.push(b.title); continue; }
       const entry = new ZipPassThrough(`${name}.brightboard`); zip.add(entry);
-      for await (const chunk of fs.createReadStream(file, { highWaterMark: 1 << 20 })) { if (gone) break; entry.push(new Uint8Array(chunk)); await room(); }
+      if (kept.bytes) { entry.push(kept.bytes()); await room(); }
+      else for await (const chunk of fs.createReadStream(kept.file, { highWaterMark: 1 << 20 })) { if (gone) break; entry.push(new Uint8Array(chunk)); await room(); }
       entry.push(new Uint8Array(0), true);
     }
     if (missing.length) { const m = new ZipDeflate('not included.txt'); zip.add(m); m.push(strToU8(`These boards could not be read on the server:\r\n${missing.join('\r\n')}\r\n`), true); }
@@ -240,6 +241,7 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
       const shas = tx(db, () => dropBoardRows(db, b.t, b.id));
       out.boards += 1; out.files += dropBlobs(db, config.dataDir, b.t, shas);
     }
+    for (const b of db.prepare('SELECT tenant_id t, board_id id FROM board_versions GROUP BY 1, 2 HAVING COUNT(*) > 20').all()) thinVersions(db, config.dataDir, b.t, b.id);
     tx(db, () => {
       run('DELETE FROM email_codes WHERE expires_at < ?', old(1));
       run('DELETE FROM oidc_flows WHERE expires_at < ?', old(1));

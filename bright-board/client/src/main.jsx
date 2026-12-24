@@ -13,6 +13,7 @@ import './styles/prep.css';
 import './styles/maths.css';
 import './styles/blocks.css';
 import './styles/files.css';
+import './styles/class.css';
 import './styles/groups.css';
 import './styles/start.css';
 import './styles/screens.css';

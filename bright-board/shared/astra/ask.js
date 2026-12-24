@@ -5,7 +5,7 @@ import { validate } from './schema.js';
 import { TOOLS, COMMANDS, LANGUAGES, replySchema, registryManual } from './registry.js';
 import { chunk, rank, select } from './retrieval.js';
 
-const PANE_KINDS = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim'];
+const PANE_KINDS = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim', 'game'];
 const MAX_TEXT = 400_000;
 
 const REQUEST = {
