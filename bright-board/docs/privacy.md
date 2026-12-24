@@ -19,7 +19,7 @@ that nobody has described.
 Nothing is sent to BrainADZ Live. There is no tracking, no advertising and no usage reporting. Files
 to help support are made only when an administrator presses the button, and hold no names, addresses,
 boards or messages. Customer data is not used to train a model. Astra’s built-in AI learned only from
-phrases we wrote; it runs in the browser, and keeps and learns nothing from what is typed.
+phrases we wrote; it runs in the browser or on your own server, and keeps and learns nothing from what is typed.
 
 Other services see something only when someone turned them on: Google or Microsoft for sign-in and
 drives, the mail server, a connected school or business system, a speech server, a model server, and

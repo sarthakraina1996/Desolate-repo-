@@ -421,7 +421,8 @@ examples: "start a 5 minute timer", "make groups of 4", "show the periodic table
 "graph paper", "15% of 240", "table of 7", "solve 2x + 3 = 11", "photosynthesis kya hai", "make 5 questions from this
 page", "page ka summary do", "close the timer". If Astra is not sure what you mean, it shows buttons to choose from.
 
-This works without a connected model, on this device. It opens the screens to record, go live, give homework or save,
+This works without a connected model. Tools, sums and meanings are worked out on this device. With an organisation
+account, a summary, a quiz or an answer from the page is made on your own Bright Board server. It opens the screens to record, go live, give homework or save,
 but you press Start or Send yourself. It does not delete anything. The meaning of a school word comes from Bright
 Board's own word list: check it against your textbook. Read quiz questions before you use them. Translating and
 rewriting need a connected model.
@@ -470,6 +471,6 @@ are on their page in Members.
 
 Astra's model runs on a server your organisation controls: on this Bright Board server or on your
 organisation's network. No paid AI service is used. If no model is connected, Astra's
-built-in AI works on this device and sends nothing. It opens tools, finds passages, and drafts a summary or a quiz
-from the page. Astra never sends messages, records, broadcasts, deletes, grants access or
+built-in AI opens tools, finds passages, and drafts a summary or a quiz from the page. It runs on this device or on
+your own Bright Board server, and nowhere else. Astra never sends messages, records, broadcasts, deletes, grants access or
 uploads files. Anything Astra adds to the board is shown first and can be undone.

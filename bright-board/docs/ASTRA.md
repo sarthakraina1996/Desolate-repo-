@@ -28,7 +28,8 @@ never makes up an answer.
 Bright Board has a small model of its own, on every edition, with or without the language model above. It was
 trained here from nothing for one job: to tell which of 69 things a person wants from a short sentence in
 English, Hinglish or Hindi. It runs in the browser, needs no connection once the page has loaded, and sends
-nothing anywhere.
+nothing anywhere. The drafts in the last row of the table are made in the browser on the device and Claude editions,
+and on your own Bright Board server for people signed in to one, so those need the connection.
 
 | Part | File |
 | --- | --- |
