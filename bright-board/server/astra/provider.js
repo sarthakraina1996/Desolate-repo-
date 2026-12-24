@@ -39,7 +39,7 @@ export const LOCALITY_LABEL = {
 
 export function createProvider(cfg, { fetchImpl = fetch } = {}) {
   if (!cfg?.url) {
-    return { kind: 'none', async status() { return { state: 'off', message: 'No Astra model is connected. Astra can still find and cite passages.' }; }, async chat() { throw new Error('no_model'); } };
+    return { kind: 'none', async status() { return { state: 'off', message: 'No Astra model is connected. Astra’s built-in AI opens tools, makes short summaries and quizzes from the page and gives the meaning of school words; translating and rewriting need a model.' }; }, async chat() { throw new Error('no_model'); } };
   }
   const base = cfg.url.replace(/\/+$/, '').replace(/\/v1$/, '');
   const headers = { 'content-type': 'application/json', ...(cfg.key ? { authorization: `Bearer ${cfg.key}` } : {}) };

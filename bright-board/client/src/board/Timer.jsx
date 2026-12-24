@@ -12,12 +12,13 @@ function chime() {
 }
 const face = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-export default function Timer({ onClose, onDone }) {
-  const [up, setUp] = useState(false); // a stopwatch
+// start: { s, up } when it was asked for in words: it runs at once.
+export default function Timer({ start, onClose, onDone }) {
+  const [up, setUp] = useState(!!start?.up); // a stopwatch
   const [big, setBig] = useState(false);
-  const [total, setTotal] = useState(300);
-  const [end, setEnd] = useState(null); // clock time it reaches zero; for the stopwatch, clock time it began
-  const [left, setLeft] = useState(300);
+  const [total, setTotal] = useState(start?.s || 300);
+  const [end, setEnd] = useState(() => (start?.up ? Date.now() : start?.s ? Date.now() + start.s * 1000 : null)); // clock time it reaches zero; for the stopwatch, clock time it began
+  const [left, setLeft] = useState(start?.up ? 0 : start?.s || 300);
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {

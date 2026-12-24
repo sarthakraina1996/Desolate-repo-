@@ -18,11 +18,12 @@ import { OcrItem } from './OcrItem.jsx';
 import { ocrTarget } from './ocr.js';
 import { MathsItem } from './MathsItem.jsx';
 import { mathsAsk } from './mathsAsk.js';
+import { loadBrain, workOut, meaning, TALK } from './brain.js';
 import { ALONE, CLAUDE, DEVICE } from '../edition.js';
 import { DictateButton, ReadAloud } from '../voice/Voice.jsx';
 
 const COMMANDS = [
-  ['ask', 'Ask', 'Ask about this scope…'],
+  ['ask', 'Ask', 'Ask, or say what you need…'],
   ['explain', 'Explain', 'Anything to focus on? (optional)'],
   ['summarise', 'Summarise', 'Anything to focus on? (optional)'],
   ['simplify', 'Simplify', 'For whom? For example “Class 6” (optional)'],
@@ -53,7 +54,7 @@ export function useAstraStatus(open, refresh = 0) {
 
 const SHORT = matchMedia('(max-height: 700px)');
 
-export default function AstraPanel({ owner, board, store, activePane, frameFor, fitPage, visibleIds, onClose, toast, initial }) {
+export default function AstraPanel({ owner, board, store, activePane, frameFor, fitPage, visibleIds, onClose, toast, initial, act }) {
   const { go } = useRouter();
   const selection = useSelection();
   const [scope, setScope] = useState(initial?.scope || 'page');
@@ -67,12 +68,13 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
   const [items, setItems] = useState([]);
   const list = useRef(null);
   const n = useRef(0);
-  // On a short screen the choices fold after the first question, so answers have room.
+  // Words are enough, so what Astra reads and the list of commands stay folded until they are asked for.
+  // On a short screen they fold again after each question, so that answers have room.
   const [short, setShort] = useState(SHORT.matches);
   const [choosing, setChoosing] = useState(false);
   useEffect(() => { const on = () => setShort(SHORT.matches); SHORT.addEventListener('change', on); return () => SHORT.removeEventListener('change', on); }, []);
-  useEffect(() => { setChoosing(false); }, [items.length]);
-  const folded = short && items.length > 0 && !choosing;
+  useEffect(() => { if (short) setChoosing(false); }, [items.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const folded = !choosing;
   // Once there is an answer, the choices keep to one line each and scroll sideways; what is chosen stays in view.
   const choices = useRef(null);
   useEffect(() => {
@@ -128,13 +130,68 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
   async function send() {
     if (!canSend) return;
     if (web) return prepareWeb();
-    const id = ++n.current;
-    const asked = { id, command, label: cmd[1], scope, scopeText: label, prompt: prompt.trim(), language };
+    if (command === 'ask' && !['library', 'help'].includes(scope)) return tell(prompt.trim());
+    if (folded && command !== 'ask') setTimeout(() => setCommand('ask')); // its button cannot be seen, so it is for one time
+    return run(command, prompt.trim());
+  }
+
+  // Said in plain words: the built-in AI finds out what is wanted, and it is done, answered or offered.
+  const modelReady = model?.state === 'ready';
+  const put = (it) => setItems((x) => [...x, it]);
+  async function tell(words) {
+    let plan = null;
+    setBusy(true);
+    try { plan = await loadBrain().then((understand) => understand(words)); } catch { /* the question is asked as it always was */ } finally { setBusy(false); }
+    if (!plan) return run('ask', words);
+    const { kind, d } = plan;
+    if (plan.sure) return follow(kind, d, words, plan);
+    // Not sure: with a model connected the words go to it as a question; without one, say so and offer.
+    if (modelReady && !(plan.maybe && plan.choices.length)) return run('ask', words);
+    if (plan.maybe && plan.choices.length) { put({ id: ++n.current, kind: 'told', prompt: words, say: 'I am not sure what you mean. Is it one of these?', choices: plan.choices, question: true }); setPrompt(''); return undefined; }
+    return run('ask', words, { choices: plan.choices });
+  }
+  async function follow(kind, d, words, plan = null) {
+    const id = ++n.current, asked = { id, command: 'ask', label: 'Ask', scope, scopeText: label, prompt: words, language };
+    const own = async (make) => { setBusy(true); try { const r = await make(); if (r) { put({ ...asked, scopeText: 'Built-in AI', result: r, choices: plan?.p > 0.7 ? null : plan?.choices }); setPrompt(''); } return r; } catch { return null; } finally { setBusy(false); } };
+    if (kind in TALK && !(kind === 'none' && modelReady)) { put({ id, kind: 'told', prompt: words, say: TALK[kind], examples: kind !== 'none' }); setPrompt(''); return undefined; }
+    if (kind === 'calc') return (await own(() => workOut(d, { board, activePane }))) || run('ask', words);
+    if (kind === 'define') {
+      // A model reads the page for it; on a page that says nothing about it, the word list answers.
+      if (modelReady) return run('ask', words, { instead: () => meaning(d, { board, activePane }) });
+      return (await own(() => meaning(d, { board, activePane }))) || run('ask', words);
+    }
+    if (kind === 'solve' || kind === 'check' || kind === 'graph') {
+      if (kind === 'graph' && !d.maths) return done(kind, d, words, plan);
+      return run(kind === 'check' ? 'verify' : kind, d.maths || '', { said: words });
+    }
+    if (kind === 'help') return run('ask', words, { scope: 'help' });
+    // Beside an experiment, a model or a game, "this page" means the writing on the board too.
+    const wide = scope === 'page' && ['sim', 'model', 'game'].includes(activePane?.type) ? 'board' : scope;
+    if (kind === 'question' || kind === 'none') return run('ask', words, { scope: wide });
+    if (kind === 'find') return run('search', d.words, { scope: wide });
+    if (kind === 'read') { if (ocr) { readText(); setPrompt(''); } else put({ id, kind: 'told', prompt: words, say: 'There is no handwriting, picture or scan on this page to read.' }); return undefined; }
+    if (['summarise', 'explain', 'simplify', 'diagram', 'quiz', 'translate'].includes(kind)) return run(kind, words, { language: kind === 'translate' ? d.language : undefined, clear: true, scope: wide });
+    return done(kind, d, words, plan);
+  }
+  // A tool on the board. What was opened is said here, with what else it could have been.
+  async function done(kind, d, words, plan) {
+    const id = ++n.current, { KINDS } = await import('@shared/brain/plan.js'), name = KINDS[kind].label(d);
+    let r;
+    try { r = await act?.(kind, d); } catch (e) { r = { why: e.message }; }
+    put({ id, kind: 'told', prompt: words, say: r?.ok ? r.say || name : r?.why || 'That cannot be done on this board.', ok: !!r?.ok, choices: (plan?.p > 0.7 ? [] : plan?.choices || []).filter((c) => c.kind !== kind).slice(0, 2), other: true });
+    setPrompt('');
+  }
+
+  async function run(command, words, { said = null, scope: at = scope, language: lang = language, instead = null, choices = null, clear = false } = {}) {
+    const id = ++n.current, c = COMMANDS.find((x) => x[0] === command), help = at === 'help';
+    const label = help ? 'Bright Board help' : scopeLabel(at, activePane, selection);
+    const asked = { id, command, label: c[1], scope: at, scopeText: label, prompt: said || words, language: lang, choices };
     if (MATHS.has(command)) {
       setBusy(true);
       try {
-        setItems((x) => [...x, { ...asked, kind: 'maths', scopeText: prompt.trim() ? 'What you typed' : label }]);
-        const maths = await mathsAsk(command, prompt.trim(), { board, activePane, scope, selection });
+        setItems((x) => [...x, { ...asked, kind: 'maths', scopeText: words ? 'What you typed' : label }]);
+        if (said) setPrompt('');
+        const maths = await mathsAsk(command, words, { board, activePane, scope, selection });
         setItems((x) => x.map((it) => (it.id === id ? { ...it, maths } : it)));
       } catch (e) {
         setItems((x) => x.map((it) => (it.id === id ? { ...it, error: e.message } : it)));
@@ -143,10 +200,11 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
     }
     setBusy(true);
     try {
-      const { panes, sources, skipped } = await collect(store, board, activePane, scope, selection);
-      const r = await apiPost('/api/astra/ask', { command, prompt: prompt.trim(), language, scope: { kind: scope, label }, panes, sources, requestId: `r${Date.now()}-${id}` });
+      const { panes, sources, skipped } = await collect(store, board, activePane, at, selection);
+      let r = await apiPost('/api/astra/ask', { command, prompt: words, language: lang, scope: { kind: at, label }, panes, sources, requestId: `r${Date.now()}-${id}` });
+      if (r.mode === 'empty' && instead) r = (await instead().catch(() => null)) || r;
       setItems((x) => [...x, { ...asked, result: r, skipped }]);
-      if (NEEDS_PROMPT.has(command)) setPrompt('');
+      if (clear || NEEDS_PROMPT.has(command)) setPrompt('');
     } catch (e) {
       setItems((x) => [...x, { ...asked, error: e.message || 'Astra could not answer.' }]);
     } finally { setBusy(false); }
@@ -185,7 +243,9 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
           <div className="notice warn"><Icon name="warning" size={20} /><span>{denied.message}</span></div>
         ) : !items.length && (
           <div className="astra-empty">
-            <p><b>Ask about what is on your board.</b> Astra reads only the scope you choose below, cites where each part of an answer comes from, and shows anything it would add before you add it.</p>
+            <p><b>Say what you need, in your own words.</b> English, Hindi or Hinglish.</p>
+            <Examples onTry={(t) => tell(t)} />
+            <p>Astra reads only this page, unless you choose something else below. It says where each part of an answer comes from, and shows anything it would add before you add it.</p>
             {model && model.state !== 'ready' && <p className="muted" data-testid="astra-no-model">{model.message}{!ALONE && ' An administrator can connect a self-hosted model (see docs/ASTRA.md).'}</p>}
             <p className="muted">Handwriting, pictures and scans are read only when you choose Read and check the result. {CLAUDE ? 'Answers come from Claude and use your own Claude plan; only the scope you choose is sent. Web sends only a query you approve.' : DEVICE ? 'Nothing you ask here leaves this device.' : 'Library searches saved boards on your organisation’s server; Web sends only a public query you approve to Google.'}</p>
           </div>
@@ -193,9 +253,10 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
         {items.map((it) => (it.kind === 'prep' ? <PrepItem key={it.id} prepId={it.prepId} board={board} store={store} activePane={activePane} frameFor={frameFor} fitPage={fitPage} toast={toast} />
           : it.kind === 'ocr' ? <OcrItem key={it.id} item={{ ...it, kind: it.ocrKind }} board={board} store={store} />
           : it.kind === 'maths' ? <MathsItem key={it.id} item={it} board={board} store={store} activePane={activePane} frameFor={frameFor} toast={toast} asked={<AskedLine item={it} />} Preview={Preview} />
+          : it.kind === 'told' ? <Told key={it.id} item={it} onPick={(c) => follow(c.kind, c.d, it.prompt)} onTry={(t) => tell(t)} onQuestion={() => run('ask', it.prompt)} />
           : it.kind === 'web'
           ? <WebItem key={it.id} item={it} board={board} store={store} activePane={activePane} frameFor={frameFor} toast={toast} />
-          : <Answer key={it.id} item={it} board={board} store={store} frameFor={frameFor} fitPage={fitPage} goTo={goTo} toast={toast} />))}
+          : <Answer key={it.id} item={it} board={board} store={store} frameFor={frameFor} fitPage={fitPage} goTo={goTo} toast={toast} onPick={(c) => follow(c.kind, c.d, it.prompt)} />))}
         {busy && <div className="astra-busy" role="status"><span className="spinner" aria-hidden="true" />{web ? 'Preparing a public query…' : MATHS.has(command) ? 'Working it out…' : command === 'search' ? 'Finding passages…' : 'Astra is reading…'}</div>}
       </div>
       {!denied && (
@@ -208,7 +269,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
                 onClick={() => setScope(k)}>{l}</button>
             ))}
           </div>}
-          <p className="astra-reads" data-testid="astra-scope-label"><Icon name={web ? 'web' : 'search'} size={16} />Astra reads: <b>{label}</b>{folded && <button className="linkbtn" onClick={() => setChoosing(true)} data-testid="astra-change" title="Change what Astra reads and does">{web ? 'Change' : `${cmd[1]} · Change`}</button>}</p>
+          <p className="astra-reads" data-testid="astra-scope-label"><Icon name={web ? 'web' : 'search'} size={16} />Astra reads: <b>{label}</b><button className="linkbtn" aria-expanded={choosing} onClick={() => setChoosing(!choosing)} data-testid="astra-change" title="What Astra reads, and its commands">{choosing ? 'Fewer choices' : 'More choices'}</button></p>
           {ocr && (
             <button className="linkbtn astra-ocr" onClick={readText} data-testid="astra-ocr" title="Recognise text on this device. You check it before Astra uses it.">
               <Icon name="text" size={16} />Read {ocr.kind === 'handwriting' ? 'handwriting on' : ocr.kind === 'picture' ? 'text in' : 'scanned text on'} {ocr.label}
@@ -244,14 +305,14 @@ function ModelChip({ status }) {
   if (!m) return <span className="astra-model muted" data-testid="astra-model">Checking…</span>;
   const ready = m.state === 'ready';
   return (
-    <span className={`astra-model ${ready ? 'ok' : 'off'}`} data-testid="astra-model" title={ready ? (CLAUDE ? 'Answers come from Claude. Only the scope you choose is sent.' : `${m.where}. Board content stays there.`) : m.message}>
-      <span className="dot" aria-hidden="true" />{ready ? m.where : m.state === 'off' ? 'No model connected' : m.state === 'blocked' ? 'Model blocked' : 'Model unavailable'}
+    <span className={`astra-model ${ready || m.state === 'off' ? 'ok' : 'off'}`} data-testid="astra-model" title={ready ? (CLAUDE ? 'Answers come from Claude. Only the scope you choose is sent.' : `${m.where}. Board content stays there.`) : m.message}>
+      <span className="dot" aria-hidden="true" />{ready ? m.where : m.state === 'off' ? 'Built-in AI' : m.state === 'blocked' ? 'Model blocked' : 'Model unavailable'}
     </span>
   );
 }
 
 // An answer with citation chips; [c1] markers become buttons that lead to the source.
-function Answer({ item, board, store, frameFor, fitPage, goTo, toast }) {
+function Answer({ item, board, store, frameFor, fitPage, goTo, toast, onPick }) {
   const r = item.result;
   const byId = useMemo(() => new Map((r?.sources || []).map((s) => [s.id, s])), [r]);
   const [open, setOpen] = useState(false);
@@ -264,6 +325,7 @@ function Answer({ item, board, store, frameFor, fitPage, goTo, toast }) {
     );
   }
   const cited = r.cited.map((id) => byId.get(id)).filter(Boolean);
+  const also = [...(r.more || []), ...(item.choices || [])].filter((c, i, a) => a.findIndex((x) => x.label === c.label) === i);
   const others = r.sources.filter((s) => !r.cited.includes(s.id));
   const parts = String(r.answer).split(/(\[c\d{1,3}\])/g);
   return (
@@ -296,7 +358,26 @@ function Answer({ item, board, store, frameFor, fitPage, goTo, toast }) {
           {open && others.map((s) => <Source key={s.id} s={s} goTo={goTo} />)}
         </div>
       )}
+      {r.from && <p className="astra-meta">{r.from}</p>}
+      {also.length > 0 && <Choices list={also} onPick={onPick} />}
+      {(r.mode === 'basic' || r.mode === 'own') && <p className="astra-meta">Built-in AI, on {ALONE || r.mode === 'own' ? 'this device' : 'your Bright Board server'}.</p>}
       {r.model?.state === 'ready' && <p className="astra-meta">{r.model.where}{r.model.ms ? ` · ${(r.model.ms / 1000).toFixed(1)} s` : ''}</p>}
+    </article>
+  );
+}
+
+// What the built-in AI did or says, with what else it could be.
+const EXAMPLES = ['Start a 5 minute timer', 'Show the pendulum experiment', 'What is osmosis?', 'Make 5 questions from this page', '15% of 240', 'Page ka summary do'];
+const Choices = ({ list, onPick, name = 'You can also' }) => <div className="astra-choices" role="group" aria-label={name}>{list.map((c) => <button key={c.label} className="btn" onClick={() => onPick(c)}>{c.label}</button>)}</div>;
+const Examples = ({ onTry }) => <div className="astra-choices" role="group" aria-label="Try one of these">{EXAMPLES.map((t) => <button key={t} className="btn" onClick={() => onTry(t)}>{t}</button>)}</div>;
+function Told({ item, onPick, onTry, onQuestion }) {
+  return (
+    <article className="astra-item" data-testid="astra-told" data-ok={item.ok ? 'yes' : undefined}>
+      <p className="astra-asked"><q>{item.prompt}</q></p>
+      <p className="astra-say">{item.ok && <Icon name="check" size={20} />}{item.say}</p>
+      {item.choices?.length > 0 && <>{item.other && <p className="astra-meta">Not that?</p>}<Choices list={item.choices} onPick={onPick} name="Which one" /></>}
+      {item.question && <button className="linkbtn" onClick={onQuestion}>None of these: look on my page</button>}
+      {item.examples && <Examples onTry={onTry} />}
     </article>
   );
 }

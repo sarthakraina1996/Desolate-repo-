@@ -36,7 +36,7 @@ try {
   let teacher; let opticsPath;
   const errors = [];
   const astra = () => teacher.locator('.astra-panel');
-  const openAstra = async () => { if (!(await astra().isVisible())) await teacher.getByTestId('open-astra').click(); await astra().waitFor(); };
+  const openAstra = async () => { if (!(await astra().isVisible())) { await teacher.getByTestId('open-astra').click(); await teacher.getByTestId('astra-change').click(); } await astra().waitFor(); };
 
   await step('A teacher saves a board with a textbook PDF to the organisation', async () => {
     ({ page: teacher } = await teacherPage(srv, browser, { viewport: { width: 1440, height: 900 }, saveTo: 'organisation' }));
@@ -84,7 +84,7 @@ try {
     const { page: ravi, ctx } = await memberPage(srv, browser, { email: 'ravi@e2e.test', displayName: 'Ravi Kumar', memberId: 'T-0002', role: 'teacher', saveTo: 'organisation' });
     await ravi.getByRole('button', { name: /New board/ }).click();
     await ravi.waitForURL(/\/board\//);
-    await ravi.getByTestId('open-astra').click();
+    await ravi.getByTestId('open-astra').click(); await ravi.getByTestId('astra-change').click();
     await ravi.getByTestId('astra-scope-library').click();
     await ravi.getByTestId('astra-library-bar').filter({ hasText: '0 boards you can open are in the library.' }).waitFor();
     await ravi.getByTestId('astra-cmd-search').click();

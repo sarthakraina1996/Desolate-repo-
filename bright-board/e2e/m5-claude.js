@@ -115,7 +115,7 @@ try {
   });
 
   await step('Astra asks Claude with the chosen scope, and its citation and proposal are checked', async () => {
-    await a.f.getByTestId('open-astra').click();
+    await a.f.getByTestId('open-astra').click(); await a.f.getByTestId('astra-change').click();
     await a.f.getByTestId('astra-model').filter({ hasText: 'Claude' }).waitFor();
     assert.equal(await a.f.getByTestId('astra-scope-library').count(), 0);
     await a.f.getByTestId('astra-scope-board').click();
@@ -225,7 +225,7 @@ try {
     await c.f.getByText('stored privately on this device').waitFor();
     await c.f.locator('input[type=file][multiple]').first().setInputFiles(path.join(out, 'm5-copy.brightboard.zip'));
     await c.f.locator('.pane', { hasText: 'Prism.png' }).first().waitFor();
-    await c.f.getByTestId('open-astra').click();
+    await c.f.getByTestId('open-astra').click(); await c.f.getByTestId('astra-change').click();
     await c.f.getByTestId('astra-scope-board').click();
     assert.equal(await c.f.getByTestId('astra-mic').count(), 0);
     await c.f.getByTestId('astra-cmd-search').click();

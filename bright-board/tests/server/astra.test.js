@@ -176,9 +176,12 @@ test('a model that fails or is missing still leaves cited passages, and the audi
   try {
     const { c: o } = await makeOwner(none, 'none-org', 'owner@none.test', 'Nia');
     assert.equal((await o.get('/api/astra/status')).data.model.state, 'off');
-    const x = (await o.post('/api/astra/ask', { command: 'explain', scope: { kind: 'page' }, panes: PANES, sources: SOURCES, prompt: 'lens' })).data;
+    const x = (await o.post('/api/astra/ask', { command: 'translate', scope: { kind: 'page' }, panes: PANES, sources: SOURCES, prompt: 'lens' })).data;
     assert.equal(x.mode, 'no_model');
     assert.match(x.answer, /No Astra model is connected/);
+    const b = (await o.post('/api/astra/ask', { command: 'explain', scope: { kind: 'page' }, panes: PANES, sources: SOURCES, prompt: '' })).data;
+    assert.equal(b.mode, 'basic', 'the built-in AI gives the words to know');
+    assert.match(b.answer, /Refraction/);
   } finally { await none.close(); }
   const rows = srv.db.prepare("SELECT detail FROM audit_events WHERE action = 'astra.request'").all();
   assert.ok(rows.length >= 6);

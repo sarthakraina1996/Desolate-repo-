@@ -72,8 +72,8 @@ function Placing({ g, id, again }) {
     const cards = inside(p), full = !p.many && cards.length > 0, name = g.kind === 'order' ? `Place ${p.label}` : p.label;
     return (
       <button key={p.id} type="button" data-place={p.id} className={`g-place ${extra}${full ? ' full' : ''}${held && !full ? ' ready' : ''}`} aria-label={`${name}${cards.length ? `: ${cards.map((c) => c.text).join(', ')}` : ''}${g.kind === 'gaps' && !full ? ', empty' : ''}`} aria-disabled={full || !held} onClick={() => { if (held && !full) drop(held, p.id); }}>
-        {g.kind !== 'gaps' && <b>{p.label}</b>}
-        {(p.many || g.kind !== 'gaps') && <span className="g-in">{cards.map((c) => <i key={c.id}>{c.text}</i>)}</span>}
+        {g.kind !== 'gaps' && <b>{p.label}</b>}{' '}
+        {(p.many || g.kind !== 'gaps') && <span className="g-in">{cards.map((c) => <i key={c.id}>{c.text} </i>)}</span>}
         {g.kind === 'gaps' && (cards[0]?.text || <span aria-hidden="true">&nbsp;</span>)}
       </button>
     );

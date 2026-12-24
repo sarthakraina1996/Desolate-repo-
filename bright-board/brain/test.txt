@@ -1,0 +1,239 @@
+# Held back: written before the model was first trained, never learned from and never tuned on.
+== timer
+give the class seven minutes to finish the sums
+timer 2 min
+can i have a countdown of 45 seconds
+paanch minute ka timer chalu karo
+let's give them 15 mins
+== stopwatch
+i want to see how much time the race takes
+start the stopwatch now
+== names
+call out a random child
+i need a volunteer, you choose
+ek student choose karo
+पाठ पढ़ने के लिए किसी बच्चे को चुनो
+== groups
+arrange the students in groups of 5
+please form three teams
+hum 4 group banate hain
+random teams please
+== signs
+turn the traffic light to red
+show the whisper sign
+== noise
+check how loud the class is
+bachche bahut shor kar rahe hain
+== scores
+we need a scoreboard for the quiz teams
+points likhna hai do team ke
+== dice
+i want to roll a dice
+heads or tails toss
+== games
+let the kids play a sorting game
+start some game for revision
+flashcards kholo
+== lab
+take me to the physics lab
+biology ke experiment dikhao
+open maths activities lab
+== sim
+let us see refraction through a glass block
+run the food test practical
+pendulum wala experiment chalao
+show the periodic table
+i would like to teach place value with blocks
+== model3d
+can i see a cell in 3d
+insert a three d model of the earth
+== calculator
+where is my calculator, open it
+calculator chahiye mujhe
+== calc
+calculate 125 * 8
+how much is 20 percent of 850
+144/12
+999 plus 1 kitna hoga
+== solve
+find x if 5x - 4 = 21
+please solve 3y + 7 = 22
+x² - 9 = 0 hal karo
+== check
+have i solved this correctly
+check whether the working is right
+== graph
+sketch the curve y = 2x + 1
+i need the graph for cos x
+y = x^2 ka graph banao
+== equation
+let me add a maths formula to the page
+type a fraction
+== ruler
+bring the scale out
+i want to draw a line using a ruler
+== protractor
+open the protractor tool
+angle naapna hai mujhe
+== compass
+i need a compass to draw an arc
+== pen
+switch the ink to black
+i want a yellow pen
+laal rang se likhna hai
+== highlighter
+mark this in highlighter
+pick the highlighter
+== eraser
+wipe that word off
+mujhe duster do
+== shape
+put a big star on the board
+i need an arrow pointing right
+draw me a cylinder
+ek tribhuj bana do
+== text
+i would like to type some words
+add a title to the page
+== select
+let me drag this picture somewhere else
+pick up this shape and move it
+== laser
+i want to point with the laser
+== page_new
+start a clean page
+page add karo ek aur
+i need one more page
+== pages
+let me see every page of this board
+jump to the first page
+== background
+i want a blackboard
+turn on square lines
+page ko ruled kar do
+== split
+show the pdf and the board next to each other
+divide the screen in two
+== save
+please keep this board safe
+download the page as a picture
+share the file with another teacher
+== undo
+take back the last thing i did
+undo kar do
+== redo
+redo the last one
+== focus
+i only want to see the board
+remove the toolbar
+== keyboard
+is there a list of keyboard shortcuts
+== display
+take me to the settings
+make the buttons bigger
+== file
+bring in the chapter pdf
+excel sheet kholo
+i have slides on my computer, open them
+== image
+place a picture of mine on the page
+ek tasveer lagani hai
+== template
+start with a swot chart
+i want a lesson timeline template
+story map kholo
+== note
+stick a note that says test on monday
+put up a sticky
+== google
+look for pictures of the red fort
+can you google the human eye
+search the web for rainforest animals
+himalaya ke photo dikhao google par
+== cut
+crop out this question from the book
+is paragraph ko alag karo
+== dictate
+write down what i speak
+bolkar likhna hai mujhe
+== whiteboard
+i want a second board
+== lessonplan
+show what i planned for today
+prepare my next lesson
+== homework
+send some homework for tomorrow
+bachchon ko homework dena hai
+== vote
+ask the class a poll question
+voting karwao
+== rollcall
+mark who is present today
+attendance lagani hai
+== chat
+what are the students writing in chat
+== record
+please start recording my explanation
+class ki recording karni hai
+make a video of the board to send to parents
+== golive
+i want to teach live on youtube
+begin the online class
+live jana hai discord par
+== actions
+what tasks are pending
+== summarise
+give a short summary of the board
+write revision notes from this
+is chapter ke main points batao
+== quiz
+i want ten mcqs from this chapter
+test my students on fractions
+photosynthesis par 5 sawal banao
+make a short test
+== diagram
+turn these steps into a flowchart
+concept map of the water cycle
+== explain
+help me explain this paragraph
+ye page samjha do
+== translate
+change this to hindi
+can you give this in english
+== simplify
+the language is hard, make it simple
+isko aasan shabdon mein likho
+== read
+turn what i wrote by hand into typed text
+meri likhai padho
+== find
+search for the word enzyme in this pdf
+is page me mitochondria kahan hai
+== define
+what do you mean by inertia
+tell me the meaning of evaporation
+gurutvakarshan kya hai
+लोकतंत्र क्या है
+symbol of sodium
+== question
+why do leaves change colour in autumn
+when did india become free
+how do birds fly
+what is the difference between mass and weight
+== help
+how can i invite another teacher
+where do i find the recordings
+how to use the ruler
+background kaise badle
+== hello
+good morning
+bahut dhanyavaad
+== about
+what all can you help me with
+are you chatgpt
+== none
+what is the weather today
+write a poem about rain
+switch off the lights
+remove every student account
+gaana bajao

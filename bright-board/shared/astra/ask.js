@@ -4,6 +4,7 @@
 import { validate } from './schema.js';
 import { TOOLS, COMMANDS, LANGUAGES, replySchema, registryManual } from './registry.js';
 import { chunk, rank, select } from './retrieval.js';
+import { basicReply, quizFromWords } from './basic.js';
 
 const PANE_KINDS = ['board', 'pdf', 'image', 'workbook', 'document', 'slides', 'drawing', 'model', 'sim', 'game'];
 const MAX_TEXT = 400_000;
@@ -146,7 +147,7 @@ export function createAsk({ manual, chat, fail, contextChars, maxTokens, maxPass
     else {
       const own = !['help', 'library'].includes(body.scope.kind);
       const fits = readAll && all.length <= maxPassages && all.reduce((n, p) => n + p.text.length, 0) <= contextChars;
-      ({ selected, truncated } = select(all, query, { whole: own && (cmd.whole || fits), budget: contextChars, max: maxPassages }));
+      ({ selected, truncated } = select(all, query, { whole: own && (cmd.whole || fits || (cmdName === 'explain' && !String(body.prompt || '').trim())), budget: contextChars, max: maxPassages }));
     }
     const ids = selected.map((_, i) => `c${i + 1}`);
     const sources = selected.map((p, i) => ({ id: ids[i], pane: p.pane, kind: p.kind, page: p.page, range: p.range, label: p.label, quote: p.text.slice(0, 600), ...(p.board ? { board: p.board, boardTitle: p.boardTitle } : {}) }));
@@ -160,6 +161,13 @@ export function createAsk({ manual, chat, fail, contextChars, maxTokens, maxPass
       return result;
     };
 
+    // Without a model, or with nothing to read, Bright Board's own short drafts (basic.js): checked like a model's.
+    const basic = (made, extra = {}) => {
+      const actions = made.actions.filter((a) => !checkAction(a, { cmd, panes, ids, passages: selected }));
+      const c = made.citations.filter((id) => ids.includes(id));
+      return finish({ ...extra, mode: 'basic', answer: made.answer, cited: c, actions, notes: [...notes, ...made.notes] });
+    };
+    if (!all.length && cmdName === 'quiz') { const q = quizFromWords(String(body.prompt || ''), panes); if (q) return basic(q); }
     if (!all.length) {
       return finish({ mode: 'empty', answer: body.scope.kind === 'help' ? 'Bright Board help is not available on this server.'
         : fromLibrary ? 'Nothing in the library boards you can open matches those words.' : 'There is nothing Astra can read in this scope yet. Typed text, documents, PDF text and workbook cells are read directly; for handwriting, pictures and scans, use Read on the page first.' });
@@ -168,11 +176,13 @@ export function createAsk({ manual, chat, fail, contextChars, maxTokens, maxPass
       return finish({ mode: 'search', cited: ids, answer: selected.length ? `Found ${selected.length} matching passage${selected.length === 1 ? '' : 's'}.` : 'Nothing in this scope matches those words.' });
     }
     if (!selected.length) {
-      return finish({ mode: 'empty', answer: 'Nothing in this scope matches the question, so Astra has nothing to answer from. Try other words, or a wider scope.' });
+      return finish({ mode: 'empty', nothing: true, answer: 'Nothing in this scope matches the question, so Astra has nothing to answer from. Try other words, or a wider scope.' });
     }
 
     const st = await status();
     if (st.state !== 'ready') {
+      const made = basicReply(cmdName, { passages: selected, ids, panes, prompt: String(body.prompt || ''), onBoard: !fromLibrary && body.scope.kind !== 'help' });
+      if (made) return basic(made, { model: st });
       const found = rank(all, query).filter((p) => p.score > 0).length;
       return finish({ mode: 'no_model', model: st, cited: ids, answer: `${st.message || 'Astra’s model is not available.'} ${found ? 'These are the passages that match.' : ''}`.trim() });
     }

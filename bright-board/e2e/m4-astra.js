@@ -74,7 +74,7 @@ try {
   });
 
   await step('Astra shows where its model runs and what it will read before anything is asked', async () => {
-    await teacher.getByTestId('open-astra').click();
+    await teacher.getByTestId('open-astra').click(); await teacher.getByTestId('astra-change').click();
     astra = teacher.getByRole('complementary', { name: 'Astra' });
     await astra.getByTestId('astra-model').filter({ hasText: 'On this Bright Board server' }).waitFor();
     await teacher.locator('.pane', { hasText: 'Whiteboard' }).first().click({ position: { x: 300, y: 400 } });

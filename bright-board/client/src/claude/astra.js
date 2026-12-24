@@ -14,7 +14,7 @@ const HERE = DEVICE ? `# This edition
 Bright Board is running on this device alone, without an account or a server. Boards are kept only on this device, so save a copy of the ones you need: a lost or reset device takes them with it.
 Writing, shapes, text, templates, equations, graphs, the calculator, ruler, protractor and compass, 3D models, simulations, opening files and reading text from pictures all work here without a connection.
 Choose Save to keep a .brightboard copy in Downloads, or a page as PNG or SVG. Open it again with Open a file.
-Astra finds and cites passages here, and solves maths. Written answers need a model on an organisation's server. Nothing you ask leaves this device.
+Astra's built-in AI works here: it opens tools, solves maths, gives the meaning of school words, and makes short summaries and quizzes from your page. Translating and rewriting need a model on an organisation's server. Nothing you ask leaves this device.
 Live classes, recordings, attendance, breakout groups, people and permissions, shared boards, Google Drive and OneDrive, class lists and webhooks come with an organisation's Bright Board server: choose Connect or Sign in on the home page.
 ` : `# This edition
 Bright Board is running inside Claude, without a Bright Board server. Boards are kept on this device and, when Claude's storage is available, in this page's private storage, which other people who open the page cannot read.
@@ -34,9 +34,9 @@ const GONE = { not_granted: 'You have not allowed this page to ask Claude. Reloa
 const SAY = { rate_limited: 'Claude has too many requests or your usage limit is reached. Try again later.', refused: 'Claude declined this request.', session_expired: 'Sign in to Claude again, then retry.', prompt_too_large: 'That is too much to send at once. Choose a page or a selection.' };
 
 async function modelStatus() {
-  if (DEVICE) return { state: 'off', message: 'On this device Astra finds and cites passages and solves maths. Written answers need a model on your organisation’s server.' };
+  if (DEVICE) return { state: 'off', message: 'On this device Astra’s built-in AI opens tools, solves maths, gives the meaning of school words and makes short summaries and quizzes from your page. Translating and rewriting need a model on your organisation’s server.' };
   if (gone.size) return { state: 'unavailable', message: [...gone.values()][0] };
-  return (await soon('sample', 8000)) ? MODEL : { state: 'off', message: 'Claude cannot be asked from this view, so Astra finds and cites passages only.' };
+  return (await soon('sample', 8000)) ? MODEL : { state: 'off', message: 'Claude cannot be asked from this view, so Astra uses its built-in AI: it opens tools, solves maths, gives the meaning of school words and makes short summaries and quizzes from your page.' };
 }
 async function sampleOnce(input, opts) {
   const sample = await cap('sample');

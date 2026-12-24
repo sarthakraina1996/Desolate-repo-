@@ -405,6 +405,7 @@ export default function BoardScreen({ me, boardId, offline }) {
   // ---------- templates, notes and actions ----------
   const [dialog, setDialog] = useState(null); // 'templates' | 'actions'
   const [timer, setTimer] = useState(false);
+  const [groupWish, setGroupWish] = useState(null); // how many groups were asked for in words
   const [cards, setCards] = useState([]); // class tools that are out: names, groups, signs…
   const card_ = (k) => ({ label: CARDS[k][0], icon: CARDS[k][1], pressed: cards.includes(k), run: () => setCards((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k])) });
   const boardPaneInUse = () => (activePane?.type === 'board' ? activePane : visible.find((p) => p.type === 'board'));
@@ -969,6 +970,68 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Research', icon: 'web', run: () => openAstra({ scope: 'web' }) },
     ], note: 'Astra reads only what you choose, and shows what it would add first. ' + (CLAUDE ? 'Answers come from Claude and use your own Claude plan.' : DEVICE ? 'On this device it finds and cites passages; written answers need your organisation’s server.' : 'It runs on a server your organisation controls.') },
   ].filter(Boolean);
+  // What the built-in AI in Astra may do when it is told to in words: the same buttons as behind B, with what
+  // was read from the words filled in. It opens the screens for recording, going live, homework and sending;
+  // the teacher presses Start or Send there.
+  const act = async (kind, d) => {
+    const press = (...labels) => {
+      const it = groups.flatMap((g) => g.items).find((i) => i && labels.includes(i.label));
+      if (!it) return { why: ALONE ? 'That needs the full Bright Board server.' : 'That is not on this board.' };
+      if (it.disabled) return { why: it.hint || 'That cannot be used just now.' };
+      it.run(); return { ok: true };
+    };
+    const onPage = (fn) => { const p = boardPaneInUse(); if (!p) return { why: 'Add a whiteboard first: B, Insert, Whiteboard.' }; if (p.locked) return { why: `${p.title} is locked.` }; fn(p); return { ok: true }; };
+    const out = (k) => { setCards((c) => (c.includes(k) ? c : [...c, k])); return { ok: true }; };
+    const instrument = (k) => { const now = getKit(); return now[k] ? { ok: true } : onPage(() => takeOut(k)); };
+    const hold = (t) => onPage(() => { closeShapes(); setTool({ tool: t }); });
+    switch (kind) {
+      case 'timer': setTimer({ s: d.seconds || 0, n: Date.now() }); return { ok: true, say: d.seconds ? 'The timer is running.' : undefined };
+      case 'stopwatch': setTimer({ up: true, n: Date.now() }); return { ok: true, say: 'The stopwatch is running.' };
+      case 'groups': setGroupWish(d.n ? { n: d.n, by: d.size ? 'size' : 'groups', at: Date.now() } : null); return out('groups');
+      case 'names': case 'signs': case 'noise': case 'scores': case 'dice': return out(kind);
+      case 'games': if (d.game) { openReady.current(['game', d.game]); return { ok: true }; } return press('Games');
+      case 'lab': setDialog(`lab:${d.subject || 'Chemistry'}`); return { ok: true };
+      case 'sim': openReady.current(['sim', d.sim]); return { ok: true };
+      case 'model3d': return press('3D model');
+      case 'calculator': return press('Calculator');
+      case 'equation': return press('Equation');
+      case 'graph': return press('Graph');
+      case 'ruler': case 'protractor': case 'compass': return instrument(kind);
+      case 'pen': return onPage(() => { closeShapes(); setTool({ tool: 'pen', ...(d.colour ? { color: d.colour } : {}), ...(d.wider ? { width: Math.min(24, Math.max(1, tool.width + d.wider * 3)) } : {}) }); });
+      case 'highlighter': case 'eraser': case 'text': case 'select': case 'laser': return hold(kind);
+      case 'shape': {
+        if (!d.form) return press('Shapes');
+        const r = onPage(() => pickShape(d.form));
+        return r.ok ? { ok: true, say: `${FORMS[d.form].name}: draw it on the board, or tap to place one.` } : r;
+      }
+      case 'page_new': return onPage((p) => store.apply({ kind: 'page.add', pane: p.id, index: p.page + 1, page: { id: uid('pg'), background: p.pages[p.page].background, objects: [] } }));
+      case 'pages': {
+        if (!d.page && !d.end) return onPage((p) => openCard('pages', p.id));
+        const p = boardPaneInUse(), i = !p || d.end === 'first' ? 0 : d.end === 'last' ? p.pages.length - 1 : d.page - 1;
+        if (!p?.pages[i]) return { why: p ? `This board has ${p.pages.length} page${p.pages.length === 1 ? '' : 's'}.` : 'There is no whiteboard here.' };
+        store.change((b) => { b.panes.find((x) => x.id === p.id).page = i; });
+        return { ok: true, say: `This is page ${i + 1}.` };
+      }
+      case 'background': return d.paper ? onPage((p) => { const page = p.pages[p.page]; if (page.background !== d.paper) store.apply({ kind: 'page.background', pane: p.id, index: p.page, before: page.background, after: d.paper }); }) : onPage((p) => openCard('paper', p.id));
+      case 'undo': case 'redo': {
+        const p = [activePane, boardPaneInUse()].find((x) => x && (kind === 'undo' ? store.canUndo : store.canRedo)(x.id));
+        if (!p) return { why: `There is nothing to ${kind}.` };
+        store[kind](p.id); return { ok: true };
+      }
+      case 'focus': setFocus(true); return { ok: true };
+      case 'template': { const { templateById } = await import('@shared/templates.js'), t = d.template && templateById(d.template); if (!t) return press('Template'); return onPage(() => useTemplate(t)); }
+      case 'note': return onPage(() => addNote(d.words || 'Write here'));
+      case 'google': lookUp(d.words ? { words: d.words } : {}); return { ok: true };
+      case 'close': {
+        if (d.what === 'record' || d.what === 'live') return { why: d.what === 'record' ? 'Press the square in the recording bar at the top. I do not stop a recording myself.' : 'Press End at the top. I do not end a class or a stream myself.' };
+        if (['ruler', 'protractor', 'compass'].includes(d.what)) { if (getKit()[d.what]) takeOut(d.what); return { ok: true }; }
+        if (!d.what || d.what === 'timer') setTimer(false);
+        if (!d.what) setCards([]); else setCards((c) => c.filter((k) => k !== d.what));
+        return { ok: true };
+      }
+      default: return press(...({ split: ['Split'], save: ['Save', 'Save and share'], keyboard: ['Keyboard'], display: ['Display'], file: ['File'], image: ['Image'], cut: ['Cut out'], dictate: ['Dictate'], whiteboard: ['Whiteboard'], lessonplan: ['Lesson plan', 'Agenda'], homework: ['Homework'], vote: ['Quiz', 'Vote'], rollcall: ['Roll call'], chat: ['Chat'], record: ['Record'], golive: ['Go live'], actions: ['Actions'] }[kind] || []));
+    }
+  };
   const hand = u.profile?.writingHand || 'right';
 
   const people = liveId ? room.people.filter((p) => p.state === 'in') : [];
@@ -1173,8 +1236,8 @@ export default function BoardScreen({ me, boardId, offline }) {
         {liveId && room.groupBoard && <div className="group-visit"><GroupBoard room={room} toast={toast} onCopy={onGroupCopy} /></div>}
         {liveId && <CaptionBar room={room} media={media} addText={addCaptions} />}
         {liveId && media.screen && <div className="sharing-chip" role="status"><Icon name="screen" size={18} />You are sharing your screen<button className="linkbtn" onClick={media.stopScreen}>Stop</button></div>}
-        {cards.length > 0 && <ClassCards u={u} offline={offline} open={cards} low={timer} onClose={(k) => setCards((c) => c.filter((x) => x !== k))} onGroups={putGroups} />}
-        {timer && <Timer onClose={() => setTimer(false)} onDone={() => toast('Time is up')} />}
+        {cards.length > 0 && <ClassCards u={u} offline={offline} open={cards} low={timer} onClose={(k) => setCards((c) => c.filter((x) => x !== k))} onGroups={putGroups} wish={groupWish} />}
+        {timer && <Timer key={timer.n || 0} start={timer} onClose={() => setTimer(false)} onDone={() => toast('Time is up')} />}
       </main>
       {astra.open && !focus && (
         <AstraPanel owner={u.id} board={board} store={store} activePane={activePane} visibleIds={shownPanes.filter(Boolean).map((p) => p.id)} toast={toast}
@@ -1186,7 +1249,7 @@ export default function BoardScreen({ me, boardId, offline }) {
             setViews((vs) => ({ ...vs, [`${paneId}:${pageId}`]: v.zoom > 1 ? { x: 0, y: 0, zoom: 1 } : { ...v, y: Math.min(v.y, 24) } }));
           }}
           frameFor={frameFor}
-          initial={astra} onClose={() => setAstra((a) => ({ ...a, open: false }))} />
+          initial={astra} act={act} onClose={() => setAstra((a) => ({ ...a, open: false }))} />
       )}
       {maths.open && !astra.open && !focus && (
         <Suspense fallback={null}>

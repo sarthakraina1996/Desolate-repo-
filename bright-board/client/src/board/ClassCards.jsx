@@ -42,7 +42,7 @@ function useClasses(u, offline) {
     drop: (id) => save((x) => ({ ...x, at: null, lists: x.lists.filter((y) => y.id !== id) })) };
 }
 
-export default function ClassCards({ u, offline, open, low, onClose, onGroups }) {
+export default function ClassCards({ u, offline, open, low, onClose, onGroups, wish }) {
   const classes = useClasses(u, offline);
   const [edit, setEdit] = useState(null); // a class list being written
   const [front, setFront] = useState(null);
@@ -50,7 +50,7 @@ export default function ClassCards({ u, offline, open, low, onClose, onGroups })
   const slots = useRef({});
   for (const k of Object.keys(slots.current)) if (!open.includes(k)) delete slots.current[k];
   for (const k of open) if (!(k in slots.current)) { let i = 0; while (Object.values(slots.current).includes(i)) i += 1; slots.current[k] = i; }
-  const pass = { classes, onEdit: (c) => setEdit(c || { id: uid('cl'), name: '', names: [], fresh: true }), onGroups };
+  const pass = { classes, onEdit: (c) => setEdit(c || { id: uid('cl'), name: '', names: [], fresh: true }), onGroups, wish };
   const Body = { names: Names, groups: Groups, signs: Signs, noise: Noise, scores: Scores, dice: Dice };
   return (
     <>
@@ -137,8 +137,9 @@ function Names({ classes, onEdit }) {
   </>;
 }
 
-function Groups({ classes, onEdit, onGroups }) {
-  const [by, setBy] = useState('groups'), [n, setN] = useState(4), [made, setMade] = useState(null);
+function Groups({ classes, onEdit, onGroups, wish }) {
+  const [by, setBy] = useState(wish?.by || 'groups'), [n, setN] = useState(wish?.n || 4), [made, setMade] = useState(null);
+  useEffect(() => { if (wish) { setBy(wish.by); setN(wish.n); setMade(null); } }, [wish?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!classes) return null;
   if (!classes.cls) return <ClassPick {...{ classes, onEdit }} />;
   const { here } = classes;

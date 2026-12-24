@@ -1,0 +1,250 @@
+# Used while training to see what goes wrong. Not used for learning.
+== timer
+start a five minute timer
+set timer 10 min for group work
+they have 3 minutes left put it on the board
+do minute ka timer laga do
+half hour timer
+== stopwatch
+stopwatch please
+let me time them with a stopwatch
+== names
+choose one student
+pick somebody to read the next line
+kisi bachche ka naam nikalo
+who will answer this one
+== groups
+divide my class into 4 teams
+make 6 groups
+char group bana do
+put them into pairs
+== signs
+put the red traffic light up
+show them the silent work sign
+== noise
+these children are too noisy
+sound level dikhao
+== scores
+keep score for two teams
+scoreboard open karo
+give team 2 a point
+== dice
+throw two dice
+toss a coin for me
+== games
+open a matching game
+can we play a memory game
+koi game khelte hain
+== lab
+open chemistry lab
+physics experiments dikhao
+i want to do a biology practical
+== sim
+show periodic table
+show the titration experiment
+demonstrate how a pendulum works
+ohms law ka experiment kholo
+open electrolysis
+teach fractions with an activity
+== model3d
+show me the heart in 3d
+3d model of dna
+== calculator
+open calculator
+i need the calculator
+== calc
+table of 7
+17 ka table
+12 x 15
+what is 15% of 240
+48 divided by 6 kitna hota hai
+345 + 678
+== solve
+solve 2x + 3 = 11
+x^2 - 5x + 6 = 0
+is equation ko solve karo
+== check
+is my answer correct
+check the steps on the board
+== graph
+plot y = x^2 - 4
+draw graph of sin x
+== equation
+i want to write a formula
+insert equation
+== ruler
+get me a ruler
+scale nikalo
+== protractor
+i want to measure an angle
+protractor dikhao
+== compass
+take out the compass
+parkar do
+== pen
+red pen please
+change colour to green
+write with blue
+== highlighter
+highlighter do
+i want to highlight a word
+== eraser
+rub this out
+give me the duster
+== shape
+draw a hexagon
+insert a right angled triangle
+ek circle banao
+make a cube
+== text
+i want to type a heading
+text box please
+== select
+i want to move this drawing
+select tool
+== laser
+laser pointer on
+== page_new
+clear the board
+new page
+ek naya page kholo
+give me a blank page
+== pages
+show me all the pages
+go to page 3
+== background
+make the board green
+change to graph paper
+i want ruled lines on the page
+== split
+put two things side by side
+split screen
+== save
+print this
+save my work
+export as pdf
+board save kar do
+== undo
+undo that
+oops go back
+== redo
+redo
+== focus
+hide all the tools
+full screen
+== keyboard
+what are the shortcut keys
+== display
+open settings
+== file
+open a pdf
+i want to show my powerpoint
+import a word document
+== image
+add a photo
+photo lagao
+== template
+open the venn diagram template
+give me a kwl chart
+mind map template/template/diagram
+== note
+add a sticky note saying bring your notebooks
+sticky note
+== google
+search volcanoes on google
+find pictures of the taj mahal
+volcano google karo
+google this
+== cut
+cut out this sentence
+take this paragraph out of the page
+== dictate
+type what i say
+start voice typing
+== whiteboard
+add another whiteboard
+== lessonplan
+open my lesson plan
+plan tomorrow's lesson
+== homework
+give homework
+set an assignment for the class
+homework dena hai
+== vote
+start a poll
+let the class vote
+== rollcall
+take attendance
+hazri lo
+== chat
+open the chat
+== record
+record this lesson
+recording shuru karo
+i want to send a video of this to absent students
+== golive
+go live on youtube
+start a live class
+stream to discord
+== actions
+show my to do list
+== summarise
+summarise this page
+give me the main points
+iska saransh likho
+== quiz
+make 5 questions from this page
+create a quiz on photosynthesis
+is page se quiz banao
+prepare a test on the solar system
+== diagram
+draw a flow chart of this
+make a mind map from the text
+== explain
+explain this page
+isko samjhao
+== translate
+translate this into hindi
+isko english me likho
+== simplify
+make this easier for class 4
+write it in simple words
+== read
+read my handwriting
+convert handwriting to text
+== find
+find the word nucleus on this page
+where is refraction in the pdf
+== define
+what is osmosis
+photosynthesis kya hai
+define velocity
+atomic number of iron
+prakash sanshleshan kise kehte hain
+== question
+what does bernoulli principle say
+why is the sky blue
+who discovered gravity
+difference between speed and velocity
+how many planets are there
+== help
+how do i add a page
+how to share the board
+recording kaise kare
+where is the split tool
+== hello
+hi astra
+thank you
+== about
+who are you
+what can you do
+== none
+play a song
+order a pizza
+tell me a joke
+delete all my boards
+== close
+close the timer
+stop recording
+stop
+ruler hata do

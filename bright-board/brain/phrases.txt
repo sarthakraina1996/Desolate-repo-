@@ -1,0 +1,521 @@
+# The phrases Bright Board's own small model learns from. Written for this purpose by hand; no teacher's or
+# student's words are in here, and nothing people type into the app is added.
+# (a|b|) one of these, or none. {name} a word from the lists in train.js. One kind of request under each == line.
+== timer
+(start|set|put|run|give me|show|open|begin|keep|add) (a|the|) {time} (timer|countdown|clock)
+(start|set|put on|open|show|bring|launch|need) (a|the|) (timer|countdown|countdown timer)
+timer (for|of|) {time}
+countdown (for|of|from|) {time}
+(give|allow) (them|the class|students|everyone|kids) {time} (to finish|for this|to write|for the test|)
+{time} (countdown|timer) (please|now|)
+(count down|time) {time}
+{time} for (this activity|the test|group work|reading)
+time (this|the) (activity|test|task)
+{time} ka timer (lagao|laga do|chalu karo|start karo|set karo|chahiye)
+timer (lagao|laga do|chalu karo|start karo|shuru karo|kholo|dikhao)
+{time} (ka samay do|ka time do|ka time lagao)
+{timehi} का टाइमर (लगाओ|लगा दो|चालू करो|शुरू करो)
+टाइमर (लगाओ|चालू करो|शुरू करो|दिखाओ)
+== stopwatch
+(start|open|show|run|need|give me) (a|the|) (stopwatch|stop watch|stop clock)
+(measure|time) how long (it takes|this takes|they take|he takes)
+count up from zero
+see how long (we|they) take
+stopwatch (chalu karo|kholo|start karo|dikhao|)
+स्टॉपवॉच (चालू करो|शुरू करो|दिखाओ)
+== names
+(pick|choose|select|call|find|get) (a|any|one|some) (random |)(name|student|child|kid|pupil|roll number|learner)
+(pick|choose|select) (someone|somebody|anyone|a volunteer) (to answer|at random|from the class|randomly|)
+(random|lucky) (name|student|pupil|draw) (picker|please|)
+(name picker|random name picker|student picker|pick a name)
+who (should|will|is going to) (answer|come to the board|go next|read next|be next)
+whose turn (is it|now|next)
+let the board (choose|pick) (a student|someone)
+(kisi|kisi ek) (ka naam|bachche|student|chhatra) ko (chuno|bulao|select karo|choose karo)
+koi (ek|bhi) (naam|student|bachcha) (chuno|choose karo|nikalo|pick karo)
+(naam|kisi ka naam) (chuno|nikalo|nikaalo)
+kaun (jawab dega|answer karega|aayega)
+किसी (एक|) (का नाम|बच्चे को|छात्र को) (चुनो|बुलाओ|निकालो)
+कोई नाम चुनो
+== groups
+(make|form|create|do|build) {n} (groups|teams)
+(make|form|create) (groups|teams|random groups|random teams|pairs|small groups)
+(split|divide|sort|break|put) (the class|students|them|everyone|the kids|my class) into (groups|teams|pairs|{n} groups|{n} teams|groups of {n})
+(groups|teams) of {n}
+group (the students|the class|them) (randomly|)
+(put|get) (the class|them) in (pairs|groups|teams)
+{n} (group|team|groups) (banao|bana do|bna do)
+class ko {n} (group|groups|team|hisson) (me|mein) (baanto|bant do|baato|divide karo)
+(group|team|jodi) (banao|bana do)
+{nhi} (समूह|ग्रुप|टीम) (बनाओ|बना दो)
+कक्षा को (समूहों|ग्रुप|टीमों) में (बाँटो|बांटो)
+== signs
+(show|put up|open|turn on|display) (the|a|) (traffic light|traffic lights|red light|stop sign|silent sign|classroom signs|signs|work signs|hands up sign)
+(show|put up) (a|the|) sign (for|to) (silence|quiet work|whisper|group work|partner work|listen)
+traffic light (please|on|)
+tell (them|the class) to (work silently|be silent|stop|listen|whisper) with a sign
+(red|green|yellow) light (dikhao|lagao|on)
+signal dikhao
+(शांत रहने का|चुप रहने का|) (संकेत|साइन) दिखाओ
+== noise
+(show|open|start|turn on|use) (the|a|) (noise meter|sound meter|noise level|volume meter|noise monitor|sound level)
+(measure|check|watch|monitor) (the|) (noise|sound|sound level|noise level|volume) (in class|in the room|of the class|)
+(how loud|how noisy) (is the class|are they|is it|are we)
+the class is (too loud|too noisy|very noisy)
+(they are|kids are|students are) (making too much noise|too loud|shouting)
+noise meter (chalu karo|dikhao|kholo|lagao|)
+(shor|awaaz|awaz) (naapo|kitna hai|check karo|bahut hai)
+शोर (नापो|मीटर दिखाओ|कितना है|बहुत है)
+== scores
+(open|show|start|keep|put up|need) (the|a|) (score|scores|scoreboard|score board|points table|team scores|scorecard)
+(keep|track|count) (the|) (score|points|scores) (for|of|) (the teams|teams|both teams|the quiz|)
+(add|give) (a point|points|{n} points) to (the red team|team a|blue team|the first team|team {n})
+who is winning
+scoreboard (kholo|dikhao|chahiye|)
+(score|points|ank) (likho|dikhao|rakho|ginno)
+स्कोर (बोर्ड दिखाओ|दिखाओ|लिखो)
+== dice
+(roll|throw) (a|the|two|{n}|) (dice|die)
+(flip|toss) (a|the|) coin
+(open|show|give me|need) (the|a|some|) (dice|die|coin)
+heads or tails
+(dice|paasa|pasa) (phenko|ghumao|roll karo|dikhao)
+(sikka|coin) (uchalo|toss karo|uchhalo)
+(पासा|पासे) (फेंको|घुमाओ)
+सिक्का उछालो
+== games
+(open|play|start|show|make|let us play|lets play|begin|create) (a|the|some|) (game|games|class game|learning game|matching game|sorting game|memory game|word game|flash cards|flashcards|flip cards|fill in the blanks game)
+(play|start|open) (a|the|) {game} game
+(make|create) (a|) (match the following|match the pairs|matching activity|sorting activity|fill in the gaps activity|fill in the blanks|ordering activity)
+i want (the kids|the class|them) to play something
+something fun for the class
+(game|khel) (kholo|khelo|khelte hain|chalu karo|dikhao|banao)
+koi (game|khel) (khelte hain|khilao|dikhao)
+(खेल|गेम) (खोलो|शुरू करो|दिखाओ|खेलो)
+जोड़ी मिलाओ वाला खेल
+== lab
+(open|show|start|take me to|go to|launch) (the|my|) {subject} (lab|laboratory|experiments|experiment|practicals|section)
+{subject} (lab|experiments|practicals|laboratory) (please|)
+(show|do|open|start) (an|a|some|the|) (experiment|experiments|practical|science experiment|science experiments|lab|virtual lab)
+(let us|lets|i want to) do (an experiment|a practical|some experiments) (in {subject}|)
+{subject} (ki lab|lab|ka experiment|ke experiment|ka practical) (kholo|dikhao|chalu karo|karna hai)
+(experiment|prayog) (dikhao|kholo|karte hain|karna hai)
+{subjecthi} (लैब|प्रयोगशाला|के प्रयोग|का प्रयोग) (खोलो|दिखाओ)
+(प्रयोग|प्रयोगशाला) (दिखाओ|खोलो)
+== sim
+(open|show|start|run|do|demonstrate|simulate|play|launch|teach|bring up|let me show) (the|a|an|) {sim} (experiment|simulation|demo|activity|practical|model|)
+(show|demonstrate) (how|) {sim} (works|happens|to the class|to my students|)
+(experiment|simulation|demo|activity) (on|for|about|of) {sim}
+{sim} (experiment|simulation|practical|demo|activity)
+i want to (show|teach|demonstrate) {sim} (with an experiment|as an experiment|practically|)
+{sim} (ka experiment|ka simulation|wala experiment|ka practical|ka demo) (dikhao|kholo|chalu karo|karo|)
+{sim} (dikhao|kholo|chalu karo)
+{simhi} (का प्रयोग|) (दिखाओ|खोलो)
+== model3d
+(open|show|insert|add|bring|see|need) (a|the|some|) (3d model|3d models|three d model|3d object|3d shape|3d shapes|model in 3d|three dimensional model)
+(show|open) {model3d} (in 3d|3d model|in three dimensions|as a 3d model)
+3d (me|mein) (dikhao|{model3d} dikhao)
+3d (model|models) (kholo|dikhao|)
+(थ्रीडी|3डी) (मॉडल|) दिखाओ
+== calculator
+(open|show|give me|need|bring|start|use) (the|a|) (calculator|scientific calculator|calc)
+(calculator|calc) (please|)
+i need to (calculate|do some sums|do a calculation)
+(calculator|calculater) (kholo|dikhao|chahiye|do)
+(हिसाब|गणना) करना है
+कैलकुलेटर (खोलो|दिखाओ|चाहिए)
+== calc
+(table|tables) of {n}
+{n} (times table|table|tables)
+{n} ka (table|pahada)
+{n} का पहाड़ा
+{sum}
+(what is|what's|whats|calculate|work out|find|compute|how much is|tell me|evaluate) {sum}
+{sum} (kitna hota hai|kitna hoga|kitna hai|batao|=|equals|is what)
+{sumhi} (कितना होता है|बताओ|कितना है)
+(work out|find|what is) (the|) (square root|cube root|percentage|square|cube) of {n}
+== solve
+{eq}
+(solve|find x in|work out|answer|crack) (the equation|the sum|this|for x|) {eq}
+solve (this|the|these|) (equation|equations|quadratic|quadratic equation|linear equation|simultaneous equations|problem on the board)
+(find|get) (the value of|) (x|y) (if|when|in|from|) {eq}
+(solve|find) the roots of {eq}
+{eq} (solve karo|hal karo|ka hal|ko solve karo|solve)
+(ye|yeh|is) (equation|samikaran|sawal) (solve karo|hal karo|ko hal karo)
+{eq} (हल करो|को हल करो)
+(समीकरण|यह सवाल) हल करो
+== check
+(check|verify|mark) (my|this|the|these|their) (working|answer|answers|steps|solution|sum|sums|maths|proof)
+is (this|the|my|his|her) (answer|working|solution|sum|step|equation) (correct|right|true|ok)
+(check|is|verify) (if|that|) {eq} (is|) (correct|right|true)
+(did|have) (i|we|they) (do|solve|get) (this|it) (right|correctly)
+find the mistake (in this working|in these steps|)
+(ye|yeh|mera) (answer|jawab|uttar) (sahi hai|theek hai|check karo)
+(जवाब|उत्तर) (सही है क्या|जाँचो|चेक करो)
+== graph
+(draw|plot|show|make|sketch|graph|insert) (a|the|) (graph|curve|line graph|parabola|function) (of|for|) {fn}
+(plot|graph|sketch|draw) {fn}
+(open|show|insert|make|draw|need) (a|the|) (graph|graph tool|graph maker|graphing calculator|function graph|line graph)
+{fn} (ka graph|ka graf) (banao|dikhao|bana do)
+graph (banao|dikhao|kholo)
+{fn} का ग्राफ (बनाओ|दिखाओ)
+ग्राफ बनाओ
+== equation
+(write|insert|add|type|put|open) (an|a|the|) (equation|formula|maths equation|chemical equation|equation editor|formula editor|fraction|math symbol|maths symbols)
+(type|write) (maths|a fraction|a square root|an integral) (on the board|)
+(equation|formula) (likhna hai|likho|likhna)
+(समीकरण|सूत्र|फॉर्मूला) (लिखो|लिखना है)
+== ruler
+(show|open|give me|bring|take out|use|need|get) (the|a|) (ruler|scale|measuring scale|foot ruler)
+draw (a|) (straight line|line) with (a|the) (ruler|scale)
+(measure|find) the length (of this line|with a ruler|)
+(ruler|scale|patri) (dikhao|do|nikalo|chahiye|kholo)
+(रूलर|पटरी|स्केल) (दिखाओ|दो|निकालो)
+== protractor
+(show|open|give me|bring|take out|use|need|get) (the|a|) protractor
+(measure|find) (an|the|this) angle
+(protractor|chanda) (dikhao|do|nikalo|chahiye|kholo)
+(kon|angle) (naapo|naapna hai|measure karo)
+(चाँदा|चांदा|प्रोट्रैक्टर) (दिखाओ|निकालो)
+कोण (नापो|मापो)
+== compass
+(show|open|give me|bring|take out|use|need|get) (the|a|) (compass|compasses|pair of compasses|geometry compass)
+draw (a|an) (arc|circle with a compass|perfect circle with compass)
+(compass|parkar|prakar) (dikhao|do|nikalo|chahiye|kholo)
+(परकार|कम्पास) (दिखाओ|निकालो|दो)
+== pen
+(use|give me|pick|take|switch to|get|change to|choose|back to) (the|a|my|) (pen|marker|ink|{colour} pen|{colour} marker|{colour} ink|thick pen|thin pen)
+(write|draw|ink) (in|with) (the|) {colour} (pen|colour|color|ink|)
+(change|make|set|turn) (the|my|) (pen|ink|colour|color|pen colour|pen color|ink colour) (to|) {colour}
+{colour} (pen|colour|color|ink)
+i want to write
+(make|set) the pen (thicker|thinner|bigger|smaller)
+{colour} (pen|rang) (do|chahiye|se likho|lao)
+pen (do|chahiye|lao|kholo)
+{colourhi} (पेन|कलम|रंग) (दो|चाहिए|से लिखो)
+== highlighter
+(use|give me|pick|take|switch to|get|need|open) (the|a|) (highlighter|highlight pen|highlight)
+highlight (this|this line|the words|something|text|the main words)
+(highlighter|hilighter) (do|chahiye|lao|kholo)
+(is|isko|line ko) highlight karo
+हाइलाइटर (दो|चाहिए)
+== eraser
+(use|give me|pick|take|switch to|get|need|where is) (the|a|) (eraser|rubber|duster)
+(erase|rub out|wipe|rub off|remove) (this|something|the writing|that line|a mistake|what i wrote)
+(eraser|duster|rubber) (do|chahiye|lao|kholo)
+(isko|ye|yeh) (mitao|mita do|erase karo)
+(मिटाओ|इसे मिटाओ|रबर दो|डस्टर दो)
+== shape
+(draw|make|insert|add|put|show|create|sketch) (a|an|the|) {shape} (on the board|here|shape|)
+(open|show|give me|need) (the|all|) (shapes|shape tool|shape list|geometric shapes)
+i (want|need) (a|an) {shape}
+{shape} (banao|bana do|draw karo|chahiye)
+(shapes|aakar|akriti) (dikhao|kholo)
+{shapehi} (बनाओ|बना दो)
+(आकृतियाँ|आकार) दिखाओ
+== text
+(use|open|give me|need|choose) (the|a|) (text tool|text box|textbox|typing tool|text)
+(i want to|let me|) type (something|words|on the board|a heading|a title)
+add (a|some|) (text box|heading|title|typed text)
+(type|typing) (karna hai|karo)
+(text|likhai) (box|type) (dalo|chahiye)
+(टाइप करना है|टेक्स्ट बॉक्स दो)
+== select
+(use|give me|open|choose|switch to|need) (the|) (select tool|selection tool|selector|arrow tool)
+(select|move|pick up|drag|resize) (this|something|a drawing|the picture|the text|an object)
+(isko|ye) (select|move) karo
+(kuch|isko) (select|move) karna hai
+(चुनना है|इसे हटाकर रखो|इसे चुनो)
+== laser
+(use|open|give me|turn on|need|show) (the|a|) (laser|laser pointer|pointer|pointing tool)
+point (at something|with a laser|to this word)
+(laser|pointer) (do|chahiye|chalu karo|on karo)
+(लेज़र|लेजर|पॉइंटर) (दो|चालू करो)
+== page_new
+(clear|wipe|empty) (the|this|) (board|page|screen|whiteboard) (clean|completely|)
+(clear|clean) everything (on the board|)
+(board|page) (saaf|saf|khali) (karo|kar do)
+(बोर्ड|पेज) साफ (करो|कर दो)
+(add|open|make|start|insert|give me|need|create) (a|an|another|one more|) (new|blank|fresh|empty|clean|extra|) page
+(next|new|blank|fresh) page
+start on a (clean|fresh) page
+(naya|nayi|ek aur|khali) (page|panna) (do|kholo|lao|chahiye|jodo)
+(नया|खाली|एक और) (पेज|पन्ना) (दो|खोलो|जोड़ो)
+== pages
+(show|see|open|view) (all|all the|my|the list of|) pages
+(go|turn|jump) to (page {n}|the first page|the last page|another page|an earlier page)
+(which|how many) pages (are there|do i have)
+(sab|sare|saare) (page|pages|panne) dikhao
+page {n} (par jao|kholo|dikhao)
+(सभी|सारे) (पेज|पन्ने) दिखाओ
+== background
+(change|set|make|switch|turn) (the|) (background|board|page|paper|board colour|board color) (to|into|) (a|) {paper} (background|paper|board|)
+(use|give me|show|put|need) (a|the|) {paper} (background|paper|board|page|lines)
+(change|choose|set) (the|) (background|paper|board colour|board color|page background)
+(add|show|put) (lines|grid|dots|squares|ruled lines|a grid) (on the board|on the page|in the background|)
+{paper} (background|paper|board) (karo|lagao|chahiye|do)
+background (badlo|change karo|badal do)
+(बैकग्राउंड|पृष्ठभूमि) (बदलो|बदल दो)
+(काला|हरा|सफेद) बोर्ड (करो|चाहिए)
+== split
+(split|divide) (the|my|) (screen|board|view)
+(show|open|see) (two|both|2|three|four) (things|boards|files|windows|panes) (side by side|together|at once|)
+(side by side|split screen|split view|two boards at once)
+(change|choose) (the|) (layout|screen layout)
+screen (ko|) (do hisse|split|baanto) (karo|mein|)
+स्क्रीन (को बाँटो|दो भाग में करो)
+== save
+print (this|the page|the board|it) (out|)
+(this|page) print karo
+(save|keep|store) (the|this|my|) (board|lesson|work|page|file|everything|it)
+(save|download|export) (as|to|a|) (pdf|picture|png|a file|google drive|drive|onedrive|a copy)
+(share|send) (this|the) (board|file) (with others|with a colleague|with another teacher)
+(board|kaam|ise|isko|sab) save (karo|kar do|karna hai)
+(बोर्ड|इसे|सब कुछ) (सेव करो|सहेजो|सुरक्षित करो)
+== undo
+undo (that|this|it|the last thing|last step|please|)
+(go back one step|take that back|reverse that|bring back what i erased|that was a mistake)
+(wapas|vapas) (karo|lao|le lo)
+undo (karo|kar do)
+(वापस करो|पिछला वापस करो|अनडू करो)
+== redo
+redo (that|this|it|please|)
+(put it back again|do it again after undo|bring it back|repeat the last undo)
+redo (karo|kar do)
+(फिर से करो|रीडू करो)
+== focus
+(focus|full screen|fullscreen|focus mode|only the board)
+(hide|remove|clear away) (the|all|) (tools|toolbar|buttons|menus|everything else)
+(show|see) only the board
+(full screen|focus) (karo|chalu karo|kar do)
+(tools|sab button) (chupao|hatao|hide karo)
+(फुल स्क्रीन करो|सिर्फ बोर्ड दिखाओ)
+== keyboard
+(show|open|list|what are) (the|all|) (keyboard shortcuts|shortcuts|keyboard keys|shortcut keys|hot keys)
+which key (is for|opens|does) (pen|undo|the eraser)
+shortcuts (dikhao|batao)
+कीबोर्ड शॉर्टकट दिखाओ
+== display
+(open|change|show|go to) (the|my|) (display settings|settings|screen settings|preferences|app settings)
+(make|set) (the|) (buttons|text|menus|everything) (bigger|larger|smaller|on the left)
+(i am left handed|left hand mode|calibrate the pen|calibrate the screen|make the icons larger)
+settings (kholo|dikhao)
+सेटिंग (खोलो|दिखाओ)
+== file
+(open|import|insert|bring in|upload|load|add) (a|the|my|) (file|pdf|document|word file|powerpoint|ppt|presentation|slides|excel sheet|worksheet|textbook|book chapter|epub|cad file)
+(show|open) (my|the|) (chapter|notes|slides|book) (pdf|file|from the computer|from my computer)
+(file|pdf|ppt|kitab) (kholo|lagao|dalo|upload karo|khol do)
+(फाइल|पीडीएफ|किताब) (खोलो|लगाओ|डालो)
+== image
+(insert|add|put|upload|place|bring in) (a|an|the|my|some|) (picture|image|photo|photograph|diagram picture|jpg|png)
+(open|choose) (a|an|) (photo|image|picture) from (my|the|this) (computer|gallery|device|tablet|folder)
+(photo|image|tasveer|picture|chitra) (lagao|dalo|add karo|upload karo)
+(फोटो|चित्र|तस्वीर) (लगाओ|डालो|जोड़ो)
+== template
+(open|use|show|insert|need|start with|give me|add|make) (a|an|the|) {template} (template|chart|layout|board|)
+(open|show|use|choose|see) (the|a|all|some|) (template|templates|ready made layouts|ready pages)
+{template} (template|chart) (banao|kholo|dikhao|chahiye|)
+template (kholo|dikhao|chahiye)
+टेम्पलेट (खोलो|दिखाओ)
+== note
+(add|stick|put|make|write|insert|post) (a|an|the|) (sticky note|sticky|note|post it|postit|post-it note|memo) (saying|that says|with|:|for|) {remark}
+(add|stick|put|insert|need|give me) (a|another|) (sticky note|sticky|post it|note)
+(sticky|note|chit) (lagao|banao|chipkao|add karo)
+(नोट|चिट|स्टिकी नोट) (लगाओ|चिपकाओ|बनाओ)
+== google
+(search|google|look up|look for|find) {topic} (on google|on the internet|online|in google|on the web|)
+(search|look up|find) (pictures|images|photos|videos|a video|books|information) (of|about|on|for) {topic}
+google (this|it|{topic})
+(open|use|go to|start) (google|google search|the internet|the web|a web search)
+(show me|find|get) (videos|pictures|images|photos) of {topic}
+{topic} (google karo|google par dhundo|google par search karo|google pe dekho|ko search karo|ke photo dhundo|ka video dikhao|ki photo dikhao)
+{topichi} (गूगल करो|गूगल पर खोजो|गूगल पर ढूँढो|के चित्र दिखाओ|का वीडियो दिखाओ)
+== cut
+(cut|crop|clip|take|lift) (out|) (a|this|the|that) (sentence|part|paragraph|piece|line|bit|question) (out|from the page|from the book|from this pdf|out of the page)
+(cut out|snip|crop out|snipping tool|cut out tool)
+show only (this|that|one) (sentence|paragraph|part|question) (from the book|big|)
+(ye hissa|yeh line|is sentence ko) (kaato|kato|alag karo|nikalo)
+(यह हिस्सा|यह वाक्य) (काटो|अलग करो)
+== dictate
+(dictate|voice typing|speech to text|type what i say|write what i say|listen and write|type with my voice)
+(start|open|use|turn on) (dictation|voice typing|the microphone to type|speech typing)
+(bolkar likhna hai|main bolunga tum likho|bol ke type karna hai|jo bolu wo likho)
+(बोलकर लिखना है|जो बोलूँ वह लिखो)
+== whiteboard
+(add|open|insert|need) (another|a second|a new|one more|a|) (whiteboard|board pane|board|white board)
+(new|second|extra) (whiteboard|board)
+(naya|ek aur|dusra) (board|whiteboard) (kholo|do|jodo)
+(नया|दूसरा) (बोर्ड|व्हाइटबोर्ड) खोलो
+== lessonplan
+(open|show|start|use|see|make|write|create|plan) (the|my|a|todays|today's|tomorrow's|) (lesson plan|lesson|lesson planner|teaching plan|class plan|plan for today)
+(plan|prepare) (a|my|the|tomorrow's|next) (lesson|class|period)
+(what is|whats) (next in my plan|my plan for today|todays lesson)
+(lesson plan|path yojana) (kholo|dikhao|banao|banana hai)
+(पाठ योजना|लेसन प्लान) (खोलो|दिखाओ|बनाओ)
+== homework
+(give|set|assign|make|add|send|write) (the|some|a|an|) (homework|assignment|home work|classwork|task for home|holiday homework|worksheet for home) (to the class|for tomorrow|to class {n}|on {topic}|)
+homework (please|for today|)
+(homework|grihkarya|kaam) (do|dena hai|de do|likho|diya jaye)
+(गृहकार्य|होमवर्क) (दो|देना है|लिखो)
+== vote
+(start|open|run|ask|launch|make|take) (a|an|the|) (poll|live poll|live quiz|class poll|vote|opinion poll|survey|class vote)
+ask (the class|everyone|students|all) to (vote|answer on their phones)
+let (them|students|everyone) (vote|answer from their phones)
+(poll|vote|voting) (karo|shuru karo|karwao|chalu karo)
+(मतदान|वोट|पोल) (कराओ|शुरू करो)
+== rollcall
+(take|do|mark|start|open) (the|a|) (attendance|register|roll call|rollcall|class register)
+(who is|who's) (here|present|absent|missing) (today|)
+(attendance|hazri|haazri|hajri) (lo|lagao|leni hai|lagani hai|shuru karo)
+(हाज़िरी|हाजिरी|उपस्थिति) (लो|लगाओ|लेनी है)
+== chat
+(open|show|see|read) (the|class|live|) (chat|messages|class chat|questions from students|chat box)
+(what are|did) (students|they) (asking|write anything|say in the chat)
+(chat|message) (kholo|dikhao)
+(चैट|संदेश) (खोलो|दिखाओ)
+== record
+(record|start recording|begin recording|capture|tape) (the|this|my|) (lesson|class|board|screen|video|voice|explanation|)
+(make|create|take) (a|) (recording|video|screen recording|video lesson) (of this|of the lesson|of my class|of the board|to send|)
+(send|share) (a|the|this) (recording|video) (to|with) (students|parents|the class|absent students) (on whatsapp|by email|)
+(recording|record) (karo|chalu karo|shuru karo|start karo|karna hai)
+(lesson|class|board) (ko|) record (karo|karna hai)
+(रिकॉर्ड|रिकॉर्डिंग) (करो|शुरू करो|चालू करो)
+== golive
+(go|we go|take me) live (on youtube|on discord|now|to my class|with the class|)
+(start|open|begin|host) (a|the|an|my|) (live class|live session|live stream|livestream|online class|stream|broadcast|webinar)
+(stream|broadcast) (this|the board|my lesson|the class|) (on|to) (youtube|discord|facebook|twitch|the internet)
+(share|show) (this|the|my) (board|screen) (on|in) (zoom|google meet|teams|discord|a call)
+(teach|start) (online|an online class|students at home)
+(live|online class) (karo|jao|shuru karo|chalu karo|leni hai|lena hai)
+(youtube|discord) (par|pe) (live|stream) (karo|karna hai|jao)
+(लाइव|ऑनलाइन) (क्लास|कक्षा|) (शुरू करो|करो|जाओ)
+== actions
+(show|open|see|list) (the|my|all|) (tasks|task list|to do list|todo list|action items|decisions|pending work|actions)
+what (is|was) (left to do|decided|pending)
+(kaam ki list|tasks|to do list) (dikhao|kholo)
+काम की सूची दिखाओ
+== summarise
+(summarise|summarize|sum up|shorten|give a summary of|make a summary of|recap|condense) (this|the page|this page|the board|the chapter|the text|the lesson|it|what is on the board|)
+(give me|write|show|need|make) (the|a|some|) (summary|short summary|main points|key points|short notes|important points|bullet points|gist|revision notes) (of this|from this page|of the lesson|)
+(what are|tell me) the (main|key|important) points (here|of this|on this page|)
+(iska|is page ka|chapter ka) (saransh|summary|short notes|nichod) (do|batao|banao|likho)
+(short me|sankshep me) (batao|likho|samjhao)
+(सारांश|मुख्य बातें|संक्षेप) (बताओ|लिखो|बनाओ|दो)
+इस पेज का सारांश (दो|बनाओ)
+== quiz
+(make|create|write|generate|prepare|give me|set|build|need) (a|an|the|some|) (quiz|test|mcq|mcqs|mcq test|multiple choice questions|question paper|quick test|practice questions|questions|class test) (from this page|from this|on this|for class {n}|from the board|for the class|)
+(make|create|write|generate|prepare|give me|set|ask) (a|) {n} (questions|mcqs|mcq|question quiz|multiple choice questions|quiz questions) (from this|on this page|on {topic}|about {topic}|)
+(make|create|give me|prepare|write) (a|) (quiz|test|questions|mcqs) (on|about|for) {topic}
+(test|quiz) (the class|them|my students|the students) (on|about) (this|{topic})
+{n} (sawal|question|questions|prashn|mcq) (banao|bana do|taiyar karo|poocho|puchho)
+(is page se|isse|iska|{topic} par|{topic} pe) (quiz|test|sawal|questions|mcq) (banao|bana do|taiyar karo)
+(quiz|test|prashn patra|sawal) (banao|bana do|taiyar karo)
+{nhi} (सवाल|प्रश्न) (बनाओ|बना दो|तैयार करो)
+(क्विज़|क्विज|टेस्ट|प्रश्न) (बनाओ|बना दो|तैयार करो)
+{topichi} पर (सवाल|प्रश्न|क्विज) बनाओ
+== diagram
+(draw|make|create|show) (a|the|) (flow chart|flowchart|mind map|concept map|diagram|flow diagram|block diagram|concept chart) (of this|from this|from the page|of {topic}|about {topic}|for {topic}|)
+turn (this|the text|these steps) into a (diagram|flow chart|mind map|flowchart)
+show (this|these steps) as a (flow|diagram|flow chart|mind map)
+(iska|is page ka|{topic} ka) (diagram|flow chart|mind map|flowchart|aarekh) (banao|bana do|dikhao)
+(आरेख|चित्र आरेख|फ्लोचार्ट|माइंड मैप) (बनाओ|दिखाओ)
+== explain
+explain (this|it|the page|this page|the board|this paragraph|what is written|this text|what is on the board) (to the class|in detail|simply|to class {n}|)
+(help me|) (explain|teach) (this|what is on this page)
+what does (this|this page|this paragraph|the text) (mean|say|tell us)
+(ye|yeh|isko|ise|is page ko) (samjhao|samjha do|explain karo)
+(इसे|यह|इस पेज को) (समझाओ|समझा दो)
+== translate
+translate (this|it|the page|this page|the board|the text|) (into|to|in) (hindi|english|hinglish)
+(say|write|give|show) (this|it) in (hindi|english)
+(isko|ise|is page ko|yeh) (hindi|english|angrezi) (me|mein) (karo|likho|badlo|translate karo|batao)
+(इसे|इसको) (हिंदी|अंग्रेज़ी|अंग्रेजी) में (लिखो|बदलो|अनुवाद करो)
+(अनुवाद करो|इसका अनुवाद करो)
+== simplify
+(simplify|make simpler|make easier) (this|the text|this paragraph|the page|it|the language)
+(write|say|put) (this|it) in (simple|simpler|easy|easier) (words|language|english)
+(make|rewrite) (this|it) (easy|simple|easier|simpler) (for class {n}|for small children|for beginners|)
+(isko|ise) (aasan|saral|simple) (bhasha|shabdon|words) (me|mein) (likho|batao|karo)
+(इसे|) (आसान|सरल) (भाषा|शब्दों) में (लिखो|बताओ)
+== read
+(read|recognise|recognize|convert|scan) (my|the|this|) (handwriting|writing|scan|scanned page|handwritten notes|written words) (to text|into text|)
+(turn|change|convert) (my|the|this|) (handwriting|writing|ink|scribble) (into|to) (text|typing|typed text)
+(get|copy|take) (the|) text (from|out of) (this|the) (picture|image|photo|scan)
+(meri|mera|is) (handwriting|likhai) (ko|) (padho|text me badlo|type karo)
+(लिखावट|हस्तलेख) (पढ़ो|को टेक्स्ट में बदलो)
+== find
+(find|search|look for|where is) (the word|the words|) {topic} (on this page|on the board|in this file|in the pdf|in this document|in my notes)
+(where|on which page) (is|does it say|do we have) {topic} (on the board|in the pdf|written|in this file)
+search (this|the) (page|board|pdf|file|document) for {topic}
+(is page|board|pdf) (me|mein|par) {topic} (dhundo|khojo|kahan hai)
+(इस पेज|पीडीएफ) में {topichi} (ढूँढो|खोजो)
+== define
+what is {topic}
+what is {topic}
+{topic} kya hai
+(what is|what's|whats|define|what are|what do you mean by|meaning of|tell me about|explain|describe|what is meant by) (a|an|the|) {topic} (in simple words|)
+(give me|write|tell me) (the|a|) (definition|meaning) of {topic}
+{topic} (meaning|definition|means what|ka matlab)
+{topic} (kya hai|kya hota hai|kise kehte hain|kisko kehte hain|kya hote hain|matlab|samjhao|ke bare me batao|ki paribhasha)
+{topichi} (क्या है|क्या होता है|किसे कहते हैं|का मतलब|की परिभाषा|के बारे में बताओ|समझाओ)
+(what is the|tell me the|) (atomic number|symbol|atomic mass|chemical symbol|valency|electrons) of {element}
+(which|what) element (has the symbol|is) {element}
+{element} (ka symbol|ka atomic number|ka pratik) (kya hai|batao)
+== question
+(who|when|where|why|how) (did|does|do|is|was|were|are|can|will) {rest}
+(which|what) {rest}
+(why|how) (do|does|did|is|are) {topic} {verb}
+(why is|why are) {topic} (important|useful|needed|dangerous)
+(give me|tell me|list) (an example|examples|uses|three uses|types|causes|effects|advantages) of {topic}
+(difference|what is the difference|tell the difference) between {topic} and {topic}
+how many {rest}
+who (discovered|invented|wrote|found) {topic}
+{topic} (kyon|kyun|kaise|kab|kahan) {verbhg}
+{topic} (aur|and) {topic} (me|mein) (antar|kya antar hai|fark|difference)
+(kyun|kyon|kaise|kab|kisne) {rest}
+{topichi} (क्यों|कैसे|कब|कहाँ) (होता है|होती है|बनता है|काम करता है|हुआ)
+{topichi} और {topichi} में (अंतर|क्या अंतर है)
+(what does|does) the (page|text|board|chapter|pdf) say about {topic}
+== help
+(how do i|how can i|how to|how should i|show me how to|help me|teach me to|where do i|where can i) {appdo}
+(what does|where is) the {apptool} (button|tool|icon) (do|)
+(can i|is it possible to|does bright board|can this app) {appdo}
+(help|i need help|help me with this app|user guide|how does this work|how does bright board work|show me the manual)
+{apphg} (kaise kare|kaise karte hain|kaise karu|kaise hota hai|kahan hai)
+{apphi} कैसे (करें|करते हैं|होता है)
+(madad|मदद|सहायता) (karo|chahiye|करो|चाहिए|)
+== hello
+(hi|hello|hey|good morning|good afternoon|good evening|namaste|namaskar|hii|helo|नमस्ते|नमस्कार) (astra|there|teacher|)
+(how are you|how r u|kaise ho|kya haal hai|आप कैसे हैं)
+(thanks|thank you|thankyou|thank you so much|great|nice|good job|well done|shukriya|dhanyavaad|dhanyawad|धन्यवाद|शुक्रिया|perfect|awesome|ok|okay|theek hai|accha)
+(bye|goodbye|see you|alvida|good night)
+== about
+(who|what) (are you|r u|made you|is astra)
+what can you (do|help with|do for me|help me with)
+(what do you know|what are you able to do|which commands do you know|give me some ideas|what should i say|what can i ask|what can i say)
+(are you|r u) (chatgpt|an ai|a robot|google|human|a real person|gemini|ai)
+(tum kaun ho|aap kaun ho|tum kya kar sakte ho|aap kya kar sakte hain|tumhara naam kya hai)
+(तुम कौन हो|आप कौन हैं|आप क्या कर सकते हैं|तुम क्या कर सकते हो)
+(what is your name|your name|do you store my data|do you send my data|is my data safe with you)
+== none
+(book|buy|order|sell|cancel) (a|an|the|my|) (ticket|pizza|taxi|cab|flight|hotel|phone|train|movie ticket|dress)
+(call|phone|ring|message|text|email) (my|the|) (principal|wife|husband|mother|father|friend|doctor|boss|parents of ravi)
+(what is|how is|tell me) the (weather|temperature outside|cricket score|stock price|traffic|news) (today|now|tomorrow|)
+(play|start) (some|a|) (music|song|movie|bollywood song|radio)
+(tell|sing|say) (me|) (a|) (joke|story|poem|song|shayari)
+(write|make) (me|) (a|an|) (essay|story|poem|letter|speech|leave application|computer program|python code|email to the principal|report card) (on {topic}|about {topic}|for me|)
+(delete|remove|erase) (all|every|all my|) (boards|students|accounts|files|pages|users|everything)
+(turn off|switch off|shut down|restart) (the|) (panel|computer|lights|fan|projector|tv|ac)
+(set|wake me with) an alarm (for|at) {n}
+(what day is it|what time is it|what is the date|aaj kaunsa din hai|time kya hua|abhi kitne baje hain)
+(who will win the match|who is the prime minister|what should i eat|i am bored|i love you|i am tired|do you love me)
+(asdf|qwerty|blah blah|abc|xyz|lorem ipsum|test test|aaaa|hmm|umm|huh|1 2 3)
+(gaana|gana|film) (chalao|bajao|dikhao)
+(मौसम कैसा है|गाना चलाओ|चुटकुला सुनाओ|कहानी सुनाओ|समय क्या हुआ है)
+== close
+(close|hide|put away|remove|take away|shut) (the|this|all the|) (timer|stopwatch|noise meter|scoreboard|dice|signs|cards|traffic light|name picker|calculator|panel|ruler|protractor|compass|game|experiment|window|everything)
+(stop|end|finish|pause) (the|this|) (timer|recording|stopwatch|noise meter|live class|stream|record)
+(stop|close|stop it|close it|close this|enough|cancel)
+(timer|ruler|recording|ye|isko|scoreboard|game) (band karo|hatao|hata do|band kar do|rok do)
+(band karo|roko|bas|hatao)
+(बंद करो|रोको|इसे हटाओ|टाइमर बंद करो|रिकॉर्डिंग बंद करो)

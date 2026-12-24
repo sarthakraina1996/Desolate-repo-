@@ -101,7 +101,7 @@ export function WhatsAppList({ sessionId, text, onClose }) {
           {[...have, ...missing].map((p) => (
             <li key={p.id}>
               <b>{p.name}</b>
-              {p.phone ? <><span className="muted">{showPhone(p.phone)}</span><a className="btn sm" href={whatsApp(words, p.phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp to ${p.name}`} onClick={() => mark(p.id)}>{opened.includes(p.id) ? <><Icon name="check" size={18} />Opened</> : 'Open chat'}</a></>
+              {p.phone ? <><span className="muted">{showPhone(p.phone)}</span><a className="btn sm" href={whatsApp(words, p.phone)} target="_blank" rel="noopener noreferrer" aria-label={opened.includes(p.id) ? `Opened: WhatsApp chat with ${p.name}` : `Open chat with ${p.name} on WhatsApp`} onClick={() => mark(p.id)}>{opened.includes(p.id) ? <><Icon name="check" size={18} />Opened</> : 'Open chat'}</a></>
                 : <form onSubmit={(e) => { e.preventDefault(); add(p); }}><input className="input sm" type="tel" inputMode="tel" autoComplete="off" placeholder={`+${d.country} …`} aria-label={`Mobile number of ${p.name}`} value={typing[p.id] || ''} onChange={(e) => setTyping({ ...typing, [p.id]: e.target.value })} /><button className="btn sm" disabled={busy || !typing[p.id]}>Save</button></form>}
             </li>
           ))}

@@ -251,7 +251,7 @@ try {
     await maths.getByTestId('maths-tab-equation').click();
     await maths.getByTestId('eq-input').fill('2x + y = 5\nx - y = 1');
     await maths.getByTestId('eq-put').click();
-    await teacher.getByTestId('open-astra').click();
+    await teacher.getByTestId('open-astra').click(); await teacher.getByTestId('astra-change').click();
     const astra = teacher.getByRole('complementary', { name: 'Astra' });
     await astra.getByTestId('astra-cmd-solve').click();
     await astra.getByTestId('astra-send').click();
