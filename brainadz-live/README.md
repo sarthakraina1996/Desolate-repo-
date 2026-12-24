@@ -2,14 +2,15 @@
 
 The interactive version of the brainadzlive.com home page: same menu, wording, colours and product names, with live displays built in. No build step and no outside services: upload this folder to any web host.
 
-- `index.html`: the page. `css/site.css`: the styling.
+- `index.html`: the home page. `software.html`: the software page. `css/site.css`: the styling, `css/software.css`: extra styling for the software page.
 - `js/data.js`: products, specifications, industries, software and clients. **Start here to change facts.**
 - `js/content.js`: the artwork that plays on every screen. `js/apps.js`: the touch apps (ordering, showroom, wayfinding, teaching board).
 - `js/models.js`: the 3D displays and their inside parts.
+- `js/hero.js`: the opening picture and its four places. `js/software.js`: the software page demos (Bluetooth beacons, kitchen, office check-in). `js/menu.js`: the top bar, used by both pages.
 - `js/story.js`, `touch.js`, `range.js`, `led.js`, `cms.js`, `systems.js`: one file per section.
 - `js/rooms.js`: the "Which standee fits your space" section. `js/photo.js`: puts live screens into the rendered rooms. `js/scenes.js`: where the screens sit in each picture.
 - `js/ui.js`: the B remote and the enquiry form, which opens WhatsApp or email with the list filled in.
-- `img/rooms/`, `img/food/`: rendered in Blender from the same 3D models, with CC0 furniture and textures from Poly Haven. `img/products/` and `img/about.webp` are from brainadzlive.com.
+- `img/rooms/`: store, restaurant, reception, event, charging, menu board and A-frame pictures are frames from the videos and pictures on brainadzlive.com. `img/soft/`: our own software with sample names. The café, table, size line-up and `img/food/` are rendered in Blender from the same 3D models, with CC0 furniture and textures from Poly Haven. `img/team/`, `img/board/` (screens of the Bright Board app), `img/products/` and `img/about.webp` are from brainadzlive.com.
 - Menu links to About, Blog, Case Studies and the rest go to the pages already on brainadzlive.com.
 
 Run it locally from this folder, then open http://localhost:8000:

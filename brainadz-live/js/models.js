@@ -68,6 +68,21 @@ const pcbTex = () => once('pcb', () => tex(512, 384, (c, w, h) => {
   c.fillStyle = '#14151a';
   for (let i = 0; i < 26; i++) c.fillRect(r() * w, r() * h, 12 + r() * 20, 8 + r() * 10);
 }));
+const beamTex = () => once('beams', () => tex(512, 512, (c, w) => {
+  // the light itself is invisible; drawn here so the idea can be seen
+  c.clearRect(0, 0, w, w);
+  c.strokeStyle = '#ff5a45';
+  c.lineWidth = 1.5;
+  for (let i = 0; i < 20; i++) {
+    const a = ((i + 0.5) / 20) * w;
+    c.beginPath();
+    c.moveTo(a, 0);
+    c.lineTo(a, w);
+    c.moveTo(0, a);
+    c.lineTo(w, a);
+    c.stroke();
+  }
+}));
 const gridTex = () => once('grid', () => tex(512, 512, (c, w) => {
   // diamond electrodes, the pattern of a PCAP touch film
   c.clearRect(0, 0, w, w);
@@ -280,14 +295,33 @@ export function screenMaterial(map) {
   return new T.MeshBasicMaterial({ map, toneMapped: false });
 }
 // Adds front glass, touch film, LCD, diffuser, backlight to `head`; z = front surface
-function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z, touch, map, faceMat, reach = 1, touchNote }) {
+function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z, touch, map, faceMat, reach = 1, touchNote, ir }) {
   const [cx, cy] = [-faceAt[0], -faceAt[1]];
   const glass = add(head, new T.Group(), faceAt[0], faceAt[1], z);
   glass.add(plate(face[0], face[1], 0.004, faceR, faceMat || M.glossy, [sw, sh, cx, cy]));
   const pane = add(glass, plane(sw, sh, M.glass), cx, cy, 0.0012);
   pane.renderOrder = 3;
   parts.push({ key: 'glass', name: 'Toughened glass', note: 'The part people actually touch. It takes knocks, wiping and thousands of fingers a day.', obj: glass, dir: [0, 0, 0.62 * reach] });
-  if (touch) {
+  if (touch && ir) {
+    // infrared frame: a rim of lamps and receivers, with beams crossing the picture
+    const rim = add(head, new T.Group(), 0, 0, z - 0.004);
+    const m = new T.MeshBasicMaterial({ map: beamTex(), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide });
+    const p = plane(sw, sh, m);
+    p.renderOrder = 2;
+    rim.add(p);
+    const lamp = new T.MeshBasicMaterial({ color: '#ff5a45', toneMapped: false });
+    const eye = new T.MeshBasicMaterial({ color: '#5b6275' });
+    const b = 0.014;
+    for (const s of [-1, 1]) {
+      add(rim, box(sw + b * 2, b, 0.0036, M.black), 0, s * (sh / 2 + b / 2), 0);
+      add(rim, box(b, sh, 0.0036, M.black), s * (sw / 2 + b / 2), 0, 0);
+      const nx = Math.round(sw / 0.035);
+      const ny = Math.round(sh / 0.035);
+      for (let i = 0; i < nx; i++) add(rim, box(0.007, 0.005, 0.0042, s > 0 ? lamp : eye), ((i + 0.5) / nx - 0.5) * sw, s * (sh / 2 + 0.005), 0);
+      for (let i = 0; i < ny; i++) add(rim, box(0.005, 0.007, 0.0042, s < 0 ? lamp : eye), s * (sw / 2 + 0.005), ((i + 0.5) / ny - 0.5) * sh, 0);
+    }
+    parts.push({ key: 'touch', name: 'IR touch frame', note: 'Infrared lamps and receivers around the edge. A finger blocks the invisible beams, and that gives its position. Works with gloves too.', obj: rim, dir: [0, 0, 0.44 * reach], fade: m });
+  } else if (touch) {
     const film = add(head, new T.Group(), 0, 0, z - 0.004);
     const t = gridTex().clone();
     t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -386,7 +420,7 @@ B.floor = ({ inch = 43, touch = true, finish = 'silver', map }) => {
   add(head, plate(w + 0.014, h + 0.008, D, 0.034, frame, [w - 0.012, h - 0.02]), 0, 0, 0);
   const face = new T.Group();
   add(head, face, 0, sy, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w, h - 0.006], faceR: 0.028, faceAt: [0, -sy], z: D / 2 + 0.0005, touch, map, faceMat: front });
+  const s = sandwich(face, parts, { sw, sh, face: [w, h - 0.006], faceR: 0.028, faceAt: [0, -sy], z: D / 2 + 0.0005, touch, ir: true, map, faceMat: front });
   chin(s.glass, Math.min(0.24, sw * 0.42), 0, -h / 2 + 0.42, 0.0035, finish !== 'white');
   electronics(face, parts, { z: -0.002, at: [0, -sh * 0.12], spread: sw / 0.55 + 0.1 });
   rearDoor(head, parts, w - 0.02, h - 0.03, -D / 2 + 0.004, [0, 0], finish === 'white' ? M.white : M.dark);
@@ -423,6 +457,8 @@ B.aframe = ({ inch = 43, finish = 'black', map }) => {
   return { root, parts, screen: s.screen, height: H, aspect: 'p' };
 };
 
+// touch type not fixed for these models, so the page does not name one
+const ANY = 'Finds where a finger presses. We confirm the touch type for this model with your order.';
 B.charging = ({ inch = 43, touch = false, finish = 'silver', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
@@ -435,7 +471,7 @@ B.charging = ({ inch = 43, touch = false, finish = 'silver', map }) => {
   add(head, plate(w + 0.012, h, D, 0.03, frame, [w - 0.016, h - 0.03]), 0, 0, 0);
   const sy = h / 2 - sh / 2 - 0.045;
   const face = add(head, new T.Group(), 0, sy, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w - 0.004, sh + 0.08], faceR: 0.02, z: D / 2, touch, map, faceMat: front });
+  const s = sandwich(face, parts, { sw, sh, face: [w - 0.004, sh + 0.08], faceR: 0.02, z: D / 2, touch, touchNote: ANY, map, faceMat: front });
   electronics(face, parts, { z: 0, at: [0, 0], spread: 1 });
   // lockers
   const lockers = [];
@@ -486,7 +522,7 @@ B.wall = ({ inch = 43, touch = true, finish = 'black', map }) => {
   add(head, plate(w + 0.01, h + 0.01, 0.045, 0.022, frame, [w - 0.01, h - 0.01]), 0, 0, 0);
   const sy = h / 2 - sh / 2 - 0.0225;
   const face = add(head, new T.Group(), 0, sy, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.018, faceAt: [0, -sy], z: 0.023, touch, map, faceMat: front });
+  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.018, faceAt: [0, -sy], z: 0.023, touch, touchNote: ANY, map, faceMat: front });
   const k = Math.min(1, sw / 0.42);
   electronics(face, parts, { z: -0.002, at: [0, 0], s: 0.9 * k, spread: k });
   const br = add(head, new T.Group(), 0, 0, -0.045);
@@ -598,7 +634,7 @@ B.table = ({ inch = 15.6, touch = true, finish = 'black', map }) => {
   head.rotation.x = -0.1;
   add(head, plate(w, h, 0.024, 0.008, frame, [w - 0.01, h - 0.01]), 0, 0, 0);
   const face = add(head, new T.Group(), 0, 0, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.008, z: 0.0125, touch, map, faceMat: front, reach: 0.42 });
+  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.008, z: 0.0125, touch, touchNote: ANY, map, faceMat: front, reach: 0.42 });
   electronics(face, parts, { z: -0.0065, at: [0, 0.02], s: 0.5, spread: 0.5, reach: 0.5 });
   const stand = box(0.05, 0.16, 0.005, frame);
   add(head, stand, 0, -h / 2 + 0.085, -0.045).rotation.x = 0.45;

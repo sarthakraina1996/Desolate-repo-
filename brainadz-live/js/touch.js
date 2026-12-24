@@ -1,8 +1,29 @@
-// A touch sensor you can feel: electrodes, charge, and the two readings that make a point.
+// Two touch sensors you can feel: an infrared frame (floor standee) and a PCAP grid (D-model).
 import { calm, lerp } from './stage.js';
-import { $, el } from './ui.js';
+import { $, el, press } from './ui.js';
 
+const LAST = ['Android gets a point, and the app reacts.', 'The two numbers become a tap on a button or a swipe.'];
+const KIND = {
+  ir: [
+    ['Invisible beams cross the screen.', 'Infrared lamps sit in the frame on two sides, with receivers facing them. The beams are drawn here in red.'],
+    ['A finger blocks some beams.', 'The receivers that lose their light, shown as white dots, say how far across and how far down. A gloved hand or a stylus works as well.'],
+    LAST,
+  ],
+  pcap: [
+    ['Your finger takes a little charge.', 'A grid of clear electrodes sits under the glass. Skin draws charge away from the nearest crossings.'],
+    ['The controller reads rows and columns.', 'The bars at the edge are its readings. The peaks say how far across and how far down.'],
+    LAST,
+  ],
+};
 export function touch() {
+  let kind = 'ir';
+  const pick = (k) => {
+    kind = k;
+    press($('tkind'), (b) => b.dataset.k === k);
+    KIND[k].forEach(([a, b], i) => $('tsteps').children[i].replaceChildren(el('b', { textContent: a }), b));
+  };
+  $('tkind').addEventListener('click', (e) => e.target.dataset.k && pick(e.target.dataset.k));
+  pick('ir');
   const cv = $('c-touch');
   const c = cv.getContext('2d');
   const COLS = 14;
@@ -17,6 +38,7 @@ export function touch() {
   let on = false;
   let raf = 0;
   const steps = [...$('tsteps').children];
+
   const size = () => {
     const r = cv.getBoundingClientRect();
     k = Math.min(2, devicePixelRatio || 1);
@@ -50,10 +72,10 @@ export function touch() {
     raf = 0;
     if (!on) return;
     const t = now / 1000;
-    const L = w * M;
+    const L = kind === 'ir' ? 26 : w * M;
     const T0 = 18;
     const R = w - 18;
-    const B = h - h * M;
+    const B = kind === 'ir' ? h - 26 : h - h * M;
     const cw = (R - L) / COLS;
     const ch = (B - T0) / ROWS;
     const list = [...pts.values()];
@@ -72,6 +94,12 @@ export function touch() {
     c.setTransform(k, 0, 0, k, 0, 0);
     c.fillStyle = '#101a3a';
     c.fillRect(0, 0, w, h);
+    if (kind === 'ir') infrared(L, T0, R, B, inside);
+    else pcap(L, T0, R, B, cw, ch);
+    marks(L, T0, R, B, cw, inside);
+    rest(now, inside);
+  }
+  function pcap(L, T0, R, B, cw, ch) {
     const dia = (x, y, rx, ry) => {
       c.beginPath();
       c.moveTo(x, y - ry);
@@ -130,6 +158,43 @@ export function touch() {
       c.roundRect(L - 14 - bw, T0 + (j + 0.5) * ch - ch * 0.28, bw, ch * 0.56, 4);
       c.fill();
     }
+  }
+  // beams run left to right and top to bottom; a finger stops the ones it stands in
+  function infrared(L, T0, R, B, inside) {
+    const NX = 30;
+    const NY = 24;
+    const rad = ((R - L) / COLS) * 0.62;
+    c.fillStyle = '#070a14';
+    c.fillRect(L, T0, R - L, B - T0);
+    const row = (n, from, to, a0, a1, flip) => {
+      for (let i = 0; i < n; i++) {
+        const a = a0 + ((i + 0.5) / n) * (a1 - a0);
+        let stop = to;
+        for (const { p } of inside) {
+          const across = flip ? p[0] : p[1];
+          const along = flip ? p[1] : p[0];
+          if (Math.abs(across - a) < rad) stop = Math.min(stop, along - Math.sqrt(rad * rad - (across - a) ** 2));
+        }
+        const cut = stop < to;
+        c.strokeStyle = cut ? '#ff6b57' : '#ff5a4559';
+        c.lineWidth = cut ? 2 : 1.2;
+        c.beginPath();
+        flip ? (c.moveTo(a, from), c.lineTo(a, stop)) : (c.moveTo(from, a), c.lineTo(stop, a));
+        c.stroke();
+        const dot = (u, col, r) => {
+          c.fillStyle = col;
+          c.beginPath();
+          flip ? c.arc(a, u, r, 0, 7) : c.arc(u, a, r, 0, 7);
+          c.fill();
+        };
+        dot(from - 8, '#ff6b57', 2.6);
+        dot(to + 8, cut ? '#ffffff' : '#5b6fb5', cut ? 4.2 : 2.6);
+      }
+    };
+    row(NY, L, R, T0, B, false);
+    row(NX, T0, B, L, R, true);
+  }
+  function marks(L, T0, R, B, cw, inside) {
     for (const q of inside) {
       c.strokeStyle = '#ffffff';
       c.lineWidth = 3;
@@ -152,6 +217,8 @@ export function touch() {
       c.textBaseline = 'middle';
       c.fillText(s, bx + 10, by + 16);
     }
+  }
+  function rest(now, inside) {
     for (let i = drops.length - 1; i >= 0; i--) {
       const a = (now - drops[i].t) / 700;
       if (a > 1) {

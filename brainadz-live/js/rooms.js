@@ -7,7 +7,6 @@ import { ROOMS, byId } from './data.js';
 import { $, el, enquire } from './ui.js';
 
 const PLAY = {
-  chair: { tpl: 'offer', headline: 'Lounge chair', offer: '₹12,900', art: 'chair', colour: '#2b2e35', image: null },
   offer: { tpl: 'offer' },
   dosa: { tpl: 'offer', headline: 'Masala dosa', offer: '₹120', art: 'dosa', colour: '#1f5f4a', image: null },
   thali: { tpl: 'offer', headline: 'Lunch thali', offer: '₹260', art: 'thali', colour: '#c82026', image: null },
@@ -17,20 +16,22 @@ const PLAY = {
 };
 function player(kind, q, scene) {
   if (kind === 'order' || kind === 'way') {
-    const app = kind === 'order' ? new OrderApp() : new WayApp();
+    const app = kind === 'order' ? new OrderApp() : new WayApp('hospital');
     return { canvas: app.canvas, draw: (t) => app.render(t) };
   }
   // same shape as the glass it sits on
   const w = Math.hypot((q[1][0] - q[0][0]) * scene.w, (q[1][1] - q[0][1]) * scene.h);
   const h = Math.hypot((q[3][0] - q[0][0]) * scene.w, (q[3][1] - q[0][1]) * scene.h);
-  return w > h ? new Feed(960, 540, PLAY[kind]) : new Feed(540, 960, PLAY[kind]);
+  return w > h ? new Feed(960, 540, PLAY[kind]) : new Feed(540, Math.round(Math.min(1300, Math.max(960, (540 * h) / w))), PLAY[kind]);
 }
 function picture(name, feeds, focus) {
   const box = el('div', { className: 'shot' });
   const scene = SCENES[name];
   if (scene) {
     const ids = Object.keys(feeds);
-    const mid = ids.reduce((s, id) => s + (scene.q[id][0][0] + scene.q[id][1][0]) / 2, 0) / ids.length;
+    const wide = (id) => scene.q[id][1][0] - scene.q[id][0][0];
+    const big = ids.filter((id) => wide(id) > 0.09); // frame the main screens, not one in the distance
+    const mid = (big.length ? big : ids).reduce((s, id) => s + (scene.q[id][0][0] + scene.q[id][1][0]) / 2, 0) / (big.length || ids.length);
     // built when it comes near, so the page opens quickly
     new IntersectionObserver((es, o) => {
       if (!es.some((e) => e.isIntersecting)) return;

@@ -499,9 +499,11 @@ const SHOPS = [
   { id: 'wash', n: 'Washrooms', x: 900, y: 570, w: 170, h: 110, d: [985, 570], k: '#d6e2e4' },
 ];
 const NODES = { a: [495, 267], b: [635, 267], c: [745, 267], d: [910, 267], e: [1050 - 45, 267], f: [745, 512], g: [555, 512], h: [835, 512], i: [985, 512], j: [1095, 512], k: [1095, 445] };
+const HOSPITAL = { coffee: 'Cafeteria', books: 'Pharmacy', cinema: 'Radiology', kids: 'Children’s ward', shoes: 'Lab', phones: 'Dental', fashion: 'Patient rooms', atm: 'Billing', food: 'Emergency' };
 export class WayApp extends App {
-  constructor() {
+  constructor(place = 'mall') {
     super(1280, 720);
+    this.shops = place === 'hospital' ? SHOPS.map((s) => ({ ...s, n: HOSPITAL[s.id] || s.n })) : SHOPS;
     this.dest = null;
     this.at = 0;
     this.me = [1160, 640];
@@ -527,7 +529,7 @@ export class WayApp extends App {
     c.fillStyle = '#ffffff';
     rr(c, 388, 44, 866, 652, 14);
     c.fill();
-    for (const s of SHOPS) {
+    for (const s of this.shops) {
       const on = this.dest === s;
       c.fillStyle = on ? k : s.k;
       rr(c, s.x, s.y, s.w, s.h, 14);
@@ -544,7 +546,7 @@ export class WayApp extends App {
       c.fillStyle = ink;
       block(c, 'Where to?', 32, 44, 296, 80, { weight: 800 });
       ['food', 'coffee', 'cinema', 'fashion', 'wash', 'lift'].forEach((id, i) => {
-        const s = SHOPS.find((q) => q.id === id);
+        const s = this.shops.find((q) => q.id === id);
         this.button(32, 150 + i * 90, 296, 76, s.n, () => this.go(s), { bg: '#fff', ink: INK, size: 32, r: 20 });
       });
     } else {
@@ -634,75 +636,154 @@ export class WayApp extends App {
   }
 }
 
-/* ---------- teaching board ---------- */
+/* ---------- teaching board: real screens of Bright Board, our own whiteboard app ---------- */
+const INKS = [['Blue', '#233e85'], ['Red', '#c82026'], ['Green', '#137a63'], ['Black', '#1c2a4a']];
+const TRAY = { insert: [440, 777, 795], maths: [445, 777, 786], science: [543, 777, 589], activities: [428, 777, 820], class: [474, 777, 728], board: [420, 777, 836], astra: [546, 777, 583], write: [249, 777, 1178] };
+const GROUPS = ['Write', 'Insert', 'Maths', 'Science', 'Activities', 'Class', 'Board', 'Astra'];
+const SHELF = { Chemistry: [107, 124, 176, 62], Physics: [291, 124, 151, 62], Biology: [451, 124, 148, 62] };
+const PANE = [28, 80];
+const PAPER = [994, 82, 576, 700];
+const RAIL = [360, 630, 290, 44];
 export class BoardApp extends App {
   constructor() {
     super(1600, 900);
-    this.strokes = [];
-    this.col = '#c82026';
-    this.tool = 'pen';
-    this.lesson = 'earth';
-    this.smart = true;
-    this.demo = 0;
+    this.pics = {};
+    this.ink = {};
+    this.gone = {};
+    this.at = 'optics';
+    this.tray = null;
+    this.menu = false;
+    this.tool = 'Pen';
+    this.col = 1;
+    this.lens = 11; // object 30 cm from the lens
+    this.ml = 0;
   }
-  view(c, w, h, t) {
-    c.fillStyle = '#ffffff';
-    c.fillRect(0, 0, w, h);
-    if (this.lesson === 'earth') this.earth(c, t);
-    else if (this.lesson === 'solar') this.solar(c, t);
-    else {
-      c.strokeStyle = '#e3e8f3';
-      c.lineWidth = 2;
-      for (let x = 50; x < w; x += 50) line(c, x, 0, x, h);
-      for (let y = 50; y < h; y += 50) line(c, 0, y, w, y);
+  pic(n) {
+    let p = this.pics[n];
+    if (!p) {
+      p = this.pics[n] = new Image();
+      p.src = `img/board/${n}.webp`;
     }
-    if (!this.strokes.length && this.lesson !== 'blank') {
-      this.text('Write on me', w - 60, 90, 44, { col: '#9a9da6', align: 'right', weight: 500 });
-    } else if (!this.strokes.length) {
-      this.text('Draw a rough circle. It snaps to a perfect one.', w / 2, h / 2, 46, { col: '#9a9da6', align: 'center' });
-    }
-    for (const s of this.strokes) this.ink(c, s);
-    // toolbar
-    c.fillStyle = '#17181c';
-    rr(c, 190, h - 118, w - 380, 92, 46);
+    return p;
+  }
+  put(n, x, y) {
+    const p = this.pic(n);
+    const ok = p.complete && p.naturalWidth > 0;
+    if (ok) this.c.drawImage(p, x, y);
+    return ok;
+  }
+  // one step of an experiment; the others load behind it so moving through them is smooth
+  step(kind, i, count) {
+    if (this.put(`${kind}-${i}`, ...PANE)) {
+      this[kind] = i;
+      for (let k = 0; k < count; k++) this.pic(`${kind}-${k}`);
+    } else if (this[kind] !== undefined) this.put(`${kind}-${this[kind]}`, ...PANE);
+  }
+  // a floating card: the app's own menu or tray, with its shadow drawn here
+  card(n, x, y, r) {
+    const p = this.pic(n);
+    if (!p.complete || !p.naturalWidth) return;
+    const c = this.c;
+    c.save();
+    c.shadowColor = '#1b2b5533';
+    c.shadowBlur = 34;
+    c.shadowOffsetY = 10;
+    c.fillStyle = '#fff';
+    rr(c, x, y, p.naturalWidth, p.naturalHeight, r);
     c.fill();
-    const cols = ['#17181c', '#c82026', '#233e85', '#138a4b', '#f5a623'];
-    cols.forEach((k, i) => {
-      const x = 258 + i * 82;
-      const on = this.tool === 'pen' && this.col === k;
+    c.shadowColor = 'transparent';
+    c.clip();
+    c.drawImage(p, x, y);
+    c.restore();
+  }
+  get split() {
+    return this.at === 'optics' || this.at === 'titration' || this.at === 'elements';
+  }
+  get paper() {
+    return this.at === 'clean' ? [0, 0, 1600, 900] : this.split ? PAPER : null;
+  }
+  open(s) {
+    this.at = s;
+    this.menu = false;
+    this.tray = null;
+  }
+  view(c, w, h) {
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, w, h);
+    this.put(this.at, 0, 0);
+    const hit = (r, label, fn) => this.hit(...r, label, fn);
+    const strokes = (this.ink[this.at] ??= []);
+    if (this.at === 'home') {
+      hit([144, 194, 401, 160], 'New board', () => this.open('clean'));
+      hit([817, 194, 236, 160], 'Experiments', () => this.open('shelf-physics'));
+      return;
+    }
+    if (this.at.startsWith('shelf')) {
+      const dy = this.at === 'shelf-biology' ? 14 : 0;
+      for (const [n, r] of Object.entries(SHELF)) hit([r[0], r[1] + dy, r[2], r[3]], n, () => this.open('shelf-' + n.toLowerCase()));
+      hit([107, 49 + dy, 219, 53], 'Back to the board', () => this.open('clean'));
+      if (this.at === 'shelf-chemistry') hit([107, 526, 327, 286], 'Open the titration', () => this.open('titration'));
+      if (this.at === 'shelf-physics') hit([1167, 526, 327, 286], 'Open lenses and mirrors', () => this.open('optics'));
+      return;
+    }
+    if (this.at === 'optics') {
+      this.step('optics', this.lens, 25);
+      hit([RAIL[0], RAIL[1], RAIL[2] / 2, RAIL[3]], 'Object nearer the lens', () => (this.lens = Math.max(0, this.lens - 3)));
+      hit([RAIL[0] + RAIL[2] / 2, RAIL[1], RAIL[2] / 2, RAIL[3]], 'Object farther from the lens', () => (this.lens = Math.min(24, this.lens + 3)));
+    }
+    if (this.at === 'titration') {
+      this.step('titration', this.ml, 31);
+      hit([506, 691, 141, 44], 'Add 1 mL', () => (this.ml = Math.min(30, this.ml + 1)));
+      hit([357, 742, 141, 44], 'Add 5 mL', () => (this.ml = Math.min(30, this.ml + 5)));
+      hit([506, 742, 141, 44], 'Fill again', () => (this.ml = 0));
+    }
+    if (this.split) hit([190, 18, 125, 60], 'Back to the experiments', () => this.open(this.at === 'optics' ? 'shelf-physics' : 'shelf-chemistry'));
+    hit([20, 14, 168, 60], 'My boards', () => this.open('home'));
+    // ink
+    if (this.at === 'clean' && (strokes.length || this.tray || this.menu)) {
       c.fillStyle = '#fff';
-      c.beginPath();
-      c.arc(x, h - 72, on ? 34 : 27, 0, 7);
-      c.fill();
-      c.fillStyle = k;
-      c.beginPath();
-      c.arc(x, h - 72, on ? 27 : 22, 0, 7);
-      c.fill();
-      this.hit(x - 40, h - 118, 80, 92, ['Black', 'Red', 'Blue', 'Green', 'Yellow'][i] + ' pen', () => ((this.col = k), (this.tool = 'pen')));
-    });
-    let x = 656;
-    const b = (label, on, fn, bw) => {
-      this.button(x, h - 104, bw, 64, label, fn, { bg: on ? '#c82026' : '#33353d', ink: '#fff', size: 27, r: 32 });
-      x += bw + 10;
-    };
-    b('Duster', this.tool === 'rub', () => (this.tool = this.tool === 'rub' ? 'pen' : 'rub'), 122);
-    b('Undo', false, () => this.strokes.pop(), 106);
-    b('Clear', false, () => (this.strokes = []), 106);
-    b('Earth', this.lesson === 'earth', () => this.set('earth'), 106);
-    b('Planets', this.lesson === 'solar', () => this.set('solar'), 126);
-    b('Blank', this.lesson === 'blank', () => this.set('blank'), 106);
+      c.fillRect(108, 812, 400, 60);
+    }
+    if (this.split && !strokes.length) this.text('Write here', PAPER[0] + PAPER[2] / 2, 420, 40, { col: '#8b93a8', align: 'center' });
+    c.save();
+    c.beginPath();
+    c.rect(...this.paper);
+    c.clip();
+    for (const s of strokes) this.stroke(c, s);
+    c.restore();
+    hit([22, 798, 86, 86], 'Bright Board tools', () => ((this.menu = !this.menu), (this.tray = null)));
+    if (this.menu) {
+      this.card('menu', 27, 309, 20);
+      GROUPS.forEach((g, i) => hit([54 + (i % 4) * 161, i < 4 ? 411 : 585, 156, 170], g, () => ((this.menu = false), (this.tray = g.toLowerCase()))));
+      hit([40, 330, 130, 54], 'Home', () => this.open('home'));
+      hit([648, 329, 53, 53], 'Close the tools', () => (this.menu = false));
+    }
+    if (this.tray) {
+      const [x, y, tw] = TRAY[this.tray];
+      const n = this.tray !== 'write' ? this.tray : this.tool === 'Pen' ? 'pen' + this.col : this.tool.toLowerCase();
+      this.card('tray-' + n, x + 27, y + 22, 18);
+      hit([x + tw - 108, 804, 76, 74], 'Put the tools away', () => ((this.tray = null), (this.tool = 'Pen')));
+      if (this.tray === 'write') {
+        [['Pen', 323], ['Highlight', 394], ['Eraser', 466]].forEach(([t, tx]) => hit([tx, 806, 69, 70], t, () => (this.tool = t)));
+        INKS.forEach(([k], i) => hit([548 + i * 47, 812, 45, 56], k + ' ink', () => ((this.col = i), (this.tool = 'Pen'))));
+        const back = (this.gone[this.at] ??= []);
+        hit([1093, 806, 69, 70], 'Undo', () => strokes.length && back.push(strokes.pop()));
+        hit([1164, 806, 69, 70], 'Redo', () => back.length && strokes.push(back.pop()));
+      }
+      if (this.tray === 'science') {
+        [['Chemistry', 618], ['Physics', 697], ['Biology', 769]].forEach(([t, tx]) => hit([tx, 806, 71, 70], t, () => this.open('shelf-' + t.toLowerCase())));
+        hit([840, 806, 97, 70], 'Periodic table', () => this.open('elements'));
+      }
+    }
   }
-  set(l) {
-    this.lesson = l;
-    this.strokes = [];
-  }
-  ink(c, s) {
+  stroke(c, s) {
     c.lineCap = c.lineJoin = 'round';
     c.strokeStyle = s.col;
     c.lineWidth = s.wd;
+    c.globalAlpha = s.a;
     c.beginPath();
     if (s.circle) {
-      c.arc(s.circle[0], s.circle[1], s.circle[2], 0, 7);
+      c.arc(...s.circle, 0, 7);
     } else {
       const p = s.p;
       c.moveTo(p[0][0], p[0][1]);
@@ -711,32 +792,52 @@ export class BoardApp extends App {
       c.lineTo(l[0] + 0.1, l[1]);
     }
     c.stroke();
+    c.globalAlpha = 1;
+  }
+  slide(x) {
+    this.lens = Math.max(0, Math.min(24, Math.round(((x - RAIL[0] - 8) / (RAIL[2] - 16)) * 24)));
   }
   down(x, y) {
-    if (y > this.h - 126 && x > 180 && x < this.w - 180) return super.down(x, y);
+    const inside = (r) => r && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
     this.used = true;
-    if (this.tool === 'rub') {
+    if (this.at === 'optics' && !this.menu && inside(RAIL)) {
+      this.sliding = true;
+      this.slide(x);
+      return 'draw';
+    }
+    const tray = this.tray && TRAY[this.tray];
+    const onTray = tray && inside([tray[0] + 27, tray[1] + 22, tray[2] - 54, 84]);
+    if (this.menu || onTray || !inside(this.paper) || this.hits.some((h) => inside([h.x, h.y, h.w, h.h]))) {
+      const r = super.down(x, y);
+      // a press beside the open menu closes it, as in the app
+      if (this.menu && !inside([27, 309, 693, 474]) && !inside([22, 798, 86, 86])) this.menu = false;
+      return r;
+    }
+    if (this.tool === 'Eraser') {
       this.rubbing = true;
       this.rub(x, y);
     } else {
-      this.cur = { col: this.col, wd: 11, p: [[x, y]] };
-      this.strokes.push(this.cur);
+      const hi = this.tool === 'Highlight';
+      this.cur = { col: hi ? '#ffd84a' : INKS[this.col][1], wd: hi ? 30 : 7, a: hi ? 0.5 : 1, p: [[x, y]] };
+      (this.ink[this.at] ??= []).push(this.cur);
+      this.gone[this.at] = [];
     }
     return 'draw';
   }
   rub(x, y) {
-    this.strokes = this.strokes.filter((s) => (s.circle ? Math.abs(Math.hypot(x - s.circle[0], y - s.circle[1]) - s.circle[2]) > 34 : !s.p.some((q) => Math.hypot(q[0] - x, q[1] - y) < 38)));
+    this.ink[this.at] = this.ink[this.at].filter((s) => (s.circle ? Math.abs(Math.hypot(x - s.circle[0], y - s.circle[1]) - s.circle[2]) > 30 : !s.p.some((q) => Math.hypot(q[0] - x, q[1] - y) < 32)));
   }
   move(x, y) {
+    if (this.sliding) return this.slide(x);
     if (this.rubbing) return this.rub(x, y);
     if (this.cur) this.cur.p.push([x, y]);
   }
   up() {
-    this.rubbing = false;
+    this.rubbing = this.sliding = false;
     const s = this.cur;
     this.cur = null;
     if (!s || s.p.length < 14) return;
-    // snap a rough closed loop to a circle
+    // a rough closed loop becomes a clean circle
     const n = s.p.length;
     const cx = s.p.reduce((a, q) => a + q[0], 0) / n;
     const cy = s.p.reduce((a, q) => a + q[1], 0) / n;
@@ -746,92 +847,4 @@ export class BoardApp extends App {
     const gap = Math.hypot(s.p[0][0] - s.p[n - 1][0], s.p[0][1] - s.p[n - 1][1]);
     if (r > 40 && dev < 0.17 && gap < r * 0.8) s.circle = [cx, cy, r];
   }
-  earth(c, t) {
-    const x = 640;
-    const y = 400;
-    const L = [[300, '#2f77c9', 'Crust'], [268, '#c2562d', 'Upper mantle'], [214, '#e07a2f', 'Lower mantle'], [136, '#f4a63a', 'Outer core'], [70, '#ffe07a', 'Inner core']];
-    for (const [r, k] of L) {
-      c.fillStyle = k;
-      c.beginPath();
-      c.arc(x, y, r, 0, 7);
-      c.fill();
-    }
-    // the outside of the globe, covering all but a cut-away
-    c.save();
-    c.beginPath();
-    c.moveTo(x, y);
-    c.arc(x, y, 302, Math.PI * 0.36, Math.PI * 1.64);
-    c.closePath();
-    c.clip();
-    c.fillStyle = '#2f77c9';
-    c.fillRect(300, 60, 700, 700);
-    c.fillStyle = '#4ea35a';
-    const s = ((t * 16) % 700) - 100;
-    for (const o of [-700, 0]) {
-      for (const [a, b, rx, ry, q] of [[180, 250, 90, 60, 0.4], [270, 400, 60, 95, 0.2], [430, 300, 110, 55, -0.3], [500, 480, 65, 55, 0], [120, 560, 110, 34, 0.1], [610, 190, 70, 30, 0.2]]) {
-        c.beginPath();
-        c.ellipse(300 + a + s + o, b, rx, ry, q, 0, 7);
-        c.fill();
-      }
-    }
-    c.fillStyle = '#ffffffcc';
-    c.beginPath();
-    c.ellipse(x - 30, 108, 150, 26, 0, 0, 7);
-    c.fill();
-    c.restore();
-    L.forEach(([r, , n], i) => {
-      const ly = 170 + i * 104;
-      const a = -0.95 + i * 0.4;
-      const px = x + Math.cos(a) * (r - 14);
-      const py = y + Math.sin(a) * (r - 14);
-      c.strokeStyle = INK;
-      c.lineWidth = 3;
-      line(c, px, py, 1050, ly - 12);
-      c.fillStyle = INK;
-      c.beginPath();
-      c.arc(px, py, 7, 0, 7);
-      c.fill();
-      this.text(n, 1064, ly, 42, { weight: 600 });
-    });
-    this.text('Inside the Earth', 60, 90, 54, { weight: 750 });
-  }
-  solar(c, t) {
-    c.fillStyle = '#0d1430';
-    c.fillRect(0, 0, this.w, this.h);
-    const x = 800;
-    const y = 400;
-    const P = [[90, 9, '#c8b7a4', 4.1], [134, 14, '#e8c07a', 1.6], [184, 15, '#5aa0e8', 1], [232, 12, '#d9633c', 0.53], [304, 34, '#d8ad84', 0.18], [384, 28, '#e6cf98', 0.1], [450, 20, '#9fdce0', 0.06], [508, 19, '#4d70e0', 0.04]];
-    c.fillStyle = '#ffce3a';
-    c.beginPath();
-    c.arc(x, y, 54 + Math.sin(t * 2) * 2, 0, 7);
-    c.fill();
-    P.forEach(([r, s, k, v], i) => {
-      c.strokeStyle = '#ffffff30';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.ellipse(x, y, r * 1.4, r * 0.68, 0, 0, 7);
-      c.stroke();
-      const a = t * v * 0.5 + i * 1.7;
-      const px = x + Math.cos(a) * r * 1.4;
-      const py = y + Math.sin(a) * r * 0.68;
-      if (i === 5) {
-        c.strokeStyle = '#e6cf98aa';
-        c.lineWidth = 7;
-        c.beginPath();
-        c.ellipse(px, py, s * 1.9, s * 0.55, 0.3, 0, 7);
-        c.stroke();
-      }
-      c.fillStyle = k;
-      c.beginPath();
-      c.arc(px, py, s, 0, 7);
-      c.fill();
-    });
-    this.text('The solar system', 60, 90, 54, { weight: 750, col: '#fff' });
-  }
-}
-function line(c, a, b, d, e) {
-  c.beginPath();
-  c.moveTo(a, b);
-  c.lineTo(d, e);
-  c.stroke();
 }

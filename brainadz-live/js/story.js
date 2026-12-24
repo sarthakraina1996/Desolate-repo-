@@ -1,13 +1,10 @@
-// Opening scene: the line-up, then one standee taken apart as you scroll.
+// After the opening picture: one standee taken apart as you scroll.
 import { build, applyExplode, T } from './models.js';
 import { Stage, contact, feedTexture, lerp, clamp, smooth, damp, calm } from './stage.js';
 import { Feed, onLive } from './content.js';
-import { PhotoScene } from './photo.js';
-import { SCENES, MASKS } from './scenes.js';
-import { OrderApp } from './apps.js';
 import { $, el, go } from './ui.js';
 
-export function story(pickProduct) {
+export function story(pickProduct, scenes) {
   const sec = $('top');
   const pin = sec.querySelector('.pin');
   const st = new Stage($('c-story'), { fov: 26, floor: 0.3 });
@@ -28,29 +25,7 @@ export function story(pickProduct) {
   st.scene.add(K.root, contact(1.5, 1.0, 0.5));
   jobs.forEach((j) => (j.run(0), (j.tex.needsUpdate = true)));
 
-  // the opening picture: a rendered lobby with live screens
-  const kiosk = new OrderApp();
-  const room = new PhotoScene($('lobby'), {
-    scene: SCENES.hero,
-    images: ['img/rooms/hero.webp'],
-    feeds: {
-      film: new Feed(1024, 574, { tpl: 'ribbon' }),
-      welcome: new Feed(540, 960, { tpl: 'welcome' }),
-      offer: new Feed(432, 768, { tpl: 'offer' }),
-      order: { canvas: kiosk.canvas, draw: (t) => kiosk.render(t) },
-    },
-    masks: MASKS.hero,
-    focus: (r) => (r < 1 ? [0.7, 0.5] : [0.56, 0.5]),
-  });
   const lobby = $('lobby');
-  const shows = { film: 'led', welcome: 'floor', offer: 'aframe', order: 'order' };
-  room.layer.addEventListener('click', (e) => {
-    const id = shows[e.target.dataset.id];
-    if (id) {
-      pickProduct(id);
-      go('displays');
-    }
-  });
 
   // parts, in the order they come off
   const order = ['glass', 'touch', 'lcd', 'diffuser', 'backlight', 'door', 'power', 'player'];
@@ -116,18 +91,21 @@ export function story(pickProduct) {
   let near = 0;
   let turn = 0;
   let burst = 0;
-  onLive(() => ((burst = jobs.length), (room.dirty = 8)));
+  onLive(() => (burst = jobs.length));
 
   function layout() {
     // step into the picture, then the same standee stands in the studio
     const w = smooth((p - 0.3) / 0.7);
-    lobby.style.opacity = 1 - smooth((p - 0.62) / 0.4);
-    lobby.style.visibility = p > 1.04 ? 'hidden' : 'visible';
+    // the photo leaves first, then the standee appears, so the two never mix
+    $('c-story').style.opacity = smooth((p - 0.6) / 0.22);
+    lobby.style.opacity = 1 - smooth((p - 0.4) / 0.24);
+    lobby.style.visibility = p > 0.66 ? 'hidden' : 'visible';
     lobby.style.transform = `scale(${1 + w * 0.55})`;
-    room.paused = p > 1.04;
-    if (!room.paused) room.kick();
-    $('hero').style.opacity = clamp(1 - (p - 0.25) / 0.4);
+    scenes.pause(p > 0.66);
+    $('hero').style.opacity = clamp(1 - (p - 0.2) / 0.3);
     $('hero').style.visibility = p > 0.66 ? 'hidden' : 'visible';
+    $('placebar').style.opacity = $('hero').style.opacity;
+    $('placebar').style.visibility = $('hero').style.visibility;
     for (const c of list) {
       const a = clamp((p - c.from) / 0.16) * clamp((c.to - p) / 0.1);
       c.d.style.opacity = a;

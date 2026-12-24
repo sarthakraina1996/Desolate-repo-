@@ -60,7 +60,7 @@ export function photo(input, done) {
 /* ---------- the B remote ---------- */
 export function remote() {
   const brands = [$('hbrand'), $('rbrand')];
-  const setBrand = (v) => setLive({ brand: v.trim() || 'Your brand' });
+  const setBrand = (v) => setLive({ brand: v.trim() || 'Orlena' });
   brands.forEach((i) => i.addEventListener('input', () => {
     brands.forEach((o) => o !== i && (o.value = i.value));
     setBrand(i.value);
@@ -89,6 +89,8 @@ export function remote() {
   b.onclick = () => show(box.hidden);
   addEventListener('keydown', (e) => e.key === 'Escape' && !box.hidden && (show(false), b.focus()));
   document.addEventListener('pointerdown', (e) => !box.hidden && !box.contains(e.target) && !b.contains(e.target) && show(false));
+  // out of the way while the visitor fills in the enquiry
+  new IntersectionObserver((es) => b.classList.toggle('away', es[es.length - 1].isIntersecting), { rootMargin: '-45% 0px 0px' }).observe($('quote'));
   box.querySelector('nav').addEventListener('click', () => show(false));
 }
 
@@ -128,6 +130,7 @@ function message() {
     v('qname') && 'Name: ' + v('qname'),
     v('qcomp') && 'Company: ' + v('qcomp'),
     v('qphone') && 'Phone: ' + v('qphone'),
+    v('qemail') && 'Email: ' + v('qemail'),
     v('qcity') && 'City: ' + v('qcity'),
     v('qnote') && 'Requirement: ' + v('qnote'),
   ].filter(Boolean).join('\n');
@@ -138,7 +141,7 @@ function links() {
   $('qmail').href = `mailto:corpsales@brainadzlive.com?subject=${encodeURIComponent('Enquiry from the website')}&body=${m}`;
 }
 export function quote() {
-  ['qname', 'qcomp', 'qphone', 'qcity', 'qnote'].forEach((i) => $(i).addEventListener('input', links));
+  ['qname', 'qcomp', 'qphone', 'qemail', 'qcity', 'qnote'].forEach((i) => $(i).addEventListener('input', links));
   $('qform').addEventListener('submit', (e) => e.preventDefault());
   $('qcopy').onclick = async () => {
     try {

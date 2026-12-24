@@ -7,7 +7,7 @@ export const FONT = '"Inter Variable", "Helvetica Neue", Arial, sans-serif';
 
 export const DEFAULTS = {
   tpl: 'offer',
-  brand: 'Your brand',
+  brand: 'Orlena',
   headline: 'Iced latte',
   offer: '₹180',
   colour: RED,
@@ -247,6 +247,15 @@ export const templates = {
     const q = Math.min(w, h);
     c.fillStyle = '#fff';
     block(c, d.brand, w * 0.1, h * 0.34, w * 0.8, h * 0.3, { align: 'center', valign: 'middle', weight: 600, max: q * 0.24 });
+  },
+  // LED stage wall: the name sits right of the speaker
+  stage(c, w, h, t, d) {
+    cover(c, 'silk', w, h, t, d.colour);
+    c.fillStyle = '#fff';
+    block(c, d.brand, w * 0.47, h * 0.3, w * 0.36, h * 0.3, { weight: 600, max: h * 0.2, valign: 'bottom' });
+    c.textAlign = 'left';
+    font(c, h * 0.066, 420);
+    c.fillText('Annual conference', w * 0.47, h * 0.72);
   },
   welcome(c, w, h, t, d) {
     cover(c, 'silk', w, h, t, d.colour);

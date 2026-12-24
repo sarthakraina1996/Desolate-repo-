@@ -72,7 +72,7 @@ export class PhotoScene {
       const q = this.s.q[id];
       const cx = q.reduce((s, p) => s + p[0], 0) / 4;
       const cy = q.reduce((s, p) => s + p[1], 0) / 4;
-      c.style.transform = warp(c.width, c.height, q.map(([x, y]) => [(x + (x - cx) * 0.006) * w, (y + (y - cy) * 0.006) * h]));
+      c.style.transform = warp(c.width, c.height, q.map(([x, y]) => [(x + (x - cx) * 0.008) * w, (y + (y - cy) * 0.008) * h]));
     }
     this.onplace?.();
   }

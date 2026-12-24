@@ -17,7 +17,7 @@ export const PRODUCTS = [
     id: 'floor', name: 'Floor standee', model: 'BLFM', full: 'Vertical Floor Mount Digital Kiosk',
     say: 'The one people walk up to. A slim, free-standing screen for lobbies, malls and showrooms, as a plain display or a touch kiosk.',
     sizes: [32, 43, 55, 65], size: 43, touch: [true, false], finishes: ['silver', 'black', 'white'], app: 'kiosk', feed: 'welcome',
-    specs: [...lcd, ...android, ['Storage', '8 to 128 GB'], ['Warranty', '1 year, carry-in']],
+    specs: [['Touch', 'IR (infrared) touch, on the touch model'], ...lcd, ...android, ['Storage', '8 to 128 GB'], ['Warranty', '1 year, carry-in']],
   },
   {
     id: 'order', name: 'Self-ordering kiosk', model: null, full: 'Self Ordering Kiosk',
@@ -27,15 +27,15 @@ export const PRODUCTS = [
   },
   {
     id: 'board', name: 'Teaching board', model: 'BLDB', full: 'Digital Teaching & Conference Board (IFPD)',
-    say: 'A 4K touch board that replaces the blackboard and the projector. Google EDLA certified, with the Play Store on it.',
+    say: 'A 4K touch board that replaces the blackboard and the projector. It is running Bright Board, our own whiteboard app.',
     sizes: [65, 75, 86], size: 75, touch: [true], app: 'board', wide: true,
-    specs: [['Picture', '4K, 3840 × 2160'], ['Brightness', '450 cd/m²'], ['Contrast', '1200:1'], ['Glass', '3.2 mm toughened'], ['Processor', 'Octa-core RK3576'], ['Memory', '8 or 16 GB RAM, 128 or 256 GB storage'], ['System', 'Android 14 or 16'], ['Camera', '48 MP, auto-focus, 4K'], ['Login', 'Teacher sign-in with an NFC card'], ['Ports', 'HDMI, USB 3.0, USB 2.0, USB-C, Touch-USB, LAN, mic in, audio out'], ['Warranty', '3 years, carry-in']],
+    specs: [['Picture', '4K, 3840 × 2160'], ['Brightness', '450 cd/m²'], ['Contrast', '1200:1'], ['Glass', '3.2 mm toughened'], ['Processor', 'Octa-core RK3576'], ['Memory', '8 or 16 GB RAM, 128 or 256 GB storage'], ['Whiteboard app', 'Bright Board by BrainADZ Live'], ['System', 'Android 14 or 16, Google EDLA certified with the Play Store'], ['Camera', '48 MP, auto-focus, 4K'], ['Login', 'Teacher sign-in with an NFC card'], ['Ports', 'HDMI, USB 3.0, USB 2.0, USB-C, Touch-USB, LAN, mic in, audio out'], ['Warranty', '3 years, carry-in']],
   },
   {
     id: 'dmodel', name: 'D-model kiosk', model: null, full: 'D-Model Floor Mount Digital Kiosk',
     say: 'A tilted touch table that shows visitors where to go: turn-by-turn directions, lit paths and hand-off to their phone.',
     sizes: [22, 32, 43, 55], size: 43, touch: [true, false], finishes: ['white', 'black'], app: 'way', feed: 'ribbon', wide: true,
-    specs: [['Software', 'Interactive maps, turn-by-turn directions, lighted paths'], ['To the phone', 'Mobile hand-off and SMS directions'], ['Type', 'Interactive or static, touch or non-touch'], ['Used in', 'Malls, hospitals, campuses, airports, offices, parks'], ['Finish', 'Choice of colours and footprints']],
+    specs: [['Touch', 'PCAP (projected capacitive) touch, on the touch model'], ['Software', 'Interactive maps, turn-by-turn directions, lighted paths'], ['To the phone', 'Mobile hand-off and SMS directions'], ['Type', 'Interactive or static, touch or non-touch'], ['Used in', 'Malls, hospitals, campuses, airports, offices, parks'], ['Finish', 'Choice of colours and footprints']],
   },
   {
     id: 'aframe', name: 'A-frame standee', model: 'BLAF', full: 'A-Frame Digital Standee',
@@ -79,9 +79,9 @@ export const byId = (id) => PRODUCTS.find((p) => p.id === id);
 // The rooms further down the page. `scene` is a rendered picture, `feeds` says what plays on each screen in it.
 export const ROOMS = [
   {
-    id: 'floor', scene: 'floor', title: 'Vertical Floor Mount Digital Kiosk', feeds: { chair: 'chair' },
+    id: 'floor', scene: 'floor', title: 'Vertical Floor Mount Digital Kiosk', feeds: { welcome: 'welcome' },
     say: 'A freestanding display for promotions, announcements and business information. The one people walk up to.',
-    facts: [['Sizes', '32, 43, 55 or 65″'], ['Screen', 'Full HD, touch or non-touch'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black, white or silver, with your branding']],
+    facts: [['Sizes', '32, 43, 55 or 65″'], ['Screen', 'Full HD, IR touch or non-touch'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black, white or silver, with your branding']],
     uses: 'Retail stores, shopping malls, reception areas, hospitals, hotels, events',
   },
   {
@@ -99,11 +99,11 @@ export const ROOMS = [
   {
     id: 'dmodel', scene: 'dmodel', title: 'D-Model Floor Mount Digital Kiosk', feeds: { way: 'way' },
     say: 'A tilted touch table at a comfortable height. Visitors search, see a lit path and take the route away on their phone.',
-    facts: [['Sizes', '22, 32, 43 or 55″'], ['Screen', 'Touch or non-touch'], ['Wayfinding', 'Maps, turn-by-turn, send to phone'], ['Finish', 'Black or white']],
+    facts: [['Sizes', '22, 32, 43 or 55″'], ['Screen', 'PCAP touch or non-touch'], ['Wayfinding', 'Maps, turn-by-turn, send to phone'], ['Finish', 'Black or white']],
     uses: 'Malls, hospitals, campuses, offices, government buildings, parks and resorts',
   },
   {
-    id: 'order', scene: 'order', title: 'Self Ordering Kiosk', feeds: { order: 'order' },
+    id: 'order', scene: 'order', title: 'Self Ordering Kiosk', feeds: { order: 'order', small: 'offer' },
     say: 'Guests browse, customise, pay and take a token on their own. The counter gets shorter queues.',
     facts: [['Sizes', '21.5 or 32″'], ['Mounting', 'Floor or wall'], ['Payment', 'QR code or card'], ['Built in', 'Bill printer, touch screen, steel frame']],
     uses: 'Restaurants, cafés, QSR outlets, food courts, cinemas, ticket counters',
@@ -115,7 +115,7 @@ export const ROOMS = [
     uses: 'Restaurants, retail counters, hotels, banks, clinics, classrooms',
   },
   {
-    id: 'wall', scene: 'wall', title: 'Wall Mount Digital Signage', feeds: { menu: 'menu', thali: 'thali', menu2: 'menu' },
+    id: 'wall', scene: 'wall', title: 'Wall Mount Digital Signage', feeds: { thali: 'thali', offer: 'offer' },
     say: 'Menu boards, notices and offers, flat on the wall. It takes no floor space at all.',
     facts: [['Sizes', '22, 24, 32, 43, 55 or 65″'], ['Screen', 'Full HD, touch or non-touch'], ['Plays from', 'USB or our cloud software'], ['Hang it', 'Upright or on its side']],
     uses: 'Restaurants, retail stores, reception areas, showrooms, offices',
@@ -139,12 +139,13 @@ export const INDUSTRIES = [
 
 export const APPS = [
   ['LoopCue', 'Digital signage CMS', 'Design, schedule and publish to every screen from a browser or a phone. Screens keep playing when the internet drops, and report what they played.', 'cms', 'Try it above'],
-  ['Wayezy', 'Wayfinding', 'Kiosk, phone app and admin hub for malls and campuses. Visitors search, see a lit path and take the route with them.', 'dmodel', 'Open on the kiosk'],
+  ['Wayezy', 'Wayfinding', 'Kiosk, phone app and admin hub for malls and campuses. Visitors search, see a lit path and take the route with them.', 'software.html#wayezy', 'See how it works'],
+  ['Scran', 'Restaurant POS', 'Orders, tables, kitchen tickets, pickup display, stock and menu for one restaurant.', 'software.html#scran', 'See how it works'],
   ['Bright Board', 'Teaching board software', 'The whiteboard, lessons and tools teachers use on our touch boards, kept simple behind one button.', 'board', 'Write on the board'],
   ['BrainADZ Events', 'Event registration and entry', 'Tickets, badge printing, gate check-in, exhibitor lead capture and hall displays for expos and conferences.'],
   ['EventBook', 'Ticket booking', 'Visitors pick their seat in a 3D arena, see the view from it, pay, and get a QR ticket.'],
   ['Hospitality OS', 'Hotel management', 'Reservations, front desk, housekeeping, rates, folios, tax invoices and night audit in one place.'],
-  ['BrainADZ HRMS', 'People and payroll', 'Hiring, attendance, leave, Indian payroll and staff records, with an app for employees.'],
+  ['BrainADZ HRMS', 'People and payroll', 'Hiring, attendance, leave, Indian payroll and staff records, with an app for employees.', 'software.html#hr', 'See how it works'],
   ['BrainADZ Projects', 'Project management', 'Boards, tasks, files, client payments and team chat for live projects.'],
 ];
 

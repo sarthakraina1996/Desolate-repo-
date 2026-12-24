@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrainADZ Live | Digital Signage and Software</title>
-<meta name="claude:search" content="Interactive website for a digital signage and software company. Photo-real rooms with live standees, kiosks and LED walls that show the name a visitor types, 3D products that open up layer by layer, LED pixel pitches from P1.5 to P6, and a cafe run from a signage CMS. Clean navy and white. Also a product showroom or digital signage catalogue.">
+<meta name="claude:search" content="Interactive website for a digital signage and software company. Photo-real rooms with live standees, kiosks and LED walls that show the name a visitor types, 3D products that open up layer by layer, LED pixel pitches from P1.5 to P6, and a cafe run from a signage CMS. A second page scrolls through the software: indoor navigation with Bluetooth beacons, a restaurant POS and an HR portal. Clean navy and white. Also a product showroom or digital signage catalogue.">
 <meta name="description" content="Digital standees, kiosks, LED walls, teaching boards and the software that runs them. Try each one here, look inside it, and send an enquiry.">
 <meta property="og:title" content="BrainADZ Live">
 <meta property="og:description" content="Smart displays and the software that runs them. Type your brand name and see it on every screen.">
@@ -25,9 +25,11 @@
     <a href="#top">Home</a>
     <div class="drop"><button type="button" aria-expanded="false" id="sol">Solutions</button>
       <div class="menu">
-        <div><b>On this page</b><a href="#displays">Digital Signage Products</a><a href="#standees">Standees in detail</a><a href="#led">LED walls, P1.5 to P6</a><a href="#cms">Cloud Signage Software</a><a href="#software">CRM, ERP and POS</a></div>
-        <div><b>More solutions</b><a href="https://brainadzlive.com/software-services">Software Services</a><a href="https://brainadzlive.com/software-platforms">Software Platforms</a><a href="https://brainadzlive.com/industries">Industries</a><a href="https://brainadzlive.com/demos">Demos</a></div>
+        <div><b>Displays</b><a href="#displays">All products in 3D</a><a href="#standees">Standees in detail</a><a href="#led">LED walls, P1.5 to P6</a><a href="#cms">Cloud signage software</a></div>
+        <div><b>Software</b><a href="software.html">Software overview</a><a href="software.html#wayezy">Wayezy, indoor navigation</a><a href="software.html#scran">Scran, restaurant POS</a><a href="software.html#hr">HR portal</a></div>
+        <div><b>More</b><a href="https://brainadzlive.com/software-services">Software Services</a><a href="https://brainadzlive.com/software-platforms">Software Platforms</a><a href="https://brainadzlive.com/industries">Industries</a><a href="https://brainadzlive.com/demos">Demos</a></div>
       </div></div>
+    <a href="software.html">Software</a>
     <a href="https://brainadzlive.com/about-us">About</a><a href="https://brainadzlive.com/consulting">Consulting</a><a href="#quote">Contact</a><a href="https://brainadzlive.com/blog">Blog</a><a href="https://brainadzlive.com/case-studies">Case Studies</a>
   </nav>
   <a class="tel" href="tel:+919211293332">+91 92112 93332</a>
@@ -40,14 +42,16 @@
     <canvas id="c-story" aria-label="3D model of a floor standee that comes apart as you scroll"></canvas>
     <div class="lobby" id="lobby"></div>
     <div class="hero" id="hero">
-      <h1>Smart displays, and the software that runs them</h1>
-      <p>Type your brand name. Every screen in this room changes, the way our real ones do.</p>
+      <h1>Digital displays and the software behind them</h1>
+      <p>Standees, kiosks and LED walls for shops, restaurants, hospitals and events. Built, installed and supported by one team.</p>
+      <div class="acts"><a class="btn" href="#quote">Get a quote</a><a class="btn glass" href="#displays">See the products</a></div>
       <form id="heroform">
-        <label for="hbrand">Your brand name</label>
-        <div class="field"><input id="hbrand" name="brand" maxlength="22" autocomplete="off" placeholder="Your brand" enterkeyhint="done"></div>
+        <label for="hbrand">See your brand on this screen</label>
+        <div class="field"><input id="hbrand" name="brand" maxlength="22" autocomplete="off" placeholder="Type your brand name" enterkeyhint="done"></div>
         <div class="dots" id="hcol" role="group" aria-label="Brand colour"></div>
       </form>
     </div>
+    <div class="placebar" id="placebar"><div class="places" id="places" role="group" aria-label="Choose a place"></div><button type="button" class="placetag" id="placetag"></button></div>
     <div class="caps" id="caps"></div>
     <ol class="ticks" id="ticks" aria-label="Parts of the standee"></ol>
   </div>
@@ -90,16 +94,13 @@
 <section id="touch" class="touch">
   <div class="wrap two">
     <div>
-      <h2>How the glass knows where your finger is</h2>
-      <p>Move over the panel, or press it with a finger. On a phone, try three fingers at once.</p>
-      <ol class="steps" id="tsteps">
-        <li><b>Your finger takes a little charge.</b> A grid of clear electrodes sits under the glass. Skin draws charge away from the nearest crossings.</li>
-        <li><b>The controller reads rows and columns.</b> The bars at the edge are its readings. The peaks say how far across and how far down.</li>
-        <li><b>Android gets a point, and the app reacts.</b> The two numbers become a tap on a button, a swipe or a pen stroke.</li>
-      </ol>
+      <h2>How the screen knows where your finger is</h2>
+      <p>We use two kinds of touch. Pick one, then move over the panel or press it with a finger.</p>
+      <div class="seg" id="tkind" role="group" aria-label="Kind of touch"><button type="button" data-k="ir">IR, floor standee</button><button type="button" data-k="pcap">PCAP, D-model</button></div>
+      <ol class="steps" id="tsteps"><li></li><li></li><li></li></ol>
       <p class="readout" id="tread" aria-live="off">x 0, y 0</p>
     </div>
-    <canvas id="c-touch" aria-label="Interactive view of a touch sensor grid"></canvas>
+    <canvas id="c-touch" aria-label="Interactive view of a touch sensor"></canvas>
   </div>
 </section>
 
@@ -179,7 +180,7 @@
 <section id="software" class="soft">
   <div class="wrap head">
     <h2>Our Softwares</h2>
-    <p>CRM, ERP and POS billing work with the screens as one platform. Place an order and follow it through all of them.</p>
+    <p>CRM, ERP and POS billing work with the screens as one platform. Place an order and follow it through all of them. <a class="link" href="software.html">See each software in detail</a></p>
     <div class="orders" id="orders"></div>
   </div>
   <div class="wrap flow" id="flow"></div>
@@ -195,6 +196,7 @@
     <div class="arrows"><button type="button" id="aprev" aria-label="Previous photos"></button><button type="button" id="anext" aria-label="More photos"></button></div></div>
   <div class="strip" id="strip" tabindex="0" aria-label="Photos of installed displays"></div>
   <div class="wrap"><h2 class="brands">Brands That Trust <span>BrainADZ Live</span></h2><ul class="clients" id="clients"></ul></div>
+  <div class="wrap said"><div class="head"><h2>What our clients say</h2><p><a class="link" href="https://brainadzlive.com/case-studies">Read the case studies</a></p></div><ul><li><blockquote>“BrainADZ Live helped us upgrade our in-store branding with smart digital standees. The installation was smooth, the display quality is excellent, and the support team was very responsive.”</blockquote><b>Retail Business Owner</b><span>Digital Standee Deployment</span></li><li><blockquote>“Their menu display system made our customer experience cleaner and faster. The solution looks premium and helps us manage promotions with better visibility.”</blockquote><b>Restaurant Manager</b><span>Menu Display &amp; Kiosk Solution</span></li><li><blockquote>“We needed a reliable digital setup for teaching and presentations. BrainADZ Live delivered a professional solution that is easy to use and works well for our team.”</blockquote><b>Education Institute</b><span>Interactive Display Solution</span></li></ul></div>
 </section>
 
 <section id="industries" class="inds">
@@ -211,6 +213,14 @@
   </div>
 </section>
 
+<section id="team" class="team">
+  <div class="wrap">
+    <div class="head"><h2>Meet the people you will work with</h2><p>Call any of us directly. <a class="link" href="https://brainadzlive.com/about-us/our-core-team">More about the team</a></p></div>
+    <ul class="faces"><li><img src="img/team/sumit.webp" alt="Sumit Jaiswal" width="500" height="500" loading="lazy"><b>Sumit Jaiswal</b><span>CEO &amp; Director</span><a href="tel:+918882351644">+91 88823 51644</a></li><li><img src="img/team/head.webp" alt="Rakesh Singh Rajput" width="500" height="500" loading="lazy"><b>Rakesh Singh Rajput</b><span>Sales Manager</span><a href="tel:+919911078143">+91 99110 78143</a></li><li><img src="img/team/cops.webp" alt="Sarthak Raina" width="500" height="500" loading="lazy"><b>Sarthak Raina</b><span>Corporate Sale &amp; Project Manager</span><a href="tel:+919211293332">+91 92112 93332</a></li><li><img src="img/team/sale.webp" alt="Pooja Paswan" width="500" height="500" loading="lazy"><b>Pooja Paswan</b><span>Sales Executive</span><a href="tel:+917048915802">+91 70489 15802</a></li><li><img src="img/team/tech.webp" alt="Anand Upadhyay" width="500" height="500" loading="lazy"><b>Anand Upadhyay</b><span>Technical Manager</span><a href="tel:+919211366484">+91 92113 66484</a></li></ul>
+    <div class="group"><h3>Inside BrainADZ</h3><p><b>BrainADZ Live</b>Displays, software and consulting. You are here.</p><p><b><a href="https://brainadz.marketing/">BrainADZ Marketing</a></b>Digital marketing, creative media, branding and campaigns.</p><p><b><a href="https://brainadzexhibits.com/">BrainADZ Exhibits</a></b>Exhibition stalls: booth design, fabrication and on-site work.</p></div>
+  </div>
+</section>
+
 <section id="quote" class="quote">
   <div class="wrap two">
     <div>
@@ -223,7 +233,8 @@
       <div class="pair"><div class="row"><label for="qname">Full name</label><input id="qname" autocomplete="name"></div>
       <div class="row"><label for="qcomp">Company</label><input id="qcomp" autocomplete="organization"></div>
       <div class="row"><label for="qphone">Phone number</label><input id="qphone" type="tel" autocomplete="tel"></div>
-      <div class="row"><label for="qcity">City</label><input id="qcity" autocomplete="address-level2"></div></div>
+      <div class="row"><label for="qemail">Email</label><input id="qemail" type="email" autocomplete="email"></div>
+      <div class="row wide"><label for="qcity">City</label><input id="qcity" autocomplete="address-level2"></div></div>
       <div class="row"><label for="qnote">Requirement details</label><textarea id="qnote" rows="4" placeholder="Where will it go, how many screens, by when"></textarea></div>
       <div class="send"><a class="btn" id="qwa" target="_blank" rel="noopener" href="https://wa.me/919211293332">Send on WhatsApp</a><a class="btn line" id="qmail" href="mailto:corpsales@brainadzlive.com">Send by email</a><button type="button" class="btn line" id="qcopy">Copy</button></div>
       <p class="fine" id="qsay" role="status"></p>
