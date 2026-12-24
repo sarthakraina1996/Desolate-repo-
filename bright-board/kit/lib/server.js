@@ -24,6 +24,7 @@ export const state = { read: (n, or) => readJson(`${P.kit}/${n}.json`, or), writ
 // A system program, quietly. Throws with its last words when it fails, unless `ok` says that is fine.
 export function run(cmd, args = [], { ok = false, ...o } = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, ...o });
+  if (r.error?.code === 'ENOENT' && ok) return { code: 127, out: '', err: '' }; // the program is not on this server
   if (r.error) throw new Say(`${cmd} could not be started (${r.error.code}).`);
   if (r.status && !ok) throw new Say(`${cmd} ${args[0] || ''} did not work: ${(r.stderr || r.stdout || '').trim().split('\n').slice(-3).join(' ').slice(0, 600)}`);
   return { code: r.status, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() };
