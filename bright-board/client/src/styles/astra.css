@@ -61,6 +61,7 @@ button.cite:hover, button.cite:focus-visible { background: var(--blue); color: #
 .astra-reads svg { flex: none; color: var(--blue); }
 .astra-input { display: flex; flex-direction: column; gap: 0.5rem; }
 .astra-input textarea { width: 100%; resize: none; min-height: 3.25rem; padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 0.875rem; font: inherit; font-size: 0.9375rem; color: var(--text); background: #fff; }
+.astra-input textarea.slim { min-height: 3rem; } /* the choices are open above it: the answer needs the room */
 .astra-input textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px #223f861f; }
 .astra-send-row { display: flex; gap: 0.5rem; align-items: center; }
 .astra-send-row select { flex: 1; min-width: 0; height: var(--touch); padding: 0 0.625rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: #fff; font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--text); }

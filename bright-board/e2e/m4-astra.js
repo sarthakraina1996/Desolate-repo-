@@ -116,6 +116,9 @@ try {
     await shot(teacher, 'm4-astra-answer.png');
     const room = await teacher.evaluate(() => document.querySelector('.astra-body').clientHeight / document.querySelector('.astra-panel').clientHeight);
     assert.ok(room > 0.5, `the answer has only ${Math.round(room * 100)}% of the panel`);
+    const change = teacher.getByTestId('astra-change'); await change.click();
+    const folded = await teacher.evaluate(() => document.querySelector('.astra-body').clientHeight / document.querySelector('.astra-panel').clientHeight); await change.click();
+    assert.ok(folded > 0.6, `with the choices folded, as they are at first, the answer has only ${Math.round(folded * 100)}%`);
   });
 
   await step('Add to board puts an editable text card on the page, and Undo removes it', async () => {

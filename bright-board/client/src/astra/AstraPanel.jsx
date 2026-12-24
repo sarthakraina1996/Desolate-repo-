@@ -284,7 +284,7 @@ export default function AstraPanel({ owner, board, store, activePane, frameFor, 
             ))}
           </div>}
           <div className="astra-input">
-            <textarea rows={short ? 1 : 2} value={prompt} maxLength={2000} placeholder={web ? 'What do you want to look up?' : scope === 'library' && !NEEDS_PROMPT.has(command) ? 'What to look for in the library…' : cmd[2]} aria-label={web ? 'What do you want to look up?' : cmd[2]} data-testid="astra-prompt"
+            <textarea className={choosing && items.length ? 'slim' : undefined} rows={short || (choosing && items.length) ? 1 : 2} value={prompt} maxLength={2000} placeholder={web ? 'What do you want to look up?' : scope === 'library' && !NEEDS_PROMPT.has(command) ? 'What to look for in the library…' : cmd[2]} aria-label={web ? 'What do you want to look up?' : cmd[2]} data-testid="astra-prompt"
               onChange={(e) => setPrompt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
             <div className="astra-send-row">
               <select value={language} onChange={(e) => setLanguage(e.target.value)} aria-label={command === 'translate' ? 'Translate into' : 'Answer in'} data-testid="astra-language">
