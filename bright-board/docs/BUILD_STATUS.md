@@ -19,6 +19,9 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 31 browser suites with 0 accessibility rules broken; see Evidence |
 
+**Open, to fix before a school uses the server:** automatic saves send and keep a whole copy of the board, files included, about every 5 seconds of
+writing (measured: 10 more copies in 40 seconds). A board with a 10 MB book would fill the default 1 GB in under ten minutes. See `docs/cloud-plan.md`.
+
 ## The way back, text as in Word, and saving by itself (0.18.0)
 
 - **The way back** (`board/BoardScreen.jsx`, `board/Panes.jsx`, `model/ModelLibrary.jsx`): My boards is always at the top left of a board and leads to the
