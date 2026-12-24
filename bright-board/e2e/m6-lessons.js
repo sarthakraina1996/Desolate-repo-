@@ -19,9 +19,9 @@ try {
   const bar = page.getByTestId('lesson-bar'), clock = () => bar.getByRole('timer').innerText();
 
   await srv.step('A new lesson opens with five timed parts, and the title ready to type', async () => {
-    await page.getByRole('button', { name: 'Lessons', exact: true }).click();
+    await page.getByRole('button', { name: 'Lessons', exact: true }).click(); await page.getByRole('button', { name: 'List', exact: true }).click(); // this display keeps the list from here on
     await page.getByText('Plan your first lesson').waitFor();
-    await page.getByRole('button', { name: 'New lesson' }).click();
+    await page.getByRole('button', { name: 'New lesson', exact: true }).click();
     await parts.nth(4).waitFor();
     assert.deepEqual(await titles(), ['Starter', 'Explain', 'In pairs', 'Quick quiz', 'Wrap up']);
     await page.waitForFunction(() => document.activeElement?.placeholder === 'e.g. Pollination');
@@ -137,7 +137,7 @@ try {
   const second = await browser.newContext({ viewport: { width: 1280, height: 800 }, storageState: await ctx.storageState() }), p2 = await second.newPage();
   p2.setDefaultTimeout(8000); p2.on('pageerror', (e) => errors.push(e.message));
   await srv.step('Another display signed in as the same person has the plan', async () => {
-    await p2.goto(`${srv.base}/lessons`); await p2.getByRole('button', { name: /^Pollination/ }).click();
+    await p2.goto(`${srv.base}/lessons`); await p2.getByRole('button', { name: 'List', exact: true }).click(); await p2.getByRole('button', { name: /^Pollination/ }).click();
     await p2.getByRole('heading', { name: 'Pollination', level: 2 }).waitFor(); assert.equal((await p2.locator('.step-words b').allTextContents())[1], 'Label a flower');
   });
   const rename = async (p, title) => { await p.getByRole('button', { name: 'Edit', exact: true }).click(); await p.getByLabel('Title').fill(title); await p.getByRole('button', { name: 'Done' }).click(); };

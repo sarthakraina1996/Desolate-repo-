@@ -197,12 +197,12 @@ try {
 
   await step('A lesson plan is written on one device, kept on Claude, and started on the other', async () => {
     await a.page.keyboard.press('Escape'); await a.f.locator('.save-screen').waitFor({ state: 'detached' });
-    await a.f.getByRole('button', { name: 'Bright Board home' }).click(); await a.f.getByRole('button', { name: 'Lessons', exact: true }).click(); await a.f.getByRole('button', { name: 'New lesson' }).click();
-    await a.f.getByLabel('Title').fill('Pavilion walk'); await a.f.getByRole('button', { name: 'Done' }).click();
+    await a.f.getByRole('button', { name: 'Bright Board home' }).click(); await a.f.getByRole('button', { name: 'Lessons', exact: true }).click(); await a.f.getByRole('button', { name: 'New lesson', exact: true }).click();
+    await a.f.getByRole('dialog').getByLabel('Title').fill('Pavilion walk'); await a.f.getByRole('button', { name: 'Add and write it' }).click(); await a.f.getByTestId('plan-total').waitFor();
     assert.match(a.f.url(), /#lesson-/);
     for (let i = 0; i < 60 && ![...store.docs].some(([k, v]) => k.includes('/plans/') && v.includes('Pavilion walk')); i++) await a.page.waitForTimeout(100);
     const c = await device(); shown = c.page;
-    await c.f.getByRole('button', { name: 'Lessons', exact: true }).click(); await c.f.getByRole('button', { name: 'Start Pavilion walk' }).click();
+    await c.f.getByRole('button', { name: 'Lessons', exact: true }).click(); await c.f.getByTestId('week-plan').filter({ hasText: 'Pavilion walk' }).click(); await c.f.getByRole('button', { name: 'Start lesson' }).click();
     await c.f.getByTestId('lesson-bar').getByText('1 of 5').waitFor(); await c.ctx.close(); shown = b.page;
   });
 

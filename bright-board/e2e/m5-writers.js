@@ -233,7 +233,8 @@ async function together(p, people) {
   await p.getByTestId('place-1').waitFor();
   if (people) await p.getByRole('button', { name: `${people} people` }).click();
 }
-const colours = (p) => p.evaluate(() => [...document.querySelectorAll('.surface svg.ink > g > path[fill]')].map((e) => e.getAttribute('fill')));
+// A stroke that rests is straightened into a shape, which a stalled machine can look like: its colour is in the line then.
+const colours = (p) => p.evaluate(() => [...document.querySelectorAll('.surface svg.ink > g > path[fill]')].map((e) => (e.getAttribute('fill') === 'none' ? e.getAttribute('stroke') : e.getAttribute('fill'))));
 const middle = async (l) => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 
 step('Together: each place writes in its own colour at the same moment, and the page keeps still', async ({ p, finger, ink, place, settle }) => {
@@ -354,8 +355,8 @@ step('Two people who start writing are offered a colour each, once', async ({ p,
 });
 
 step('With no account: a lesson is planned, moved with a finger, started and still there after a reload', async ({ p, settle }) => {
-  await p.getByRole('button', { name: 'Bright Board home' }).click(); await p.getByRole('button', { name: 'Lessons', exact: true }).click(); await p.getByRole('button', { name: 'New lesson' }).click();
-  await p.getByLabel('Title').fill('Light'); await p.getByRole('button', { name: 'Done' }).click();
+  await p.getByRole('button', { name: 'Bright Board home' }).click(); await p.getByRole('button', { name: 'Lessons', exact: true }).click(); await p.getByRole('button', { name: 'New lesson', exact: true }).click();
+  await p.getByRole('dialog').getByLabel('Title').fill('Light'); await p.getByRole('button', { name: 'Add and write it' }).click(); await p.getByTestId('plan-total').waitFor();
   const grip = async (n) => { const b = await p.locator('.step-grip').nth(n).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   const from = await grip(0), to = await grip(1), cdp = await p.context().newCDPSession(p), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: from.x, y, id: 1 }] });
   await touch('touchStart', from.y); for (let i = 1; i <= 8; i++) { await touch('touchMove', from.y + ((to.y - from.y) * i) / 8); await p.waitForTimeout(16); } await touch('touchEnd'); await settle();

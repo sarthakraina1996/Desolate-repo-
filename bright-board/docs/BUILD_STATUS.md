@@ -19,6 +19,24 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 22 Android checks in Robolectric, 28 browser suites with 0 accessibility rules broken; see Evidence |
 
+## The week (0.15.0)
+
+- **Lessons opens on a week** (`pages/Week.jsx`, `shared/calendar.js`, `styles/week.css`), with the list one press away; each display
+  remembers its choice. Seven days from Monday, 8 to 17 o'clock, stretched only by what is earlier or later. A narrow window (a tablet held upright) shows one day.
+- **Plan by a tap** on a time or on a day's name, which offers the next free time. Title, class, Enter, and the next one. Each class
+  keeps its colour (five in all, so a sixth class shares one).
+- **Move** by dragging (a finger rests first, so a swipe still scrolls), to a quarter of an hour, with Undo; or by writing the day and
+  time, which also works by keyboard. Copy to next week starts afresh: no times taken, no board.
+- **No day yet**: plans without a day wait above the week.
+- **Live sessions** are shown at their time and lead to Live. Their time is changed there, since others have been told of it.
+- **Also put right:** a dialog no longer takes the focus back to its first field when the page behind it is drawn again, and Escape closes it
+  even while a button in it is busy. The slide overview's buttons are named by the words shown on them, and the zoom buttons no longer lie
+  half under the window a part is cut out in.
+- It uses the day, time and length plans already had: nothing new is stored, sent or shared.
+- **Not built:** repeating every week by itself, a month or term, holidays, rooms, seeing a colleague's week, alerts, and lessons in the
+  calendar address for Google, Outlook or Apple (that has live sessions only).
+- **Not checked:** dragging on a real panel or tablet.
+
 ## Lesson planner, and a board that shows less (0.14.0)
 
 - **The clean board** (`board/BoardScreen.jsx`, `board/Launcher.jsx`, `styles/bench.css`): Pen, Eraser, the tool
@@ -40,7 +58,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
   member's copy of their data, erased with the account, and handed over with other work.
 - **Not checked:** a teacher using either in a real lesson. The bar with the time is on the teacher's board, so a
   projector that mirrors the screen shows it; a live class is not sent it.
-- **Not built:** a week or term calendar, plans shared between teachers, and alerts.
+- **Not built:** plans shared between teachers, and alerts.
 
 ## Look up, and cut out what to show (0.13.0)
 
@@ -85,7 +103,7 @@ Ink, Teal, Mist, Sky and Midnight, Manrope for the interface and Caveat for hand
 - **Sign-in and set-up**: a lesson on a board beside the form; three numbered steps.
 - Still true: 48 px targets, reduced motion, more contrast, contrast themes and interface scale.
 
-**In the concept, not built:** assignments and marking, classes, a week calendar, a file
+**In the concept, not built:** assignments and marking, classes, rooms in the calendar, a file
 centre with USB and scanning, a layers panel, sign-in by scanning with a phone, comments pinned to a 3D
 part from the audience, votes on sticky notes by the audience, a toolbar that moves to other edges, own grid
 spacing, notifications, and saving a board as a template.
@@ -344,7 +362,7 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
-- `npm test`: 307 tests, 307 pass. `e2e/m6-simple.js` 11/11 (the clean board and B), `e2e/m6-lessons.js` 18/18 (plan, teach, a reload, no
+- `npm test`: 314 tests, 314 pass. `e2e/m6-week.js` 16/16 (the week: a tap, a mouse, a finger, a keyboard, two displays, no connection, a live session, one day in a narrow window), `e2e/m6-simple.js` 11/11 (the clean board and B), `e2e/m6-lessons.js` 18/18 (plan, teach, a reload, no
   connection, two displays, agendas), `e2e/m5-clip.js` 11/11. `e2e/m5-phone.js` 7/7, `e2e/m5-windows.js` 14/14 under Wine 9 (on the installer of this version),
   `android/test.js` 22 (11 checks on Android 11 and on 15). Every browser suite passed on this build: m1-flow 25, m2-admin 11,
   m2-documents 12, m2-drives 8, m2-sync 9, m3-attendance 13, m3-groups 10, m3-live 13, m3-media 13,
@@ -374,8 +392,8 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
   audit export, live rooms, attendance, the audience stage and scene cleaning,
   media signalling and permissions, TURN credentials, recording rules, recording
   upload/links/email/delete, documents, XLSX reader, layouts, package, shapes).
-- Accessibility rules over every browser suite: 553 states, 0 rules broken, no touch target under 48.
-  The older suites run with the full toolbar on; the two m6 suites with the clean board.
+- Accessibility rules over every browser suite: 564 states, 0 rules broken, no touch target under 48.
+  The older suites run with the full toolbar on; the three m6 suites with the clean board.
 - `npm run test:load`, 300 students and 40 teachers against one server on the same 4-core machine:
   nobody refused; sign-in 227 ms in the middle and 502 ms at the 95th percentile with 340 at once;
   ink reaches 300 screens in 5 ms at the 95th percentile, 54 ms while 40 boards of 2 MB are saved;

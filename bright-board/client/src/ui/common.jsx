@@ -97,27 +97,34 @@ export function LoadingState({ label = 'Loading', page, heading = page }) {
 
 // Keeps the keyboard inside what is open on top: it takes the focus, Tab goes round in it, Escape
 // closes it and the focus goes back to whatever opened it.
+const modals = []; // those open now, the topmost last
 // A full screen takes the focus itself, so a tablet does not open its keyboard over it.
 export function useModal(ref, onClose, { screen = false } = {}) {
+  // The page behind may be drawn again at any time; that must not take the focus from the field being filled in.
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
   useEffect(() => {
     const prev = document.activeElement;
     const el = ref.current;
-    const first = !screen && el?.querySelector('input, select, textarea, button:not([data-close])');
+    const first = !screen && el && (el.querySelector('[data-first]') || el.querySelector('input, select, textarea, button:not([data-close])'));
     (first || el)?.focus();
+    modals.push(ref);
+    // A control that turns busy drops the focus to the page; the topmost dialog still answers then.
+    const lost = () => (!document.activeElement || document.activeElement === document.body) && modals[modals.length - 1] === ref;
     const onKey = (e) => {
       // Only the topmost dialog (the one holding focus) answers Escape.
-      if (e.key === 'Escape' && onClose && el?.contains(document.activeElement)) { e.stopPropagation(); onClose(); }
+      if (e.key === 'Escape' && close.current && (el?.contains(document.activeElement) || lost())) { e.stopPropagation(); close.current(); }
       if (e.key === 'Tab' && el) {
         const f = [...el.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
         if (!f.length) return;
         const i = f.indexOf(document.activeElement);
-        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
-        else if (!e.shiftKey && (i === f.length - 1 || (i < 0 && document.activeElement === el))) { e.preventDefault(); f[0].focus(); }
+        if (e.shiftKey && (i === 0 || (i < 0 && (document.activeElement === el || lost())))) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === f.length - 1 || (i < 0 && (document.activeElement === el || lost())))) { e.preventDefault(); f[0].focus(); }
       }
     };
     window.addEventListener('keydown', onKey, true);
-    return () => { window.removeEventListener('keydown', onKey, true); prev?.focus?.(); };
-  }, [ref, onClose, screen]);
+    return () => { modals.splice(modals.indexOf(ref), 1); window.removeEventListener('keydown', onKey, true); prev?.focus?.(); };
+  }, [ref, screen]);
 }
 
 // Each dialog gets its own title ID, so a dialog opened over another is named by its own title.

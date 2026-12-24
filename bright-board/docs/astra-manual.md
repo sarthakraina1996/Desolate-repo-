@@ -232,7 +232,18 @@ and Timer are under B too. Nothing is sent to anyone.
 
 ## Plan a lesson or a meeting
 
-Open Lessons in the menu of the start page (Agendas in a company) and choose New lesson. It starts with five timed parts that add up to
+Open Lessons in the menu of the start page (Agendas in a company). It shows the week. Tap a free time, or a day's name,
+and give the lesson a title and a class. Add puts it in the week; Add and write it opens the plan. It is as long as the last lesson you
+planned. Each class keeps its colour; there are five, so a sixth class shares one. The arrows go to other weeks, and Today comes back.
+In a narrow window, such as a tablet held upright, one day is shown: choose another above it.
+
+To move a lesson in the week, drag it. With a finger, rest on it for a moment first, then drag; a swipe scrolls. Or tap it and write
+another day or time. The same card opens the plan, starts the lesson, copies it to next week, or removes its day.
+Lessons without a day wait above the week: drag them in. Two at the same time stand side by side. Live sessions are shown
+with a red edge when you are connected; tap one to open Live. They are moved there, not in the week. List shows all plans one under the other, and this display remembers
+which you chose.
+
+A plan starts with five timed parts that add up to
 40 minutes. Tap a part to change its kind, name and minutes and to write a private note; drag its handle, or
 press the up and down arrows on it, to move it. If the parts do not add up to the length, Fit to 40 min shares the time out
 again. On the right are the title, class, subject, goal, day, the board to teach on and an exit quiz.

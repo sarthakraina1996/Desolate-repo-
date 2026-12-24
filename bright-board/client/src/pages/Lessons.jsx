@@ -1,4 +1,4 @@
-// The lesson planner (in Corporate: agendas). A list of plans, and one plan: its timed parts on the
+// The lesson planner (in Corporate: agendas). All plans as a week or a list, and one plan: its timed parts on the
 // left, what it is about on the right. Everything is saved as it is written. A part shows one line
 // until it is opened, so a whole lesson can be read at a glance.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,6 +9,7 @@ import { DESTINATION } from '../lib/drives.js';
 import { Icon } from '../ui/icons.jsx';
 import AppShell from '../ui/Shell.jsx';
 import { PageHead, Dialog, Field, ErrorText, LoadingState, useAction, useRouter, useToast, fmtDate } from '../ui/common.jsx';
+import Week from './Week.jsx';
 import { uid } from '@shared/board-model.js';
 import { newPlan, stepsFor, stepInfo, totalMinutes, fitMinutes, moveStep, duplicatePlan, mergePlans, quizReady, localStamp, clockText, LIMIT } from '@shared/plans.js';
 
@@ -17,6 +18,9 @@ export const words = (kind) => (kind === 'agenda'
   : { one: 'lesson', many: 'Lessons', make: 'New lesson', start: 'Start lesson', what: 'What will students be able to do?', who: 'Class', run: 'Lesson' });
 const kindHere = (me) => ((me.user.profile?.workspace || me.user.workspaces[0]) === 'corporate' ? 'agenda' : 'lesson');
 export const planTitle = (p) => p.title.trim() || (p.kind === 'agenda' ? 'Untitled agenda' : 'Untitled lesson');
+// The week or the list, as this display last had it.
+const VIEW = 'bb-lessons-view';
+const lastView = () => { try { return localStorage.getItem(VIEW) === 'list' ? 'list' : 'week'; } catch { return 'week'; } };
 const today = () => localStamp(new Date()).slice(0, 10);
 const timeOf = (at) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 export const whenText = (at) => (!at ? '' : at.slice(0, 10) === today() ? `Today, ${timeOf(at)}` : `${fmtDate(at, { weekday: 'short', day: 'numeric', month: 'short' })}, ${timeOf(at)}`);
@@ -50,6 +54,9 @@ function List({ me, refresh, offline, onSignOut }) {
   const u = me.user, kind = kindHere(me), w = words(kind);
   const all = usePlans(u.id);
   const [q, setQ] = useState('');
+  const [view, setView] = useState(lastView);
+  const [adding, setAdding] = useState(null); // in the week: a new plan at this time
+  const show = (v) => { setView(v); try { localStorage.setItem(VIEW, v); } catch { /* only for now */ } };
   const { busy, error, run } = useAction();
   const { start, busy: starting, error: startError } = useStart(me);
   const plans = (all || []).filter((p) => p.kind === kind);
@@ -61,11 +68,12 @@ function List({ me, refresh, offline, onSignOut }) {
   return (
     <AppShell me={me} refresh={refresh} offline={offline} onSignOut={onSignOut} at="lessons" className="lessons">
       <PageHead title={w.many} side={<>
-        {plans.length > 5 && <label className="find"><Icon name="search" size={20} /><input type="search" placeholder={`Search ${w.many.toLowerCase()}`} aria-label={`Search ${w.many.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} /></label>}
-        <button className="btn primary" onClick={make} disabled={busy}><Icon name="plus" />{w.make}</button>
+        {view === 'list' && plans.length > 5 && <label className="find"><Icon name="search" size={20} /><input type="search" placeholder={`Search ${w.many.toLowerCase()}`} aria-label={`Search ${w.many.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} /></label>}
+        <div className="seg view-seg" role="group" aria-label="Show as">{[['week', 'calendar', 'Week'], ['list', 'lesson', 'List']].map(([v, ic, label]) => <button key={v} aria-pressed={view === v} onClick={() => show(v)}><Icon name={ic} size={18} />{label}</button>)}</div>
+        <button className="btn primary" onClick={view === 'week' ? () => setAdding({}) : make} disabled={busy || all === null}><Icon name="plus" />{w.make}</button>
       </>} />
       <ErrorText>{error || startError}</ErrorText>
-      {all === null ? <p className="muted">Loading…</p> : !shown.length ? (
+      {all === null ? <p className="muted">Loading…</p> : view === 'week' ? <Week me={me} kind={kind} plans={all} offline={offline} adding={adding} setAdding={setAdding} start={start} starting={starting} /> : !shown.length ? (
         <div className="empty">
           <span className="plan-strip big" aria-hidden="true"><i className="sky" style={{ flexGrow: 1 }} /><i className="lilac" style={{ flexGrow: 2 }} /><i className="mint" style={{ flexGrow: 3 }} /><i className="honey" style={{ flexGrow: 1 }} /></span>
           <p className="h3">{q ? 'Nothing matches that search' : `Plan your first ${w.one}`}</p>

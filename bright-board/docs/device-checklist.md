@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.14.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.15.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
@@ -108,8 +108,9 @@ tool, the colour and Undo, and zooming with two hands on a big panel draws inste
 | B6 | Open B, Insert, 3D model, choose one and turn it for a minute | Turn smoothly. Write down if it stutters or stays blank | |
 | B7 | Open B, Insert, Template and drag a card with Select | Follow your hand, and stay where you drop it | |
 | B8 | Hand the board to a colleague who has not seen it. Ask them to put in a picture, then a second page, without help | Take them to B by themselves. Write down where they got stuck: ____ | |
-| B9 | In Lessons, make a lesson, move a part by its handle with a finger, then Start lesson | Follow the finger, then show the part and its time at the top of the board, readable from the back row | |
-| B10 | Leave a board open for an hour with something written each few minutes | Stay quick. Note a hot device or a slow pen | |
+| B9 | In Lessons, tap a time in the week, write a title and choose Add and write it. Move a part by its handle with a finger, then Start lesson | Follow the finger, then show the part and its time at the top of the board, readable from the back row | |
+| B10 | In Lessons, rest a finger on a lesson for a moment, then drag it to another day. Then swipe over the week | Move the lesson with the finger and drop it where you let go; the swipe only scrolls | |
+| B11 | Leave a board open for an hour with something written each few minutes | Stay quick. Note a hot device or a slow pen | |
 
 ## F. Files
 

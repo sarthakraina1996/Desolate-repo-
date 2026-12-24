@@ -417,6 +417,8 @@ body:has(.board-screen .pane > .pane-head):not(:has(.dialog, .save-screen, .stud
 .plan-pick button:hover { border-color: var(--blue); }
 .plan-pick button > span { display: grid; min-width: 0; }
 .plan-pick svg { flex: none; color: var(--blue); }
+/* Nor does the window a part is cut out in. */
+body:has(.dialog.cutting) .board-screen .zoom-chip { visibility: hidden; }
 /* A card at the side never lies half over the zoom buttons: they stand beside it, or wait until it closes. */
 .board-screen:has(.side-card) .stage:not(.full) .zoom-chip { visibility: hidden; }
 .board-screen:has(.side-card) .stage.full .zoom-chip { right: calc(min(26rem, 100% - 1.5rem) + 2.5rem); }

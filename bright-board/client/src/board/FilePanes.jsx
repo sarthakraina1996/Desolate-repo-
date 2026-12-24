@@ -135,10 +135,10 @@ export function SlidesPane(props) {
         extra={<>
           {notes && slide?.notes && <aside className="speaker-notes" onPointerDown={(e) => e.stopPropagation()}><b>Speaker notes (only here)</b><p>{slide.notes}</p></aside>}
           {all && <div className="slide-sorter" onPointerDown={(e) => e.stopPropagation()}>{deck.slides.map((s, i) => (
-            <button key={i} aria-current={i === pane.page || undefined} aria-label={`Slide ${i + 1}: ${s.title}`} onClick={() => { goPage(i); setAll(false); }}>
-              <span className="th" style={{ aspectRatio: `${deck.width} / ${deck.height}` }}><span style={{ transform: `scale(${200 / deck.width})` }} dangerouslySetInnerHTML={{ __html: s.html }} /></span>
-              <span>{i + 1}. {s.title}{s.hidden ? ' (hidden)' : ''}</span>
-            </button>
+            <div key={i} className="slide-one">
+              <div className="th" aria-hidden="true" style={{ aspectRatio: `${deck.width} / ${deck.height}` }}><div style={{ transform: `scale(${200 / deck.width})` }} dangerouslySetInnerHTML={{ __html: s.html }} /></div>
+              <button aria-current={i === pane.page || undefined} onClick={() => { goPage(i); setAll(false); }}>Slide {i + 1}: {s.title}{s.hidden ? ' (hidden)' : ''}</button>
+            </div>
           ))}</div>}
         </>} />
     </PaneFrame>
