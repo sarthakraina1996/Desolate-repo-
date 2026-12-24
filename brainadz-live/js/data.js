@@ -1,0 +1,109 @@
+// Product facts. Everything here comes from the BrainADZ Live booklet.
+const android = [
+  ['Processor', 'Quad-core 64-bit ARM Cortex-A55, up to 1.9 GHz'],
+  ['Memory', '1, 2, 4 or 8 GB RAM'],
+  ['System', 'Android 9 or 11'],
+  ['Connects by', 'Wi-Fi, Bluetooth, 2 × USB'],
+  ['Power', '210–240 V'],
+];
+const lcd = [
+  ['Picture', 'Full HD, 1080 × 1920'],
+  ['Brightness', '300 cd/m²'],
+  ['Contrast', '2500:1'],
+  ['Viewing angle', '178° / 178°'],
+];
+export const PRODUCTS = [
+  {
+    id: 'floor', name: 'Floor standee', model: 'BLFM', full: 'Vertical floor mount digital kiosk',
+    say: 'The one people walk up to. A slim, free-standing screen for lobbies, malls and showrooms, as a plain display or a touch kiosk.',
+    sizes: [32, 43, 55, 65], size: 43, touch: [true, false], finishes: ['silver', 'black', 'white'], app: 'kiosk', feed: 'welcome',
+    specs: [...lcd, ...android, ['Storage', '8 to 128 GB'], ['Warranty', '1 year, carry-in']],
+  },
+  {
+    id: 'order', name: 'Self-ordering kiosk', model: null, full: 'Self-order and self-pay kiosk',
+    say: 'Guests order, pay and take a token on their own. Printer, QR scanner and card machine are built in.',
+    sizes: [21.5, 32], size: 32, touch: [true], finishes: ['white', 'black'], mounts: ['floor', 'wall'], app: 'order',
+    specs: [['Touch', 'PCAP touch screen'], ['Body', 'Mild steel frame'], ['Payment', 'QR code or card'], ['Bill', 'Printed receipt'], ['Mounting', 'Floor or wall'], ['Used by', 'Quick-service restaurants, retail, ticketing']],
+  },
+  {
+    id: 'board', name: 'Teaching board', model: 'BLDB', full: 'Digital teaching and conference board (IFPD)',
+    say: 'A 4K touch board that replaces the blackboard and the projector. Google EDLA certified, with the Play Store on it.',
+    sizes: [65, 75, 86], size: 75, touch: [true], app: 'board', wide: true,
+    specs: [['Picture', '4K, 3840 × 2160'], ['Brightness', '450 cd/m²'], ['Contrast', '1200:1'], ['Glass', '3.2 mm toughened'], ['Processor', 'Octa-core RK3576'], ['Memory', '8 or 16 GB RAM, 128 or 256 GB storage'], ['System', 'Android 14 or 16'], ['Camera', '48 MP, auto-focus, 4K'], ['Login', 'Teacher sign-in with an NFC card'], ['Ports', 'HDMI, USB 3.0, USB 2.0, USB-C, Touch-USB, LAN, mic in, audio out'], ['Warranty', '3 years, carry-in']],
+  },
+  {
+    id: 'dmodel', name: 'Wayfinding kiosk', model: null, full: 'D-model floor mount kiosk',
+    say: 'A tilted touch table that shows visitors where to go: turn-by-turn directions, lit paths and hand-off to their phone.',
+    sizes: [22, 32, 43, 55], size: 43, touch: [true, false], finishes: ['white', 'black'], app: 'way', feed: 'ribbon', wide: true,
+    specs: [['Software', 'Interactive maps, turn-by-turn directions, lighted paths'], ['To the phone', 'Mobile hand-off and SMS directions'], ['Type', 'Interactive or static, touch or non-touch'], ['Used in', 'Malls, hospitals, campuses, airports, offices, parks'], ['Finish', 'Choice of colours and footprints']],
+  },
+  {
+    id: 'aframe', name: 'A-frame standee', model: 'BLAF', full: 'A-frame portable digital standee',
+    say: 'Fold it, carry it, open it where the crowd is. A digital replacement for the printed standee.',
+    sizes: [32, 43], size: 43, touch: [false], finishes: ['black', 'white', 'silver'], feed: 'offer',
+    specs: [...lcd, ...android, ['Storage', '8 to 64 GB'], ['Warranty', '1 year, carry-in']],
+  },
+  {
+    id: 'charging', name: 'Charging kiosk', model: null, full: 'Vertical mobile charging kiosk',
+    say: 'People stay near it because their phone is in it. Your adverts play above while phones charge below.',
+    sizes: [32, 43], size: 43, touch: [false, true], finishes: ['silver', 'black'], app: 'kiosk', feed: 'ribbon',
+    specs: [['Charging ports', '5 to 10, as you need'], ['System', 'Android or Windows'], ['Touch', 'Touch or non-touch'], ['Colours', 'Black and silver, white and gold'], ['Mobility', 'Wheels with brakes'], ['Plays', 'Images and video, with or without sound'], ['Use', 'Indoor'], ['Warranty', '1 year, carry-in']],
+  },
+  {
+    id: 'wall', name: 'Wall-mount screen', model: null, full: 'Wall mount digital signage',
+    say: 'Menu boards, notices and offers, flat on the wall. Takes no floor space at all.',
+    sizes: [22, 24, 32, 43, 55, 65], size: 43, touch: [true, false], finishes: ['black', 'white', 'silver'], app: 'kiosk', feed: 'menu',
+    specs: [['Picture', 'Full HD'], ['Memory', '1, 2, 4 or 8 GB RAM'], ['Storage', '8, 16, 32 or 64 GB'], ['System', 'Android 9 to 11'], ['Viewing angle', '178° / 178°'], ['Warranty', '1 year, carry-in']],
+  },
+  {
+    id: 'table', name: 'Tabletop display', model: 'TPC 151CT', full: 'Tabletop digital signage',
+    say: 'A small, bright screen for counters, reception desks and restaurant tables. Stands upright or on its side.',
+    sizes: [10, 15.6, 21], size: 15.6, touch: [true, false], finishes: ['black'], app: 'kiosk', feed: 'menu',
+    specs: [['Picture', '1920 × 1080, IPS'], ['Brightness', '500 nits'], ['Processor', '4-core ARMv8'], ['Memory', '2 GB RAM, 16 GB storage'], ['System', 'Android 10'], ['Plays from', 'USB autoplay, or cloud software (optional)'], ['Ports', 'USB Type-C, Micro SD'], ['Sound', 'Built-in speakers'], ['Size', '225 × 28 × 338 mm'], ['Warranty', '1 year, carry-in']],
+  },
+  {
+    id: 'lfd', name: 'LFD video wall', model: null, full: 'Large format display video wall',
+    say: 'Several 46″ or 55″ screens joined into one picture, with an edge so thin the joins fade away.',
+    sizes: [46, 55], size: 55, grids: [2, 3, 4], grid: 3, touch: [false], feed: 'ribbon', wide: true,
+    specs: [['Picture', 'Full HD and 4K'], ['Edge', 'Ultra-narrow bezel'], ['Running time', '24-hour use'], ['Noise', 'None, it has no fan'], ['Inputs', 'HDMI, USB'], ['Security', 'Anti-vandal, with lock and key'], ['Mounting', 'Micro-adjustable pop-out brackets'], ['Built in', 'Media player and signal processor']],
+  },
+  {
+    id: 'led', name: 'LED display', model: null, full: 'Commercial LED display',
+    say: 'No bezels and no size limit. Made from LED cabinets that lock together, for boardrooms, stages and streets.',
+    sizes: [108, 120, 135, 138, 150, 162, 165], size: 138, touch: [false], feed: 'festival', wide: true, pitch: 2,
+    specs: [['Contrast', 'Up to 8,000:1'], ['Brightness', '800 to 6,000 nits'], ['Colour', 'Up to 16-bit processing'], ['4K UHD', 'Available at 135″ and 162″'], ['Power', 'High-efficiency supplies and power-saving ICs'], ['Used in', 'Retail, boardrooms, studios, events, BFSI, education']],
+  },
+];
+export const byId = (id) => PRODUCTS.find((p) => p.id === id);
+
+export const INDUSTRIES = [
+  ['Restaurants and cafés', 'order', 'Self-ordering, menu boards, table offers'],
+  ['Retail and malls', 'floor', 'Offers at the door, wayfinding, catalogues'],
+  ['Hospitals and clinics', 'floor', 'Doctor schedules, directions, health tips'],
+  ['Hotels', 'dmodel', 'Welcome screens, event boards, room directions'],
+  ['Schools and colleges', 'board', 'Smart classrooms, notices, campus maps'],
+  ['Corporate offices', 'led', 'Boardroom LED, reception screens, news'],
+  ['Banks', 'wall', 'Rates, forms guidance, queue support'],
+  ['Exhibitions and events', 'aframe', 'Stall screens, LED stages, lead capture'],
+  ['Airports and transport', 'charging', 'Charging kiosks, schedules, adverts'],
+  ['Showrooms and automotive', 'lfd', 'Video walls and product films'],
+  ['Real estate', 'dmodel', 'Site maps and flat selectors on touch'],
+  ['Religious places', 'aframe', 'Timings, darshan information, live relay'],
+];
+
+export const APPS = [
+  ['LoopCue', 'Digital signage CMS', 'Design, schedule and publish to every screen from a browser or a phone. Screens keep playing when the internet drops, and report what they played.', 'cms', 'Try it above'],
+  ['Wayezy', 'Wayfinding', 'Kiosk, phone app and admin hub for malls and campuses. Visitors search, see a lit path and take the route with them.', 'dmodel', 'Open on the kiosk'],
+  ['Bright Board', 'Teaching board software', 'The whiteboard, lessons and tools teachers use on our touch boards, kept simple behind one button.', 'board', 'Write on the board'],
+  ['BrainADZ Events', 'Event registration and entry', 'Tickets, badge printing, gate check-in, exhibitor lead capture and hall displays for expos and conferences.'],
+  ['EventBook', 'Ticket booking', 'Visitors pick their seat in a 3D arena, see the view from it, pay, and get a QR ticket.'],
+  ['Hospitality OS', 'Hotel management', 'Reservations, front desk, housekeeping, rates, folios, tax invoices and night audit in one place.'],
+  ['BrainADZ HRMS', 'People and payroll', 'Hiring, attendance, leave, Indian payroll and staff records, with an app for employees.'],
+  ['BrainADZ Projects', 'Project management', 'Boards, tasks, files, client payments and team chat for live projects.'],
+];
+
+export const CLIENTS = [['max', 'Max Healthcare'], ['sodexo', 'Sodexo'], ['hyatt-centric', 'Hyatt Centric'], ['invesco', 'Invesco Mutual Fund'], ['apollo-athenaa', 'Apollo Athenaa'], ['classic-group', 'Classic Group of Hotels'], ['doner-shack', 'Doner Shack'], ['bonjour', 'Bonjour'], ['golden-palms', 'The Golden Palms Hotel & Spa'], ['kiaasa', 'Kiaasa'], ['southgate', 'Southgate Hotel'], ['sattva', 'Sattva Gastroliv & Hospital'], ['doctor-square', 'Doctor Square'], ['food-link', 'Food Link'], ['huhaho', 'HuHaHo'], ['yellow-bowl', 'Yellow Bowl'], ['yfood', 'Yfood'], ['bunnys-kitchen', 'Bunny’s Kitchen'], ['bean-boutique', 'Bean Boutique'], ['kurama', 'Kurama'], ['cake-palace', 'Cake Palace'], ['snowberry', 'Snowberry'], ['rabrees', 'Rabrees'], ['bastar-foods', 'Bastar Foods'], ['natures-balance', 'Nature’s Balance'], ['pudumjee', 'Pudumjee Hygiene'], ['welco', 'Welco Agencies'], ['speedo', 'Speedo'], ['aerocide', 'Aerocide Herbal'], ['pixelsnaps', 'Pixelsnaps Studio'], ['dps', 'D.P.S.'], ['school', 'KIS school'], ['armed-forces', 'Armed forces emblem']];
+
+export const ACTION = [['menu-boards', 'Three menu boards above a restaurant counter'], ['d-model-touch', 'Touch kiosk in use at an exhibition stall'], ['floor-standee-food', 'Floor standee with a sandwich offer'], ['bank-boardroom', 'Standee in a bank boardroom'], ['order-here', 'Wall-mounted self-ordering kiosk'], ['hotel-lobby', 'Standee in a lobby lounge'], ['classroom-board', 'Teaching board showing a science chapter'], ['max-standee', 'Standee at a hospital entrance'], ['a-frame', 'A-frame standee outside a hall'], ['d-model-black', 'Black D-model kiosk on a stand'], ['food-court', 'A-frame at a food court'], ['floor-standee-bonjour', 'Standee in a brand showroom']];
+
+export const PITCHES = [1.5, 1.8, 2, 2.5, 3, 4, 5, 6];
