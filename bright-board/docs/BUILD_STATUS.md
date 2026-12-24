@@ -499,7 +499,8 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 - 0.23.0, `npm test`: 389 tests, all pass (3 new). All 36 browser suites pass, the last full run under the accessibility check; after it two small faults that run found were
   corrected (the toolbar could be put under My boards; the menu of activity kinds was not announced as a menu) and the ten suites that use those parts were run again. 855 screen
-  states, no rule broken, no target under 48 px.
+  states, no rule broken, no target under 48 px. Packages built as 0.23.0: Windows 14/14 under Wine, Android 42/42 (Robolectric), server kit 44/44 steps on clean Ubuntu
+  24.04 and 26.04.
 - 0.22.0, `npm test`: 386 tests, all pass (5 new). All 36 browser suites pass; `e2e/m9-shapes.js` 8/8 is new. Accessibility: 865 screen states, no rule broken, no target
   under 48 px; in that run `m5-writers` failed once while the packages were being built beside it, and passed 26/26 in the three runs around it, one of them
   under the same accessibility check. Packages built as 0.22.0: Windows 14/14 under Wine, Android 42/42 (Robolectric), server kit 44/44 steps on clean Ubuntu 24.04 and 26.04.
