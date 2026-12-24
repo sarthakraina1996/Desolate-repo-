@@ -78,7 +78,7 @@ export default function Week({ me, kind, plans, offline, adding, setAdding, star
     if (e.button || !e.isPrimary) return;
     const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, finger = e.pointerType === 'touch';
     const grab = plan.at ? y0 - e.currentTarget.getBoundingClientRect().top : 24;
-    let live = false, spot = null, last = e, hold = 0, roll = 0;
+    let live = false, went = false, spot = null, last = e, hold = 0, roll = 0;
     const aim = () => {
       const col = [...body.current.querySelectorAll('.week-col')].find((c) => { const r = c.getBoundingClientRect(); return last.clientX >= r.left && last.clientX < r.right; });
       const r = col?.getBoundingClientRect();
@@ -91,9 +91,9 @@ export default function Week({ me, kind, plans, offline, adding, setAdding, star
     };
     const moved = (ev) => {
       if (ev.pointerId !== id) return;
-      last = ev;
-      if (live) return aim();
       const far = Math.hypot(ev.clientX - x0, ev.clientY - y0);
+      last = ev; went ||= far > 10;
+      if (live) return aim();
       if (finger ? far > 10 : far > 6) { if (finger) end(); else begin(); }
       return undefined;
     };
@@ -103,7 +103,7 @@ export default function Week({ me, kind, plans, offline, adding, setAdding, star
       setDrag(null);
       setTimeout(() => { dragged.current = false; }, 0); // after the click that ends a drag
     };
-    const drop = (ev) => { if (ev.pointerId !== id) return; const to_ = live && spot && stampOf(spot.day, spot.start); end(); if (to_) move(plan, to_); };
+    const drop = (ev) => { if (ev.pointerId !== id) return; if (live && finger && !went) { end(); setPicked(plan.id); return; } /* a slow tap */ const to_ = live && spot && stampOf(spot.day, spot.start); end(); if (to_) move(plan, to_); };
     const heard = [
       ['pointermove', moved], ['pointerup', drop], ['pointercancel', (ev) => { if (ev.pointerId === id) end(); }],
       ['touchmove', (ev) => { if (live) ev.preventDefault(); }], ['contextmenu', (ev) => { if (finger) ev.preventDefault(); }],

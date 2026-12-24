@@ -88,7 +88,8 @@ try {
     from = await grip(); const to = await spot(D(2), 12, t), was = await t.evaluate(() => scrollY);
     await touch('touchStart', from); await t.waitForTimeout(450); for (let i = 1; i <= 8; i += 1) { await touch('touchMove', { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y + 20 - from.y) * i) / 8 }); await t.waitForTimeout(16); }
     await t.locator('.ev.ghost').waitFor(); await touch('touchEnd'); await until(() => at('Seed dispersal') === `${D(2)}T12:00`, 'the time under the finger'); assert.equal(await t.evaluate(() => scrollY), was, 'the page held still');
-    await t.waitForTimeout(300); await t.touchscreen.tap((await grip()).x, (await grip()).y); await dialog(t).waitFor(); await tctx.close();
+    await t.waitForTimeout(300); await t.touchscreen.tap((await grip()).x, (await grip()).y); await dialog(t).waitFor(); await t.keyboard.press('Escape'); await dialog(t).waitFor({ state: 'hidden' });
+    from = await grip(); await touch('touchStart', from); await t.waitForTimeout(900); await touch('touchEnd'); await dialog(t).waitFor(); assert.equal(at('Seed dispersal'), `${D(2)}T12:00`, 'a slow tap opens it and moves nothing'); await tctx.close();
   });
   await srv.step('The first display shows the change, and one made without a connection arrives later', async () => {
     await page.evaluate(() => window.dispatchEvent(new Event('online'))); await col(D(2)).locator('.ev').filter({ hasText: 'Seed dispersal' }).waitFor();

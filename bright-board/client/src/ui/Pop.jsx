@@ -19,14 +19,15 @@ export function Pop({ label, face, className = 'btn ghost icon-only', title = la
     window.addEventListener('pointerdown', close); window.addEventListener('keydown', key);
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', key); };
   }, [open]);
+  const pick = !children && items?.some((x) => x && x[3]?.on !== undefined); // one of these is chosen
   const done = () => { setOpen(false); opener.current?.focus({ preventScroll: true }); };
   return (
     <div className="pane-menu more-menu" ref={ref}>
       <button ref={opener} className={className} aria-label={label} title={title} aria-expanded={open} onClick={() => { if (!open) onOpen?.(); setOpen(!open); }} {...more}>{face || <Icon name="dots" />}</button>
-      {open && <div className="menu" role="group" aria-label={group}>
+      {open && <div className="menu" role={pick ? 'menu' : 'group'} aria-label={group}>
         {typeof children === 'function' ? children(done) : children}
         {items?.filter(Boolean).map(([icon, text, run, { pic, on, off } = {}]) => (
-          <button key={text} className="menu-item with-icon" disabled={off} {...(on === undefined ? {} : { role: 'menuitemradio', 'aria-checked': on })} onClick={() => { done(); run(); }}>{pic ? <Pic name={icon} size={26} /> : <Icon name={icon} size={20} />}{text}</button>
+          <button key={text} className="menu-item with-icon" disabled={off} {...(on === undefined ? pick && { role: 'menuitem' } : { role: 'menuitemradio', 'aria-checked': on })} onClick={() => { done(); run(); }}>{pic ? <Pic name={icon} size={26} /> : <Icon name={icon} size={20} />}{text}</button>
         ))}
       </div>}
     </div>

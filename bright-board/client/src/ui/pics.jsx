@@ -157,7 +157,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && matchMedia('(hover: hover)').matches) return; // pointing at it was enough
     const b = e.target.closest?.('button, [role="button"], a');
-    if (!b?.querySelector('.pic, .icon')) return;
+    if (!b?.querySelector('.mv')) return;
     delete b.dataset.tapped; void b.offsetWidth; b.dataset.tapped = '';
     setTimeout(() => { delete b.dataset.tapped; }, 1000);
   }, { capture: true, passive: true });

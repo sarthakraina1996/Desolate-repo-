@@ -34,6 +34,7 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 - **A plan made from an Astra draft** gives its quiz a place among the activities.
 - **Faults of 0.22.0 corrected:** a style of the shapes panel squeezed the forms with two columns (sign-up, setup, admin, live session) into narrow boxes. The address of Admin,
   opened by someone who is not an administrator, gave an empty page; it is now the home page. No data was shown in either.
+  A slow tap on a lesson in the week did nothing; it now opens it, like a quick one. A message over something, such as Undo over a lesson just moved, no longer takes the tap meant for what is under it.
 - **Not checked:** a real panel, a real hand, and how the cards read from the back of a room.
 
 ## Every shape, drawn by hand or chosen (0.22.0)
@@ -496,6 +497,9 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
+- 0.23.0, `npm test`: 389 tests, all pass (3 new). All 36 browser suites pass, the last full run under the accessibility check; after it two small faults that run found were
+  corrected (the toolbar could be put under My boards; the menu of activity kinds was not announced as a menu) and the ten suites that use those parts were run again. 855 screen
+  states, no rule broken, no target under 48 px.
 - 0.22.0, `npm test`: 386 tests, all pass (5 new). All 36 browser suites pass; `e2e/m9-shapes.js` 8/8 is new. Accessibility: 865 screen states, no rule broken, no target
   under 48 px; in that run `m5-writers` failed once while the packages were being built beside it, and passed 26/26 in the three runs around it, one of them
   under the same accessibility check. Packages built as 0.22.0: Windows 14/14 under Wine, Android 42/42 (Robolectric), server kit 44/44 steps on clean Ubuntu 24.04 and 26.04.

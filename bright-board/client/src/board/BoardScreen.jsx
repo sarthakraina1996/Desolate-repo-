@@ -1261,6 +1261,11 @@ function TrayGrip() {
     const t = tray.getBoundingClientRect(), s = stage.getBoundingClientRect(), [ox, oy] = at.current;
     const within = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)));
     x = within(x, s.left + 8 - (t.left - ox), Math.max(0, s.right - 8 - (t.right - ox))); y = within(y, s.top + 8 - (t.top - oy), 0);
+    // It never lies over the way back or over B.
+    for (const [what, clear] of [['.my-boards', (r) => r.bottom + 8 - (t.top - oy)], ['.launcher', (r) => r.top - 8 - (t.bottom - oy)]]) {
+      const r = document.querySelector(what)?.getBoundingClientRect(), l = t.left - ox + x, u = t.top - oy + y;
+      if (r?.width && l < r.right + 8 && l + t.width > r.left - 8 && u < r.bottom + 8 && u + t.height > r.top - 8) y = Math.round(clear(r));
+    }
     if (keep && Math.hypot(x, y) < 32) { x = 0; y = 0; }
     at.current = [x, y];
     tray.style.setProperty('--tx', `${x}px`); tray.style.setProperty('--ty', `${y}px`);
