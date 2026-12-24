@@ -84,3 +84,20 @@ test('over the server: a file is sent once, counted once, and never opened by it
   srv.app.locals.privacy.sweep();
   assert.deepEqual(kept(), []);
 });
+
+test('a save from before 0.19, kept as one whole file, still opens, is restored, and is followed by small ones', async (t) => {
+  const { startServer, makeOwner, makeMember } = await import('../helpers.js'); const { blobFile } = await import('../../server/blobs.js');
+  const srv = await startServer(); t.after(() => srv.close());
+  const { c: admin } = await makeOwner(srv, 'old-org', 'owner@old.test'); const { c } = await makeMember(srv, admin, { email: 'a@old.test', memberId: 'T-1', role: 'teacher', displayName: 'Asha' });
+  const put = (bytes, base, op) => c.putBytes('/api/boards/bb_old0001/package', bytes, { 'x-bb-base-version': String(base), 'x-bb-op': op }), get = async (v, h) => { const r = await c.getBytes(`/api/boards/bb_old0001/versions/${v}/package`, h); return r.bytes || r.data; };
+  const b = withBook('bb_old0001'), whole = await writePackage(b, { media }); assert.equal((await put(whole, 0, 'op-old-0000001')).status, 201);
+  // As 0.18 left it: the whole package under its own hash, and nothing in board_media.
+  const db = srv.app.locals.db, sha = crypto.createHash('sha256').update(whole).digest('hex'), row = db.prepare("SELECT * FROM board_versions WHERE board_id = 'bb_old0001'").get();
+  const f = blobFile(srv.config.dataDir, row.tenant_id, sha); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, whole);
+  db.prepare("DELETE FROM board_media WHERE board_id = 'bb_old0001'").run(); db.prepare("UPDATE board_versions SET sha256 = ?, size_bytes = ? WHERE board_id = 'bb_old0001'").run(sha, whole.length); srv.app.locals.privacy.sweep();
+  assert.deepEqual((await readPackage(await get(1))).media.get(hash).bytes, file);
+  const thin = await writePackage({ ...b, title: 'Later' }, { media, leaveOut: new Set([hash]) }); assert.equal((await put(thin, 1, 'op-old-0000002')).status, 428, 'the book is asked for once');
+  assert.equal((await put(await writePackage({ ...b, title: 'Later' }, { media }), 1, 'op-old-0000003')).status, 201); assert.equal((await put(thin, 2, 'op-old-0000004')).status, 201);
+  const back = await c.post('/api/boards/bb_old0001/restore', { version: 1, baseVersion: 3, opId: 'op-old-0000005' }); assert.equal(back.status, 200);
+  for (const v of [1, 3, back.data.version]) assert.deepEqual((await readPackage(await get(v))).media.get(hash).bytes, file, `version ${v}`);
+});

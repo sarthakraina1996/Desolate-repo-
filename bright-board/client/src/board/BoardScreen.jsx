@@ -435,7 +435,7 @@ export default function BoardScreen({ me, boardId, offline }) {
     const made = groups.map((g, i) => fitCard({ id: uid('c'), type: 'card', kind: 'note', x: 0, y: 0, w: 220, h: 0, text: [`Group ${i + 1}`, ...g].join('\n'), tint: ['blue', 'red', 'green', 'yellow'][i % 4], size: 20 }, 120));
     // Side by side, in rows, each row as tall as its longest group.
     const across = Math.min(made.length, made.length <= 4 ? made.length : Math.ceil(made.length / Math.ceil(made.length / 4))), tall = made.reduce((h, c, i) => { const r = Math.floor(i / across); h[r] = Math.max(h[r] || 0, c.h); return h; }, []);
-    const at = freeSpot(page.objects, frame, { w: across * 240 - 20, h: tall.reduce((x, h) => x + h + 20, -20) });
+    const at = freeSpot(page.objects, { ...frame, y: frame.y + 48, h: frame.h - 48 }, { w: across * 240 - 20, h: tall.reduce((x, h) => x + h + 20, -20) });
     made.forEach((c, i) => { const r = Math.floor(i / across); objects.push({ ...c, x: at.x + (i % across) * 240, y: at.y + tall.slice(0, r).reduce((x, h) => x + h + 20, 0) }); });
     store.apply({ kind: 'add', pane: pane.id, page: pane.page, objects });
     setTool({ tool: 'select' });

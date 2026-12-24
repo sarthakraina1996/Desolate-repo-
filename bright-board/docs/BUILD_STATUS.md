@@ -432,6 +432,9 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
+- 0.19.0, `npm test`: 365 tests, 365 pass (20 new: maths activities, class tools, games, files stored once, saves from before 0.19). All 33 browser suites
+  pass; accessibility: 748 screen states, no rule broken, no target under 48 px. `e2e/m7-class.js` 17/17 is new. After that run two small looks (where
+  group notes land, a struck-out answer) were changed and `m7-class`, `m6-simple` and `m5-claude` run again.
 - 0.18.0, `npm test`: 345 tests, 345 pass (8 new, for text: what may be stored, editing, line breaks, a package and a live class). All 32 browser suites pass,
   with `e2e/m6-text.js` new, 10/10: the way back, formatting, lists, Hindi composed by a keyboard, Google and Move, a book page, work with no internet and the
   boards sent by themselves afterwards, and the offer of the cloud. 673 states checked for accessibility, targets of 48 px or more; the one rule broken (a bar over the
