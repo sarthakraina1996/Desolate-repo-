@@ -13,9 +13,11 @@ import { can } from '../../shared/roles.js';
 import { AppError } from './accounts.js';
 import { tx, now } from '../db.js';
 import { blobFile, dropBlobs, versionFile, thinVersions } from '../blobs.js';
+import { lineOf, standing, broughtBack } from '../lines.js';
 
 const ID_RE = /^[A-Za-z0-9_-]{4,80}$/;
 const OP_RE = /^[A-Za-z0-9_:.-]{8,120}$/;
+const LINE_RE = /^[\w-]{1,64}$/;
 const MB = 1024 * 1024;
 
 export function createStorage({ db, config, accounts }) {
@@ -89,7 +91,7 @@ export function createStorage({ db, config, accounts }) {
         LEFT JOIN board_grants g ON g.tenant_id = b.tenant_id AND g.board_id = b.id AND g.user_id = ?
         WHERE b.tenant_id = ? AND b.deleted_at IS NULL AND (b.owner_id = ? OR g.user_id IS NOT NULL)
         ORDER BY b.updated_at DESC`).all(user.id, user.tenant_id, user.id);
-    return { boards: rows.map((b) => summary(user, b)), usage: usage(user) };
+    return { boards: rows.map((b) => summary(user, b)), usage: usage(user), line: lineOf(db) };
   }
 
   function get(user, id) {
@@ -114,7 +116,7 @@ export function createStorage({ db, config, accounts }) {
     if (!row) throw new AppError(404, 'not_found', 'That version does not exist.');
     const kept = versionFile(db, config.dataDir, { tenantId: user.tenant_id, boardId: id, version: v, sha: row.sha256 });
     if (!kept) throw new AppError(500, 'blob_missing', 'The stored copy of this version is missing on the server.');
-    return { ...kept, version: row.version, sha256: row.sha256, title: b.title };
+    return { ...kept, line: lineOf(db), version: row.version, sha256: row.sha256, title: b.title };
   }
 
   // Is this really a board, and not too large?
@@ -157,8 +159,30 @@ export function createStorage({ db, config, accounts }) {
     return file;
   }
 
-  // Saves a new version. baseVersion is the head the client last had (0 for a new board).
-  async function putVersion(user, id, { bytes, baseVersion, opId, deviceId }) {
+  // For boards a device saved before this server went back to an older copy: what to do with each.
+  // same: it is version n here · send: it is newer, send it · take: a newer one is here ·
+  // both: keep the two apart · wait: whoever may save it has to send it · gone: leave it be
+  function compare(user, items) {
+    requireOrgStorage(user);
+    if (!Array.isArray(items) || items.length > 500) throw new AppError(400, 'bad_list', 'Send up to 500 boards at a time.');
+    const answers = items.map((x) => {
+      const id = String(x?.id || ''), version = Number(x?.version), line = String(x?.line || '');
+      checkId(id);
+      if (!LINE_RE.test(line) || !Number.isInteger(version) || version < 1) throw new AppError(400, 'bad_list', 'That list is not valid.');
+      const s = standing(db, user.tenant_id, id, line, version), b = boardRow(user.tenant_id, id), access = b && accessOf(user, b);
+      if (b && !access) return { id, do: 'gone' };
+      const act = { on: 'same', lost: 'send', behind: 'take', split: 'both', gone: 'gone' }[s.is];
+      // Someone it was only shared with does not become its owner, and a viewer sends nothing.
+      if (act === 'send' && (access ? access === 'view' : x.access && x.access !== 'owner')) return { id, do: 'wait' };
+      if (act === 'both' && access === 'view') return { id, do: 'take' };
+      return { id, do: act, ...(s.is === 'on' ? { version: s.base } : {}) };
+    });
+    return { line: lineOf(db), boards: answers };
+  }
+
+  // Saves a new version. baseVersion is the head the client last had (0 for a new board), and line the
+  // line of history it had it on. same: nothing was changed since.
+  async function putVersion(user, id, { bytes, baseVersion, opId, deviceId, line, same = false }) {
     requireOrgStorage(user);
     checkId(id);
     if (!OP_RE.test(String(opId || ''))) throw new AppError(400, 'bad_op', 'Missing upload ID.');
@@ -172,8 +196,9 @@ export function createStorage({ db, config, accounts }) {
     if (!existing && !can(accounts.publicUser(user), 'board.create')) throw new AppError(403, 'no_create', 'Your account cannot create boards.');
     if (access === 'view') throw new AppError(403, 'read_only', 'You can view this board but not save changes to it.');
 
+    if (line != null && !LINE_RE.test(line)) throw new AppError(400, 'bad_base', 'Missing base version.');
     const dup = db.prepare('SELECT version FROM board_versions WHERE tenant_id = ? AND board_id = ? AND op_id = ?').get(user.tenant_id, id, opId);
-    if (dup) return { version: dup.version, duplicate: true };
+    if (dup) return { version: dup.version, duplicate: true, line: lineOf(db) };
 
     // Files that this same board already has here need not be sent again. Of any other file only its name is
     // known, and knowing a name must never open someone else's file: it has to be sent.
@@ -193,14 +218,15 @@ export function createStorage({ db, config, accounts }) {
       if (accounts.userRow(user.id)?.status !== 'active') throw new AppError(401, 'signed_out', 'Sign in to continue.');
       const b = boardRow(user.tenant_id, id);
       const head = b ? b.head_version : 0;
-      if (head !== base) {
+      const st = base && line != null ? standing(db, user.tenant_id, id, line, base) : { is: 'on', base };
+      if (head !== st.base) {
         throw new AppError(409, 'conflict', 'This board was saved from another device.', { headVersion: head });
       }
       const t = now();
       if (!b) {
         // A deleted board with the same id is replaced, never resurrected with its old grants.
         db.prepare('DELETE FROM board_grants WHERE tenant_id = ? AND board_id = ?').run(user.tenant_id, id);
-        for (const t of ['board_media', 'board_versions']) db.prepare(`DELETE FROM ${t} WHERE tenant_id = ? AND board_id = ?`).run(user.tenant_id, id);
+        for (const t of ['board_lines', 'board_media', 'board_versions']) db.prepare(`DELETE FROM ${t} WHERE tenant_id = ? AND board_id = ?`).run(user.tenant_id, id);
         db.prepare('DELETE FROM boards WHERE tenant_id = ? AND id = ?').run(user.tenant_id, id);
         db.prepare('INSERT INTO boards (tenant_id, id, owner_id, title, workspace, head_version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)')
           .run(user.tenant_id, id, user.id, title, parsed.board.workspace || null, t, t);
@@ -210,8 +236,9 @@ export function createStorage({ db, config, accounts }) {
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(user.tenant_id, id, version, sha, size, base, opId, deviceId, user.id, t);
       for (const m of shown) db.prepare('INSERT INTO board_media (tenant_id, board_id, version, sha256, size_bytes) VALUES (?, ?, ?, ?, ?)').run(user.tenant_id, id, version, m.sha, m.size);
       db.prepare('UPDATE boards SET head_version = ?, title = ?, updated_at = ? WHERE tenant_id = ? AND id = ?').run(version, title, t, user.tenant_id, id);
+      if (st.is === 'lost') broughtBack(db, user.tenant_id, id, { line, version: base, changed: !same, at: version });
       if (!b) accounts.audit({ tenantId: user.tenant_id, actorId: user.id, action: 'board.stored', targetType: 'board', targetId: id });
-      return { version, duplicate: false, media: shown.map((m) => m.sha) };
+      return { version, duplicate: false, line: lineOf(db), media: shown.map((m) => m.sha) };
     }); } catch (e) { dropBlobs(db, config.dataDir, user.tenant_id, [sha, ...media.keys()]); throw e; }
     thinVersions(db, config.dataDir, user.tenant_id, id);
     emit({ type: 'version', tenantId: user.tenant_id, boardId: id, version: result.version });
@@ -243,6 +270,7 @@ export function createStorage({ db, config, accounts }) {
       accounts.audit({ tenantId: user.tenant_id, actorId: user.id, action: 'board.restored', targetType: 'board', targetId: id, detail: { from: old.version, to: next } });
       return { version: next, duplicate: false };
     });
+    result.line = lineOf(db);
     if (!result.duplicate) emit({ type: 'version', tenantId: user.tenant_id, boardId: id, version: result.version });
     return result;
   }
@@ -299,5 +327,5 @@ export function createStorage({ db, config, accounts }) {
     return { board: b, version: b.head_version, parsed: await readPackage(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)) };
   }
 
-  return { gates, requireOrgStorage, keepFile, fileOf, list, get, readVersion, putVersion, restore, remove, grant, grants, usage, settings, accessOf, boardRow, readHead, subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
+  return { gates, requireOrgStorage, keepFile, fileOf, list, get, readVersion, compare, putVersion, restore, remove, grant, grants, usage, settings, accessOf, boardRow, readHead, subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } };
 }

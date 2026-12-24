@@ -36,7 +36,7 @@ const BRANDS = {
 
 export default function SignIn({ me, refresh }) {
   const params = new URLSearchParams(location.search);
-  const [mode, setMode] = useState(me.desktop ? 'welcome' : 'start');
+  const [mode, setMode] = useState(me.desktop || me.setup ? 'welcome' : 'start');
   const [email, setEmail] = useState('');
   const err = params.get('signin_error');
 

@@ -25,6 +25,9 @@ export function createMailer(config, db) {
       if (!smtp.host) throw new Error('SMTP is not configured (BB_SMTP_HOST).');
       const t = nodemailer.createTransport({
         host: smtp.host, port: smtp.port, secure: smtp.secure,
+        // A password never goes over an open line, even if the other side says it cannot do better.
+        requireTLS: !smtp.secure && !!smtp.user && !smtp.plain,
+        connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 60_000,
         auth: smtp.user ? { user: smtp.user, pass: smtp.pass } : undefined,
       });
       const info = await t.sendMail({ from, to, subject, text, html });

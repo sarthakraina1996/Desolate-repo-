@@ -87,6 +87,7 @@ Other things decide too: who hosts a session, who a board is shared with, and th
 | Address | What it does | Who |
 | --- | --- | --- |
 | `GET /api/boards` | Boards you own or that are shared with you | A member of an organisation; needs “Save on the server” |
+| `POST /api/boards/compare` | After the server went back to an older copy: which of a device’s boards to send again | A member of an organisation; needs “Save on the server” |
 | `GET /api/boards/:id` | One board and its versions | A member of an organisation; the board’s owner and people it is shared with; needs “Save on the server” |
 | `GET /api/boards/:id/versions/:version/package` | A saved version. “head” is the newest | A member of an organisation; the board’s owner and people it is shared with; needs “Save on the server” |
 | `PUT /api/boards/:id/package` | Save a new version. Refused with 409 if someone saved since | A member of an organisation; the board’s owner and people who may edit it; a new board also needs “Create boards”; needs “Write and edit” |

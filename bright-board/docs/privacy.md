@@ -68,7 +68,9 @@ The page says this to the administrator each time.
 - **What other people wrote.** Boards and notes may mention the person.
 - **Their own devices.** Boards kept there stay there.
 - **Backups** made earlier. Restoring one over the same server erases the same people again;
-  restoring it on a new computer cannot know, so delete backups older than you need.
+  restoring it on a new computer cannot know, so delete backups older than you need. A server set up
+  with the kit sends its backups elsewhere every hour, encrypted with a key only the organisation has;
+  they thin out by themselves, and an erased person is in the last of them for about three months.
 - **Copies already sent**: emails, files saved to a drive, reports downloaded, news sent to another
   system.
 

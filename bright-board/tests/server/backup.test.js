@@ -6,7 +6,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openDatabase, migrationNames } from '../../server/db.js';
 import { eraseUser } from '../../server/services/privacy.js';
-import { createBackup, checkBackup, restoreBackup, fingerprint } from '../../server/backup.js';
+import { createBackup, linkBackup, backupSent, checkBackup, restoreBackup, fingerprint } from '../../server/backup.js';
 
 function place() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-backup-')), dataDir = path.join(root, 'data'), config = { dataDir, secret: 's'.repeat(40) };
@@ -33,6 +33,28 @@ test('a backup made while the server writes is whole, and restoring brings it al
     assert.deepEqual(codes(r.aside), ['first', 'later'], 'what was there is kept');
     const again = openDatabase(path.join(p.dataDir, 'bright-board.db')); again.close();
     assert.equal((await restoreBackup({ config: { ...p.config, secret: 'z'.repeat(40) }, from: b.dir, known: migrationNames(), at: new Date(Date.now() + 5000) })).sameSecret, false);
+  } finally { p.end(); }
+});
+
+test('a backup to be sent away takes no copy of the files and reads only new ones', async () => {
+  const p = place(), dir = path.join(p.root, 'send'), seen = path.join(p.root, 'seen.json');
+  try {
+    fs.writeFileSync(path.join(p.dataDir, 'recordings', 'half.webm.part'), 'still arriving'); fs.utimesSync(path.join(p.dataDir, 'recordings', 'r.webm'), 1_700_000_000, 1_700_000_000);
+    const a = await linkBackup({ config: p.config, dir, seen });
+    assert.deepEqual([a.files, a.fresh], [3, 2]); assert.equal(Object.keys((await checkBackup(dir)).files).length, 3);
+    assert.equal(fs.statSync(path.join(dir, 'recordings', 'r.webm')).ino, fs.statSync(path.join(p.dataDir, 'recordings', 'r.webm')).ino, 'a link, not a copy');
+    backupSent({ config: p.config, dir, seen }); assert.ok(!fs.existsSync(dir)); fs.writeFileSync(path.join(p.dataDir, 'blobs', 't1', 'second.bin'), 'new');
+    const b = await linkBackup({ config: p.config, dir, seen });
+    assert.deepEqual([b.files, b.fresh], [4, 1]); await checkBackup(dir);
+    // A file damaged on the disk since is not passed off as whole.
+    backupSent({ config: p.config, dir, seen }); const f = path.join(p.dataDir, 'recordings', 'r.webm');
+    fs.writeFileSync(f, 'fiml'); fs.utimesSync(f, 1_700_000_000, 1_700_000_000);
+    await linkBackup({ config: p.config, dir, seen }); await assert.rejects(() => checkBackup(dir), /damaged/);
+    fs.writeFileSync(f, 'film'); await linkBackup({ config: p.config, dir, seen });
+    p.db.close(); const line = (d) => { const db = new DatabaseSync(path.join(d, 'bright-board.db')); const l = db.prepare('SELECT id FROM server_lines ORDER BY n').all().map((r) => r.id); db.close(); return l; };
+    const r = await restoreBackup({ config: p.config, from: dir, known: migrationNames(), move: true });
+    assert.ok(!fs.existsSync(path.join(dir, 'recordings', 'r.webm'))); assert.deepEqual(codes(p.dataDir), ['first']);
+    assert.deepEqual(line(r.aside), ['0']); assert.equal(line(p.dataDir).length, 2, 'devices are told that this is an older copy');
   } finally { p.end(); }
 });
 

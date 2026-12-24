@@ -84,6 +84,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     desktop: bool(env.BB_DESKTOP, false),
     setupKey: env.BB_SETUP_KEY || null,
     publicUrl,
+    kit: bool(env.BB_KIT, false), // set up by the server setup kit, which backs up by itself
     secureCookies: bool(env.BB_SECURE_COOKIES, publicUrl.startsWith('https://')),
     dataDir: path.resolve(root, env.BB_DATA_DIR || 'data'),
     secret,
@@ -96,6 +97,7 @@ export function loadConfig(env = process.env, overrides = {}) {
         secure: bool(env.BB_SMTP_SECURE, false),
         user: env.BB_SMTP_USER,
         pass: env.BB_SMTP_PASS,
+        plain: bool(env.BB_SMTP_PLAIN, false),
       },
     },
     // The key that checks licences (public: it cannot make one). Without it no licence is needed.

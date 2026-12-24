@@ -40,7 +40,7 @@ allow its own sign-in page inside another app. Android's own WebView must be up 
 
 ## For a whole organisation
 
-Run the server on one computer that stays on, and let everyone else open its address in a browser
+The next part, On a server on the internet, is the easy way. By hand, or inside a school: run the server on one computer that stays on, and let everyone else open its address in a browser
 or connect the Android app to it.
 
     npm install
@@ -67,10 +67,97 @@ already has one, or give Bright Board the certificate itself:
 BB_TLS_PFX with BB_TLS_PASSPHRASE works too. On a computer that used the setup file these lines
 go in settings.env, and Bright Board then keeps running after its window is closed.
 
+## On a server on the internet
+
+One file sets up a new server: Bright Board, https, a firewall, Ubuntu's own security updates, an
+encrypted backup every hour, and an email when something is wrong. About half an hour.
+
+You need, before you start:
+
+- A server with **Ubuntu 24.04 or 26.04** (64-bit Intel or AMD), 2 processors, 4 GB of memory and
+  40 GB of disk or more, with nothing else on it. `docs/cloud-plan.md` compares hosts.
+- **A web address** such as board.my-school.org. Where your domain is managed, add an A record that
+  points it to the server's number. Wait until it does: the https certificate depends on it.
+- **A place for the backup** with another company: storage that says it is "S3 compatible". Make a
+  bucket and an access key there. Write down the storage address, the bucket and the two keys.
+- **A mail account** the server may send from: server, user name and password. It can be added later.
+- A password manager for the keys the kit makes.
+
+Copy the file from your computer to the server. On Windows, in the folder where the file is, open
+Terminal and type this with your server's number in place of 203.0.113.10:
+
+    scp Bright-Board-0.20.0-server-linux-x64.run root@203.0.113.10:
+
+Then go to the server and start it. If your host gave you a user other than root, use that name:
+
+    ssh root@203.0.113.10
+    sudo bash Bright-Board-0.20.0-server-linux-x64.run
+
+It asks its questions one by one. A password is not shown while you type it, and is kept only on the
+server. If something is not right it stops, says what, and can simply be started again.
+
+At the end it shows two things to do. **Copy the keys to your password manager** with
+`sudo bright-board sheet`: without them a backup cannot be opened, by anyone. And open the private
+link to set up your school or company; you become its owner.
+
+### Every day
+
+Nothing. The server backs up every hour, renews its certificate, starts Bright Board again if it
+stops, and writes to you when a disk fills up, a backup fails or it was off. To look yourself:
+
+    sudo bright-board status
+
+| Type `sudo bright-board` and | |
+|---|---|
+| `status` | is everything well |
+| `sheet` | the keys for your password manager |
+| `backup` | back up now |
+| `backups` | the backups there are |
+| `check` | fetch the newest backup and read all of it, changing nothing |
+| `restore` | go back to a backup; it asks first |
+| `undo` | go back to the version before the last update |
+| `change address`, `mail`, `backup` or `watch` | answer that question again |
+| `log` | what Bright Board said last |
+
+**A server that is off cannot write to you.** The kit asks for the address of a watching service. It
+is called every five minutes while all is well, and that service writes when the calls stop. Any
+service that opens https://board.my-school.org/api/health now and then does as well.
+
+### Update
+
+Copy the newer file to the server and run it the same way. It first tries the new version on a copy
+of your database while people go on working. Then it changes over, which takes seconds. If the new
+version does not come up, the old one is put back by itself. If you find something wrong later:
+
+    sudo bright-board undo
+
+An update that changed how things are stored takes the database back to the moment of the update.
+Boards saved since then come back from the devices that saved them. Other things do not, as below.
+
+### When the server is lost
+
+Make a new server and point the web address to it. Run the same file, say yes when it asks whether to
+bring back a backup, and give it the server secret and the backup key from your password manager.
+People stay signed in. Practise this once before a school depends on it.
+
+A backup is at most about an hour old. **What was saved to boards after it comes back by itself**
+from the panels and laptops that saved it, the next time each is on the internet. What was only on
+the server does not come back: new people, attendance, chat, plans, and work handed out or in during
+that hour. A board that someone deleted in that hour may return.
+
+Backups are kept for a day by the hour, two weeks by the day, two months by the week, and three
+months by the month. Each sends only what is new.
+
+### What the kit does not do
+
+It sets up no relay for cameras between a school and homes (a separate server; boards, chat, polls and
+attendance do not need it), no Astra model, and no second server that takes over by itself.
+
 ## Back up and restore
 
 On Windows, choose Back up Bright Board in the Start menu. It makes a dated folder in
-Documents\Bright Board backups while Bright Board keeps running. On a server:
+Documents\Bright Board backups while Bright Board keeps running. A server set up with the kit backs
+up by itself, see above. On a server you set up by hand:
 
     npm run backup -- --to /backups
     npm run backup -- --check "/backups/Bright Board backup 2026-12-22 06-00-00"

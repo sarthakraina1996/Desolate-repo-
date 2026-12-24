@@ -28,7 +28,7 @@ export const DATA_MAP = [
   { group: 'Sign-in', holds: 'One-time codes and half-finished sign-ins', tables: ['email_codes', 'oidc_flows', 'cloud_flows'], keep: '1 day', erase: 'Deleted' },
   { group: 'Account', holds: 'Requests to join: name, email address and note', tables: ['access_requests'], keep: '90 days after the answer', erase: 'Deleted' },
   { group: 'Account', holds: 'Screen size and layout for each display', tables: ['display_profiles'], keep: 'While the account exists', erase: 'Deleted' },
-  { group: 'Boards', holds: 'Boards saved on this server, their saved versions (all of the last ones, then fewer the older they are), who saved it, who may open it', tables: ['boards', 'board_versions', 'board_media', 'board_grants'], keep: 'Until the owner deletes the board; its files go within the hour', erase: 'The person’s boards are deleted, or first moved to someone else' },
+  { group: 'Boards', holds: 'Boards saved on this server, their saved versions (all of the last ones, then fewer the older they are), who saved it, who may open it', tables: ['boards', 'board_versions', 'board_media', 'board_lines', 'board_grants'], keep: 'Until the owner deletes the board; its files go within the hour', erase: 'The person’s boards are deleted, or first moved to someone else' },
   { group: 'Boards', holds: 'Text of boards approved for Astra’s library', tables: ['astra_library', 'astra_passages', 'astra_passages_fts'], keep: 'While the board is in the library', erase: 'Deleted with the board' },
   { group: 'Live sessions', holds: 'Sessions: title, times, host, co-hosts, links', tables: ['live_sessions', 'live_cohosts', 'live_links', 'live_removals'], keep: 'Kept for the organisation', erase: 'Kept without the name; sessions still to come are closed' },
   { group: 'Live sessions', holds: 'Names guests typed', tables: ['live_guests'], keep: '{keepAttendanceDays}', erase: 'Not linked to an account' },
@@ -48,13 +48,13 @@ export const DATA_MAP = [
   { group: 'Audit log', holds: 'Who did what and when: sign-ins, changes to people and settings. Never the content of boards or messages', tables: ['audit_events'], keep: '{keepAuditDays}', erase: 'Kept without the name' },
   { group: 'Account', holds: 'Ownership handovers', tables: ['owner_handovers'], keep: 'Kept for the organisation', erase: 'Kept without the name' },
   { group: 'Mail', holds: 'Messages caught instead of sent, on a development server only', tables: ['mail_outbox'], keep: '30 days', erase: 'Deleted' },
-  { group: 'About the organisation', holds: 'Name, settings, licence, how many web searches were made', tables: ['tenants', 'tenant_settings', 'tenant_licences', 'astra_web_usage', 'server_state', 'schema_migrations'], keep: 'While the organisation is here', erase: 'No personal data' },
+  { group: 'About the organisation', holds: 'Name, settings, licence, how many web searches were made', tables: ['tenants', 'tenant_settings', 'tenant_licences', 'astra_web_usage', 'server_state', 'server_lines', 'schema_migrations'], keep: 'While the organisation is here', erase: 'No personal data' },
 ];
 
 // ---------- files behind deleted boards ----------
 function dropBoardRows(db, tenantId, id) {
   const shas = db.prepare('SELECT sha256 FROM board_versions WHERE tenant_id = ?1 AND board_id = ?2 UNION SELECT sha256 FROM board_media WHERE tenant_id = ?1 AND board_id = ?2').all(tenantId, id).map((r) => r.sha256);
-  for (const t of ['astra_passages', 'astra_library', 'board_grants', 'board_media', 'board_versions']) db.prepare(`DELETE FROM ${t} WHERE tenant_id = ? AND board_id = ?`).run(tenantId, id);
+  for (const t of ['astra_passages', 'astra_library', 'board_grants', 'board_lines', 'board_media', 'board_versions']) db.prepare(`DELETE FROM ${t} WHERE tenant_id = ? AND board_id = ?`).run(tenantId, id);
   db.prepare('DELETE FROM boards WHERE tenant_id = ? AND id = ?').run(tenantId, id);
   return shas;
 }

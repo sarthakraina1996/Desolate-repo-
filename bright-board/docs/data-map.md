@@ -4,7 +4,7 @@ Made by `npm run api-docs` from `server/services/privacy.js`. A test fails when 
 
 | What | How long | When the person is erased | Tables |
 | --- | --- | --- | --- |
-| **About the organisation.** Name, settings, licence, how many web searches were made | While the organisation is here | No personal data | `tenants`, `tenant_settings`, `tenant_licences`, `astra_web_usage`, `server_state`, `schema_migrations` |
+| **About the organisation.** Name, settings, licence, how many web searches were made | While the organisation is here | No personal data | `tenants`, `tenant_settings`, `tenant_licences`, `astra_web_usage`, `server_state`, `server_lines`, `schema_migrations` |
 | **Account.** Name, organisation ID, email address, role, class or team, preferences | While the account exists | Name, email, ID and preferences are removed. A nameless row stays so that totals still add up | `users` |
 | **Account.** Requests to join: name, email address and note | 90 days after the answer | Deleted | `access_requests` |
 | **Account.** Screen size and layout for each display | While the account exists | Deleted | `display_profiles` |
@@ -14,7 +14,7 @@ Made by `npm run api-docs` from `server/services/privacy.js`. A test fails when 
 | **Assignments.** What each person handed in, when, their score and feedback | Until the teacher deletes the assignment | Deleted | `assignment_work`, `assignment_submissions` |
 | **Attendance.** When people joined and left, and corrections with their reasons | The organisation’s limit for attendance; until someone deletes it if there is none | Kept without the name; reasons are removed | `attendance_intervals`, `attendance_corrections` |
 | **Audit log.** Who did what and when: sign-ins, changes to people and settings. Never the content of boards or messages | The organisation’s limit for the audit log; until someone deletes it if there is none | Kept without the name | `audit_events` |
-| **Boards.** Boards saved on this server, their saved versions (all of the last ones, then fewer the older they are), who saved it, who may open it | Until the owner deletes the board; its files go within the hour | The person’s boards are deleted, or first moved to someone else | `boards`, `board_versions`, `board_media`, `board_grants` |
+| **Boards.** Boards saved on this server, their saved versions (all of the last ones, then fewer the older they are), who saved it, who may open it | Until the owner deletes the board; its files go within the hour | The person’s boards are deleted, or first moved to someone else | `boards`, `board_versions`, `board_media`, `board_lines`, `board_grants` |
 | **Boards.** Text of boards approved for Astra’s library | While the board is in the library | Deleted with the board | `astra_library`, `astra_passages`, `astra_passages_fts` |
 | **Connections.** Links between people here and in the school’s or company’s own system | While the connection exists | Deleted | `connector_people` |
 | **Connections.** News sent to the organisation’s own systems, which may list who attended | 30 days | Deleted if it names the person | `webhook_deliveries` |

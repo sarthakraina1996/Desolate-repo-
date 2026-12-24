@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { openDatabase } from './db.js';
+import { startLine } from './lines.js';
 import { eraseAgain } from './services/privacy.js';
 
 const FORMAT = 'bright-board-backup', VERSION = 1, DB = 'bright-board.db', DIRS = ['blobs', 'recordings'];
@@ -56,9 +57,61 @@ export async function createBackup({ config, to, at = new Date() }) {
   }
   fs.writeFileSync(path.join(part, 'backup.json'), JSON.stringify({ format: FORMAT, version: VERSION, createdAt: at.toISOString(), migrations, secret: fingerprint(config.secret), files }, null, 2));
   fs.renameSync(part, dir);
-  // The server check shows when the last backup was made.
-  fs.writeFileSync(path.join(config.dataDir, 'last-backup.json'), JSON.stringify({ at: at.toISOString() }));
+  noteBackup(config, at);
   return { dir, files: Object.keys(files).length, bytes: Object.values(files).reduce((n, f) => n + f.bytes, 0) };
+}
+
+// The server check shows when the last backup was made.
+export const noteBackup = (config, at) => fs.writeFileSync(path.join(config.dataDir, 'last-backup.json'), JSON.stringify({ at: at.toISOString() }));
+
+// The same folder for a backup that is sent away often: its files are links, so it takes no room and
+// no time to copy, and only files that are new since `seen` (a file this keeps) are read for their hash.
+// The folder must be on the same disk as the data, and is only good until it has been sent.
+export async function linkBackup({ config, dir, seen, at = new Date() }) {
+  const live = path.join(config.dataDir, DB);
+  if (!fs.existsSync(live)) throw new Error(`There is no Bright Board data in ${config.dataDir}.`);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  let old = {};
+  try { old = JSON.parse(fs.readFileSync(seen, 'utf8')); } catch { /* the first time */ }
+  const linked = new Set();
+  const link = () => {
+    for (const d of DIRS) for (const rel of walk(config.dataDir, d)) {
+      if (linked.has(rel) || /\.(tmp|part)$/.test(rel)) continue; // still being received
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      try { fs.linkSync(path.join(config.dataDir, rel), path.join(dir, rel)); linked.add(rel); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    }
+  };
+  // Once before the database is copied and once after: whatever the copy names is then here, even if it
+  // was removed or saved in between.
+  link();
+  const db = new DatabaseSync(live);
+  let migrations;
+  try {
+    db.exec('PRAGMA busy_timeout = 10000');
+    snapshot(db, path.join(dir, DB));
+    migrations = db.prepare('SELECT name FROM schema_migrations ORDER BY name').all().map((r) => r.name);
+  } finally { db.close(); }
+  link();
+  const files = {};
+  let fresh = 0;
+  for (const rel of [DB, ...linked]) {
+    const f = path.join(dir, rel), s = fs.statSync(f), o = rel === DB ? null : old[rel];
+    const same = o && o.bytes === s.size && o.at === Math.floor(s.mtimeMs);
+    files[rel] = { bytes: s.size, sha256: same ? o.sha256 : await hashFile(f) };
+    if (rel !== DB && !same) fresh += 1;
+  }
+  fs.writeFileSync(path.join(dir, 'backup.json'), JSON.stringify({ format: FORMAT, version: VERSION, createdAt: at.toISOString(), migrations, secret: fingerprint(config.secret), files }));
+  return { files: linked.size + 1, fresh, bytes: Object.values(files).reduce((n, f) => n + f.bytes, 0) };
+}
+// It has arrived: what was read need not be read again, and nothing deleted stays behind in a link.
+export function backupSent({ config, dir, seen, at = new Date() }) {
+  const { files } = JSON.parse(fs.readFileSync(path.join(dir, 'backup.json'), 'utf8')), next = {};
+  for (const [rel, f] of Object.entries(files)) if (rel !== DB) next[rel] = { ...f, at: Math.floor(fs.statSync(path.join(dir, rel)).mtimeMs) };
+  fs.writeFileSync(`${seen}.part`, JSON.stringify(next));
+  fs.renameSync(`${seen}.part`, seen);
+  noteBackup(config, at);
+  fs.rmSync(dir, { recursive: true, force: true });
 }
 
 // Reads every file and compares it. Paths in backup.json are data: only the known places count.
@@ -81,7 +134,8 @@ export async function checkBackup(dir) {
 
 // Puts a backup in place of the current data. The current data is moved aside, never deleted.
 // The server must not be running.
-export async function restoreBackup({ config, from, known, at = new Date() }) {
+// move: the backup's own files are used, for one that was fetched only to be restored.
+export async function restoreBackup({ config, from, known, move = false, at = new Date() }) {
   const m = await checkBackup(from);
   const newer = m.migrations.filter((x) => !known.includes(x));
   if (newer.length) throw new Error('This backup was made by a newer Bright Board. Update first, then restore.');
@@ -89,16 +143,20 @@ export async function restoreBackup({ config, from, known, at = new Date() }) {
   fs.rmSync(part, { recursive: true, force: true });
   for (const rel of Object.keys(m.files)) {
     fs.mkdirSync(path.dirname(path.join(part, rel)), { recursive: true });
-    fs.copyFileSync(path.join(from, rel), path.join(part, rel));
+    if (move) fs.renameSync(path.join(from, rel), path.join(part, rel)); else fs.copyFileSync(path.join(from, rel), path.join(part, rel));
   }
   let aside = null;
   if (fs.existsSync(config.dataDir)) { aside = `${config.dataDir}.before-restore-${at.toISOString().slice(0, 19).replaceAll(':', '-')}`; fs.renameSync(config.dataDir, aside); }
   try { fs.renameSync(part, config.dataDir); } catch (e) { if (aside) fs.renameSync(aside, config.dataDir); throw e; }
-  // People erased after this backup was made must not come back with it.
   let erasedAgain = 0;
-  if (aside && fs.existsSync(path.join(aside, DB))) {
-    const before = new DatabaseSync(path.join(aside, DB), { readOnly: true }), after = openDatabase(path.join(config.dataDir, DB));
-    try { erasedAgain = eraseAgain(before, after, config.dataDir); } finally { before.close(); after.close(); }
-  }
+  const after = openDatabase(path.join(config.dataDir, DB));
+  try {
+    startLine(after); // devices that saved since then can tell, and send their boards again
+    // People erased after this backup was made must not come back with it.
+    if (aside && fs.existsSync(path.join(aside, DB))) {
+      const before = new DatabaseSync(path.join(aside, DB), { readOnly: true });
+      try { erasedAgain = eraseAgain(before, after, config.dataDir); } finally { before.close(); }
+    }
+  } finally { after.close(); }
   return { erasedAgain, aside, createdAt: m.createdAt, files: Object.keys(m.files).length, sameSecret: m.secret === fingerprint(config.secret) };
 }

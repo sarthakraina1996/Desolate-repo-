@@ -6,6 +6,9 @@
 //   version     server head this device last had
 //   syncedGen   local checkpoint generation that version contains
 //   pendingOp   idempotency key for the upload in flight, tied to pendingGen
+//   line        the server's line of history that version is on; a restored server starts a new one
+//   resend      a restored server has lost this version: send it as it is (the generation it is)
+//   gone        the board is not in the cloud any more
 //   held        the files of this board that the server has: later saves send only the writing
 //   state       saved-local | syncing | synced | offline | conflict | failed
 // Uploads retry with backoff. A 409 means another device saved first: this device's edits are
@@ -76,6 +79,7 @@ function emit(id, s) {
 export function registerEditor(id, hooks) { openEditors.set(id, hooks); return () => openEditors.delete(id); }
 
 export async function syncMeta(owner, id) { return (await kvGet(key(owner, id))) || { version: 0, syncedGen: 0 }; }
+const lineOf = (meta) => meta.line || '0';
 const setMeta = (owner, id, m) => kvSet(key(owner, id), m);
 
 async function http(path, init) {
@@ -102,7 +106,7 @@ async function importRemote(owner, id, version = 'head', { asId = id, title, who
     throw Object.assign(new Error('You are offline.'), { offline: true });
   }
   if (!res.ok) throw new Error(`Download failed (${res.status}).`);
-  const v = Number(res.headers.get('x-bb-version'));
+  const v = Number(res.headers.get('x-bb-version')), line = res.headers.get('x-bb-line') || undefined;
   const bytes = new Uint8Array(await res.arrayBuffer());
   let read;
   try { read = await readPackage(bytes, LIMITS, whole ? undefined : async (h) => { const m = await getMedia(owner, h); return m && new Uint8Array(await m.blob.arrayBuffer()); }); }
@@ -121,8 +125,11 @@ async function importRemote(owner, id, version = 'head', { asId = id, title, who
   try { board.thumbnail = (await import('../board/exports.js')).thumbnailOf(board); } catch { /* optional */ }
   await clearJournal(asId);
   await checkpoint(board);
-  return { board, version: v, held: [...media.keys()] };
+  return { board, version: v, line, held: [...media.keys()] };
 }
+
+// Deleted in the cloud from another device, or no longer shared with this person.
+const GONE = 'No longer in the cloud: deleted there, or not shared with you any more. It stays on this device.';
 
 async function uploadOnce(owner, id) {
   const b = await getBoard(owner, id);
@@ -130,7 +137,8 @@ async function uploadOnce(owner, id) {
   if (b.remoteAccess === 'view') { emit(id, { state: 'saved-local', version: (await syncMeta(owner, id)).version, readOnly: true }); return 'done'; }
   const meta = await syncMeta(owner, id);
   const gen = b.gen || 0;
-  if (meta.syncedGen === gen && meta.version > 0) { emit(id, { state: 'synced', version: meta.version, error: null }); return 'done'; }
+  if (meta.gone) { emit(id, { state: 'failed', version: meta.version, error: GONE }); return 'done'; }
+  if (meta.syncedGen === gen && meta.version > 0 && meta.resend !== gen) { emit(id, { state: 'synced', version: meta.version, error: null }); return 'done'; }
   if (meta.failedGen === gen) return 'done'; // a permanent failure waits for the next edit
   if (!navigator.onLine) { emit(id, { state: 'offline', version: meta.version }); return 'retry'; }
 
@@ -145,7 +153,7 @@ async function uploadOnce(owner, id) {
   const blob = await buildPackage(b, owner, { leaveOut: new Set(meta.held || []) });
   const r = await http(`/api/boards/${encodeURIComponent(id)}/package`, {
     method: 'PUT', body: blob,
-    headers: { 'content-type': MIME, 'x-bb-base-version': String(meta.version || 0), 'x-bb-op': meta.pendingOp },
+    headers: { 'content-type': MIME, 'x-bb-base-version': String(meta.version || 0), 'x-bb-op': meta.pendingOp, 'x-bb-line': lineOf(meta), ...(meta.resend === gen ? { 'x-bb-same': '1' } : {}) },
   });
   if (r.offline || r.status >= 500 && r.status !== 507 || r.status === 429) {
     emit(id, { state: navigator.onLine && !r.offline ? 'syncing' : 'offline', version: meta.version, error: r.data?.message || null });
@@ -155,7 +163,7 @@ async function uploadOnce(owner, id) {
   if (r.status === 428 && meta.held) { meta.held = null; await setMeta(owner, id, meta); return 'again'; }
   if (r.status === 200 || r.status === 201) {
     sentAt.set(id, Date.now());
-    Object.assign(meta, { held: r.data.media || meta.held || null, version: r.data.version, syncedGen: gen, pendingOp: null, pendingGen: null, failedGen: null, syncedAt: new Date().toISOString() });
+    Object.assign(meta, { line: r.data.line, resend: null, held: r.data.media || meta.held || null, version: r.data.version, syncedGen: gen, pendingOp: null, pendingGen: null, failedGen: null, syncedAt: new Date().toISOString() });
     await setMeta(owner, id, meta);
     failures.delete(id);
     const now = await getBoard(owner, id);
@@ -164,6 +172,7 @@ async function uploadOnce(owner, id) {
     return 'done';
   }
   if (r.status === 409) {
+    if (r.data?.headVersion === 0) { await markGone(owner, id, meta); return 'done'; }
     await keepBoth(owner, id, r.data?.headVersion);
     return 'done';
   }
@@ -177,6 +186,12 @@ async function uploadOnce(owner, id) {
   return 'done';
 }
 
+async function markGone(owner, id, meta) {
+  Object.assign(meta, { gone: true, pendingOp: null, pendingGen: null });
+  await setMeta(owner, id, meta);
+  emit(id, { state: 'failed', version: meta.version, error: GONE });
+}
+
 // Another device saved first. Keep this device's board as a copy, then bring the server
 // version into the original id. Both are visible on the home screen afterwards.
 async function keepBoth(owner, id, headVersion) {
@@ -188,8 +203,8 @@ async function keepBoth(owner, id, headVersion) {
   const copy = { ...mine, id: copyId, title: `${mine.title} (this device, ${stamp})`.slice(0, 120), gen: 1, seq: 0, updatedAt: new Date().toISOString() };
   await checkpoint(copy);
   await setMeta(owner, copyId, { version: 0, syncedGen: 0 });
-  const { version, held } = await importRemote(owner, id, 'head');
-  await setMeta(owner, id, { version, syncedGen: 1, held });
+  const { version, line, held } = await importRemote(owner, id, 'head');
+  await setMeta(owner, id, { version, line, syncedGen: 1, held });
   emit(id, { state: 'conflict', version: headVersion ?? version, copyId, copyTitle: copy.title, error: null });
   editor?.reload();
   schedule(owner, copyId, 0);
@@ -234,10 +249,13 @@ async function run(owner, id) {
 // the conflict and keeps both.
 export async function pull(owner) {
   if (!navigator.onLine) return { offline: true };
+  const asked = Date.now();
   const r = await http('/api/boards');
   if (r.offline) return { offline: true };
   if (r.status !== 200) return { error: r.data?.message, status: r.status };
   const pulled = [];
+  const there = new Set(r.data.boards.map((b) => b.id));
+  await meetRestored(owner, r.data.line, there, asked);
   for (const rb of r.data.boards) {
     const local = await getBoard(owner, rb.id);
     const meta = await syncMeta(owner, rb.id);
@@ -249,9 +267,9 @@ export async function pull(owner) {
       continue;
     }
     try {
-      const { board, version, held } = await importRemote(owner, rb.id, 'head');
+      const { board, version, line, held } = await importRemote(owner, rb.id, 'head');
       if (rb.access === 'view') { board.remoteAccess = 'view'; await checkpoint(board); }
-      await setMeta(owner, rb.id, { version, syncedGen: 1, held });
+      await setMeta(owner, rb.id, { version, line, syncedGen: 1, held, ...(rb.access !== 'owner' ? { access: rb.access } : {}) });
       emit(rb.id, { state: 'synced', version, error: null });
       pulled.push(rb.id);
     } catch (e) {
@@ -262,6 +280,36 @@ export async function pull(owner) {
   return { pulled, usage: r.data.usage };
 }
 
+// The server may have gone back to a backup. Boards this device saved after that backup was made are sent
+// again; what other devices sent first is taken; what cannot be told apart is kept twice. A board that is
+// not on the server though this device saved it there, with no such reason, was deleted from the cloud.
+async function meetRestored(owner, line, there, asked) {
+  if (!line) return;
+  const ask = [], metas = new Map();
+  for (const { id, storage } of await listBoards(owner)) {
+    const meta = await syncMeta(owner, id);
+    if (storage !== 'org' || !meta.version || meta.resend) continue;
+    if (lineOf(meta) !== line) {
+      const b = await getBoard(owner, id); // with changes that were never sent, the upload itself sorts it out
+      if (b && (b.gen || 0) === meta.syncedGen) { ask.push({ id, version: meta.version, line: lineOf(meta), access: meta.access }); metas.set(id, meta); }
+    } else if (there.has(id) ? meta.gone : !meta.gone && !(Date.parse(meta.syncedAt) > asked)) { // saved while the list was on its way
+      if (there.has(id)) await setMeta(owner, id, { ...meta, gone: undefined }); else await markGone(owner, id, meta);
+    }
+  }
+  for (let i = 0; i < ask.length; i += 200) {
+    const r = await http('/api/boards/compare', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ boards: ask.slice(i, i + 200) }) });
+    if (r.status !== 200) return; // asked again at the next look
+    for (const x of r.data.boards) {
+      const meta = metas.get(x.id), editing = openEditors.has(x.id);
+      if (x.do === 'same') await setMeta(owner, x.id, { ...meta, version: x.version, line: r.data.line });
+      else if (x.do === 'send') { await setMeta(owner, x.id, { ...meta, resend: meta.syncedGen }); schedule(owner, x.id, 0); }
+      else if (x.do === 'take' && !editing) await setMeta(owner, x.id, { ...meta, version: 0, line: r.data.line });
+      else if (x.do === 'both' && !running.get(x.id)) await keepBoth(owner, x.id);
+      else if (x.do === 'gone') await markGone(owner, x.id, { ...meta, line: r.data.line });
+    }
+  }
+}
+
 // Uploads every org-stored board with pending edits, then pulls. Called on start, when the
 // connection returns and every minute while the app is open.
 export async function syncAll(owner) {
@@ -270,7 +318,8 @@ export async function syncAll(owner) {
     const full = await getBoard(owner, b.id);
     if (full?.storage === 'org') {
       const meta = await syncMeta(owner, b.id);
-      if ((full.gen || 0) !== meta.syncedGen || !meta.version) schedule(owner, b.id, 100);
+      if (meta.gone) emit(b.id, { state: 'failed', version: meta.version, error: GONE });
+      else if ((full.gen || 0) !== meta.syncedGen || !meta.version || meta.resend === full.gen) schedule(owner, b.id, 100);
       else emit(b.id, { state: 'synced', version: meta.version });
     }
   }
@@ -304,6 +353,8 @@ export async function keepAllInCloud(owner, list) {
 // Turns server storage on or off for one board. Off keeps the server copy until deleted.
 export async function setStorage(owner, board, on) {
   board.storage = on ? 'org' : 'device';
+  const meta = await syncMeta(owner, board.id);
+  if (on && meta.gone) await setMeta(owner, board.id, { version: 0, syncedGen: 0 }); // as a new one
   if (on) schedule(owner, board.id, 0);
   else emit(board.id, { state: 'saved-local', error: null });
 }
@@ -330,8 +381,8 @@ export async function restoreVersion(owner, id, version) {
   if (r.offline) throw new Error('Restoring needs a connection.');
   if (r.status !== 200) throw new Error(r.data?.message || 'Restore failed.');
   editor?.freeze();
-  const { version: v, held } = await importRemote(owner, id, r.data.version);
-  await setMeta(owner, id, { version: v, syncedGen: 1, held });
+  const { version: v, line, held } = await importRemote(owner, id, r.data.version);
+  await setMeta(owner, id, { version: v, line, syncedGen: 1, held });
   emit(id, { state: 'synced', version: v, error: null });
   editor?.reload();
   return v;

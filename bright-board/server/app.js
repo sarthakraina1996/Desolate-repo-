@@ -500,10 +500,11 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.get('/api/work/:id/marked', requireUser, (req, res) => sendPackage(res, assignments.myMarked(req.user, req.params.id)));
 
   app.get('/api/boards', requireUser, (req, res) => res.json(storage.list(req.user)));
+  app.post('/api/boards/compare', requireUser, (req, res) => res.json(storage.compare(req.user, req.body?.boards)));
   app.get('/api/boards/:id', requireUser, (req, res) => res.json(storage.get(req.user, req.params.id)));
   app.get('/api/boards/:id/versions/:version/package', requireUser, (req, res) => {
     const v = storage.readVersion(req.user, req.params.id, req.params.version);
-    res.set({ 'Content-Type': MIME, 'x-bb-version': String(v.version), 'x-bb-sha256': v.sha256 });
+    res.set({ 'Content-Type': MIME, 'x-bb-version': String(v.version), 'x-bb-sha256': v.sha256, 'x-bb-line': v.line });
     if (v.file) return res.sendFile(v.file);
     // A device that has the files already asks for the writing alone.
     if (req.get('x-bb-slim') === '1') return res.sendFile(v.slim);
@@ -513,6 +514,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     const r = await storage.putVersion(req.user, req.params.id, {
       bytes: Buffer.isBuffer(req.body) ? req.body : null,
       baseVersion: req.get('x-bb-base-version'), opId: req.get('x-bb-op'), deviceId: deviceOf(req),
+      line: req.get('x-bb-line'), same: req.get('x-bb-same') === '1',
     });
     res.status(r.duplicate ? 200 : 201).json(r);
   }));

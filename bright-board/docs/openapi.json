@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Bright Board server",
-    "version": "0.19.0",
+    "version": "0.20.0",
     "description": "Made by scripts/api-docs.js from server/api-map.js. Bodies are described field by field; answers are JSON objects unless another type is given. The live connection (wss /live) opens with a ticket and is not part of this contract. The /api/data/v1 addresses are meant for other systems and will stay as they are; the others serve Bright Board’s own pages and can change with a version."
   },
   "tags": [
@@ -1458,6 +1458,70 @@
         "x-permission": "storage.org"
       }
     },
+    "/api/boards/compare": {
+      "post": {
+        "tags": [
+          "Boards"
+        ],
+        "operationId": "postBoardsCompare",
+        "summary": "After the server went back to an older copy: which of a device’s boards to send again",
+        "description": "Who: A member of an organisation. Permission: storage.org.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "boards": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "boards"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "storage.org"
+      }
+    },
     "/api/boards/{id}": {
       "get": {
         "tags": [
@@ -1641,6 +1705,22 @@
             "name": "x-bb-op",
             "in": "header",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-bb-line",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-bb-same",
+            "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }

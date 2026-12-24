@@ -6,10 +6,12 @@ Rupee figures use 92.4 to the dollar and include 18% GST. DigitalOcean and E2E b
 
 ## The recommendation
 
-One DigitalOcean server in Bangalore, with a nightly encrypted copy at E2E Networks in Delhi or Chennai.
+One DigitalOcean server in Bangalore, with an encrypted copy every hour at E2E Networks in Delhi or Chennai.
 Start with one school as a trial and make the server larger only when the trial shows it is needed.
 
 - The price is fixed and includes 4,000 GiB of traffic a month, which matters once classes use the camera.
+- **To confirm before paying E2E:** that its storage is "S3 compatible" and its address. No page saying so could be found from
+  here, so the kit asks for the address. Any S3 compatible storage in India will do.
 - The boards stay in India, and so does the second copy, with another company in another city.
 - Bright Board runs there as it is: one program and one folder of data. No separate database to pay for.
 
@@ -45,16 +47,17 @@ which needs a stronger server of its own.
 1. **Done in 0.19.0: automatic saves took far too much space.** Each file is now sent and stored once, and after that only
    the writing goes up, at most every 10 seconds. Old versions thin out by themselves. Measured with a small 39 KB book: two later saves sent
    2.3 KB together, where each used to send the whole book.
-2. **The backup copies everything every night.** It should send only what is new, encrypted before it leaves.
-3. **A setup kit.** One script that installs Bright Board, the https certificate, a restart after a fault, the nightly
-   backup, a warning by email when the server is down or nearly full, and an update that can be undone.
+2. **Done in 0.20.0: the backup copied everything every night.** It now sends only what is new, encrypted on the server
+   before it leaves, every hour. Measured: 6.7 MB sent after adding a 6 MB picture, nothing when nothing changed.
+3. **Done in 0.20.0: a setup kit.** One file installs Bright Board, https, a firewall, a restart after a fault, the backup,
+   warnings by email and an update that undoes itself. How to use it: `docs/setup.md`, On a server on the internet.
 
 ## The steps
 
 | | What happens | Who | Working time |
 |---|---|---|---|
-| 1 | Fix saving and backup, and test them with large books | Claude | |
-| 2 | Write the setup kit and test it on a clean Linux system here | Claude | |
+| 1 | Fix saving and backup, and test them with large books | Claude | Done |
+| 2 | Write the setup kit and test it on a clean Linux system here | Claude | Done, on Ubuntu 24.04 and 26.04 |
 | 3 | Open the DigitalOcean and E2E accounts, pay, choose the web address | BrainADZ | about an hour, plus their checks |
 | 4 | Run the kit and point the web address at the server | BrainADZ, step by step with Claude | about an hour |
 | 5 | Restore a backup onto an empty server, to prove it works | Both | about an hour |
@@ -76,7 +79,8 @@ helps more than a bigger one. A large customer can have a server alone.
 |---|---|
 | The internet at a school fails | Teachers carry on; boards go up when it returns. Tested in the browser, not yet at a school |
 | The server fails | The same for teachers. Live classes stop. A new server is made from the last backup |
-| The last backup is a day old | Work since then is still on the devices that wrote it. Sending it back up to a restored server has to be tested in step 5 |
+| The last backup is an hour old | Boards saved since then go back up by themselves from the devices that wrote them. Tested here with two devices and a restored server. Attendance, chat, plans and new people from that hour are lost |
+| The whole server is off | It cannot say so itself. A watching service outside has to be set up in step 4 |
 | A secret is lost | Two-step sign-in and drive connections must be set up again. Keep the server's secret in a password manager |
 
 ## Children's data

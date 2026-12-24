@@ -58,9 +58,10 @@ add('You', [
 const orgBoards = { needs: 'storage.org' };
 add('Boards', [
   ['GET /api/boards', 'member', 'Boards you own or that are shared with you', orgBoards],
+  ['POST /api/boards/compare', 'member', 'After the server went back to an older copy: which of a device’s boards to send again', { ...orgBoards, body: 'boards:{}[]!' }],
   ['GET /api/boards/:id', 'member', 'One board and its versions', { ...orgBoards, who: opener }],
   ['GET /api/boards/:id/versions/:version/package', 'member', 'A saved version. “head” is the newest', { ...orgBoards, who: opener, returns: 'application/vnd.brainadz.brightboard+zip' }],
-  ['PUT /api/boards/:id/package', 'member', 'Save a new version. Refused with 409 if someone saved since', { needs: 'board.edit', who: 'the board’s owner and people who may edit it; a new board also needs “Create boards”', body: 'binary application/vnd.brainadz.brightboard+zip', headers: 'x-bb-base-version:integer! x-bb-op:string!' }],
+  ['PUT /api/boards/:id/package', 'member', 'Save a new version. Refused with 409 if someone saved since', { needs: 'board.edit', who: 'the board’s owner and people who may edit it; a new board also needs “Create boards”', body: 'binary application/vnd.brainadz.brightboard+zip', headers: 'x-bb-base-version:integer! x-bb-op:string! x-bb-line:string x-bb-same:string' }],
   ['POST /api/boards/:id/restore', 'member', 'Make an old version the newest', { ...orgBoards, who: 'the board’s owner and people who may edit it', body: 'version:integer! baseVersion:integer! opId:string!' }],
   ['DELETE /api/boards/:id', 'member', 'Delete a board and every version', { ...orgBoards, who: owner }],
   ['GET /api/boards/:id/grants', 'member', 'Who a board is shared with', { ...orgBoards, who: owner }],

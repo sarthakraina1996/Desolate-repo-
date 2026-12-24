@@ -17,7 +17,22 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | M3 live studio | In progress. Done: rooms, roles, waiting room, signed links, guests, chat, Q&A, polls, hands, moderation, verified attendance (register, thresholds, in-person QR, corrections, reports, CSV/XLSX), the audience stage (presented page as data, live ink, laser, separate audience renderer, clean share window), camera/mic/screen over a WebRTC mesh, local recording with consent and review, recording delivery (expiring links, email, QR, WhatsApp compose). breakout groups with their own boards, chat, help and collecting work; live captions with corrections. Not done: translation, server recording or broadcast (YouTube RTMPS), an SFU, non-board panes on the stage | 12 live + 9 attendance + 5 stage + 3 scene + 5 media + 4 recordings unit tests; E2E 13/13 live, 13/13 attendance, 13/13 stage, 13/13 media, 10/10 groups and captions |
 | M4 Astra | Built, except what needs a real model. Done: self-hosted inference adapter and service, scopes, commands, retrieval with citations, schema-validated tool registry, preview/apply/undo, product help, 208-scenario benchmark and runner; library of owner-approved boards with permission-filtered search; opt-in Google grounded web research with an approved, cleaned query and an Open Google Search fallback; on-device OCR of pictures, PDF pages and pen ink with review before use; session review and meeting minutes, and a private, section-by-section draft of the next lesson or meeting linked to the schedule; maths and geometry tools that work on the device without a model; lesson and meeting templates with cards, actions and a timer; built-in 3D models and 30 science experiments; voice typing; class lists, webhooks, report keys and calendar feeds. Not done: a run against a real self-hosted model, a real Google call, measured handwriting and speech accuracy, embeddings, subject-expert review of models and simulations | 26 Astra unit tests (8 Astra, 5 library, 5 web, 8 preparation), 13 maths and 4 geometry tests; E2E 9/9 Astra, 8/8 research, 8/8 preparation (scripted model, fake Google), 13/13 maths, 9/9 templates, 9/9 simulations, 7/7 connections; benchmark without a model 55/55 run, 153 skipped |
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
-| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 33 browser suites with 0 accessibility rules broken; see Evidence |
+| M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 34 browser suites, 0 accessibility rules broken at 0.19.0; the server kit on two Ubuntu versions; see Evidence |
+
+## A server that looks after itself (0.20.0)
+
+- **Setup kit** (`kit/`, `npm run package:server`): one file for a new Ubuntu 24.04 or 26.04 server. It holds the program, its libraries and Node; https
+  (Caddy), backup (restic) and the firewall come from Ubuntu, which keeps them patched. The same file updates a server. `sudo bright-board` does the rest:
+  status, sheet, backup, backups, check, restore, undo, change, log. How to use it is in `docs/setup.md`.
+- **Backup** (`server/backup.js`, `kit/worker.js`): every hour, only what is new, encrypted before it leaves. Kept 24 hours, 14 days, 8 weeks, 3 months.
+- **Warnings** (`kit/lib/watch.js`): one email when the disk fills, a backup or the certificate fails, or the program or server was off; one when it is over.
+- **Update** (`kit/lib/update.js`): tried on a copy first; undone by itself when the new version does not come up; `undo` later.
+- **After a restore or an undone update** (`server/lines.js`, `migrations/015_lines.sql`, `client/src/lib/sync.js`): each history of a server has its own
+  name, so a device that saved after the backup sees that the server went back, and sends its board again. Nothing is overwritten: when both sides have
+  something new, a copy is kept. Before this, a restored server told such a device that the board was in conflict or missing.
+- **Mail**: a password is sent only over an encrypted line.
+- **Found by the test on a clean system:** the spare port used to try an update was one that web clients refuse, so every update would have been turned
+  down; a failed update kept people waiting a full minute.
 
 ## Class tools, games, hands-on maths, and saves that stay small (0.19.0)
 
@@ -392,7 +407,12 @@ npm run package:windows
 npm run package:android
 ```
 
-Both write to `packages/` (not committed). Windows needs `makensis`; Android needs a JDK and an
+```bash
+npm run package:server
+```
+
+These write to `packages/` (not committed). `npm run test:server` tries the server file on clean Ubuntu systems in containers; it needs docker, pebble and
+rclone, see the first lines of `kit/test.js`. Windows needs `makensis`; Android needs a JDK and an
 Android SDK, or the tools named in `android/build.js`. `npm run test:windows` (needs Wine) and
 `npm run test:android` (needs Robolectric, see `android/test.js`) check what was built.
 `npm run e2e:access` is every browser suite with the accessibility rules; `npm run test:load` is the
@@ -432,6 +452,14 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
+- 0.20.0, `npm test`: 381 tests, 381 pass (16 new: a restored server and its devices, backups that send only what is new, the kit's settings, warnings and
+  questions). All 34 browser suites pass; `e2e/m8-restore.js` 8/8 is new. Windows 14/14 under Wine. Accessibility was not run again: only wording on the
+  welcome page changed.
+- `kit/test.js` on clean Ubuntu 24.04 and 26.04 with systemd, 18 different steps on each, all pass: damaged file and used port refused; set up in about 30
+  seconds with Ubuntu's own updater running and the remote login on another port; https, firewall, file rights, a password of odd signs, encrypted mail; 6.7 MB
+  sent for a new 6 MB picture and nothing the second time, nothing readable in the storage; a killed and a hung program started again; one email for a full
+  disk and one when it is over; back by itself after a restart; an update that cannot start, one that fails on the real server, a good one, and undo; a lost
+  server rebuilt from its backup with people still signed in and later work sent back up; nothing private in the log. One set-up was also typed by hand.
 - 0.19.0, `npm test`: 365 tests, 365 pass (20 new: maths activities, class tools, games, files stored once, saves from before 0.19). All 33 browser suites
   pass; accessibility: 748 screen states, no rule broken, no target under 48 px. `e2e/m7-class.js` 17/17 is new. After that run two small looks (where
   group notes land, a struck-out answer) were changed and `m7-class`, `m6-simple` and `m5-claude` run again.
@@ -644,6 +672,9 @@ express, fflate, jose, perfect-freehand, qrcode, react, react-dom, ws, vite,
   inline script anyway.
 - The demo's MFA step needs an authenticator app (or `oathtool --totp -b`).
 - The Windows and Android packages are unsigned test builds and have not run on real hardware.
+- The server kit has not run on a real host. Its certificate came from a test authority, its mail went to a local catcher and its backup to local S3
+  storage. Whether E2E Networks' storage works with it is not confirmed. The ARM file is not built or tried. After a restore, boards come back from devices;
+  attendance, chat, plans and new people since the backup do not. A server that is off is only noticed by a watching service outside.
 - No automatic updates: a newer setup file or package is installed by hand. They need a signing key
   and a place to serve updates from.
 - No outside review of accessibility, privacy, law or security. The load test ran on one machine
@@ -694,6 +725,7 @@ GGUF file: download one where huggingface.co is reachable, then
 `BB_ASTRA_URL=http://127.0.0.1:4200 npm run astra:eval`); have the scenarios
 reviewed, adding library, web and OCR scenarios. Before web lookup is used,
 check Google's grounding terms and test with a real key in a sandbox project.
+The cloud server: steps 3 to 5 in `docs/cloud-plan.md` need BrainADZ's accounts; then run the kit there as `docs/setup.md` says.
 Try Drive, OneDrive, Moodle or OneRoster and a speech server with the
 owner's own test accounts. Install the two packages on a real Windows 11 computer, a tablet
 and a panel and go through `docs/device-checklist.md` (B8 to B12 are about the clean board, the planner and assignments), get signing certificates for both, and have people who use a screen reader or a keyboard

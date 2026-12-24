@@ -126,7 +126,7 @@ export function createAccounts({ db, config, mailer }) {
   // the key its launcher made, and chooses a password; there is no mail to send a link with.
   const needsSetup = () => !!config.setupKey && !db.prepare('SELECT 1 FROM tenants LIMIT 1').get();
   async function setUp({ token, orgName, orgCode, kind = 'education', name, memberId, password, deviceId }) {
-    if (!config.setupKey || !safeEqual(H(`setup:${token}`), H(`setup:${config.setupKey}`))) fail(403, 'bad_setup_key', 'Open Bright Board from its icon on this computer, then try again.');
+    if (!config.setupKey || !safeEqual(H(`setup:${token}`), H(`setup:${config.setupKey}`))) fail(403, 'bad_setup_key', config.desktop ? 'Open Bright Board from its icon on this computer, then try again.' : 'Open the link that the server showed at the end of its setup, then try again.');
     const code = String(orgCode || '').trim().toLowerCase(), id = String(memberId || '').trim();
     if (!orgName?.trim()) fail(400, 'bad_org_name', 'Enter the organisation name.');
     if (!ORG_CODE_RE.test(code)) fail(400, 'bad_org_code', 'Organisation code: 3–40 letters, digits or hyphens.');

@@ -14,7 +14,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
-import { closure } from '../../scripts/lib/packages.js';
+import { stageLibraries, fetched } from '../../scripts/lib/stage.js';
 import { notices } from '../../scripts/notices.js';
 
 const NODE = { version: '22.24.0', sha256: '4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366' };
@@ -33,40 +33,10 @@ for (const d of ['server', 'shared', 'desktop', 'client/dist', 'client/dist-devi
 const own = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name: own.name, version, private: true, type: 'module' }, null, 2));
 
-// Only the libraries the server itself loads; the pages carry theirs already.
-const SERVER = ['express', 'fflate', 'jose', 'mathjs', 'nodemailer', 'ws', 'mammoth', 'marked', 'pdfjs-dist', 'tesseract.js', 'tesseract.js-core', '@tesseract.js-data/eng', '@tesseract.js-data/hin'];
-const KEEP = { // the few files used from large packages
-  'pdfjs-dist': /^(package\.json|LICENSE|legacy\/build\/pdf(\.worker)?\.mjs)$/,
-  'tesseract.js': /^(package\.json|LICENSE.*|dist\/worker\.min\.js)$/,
-  'tesseract.js-core': /^(package\.json|LICENSE.*|tesseract-core(-simd|-relaxedsimd)?-lstm\.wasm\.js)$/,
-  '@tesseract.js-data/eng': /^(package\.json|LICENSE.*|4\.0\.0_best_int\/.*)$/,
-  '@tesseract.js-data/hin': /^(package\.json|LICENSE.*|4\.0\.0_best_int\/.*)$/,
-};
-const onlyFiles = new Set(['tesseract.js']); // served to the browser, never loaded here
-for (const name of SERVER) {
-  for (const { dir, pkg } of onlyFiles.has(name) ? [{ dir: path.join(root, 'node_modules', name), pkg: { name } }] : closure(root, [name])) {
-    const to = path.join(app, path.relative(root, dir)), keep = KEEP[pkg.name];
-    if (fs.existsSync(path.join(to, 'package.json'))) continue;
-    fs.cpSync(dir, to, { recursive: true, dereference: true, filter: (f) => {
-      const rel = path.relative(dir, f).split(path.sep).join('/');
-      if (rel === 'node_modules' || rel.startsWith('node_modules/')) return false; // copied as packages of their own
-      if (fs.statSync(f).isDirectory()) return !(pkg.name === 'mathjs' && rel === 'lib/browser');
-      return keep ? keep.test(rel) : !/\.(map|d\.[cm]?ts|ts|md)$/i.test(rel);
-    } });
-  }
-}
-const prune = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) prune(path.join(d, e.name)); if (!fs.readdirSync(d).length) fs.rmdirSync(d); };
-prune(path.join(app, 'node_modules'));
+stageLibraries(app);
 
 // ---------- Node for Windows ----------
-const zip = path.join(process.env.BB_CACHE || path.join(os.homedir(), '.cache', 'bright-board'), `node-v${NODE.version}-win-x64.zip`);
-if (!fs.existsSync(zip)) {
-  fs.mkdirSync(path.dirname(zip), { recursive: true });
-  execFileSync('curl', ['-fsSL', '-o', `${zip}.part`, `https://nodejs.org/dist/v${NODE.version}/node-v${NODE.version}-win-x64.zip`], { stdio: 'inherit' });
-  fs.renameSync(`${zip}.part`, zip);
-}
-const bytes = fs.readFileSync(zip);
-if (crypto.createHash('sha256').update(bytes).digest('hex') !== NODE.sha256) throw new Error(`${zip} is not the file nodejs.org lists. Delete it and run this again.`);
+const bytes = fetched(`https://nodejs.org/dist/v${NODE.version}/node-v${NODE.version}-win-x64.zip`, NODE.sha256);
 const base = `node-v${NODE.version}-win-x64/`;
 const node = unzipSync(bytes, { filter: (f) => [`${base}node.exe`, `${base}LICENSE`].includes(f.name) });
 fs.writeFileSync(path.join(app, 'runtime', 'node.exe'), node[`${base}node.exe`]);

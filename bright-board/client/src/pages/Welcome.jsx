@@ -28,14 +28,14 @@ export default function Welcome({ me, refresh, onSignIn }) {
             <>
               <p className="kicker">BrainADZ Live</p>
               <h2 className="h1">Welcome to Bright Board</h2>
-              <p className="lead" style={{ marginTop: '0.25rem' }}>How will you use it on this computer?</p>
+              <p className="lead" style={{ marginTop: '0.25rem' }}>{me.desktop ? 'How will you use it on this computer?' : 'This server is ready. It has no school or company on it yet.'}</p>
               <div className="provider-list">
                 {me.device && <button className="btn primary lg block" onClick={useHere}><Icon name="board" />Start writing, no account needed</button>}
                 {me.device && <p className="small muted center">Boards stay on this computer. You can set up an organisation later.</p>}
-                <hr className="hr" style={{ margin: '0.5rem 0' }} />
+                {me.device && <hr className="hr" style={{ margin: '0.5rem 0' }} />}
                 {me.setup ? <button className="btn lg block" onClick={() => setStep('org')} disabled={!key}><Icon name="school" />Set up a school or company</button>
                   : <button className="btn lg block" onClick={onSignIn}><Icon name="user" />Sign in to your organisation</button>}
-                <p className="small muted center">{me.setup && !key ? 'To set up an organisation, open Bright Board from its icon on this computer.' : me.setup ? 'Adds people, live classes, attendance and shared boards.' : 'Live classes, attendance and shared boards.'}</p>
+                <p className="small muted center">{me.setup && !key ? (me.desktop ? 'To set up an organisation, open Bright Board from its icon on this computer.' : 'Open the link that the server showed at the end of its setup. “sudo bright-board status” shows it again.') : me.setup ? 'Adds people, live classes, attendance and shared boards.' : 'Live classes, attendance and shared boards.'}</p>
               </div>
             </>
           )}
