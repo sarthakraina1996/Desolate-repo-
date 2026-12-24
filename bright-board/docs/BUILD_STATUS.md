@@ -464,6 +464,8 @@ restart. `npm run demo` keeps a persistent secret in `data/demo/.secret`
 
 ## Evidence (last run 2026-12-24)
 
+- 0.21.0, `npm test`: 381 tests, 381 pass. All 35 browser suites pass; `e2e/m9-icons.js` 8/8 is new. Accessibility: 809 screen states, no rule
+  broken, no target under 48 px. The Windows, Android and server packages were not built again and still hold 0.19.0 or 0.20.0.
 - 0.20.0, `npm test`: 381 tests, 381 pass (16 new: a restored server and its devices, backups that send only what is new, the kit's settings, warnings and
   questions). All 34 browser suites pass; `e2e/m8-restore.js` 8/8 is new. Windows 14/14 under Wine. Accessibility was not run again: only wording on the
   welcome page changed.
