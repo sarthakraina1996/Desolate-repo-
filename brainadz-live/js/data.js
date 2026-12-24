@@ -16,7 +16,7 @@ export const PRODUCTS = [
   {
     id: 'floor', name: 'Floor standee', model: 'BLFM', full: 'Vertical Floor Mount Digital Kiosk',
     say: 'The one people walk up to. A slim, free-standing screen for lobbies, malls and showrooms, as a plain display or a touch kiosk.',
-    sizes: [32, 43, 55, 65], size: 43, touch: [true, false], finishes: ['silver', 'black', 'white'], app: 'kiosk', feed: 'welcome',
+    sizes: [32, 43, 55, 65], size: 43, touch: [true, false], finishes: ['silver', 'black', 'white'], app: 'kiosk', feed: 'water',
     specs: [['Touch', 'IR (infrared) touch, on the touch model'], ...lcd, ...android, ['Storage', '8 to 128 GB'], ['Warranty', '1 year, carry-in']],
   },
   {
@@ -34,19 +34,19 @@ export const PRODUCTS = [
   {
     id: 'dmodel', name: 'D-model kiosk', model: null, full: 'D-Model Floor Mount Digital Kiosk',
     say: 'A tilted touch table that shows visitors where to go: turn-by-turn directions, lit paths and hand-off to their phone.',
-    sizes: [22, 32, 43, 55], size: 43, touch: [true, false], finishes: ['white', 'black'], app: 'way', feed: 'ribbon', wide: true,
+    sizes: [22, 32, 43, 55], size: 43, touch: [true, false], finishes: ['white', 'black'], app: 'way', feed: 'sunset', wide: true,
     specs: [['Touch', 'PCAP (projected capacitive) touch, on the touch model'], ['Software', 'Interactive maps, turn-by-turn directions, lighted paths'], ['To the phone', 'Mobile hand-off and SMS directions'], ['Type', 'Interactive or static, touch or non-touch'], ['Used in', 'Malls, hospitals, campuses, airports, offices, parks'], ['Finish', 'Choice of colours and footprints']],
   },
   {
     id: 'aframe', name: 'A-frame standee', model: 'BLAF', full: 'A-Frame Digital Standee',
     say: 'Fold it, carry it, open it where the crowd is. A digital replacement for the printed standee.',
-    sizes: [32, 43], size: 43, touch: [false], finishes: ['black', 'white', 'silver'], feed: 'offer',
+    sizes: [32, 43], size: 43, touch: [false], finishes: ['black', 'white', 'silver'], feed: 'jewel',
     specs: [...lcd, ...android, ['Storage', '8 to 64 GB'], ['Warranty', '1 year, carry-in']],
   },
   {
     id: 'charging', name: 'Charging kiosk', model: null, full: 'Vertical Mobile Charging Digital Kiosk',
     say: 'People stay near it because their phone is in it. Your adverts play above while phones charge below.',
-    sizes: [32, 43], size: 43, touch: [false, true], finishes: ['silver', 'black'], app: 'kiosk', feed: 'ribbon',
+    sizes: [32, 43], size: 43, touch: [false, true], finishes: ['silver', 'black'], app: 'kiosk', feed: 'water',
     specs: [['Charging ports', '5 to 10, as you need'], ['System', 'Android or Windows'], ['Touch', 'Touch or non-touch'], ['Colours', 'Black and silver, white and gold'], ['Mobility', 'Wheels with brakes'], ['Plays', 'Images and video, with or without sound'], ['Use', 'Indoor'], ['Warranty', '1 year, carry-in']],
   },
   {
@@ -63,14 +63,14 @@ export const PRODUCTS = [
   },
   {
     id: 'lfd', name: 'LFD video wall', model: null, full: 'LFD Video Wall',
-    say: 'Several 46″ or 55″ screens joined into one picture, with an edge so thin the joins fade away.',
-    sizes: [46, 55], size: 55, grids: [2, 3, 4], grid: 3, touch: [false], feed: 'ribbon', wide: true,
-    specs: [['Picture', 'Full HD and 4K'], ['Edge', 'Ultra-narrow bezel'], ['Running time', '24-hour use'], ['Noise', 'None, it has no fan'], ['Inputs', 'HDMI, USB'], ['Security', 'Anti-vandal, with lock and key'], ['Mounting', 'Micro-adjustable pop-out brackets'], ['Built in', 'Media player and signal processor']],
+    say: 'Commercial TVs joined side by side to play one big picture. It starts with four 43″ Samsung QB screens, and you can add as many as you like.',
+    sizes: [43, 55], size: 43, grids: [2, 3, 4], grid: 2, touch: [false], feed: 'sunset', wide: true,
+    specs: [['Made from', 'Samsung QB series screens'], ['Smallest wall', '4 screens of 43″, two across and two down'], ['Largest wall', 'As many screens as you need'], ['Between screens', 'A thin black line where two screens meet'], ['Playing', 'One picture over the whole wall, or a different one on each screen'], ['Inputs', 'HDMI, USB'], ['Control', 'Media player, remote or cloud software'], ['Mounting', 'Micro-adjustable pop-out brackets'], ['Not the same as LED', 'An LED wall is built from LED cabinets and has no lines at all']],
   },
   {
     id: 'led', name: 'LED display', model: null, full: 'Commercial LED Displays & Screens',
-    say: 'No bezels and no size limit. Made from LED cabinets that lock together, for boardrooms, stages and streets.',
-    sizes: [108, 120, 135, 138, 150, 162, 165], size: 138, touch: [false], feed: 'festival', wide: true, pitch: 2,
+    say: 'One picture with no lines in it, at any size. Made from LED cabinets that lock together, for boardrooms, stages and streets.',
+    sizes: [108, 120, 135, 138, 150, 162, 165], size: 138, touch: [false], feed: 'wave', wide: true, pitch: 2,
     specs: [['Contrast', 'Up to 8,000:1'], ['Brightness', '800 to 6,000 nits'], ['Colour', 'Up to 16-bit processing'], ['4K UHD', 'Available at 135″ and 162″'], ['Power', 'High-efficiency supplies and power-saving ICs'], ['Used in', 'Retail, boardrooms, studios, events, BFSI, education']],
   },
 ];
@@ -79,19 +79,19 @@ export const byId = (id) => PRODUCTS.find((p) => p.id === id);
 // The rooms further down the page. `scene` is a rendered picture, `feeds` says what plays on each screen in it.
 export const ROOMS = [
   {
-    id: 'floor', scene: 'floor', title: 'Vertical Floor Mount Digital Kiosk', feeds: { welcome: 'welcome' },
+    id: 'floor', scene: 'floor', title: 'Vertical Floor Mount Digital Kiosk', feeds: { welcome: 'water' },
     say: 'A freestanding display for promotions, announcements and business information. The one people walk up to.',
     facts: [['Sizes', '32, 43, 55 or 65″'], ['Screen', 'Full HD, IR touch or non-touch'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black, white or silver, with your branding']],
     uses: 'Retail stores, shopping malls, reception areas, hospitals, hotels, events',
   },
   {
-    id: 'aframe', scene: 'aframe', title: 'A-Frame Digital Standee', feeds: { offer: 'offer' },
+    id: 'aframe', scene: 'aframe', title: 'A-Frame Digital Standee', feeds: { offer: 'jewel' },
     say: 'Fold it, carry it, open it where the crowd is. It replaces the printed standee, and a new campaign needs no new print.',
     facts: [['Sizes', '32 or 43″'], ['Moving it', 'Portable, nothing fixed to the floor'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black or white']],
     uses: 'Boutiques, fashion stores, launches, exhibitions, restaurant entrances',
   },
   {
-    id: 'charging', scene: 'charging', title: 'Vertical Mobile Charging Digital Kiosk', feeds: { film: 'ribbon' },
+    id: 'charging', scene: 'charging', title: 'Vertical Mobile Charging Digital Kiosk', feeds: { film: 'wave' },
     say: 'Phones charge below while your adverts play above. People stay near it for as long as their battery needs.',
     facts: [['Sizes', '32 or 43″'], ['Charging points', '5 to 10, USB-A, USB-C and cables'], ['Bodies', 'Slim cabinet, lockers or open shelf'], ['Finish', 'Black and silver, white and gold']],
     uses: 'Malls, airports, hospitals, campuses, hotels, exhibitions',
@@ -115,7 +115,7 @@ export const ROOMS = [
     uses: 'Restaurants, retail counters, hotels, banks, clinics, classrooms',
   },
   {
-    id: 'wall', scene: 'wall', title: 'Wall Mount Digital Signage', feeds: { thali: 'thali', offer: 'offer' },
+    id: 'wall', scene: 'wall', title: 'Wall Mount Digital Signage', feeds: { sides: 'sides' },
     say: 'Menu boards, notices and offers, flat on the wall. It takes no floor space at all.',
     facts: [['Sizes', '22, 24, 32, 43, 55 or 65″'], ['Screen', 'Full HD, touch or non-touch'], ['Plays from', 'USB or our cloud software'], ['Hang it', 'Upright or on its side']],
     uses: 'Restaurants, retail stores, reception areas, showrooms, offices',
@@ -141,7 +141,7 @@ export const APPS = [
   ['LoopCue', 'Digital signage CMS', 'Design, schedule and publish to every screen from a browser or a phone. Screens keep playing when the internet drops, and report what they played.', 'cms', 'Try it above'],
   ['Wayezy', 'Wayfinding', 'Kiosk, phone app and admin hub for malls and campuses. Visitors search, see a lit path and take the route with them.', 'software.html#wayezy', 'See how it works'],
   ['Scran', 'Restaurant POS', 'Orders, tables, kitchen tickets, pickup display, stock and menu for one restaurant.', 'software.html#scran', 'See how it works'],
-  ['Bright Board', 'Teaching board software', 'The whiteboard, lessons and tools teachers use on our touch boards, kept simple behind one button.', 'board', 'Write on the board'],
+  ['Bright Board', 'Teaching board software', 'The whiteboard, lessons and tools teachers use on our touch boards, kept simple behind one button.', 'software.html#brightboard', 'See how it works'],
   ['BrainADZ Events', 'Event registration and entry', 'Tickets, badge printing, gate check-in, exhibitor lead capture and hall displays for expos and conferences.'],
   ['EventBook', 'Ticket booking', 'Visitors pick their seat in a 3D arena, see the view from it, pay, and get a QR ticket.'],
   ['Hospitality OS', 'Hotel management', 'Reservations, front desk, housekeeping, rates, folios, tax invoices and night audit in one place.'],

@@ -125,3 +125,12 @@ svg text{letter-spacing:0;font-family:var(--f);text-anchor:middle;pointer-events
   .askrow .btn{width:100%}
   .dev.web>i{height:18px}.dev.web>i::before{top:6px;left:9px;transform:scale(.75);transform-origin:0 50%}
 }
+
+.lab{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}
+.lscreen{border:1px solid var(--line);border-radius:var(--r);background:#fff;overflow:hidden;display:grid;place-items:center;padding:clamp(8px,1.4vw,20px)}
+.lscreen img{width:100%;height:auto;aspect-ratio:949/482;object-fit:cover;object-position:top}
+.lab label{display:flex;justify-content:space-between;font-size:16px;color:var(--soft)}.lab label b{font-weight:500;color:var(--ink)}
+.lab .bside{justify-content:center}
+.lbtn{display:flex;flex-wrap:wrap;gap:8px}.lbtn .btn{flex:1 1 40%}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stext nav a:last-child:nth-child(odd){grid-column:1/-1}

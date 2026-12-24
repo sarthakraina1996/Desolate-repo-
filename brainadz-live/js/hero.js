@@ -11,7 +11,7 @@ const app = (A, ...o) => {
 };
 /* look: where the live screen sits across the picture; at: where it should sit across the window */
 const PLACES = [
-  { id: 'shop', tab: 'Store', name: 'Floor standee', note: '32 to 65″, IR touch or non-touch', pick: 'floor', look: 0.69, feeds: () => ({ welcome: new Feed(540, 1300, { tpl: 'welcome' }) }) },
+  { id: 'shop', tab: 'Store', name: 'Floor standee', note: '32 to 65″, IR touch or non-touch', pick: 'floor', look: 0.69, feeds: () => ({ welcome: new Feed(540, 1500, { tpl: 'water' }) }) },
   { id: 'rest', tab: 'Restaurant', name: 'Self-ordering kiosk', note: 'Orders go straight to the kitchen', pick: 'order', look: 0.828, feeds: () => ({ order: app(OrderApp), small: new Feed(432, 768, { tpl: 'offer' }) }) },
   { id: 'hosp', tab: 'Reception', name: 'D-model touch kiosk', note: '22 to 55″, PCAP touch, with maps', pick: 'dmodel', look: 0.69, feeds: () => ({ way: app(WayApp, 'hospital') }) },
   { id: 'event', tab: 'Event', name: 'LED wall', note: 'P1.5 to P6, any size', go: 'led', look: 0.6, feeds: () => ({ stage: new Feed(1440, 560, { tpl: 'stage' }) }) },
@@ -54,7 +54,6 @@ export function hero(pickProduct) {
     made[p.id].kick();
     [...tabs.children].forEach((b, i) => b.setAttribute('aria-pressed', String(PLACES[i] === p)));
     tag.replaceChildren(el('b', { textContent: p.name }), el('span', { textContent: p.note }));
-    lobby.style.transformOrigin = `${p.id === 'shop' ? 68 : 62}% 40%`;
   }
   function open() {
     if (now.pick) pickProduct(now.pick);
@@ -65,6 +64,11 @@ export function hero(pickProduct) {
   show(PLACES[0]);
   onLive(() => Object.values(made).forEach((s) => (s.dirty = 8)));
   return {
+    // the main screen of the picture on show, in pixels of the lobby
+    target() {
+      const s = made[now.id];
+      return { id: now.id, q: s.quad(s.ids[0]) };
+    },
     pause(on) {
       if (on === paused) return;
       paused = on;

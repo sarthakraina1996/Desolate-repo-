@@ -66,6 +66,10 @@ export function range() {
     const rows = inside ? m.parts.map((p) => [p.name, p.note]) : P.specs;
     dl.replaceChildren(...rows.map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))));
   }
+  const noTouch = el('button', { type: 'button', className: 'withit', onclick: () => {
+    $('open').value = 100;
+    $('open').dispatchEvent(new Event('input'));
+  } }, el('img', { src: 'img/products/box-remote.webp', alt: '', width: 360, height: 270 }), el('span', {}, el('b', { textContent: 'Android box and remote included' }), 'See where they go'));
   function drawPanel() {
     const kids = [el('h3', { textContent: P.full }), el('p', { textContent: P.say })];
     if (P.sizes.length > 1) kids.push(seg('Size', P.sizes, () => opt.size, (v) => (opt.size = v), (v) => v + '″'));
@@ -73,6 +77,7 @@ export function range() {
     if (P.touch.length > 1) kids.push(seg('Type', P.touch, () => opt.touch, (v) => (opt.touch = v), (v) => (v ? 'Touch' : 'Non-touch')));
     if (P.mounts) kids.push(seg('Mount', P.mounts, () => opt.mount, (v) => (opt.mount = v), (v) => (v === 'floor' ? 'Floor' : 'Wall')));
     if (P.finishes?.length > 1) kids.push(seg('Body', P.finishes, () => opt.finish, (v) => (opt.finish = v), (v) => v[0].toUpperCase() + v.slice(1)));
+    kids.push(noTouch);
     kids.push(dl);
     kids.push(el('button', { type: 'button', className: 'btn', textContent: 'Enquire now', onclick: () => {
       enquire(productLine(P.id, opt.size, opt.touch) + (P.grids ? `, ${opt.grid} × ${opt.grid}` : '') + (opt.mount === 'wall' ? ', wall mount' : ''));
@@ -97,7 +102,8 @@ export function range() {
       tex.dispose();
     }
     app = opt.touch && P.app ? apps[P.app] : null;
-    feed = app ? null : new Feed(P.wide ? 1280 : 540, P.wide ? 720 : 960, { tpl: P.feed });
+    noTouch.hidden = opt.touch || P.id === 'led' || P.id === 'lfd';
+    feed = app ? null : new Feed(P.wide ? 1280 : 540, P.wide ? 720 : 960, P.feed === 'sunset' || P.feed === 'wave' ? { tpl: 'scene', pic: P.feed } : { tpl: P.feed });
     const canvas = app ? app.canvas : feed.canvas;
     tex = feedTexture(canvas);
     m = build(P.id, { inch: opt.size, touch: opt.touch, finish: opt.finish, grid: opt.grid, mount: opt.mount, pitch: P.pitch, map: tex });
@@ -157,7 +163,7 @@ export function range() {
   $('step').onclick = () => {
     setNear(!near);
     if (near && app) say(P.app === 'board' ? 'Write with your finger or mouse' : 'It works. Touch the screen');
-    if (near && !app) say('This one is non-touch. The CMS plays the content');
+    if (near && !app) say('This one is non-touch. It works from its remote or our cloud software');
   };
   $('open').addEventListener('input', (e) => {
     const was = openTo > 0.05;
@@ -229,7 +235,7 @@ export function range() {
         if (app) {
           setNear(true);
           say('It works. Touch the screen');
-        } else say('This one is non-touch. The CMS plays the content');
+        } else say('This one is non-touch. It works from its remote or our cloud software');
       }
     }
     drag = null;
@@ -300,9 +306,10 @@ export function range() {
     // far view
     const asp = st.w / st.h;
     const H = m.close || Math.max(m.height, 1.75);
-    const W = (m.width || (P.wide ? opt.size * 0.0254 : 0.8)) + (open > 0.3 ? 1.2 : 0.9);
+    const small = P.id === 'table';
+    const W = small ? 0.95 : (m.width || (P.wide ? opt.size * 0.0254 : 0.8)) + (open > 0.3 ? 1.2 : 0.9);
     const f = Math.tan((st.camera.fov * Math.PI) / 360);
-    const D = Math.max((H * 0.65) / f, (W * 0.62) / (f * asp)) + open * 0.8;
+    const D = Math.max((H * 0.65) / f, (W * 0.62) / (f * asp)) + open * (small ? 0.25 : 0.8);
     lookFar.set(open * (P.id === 'dmodel' ? 0 : 0.0), m.focusY && m.close ? m.focusY : Math.max(m.height, 1.7) / 2 - H * 0.055, open * 0.1);
     far.set(lookFar.x + Math.sin(yaw) * Math.cos(pitch) * D, lookFar.y + Math.sin(pitch) * D, lookFar.z + Math.cos(yaw) * Math.cos(pitch) * D);
     // near view, square to the screen
@@ -349,7 +356,7 @@ export function range() {
         return;
       }
       p.obj.getWorldPosition(v);
-      v.y += (p.key === 'pay' || p.key === 'lockers' || p.key === 'power' ? -0.1 : gh * 0.5 * (P.id === 'lfd' || P.id === 'led' ? 0.1 : 0.94)) * (P.id === 'dmodel' ? 0.4 : 1);
+      v.y += (p.key === 'pay' || p.key === 'lockers' || p.key === 'power' ? -0.1 : p.key === 'remote' ? 0.17 * p.grow * 0.62 : (p.key === 'player' && P.id === 'lfd') || p.key === 'processor' ? 0.12 : gh * 0.5 * (P.id === 'led' ? 0.1 : 0.94)) * (P.id === 'dmodel' ? 0.4 : 1);
       const q = st.project(v);
       const lw = s.offsetWidth;
       const x = clamp(q.x - lw / 2, 8, boxW - lw - 8);

@@ -1,7 +1,7 @@
 // LED lab: walk from the far side of the street to a single lamp, and compare two pitches side by side.
 import { ledMaterial, cabinet, applyExplode, box, M, T } from './models.js';
 import { Stage, feedTexture, lerp, clamp, damp, smooth, calm } from './stage.js';
-import { Feed, live } from './content.js';
+import { Feed } from './content.js';
 import { PITCHES } from './data.js';
 import { $, el, press, enquire } from './ui.js';
 
@@ -89,7 +89,7 @@ export function led() {
     const asp = W / H;
     const px = asp > 1 ? [1280, Math.round(1280 / asp)] : [Math.round(1000 * asp), 1000];
     tex?.dispose();
-    feed = new Feed(px[0], px[1], () => ({ tpl: 'festival', headline: live.brand, offer: live.headline }));
+    feed = new Feed(px[0], px[1], { tpl: 'scene', pic: 'wave' });
     tex = feedTexture(feed.canvas);
     const mat = ledMaterial(tex, 1, 1);
     mat.uniforms.split.value = 0.5;
@@ -218,7 +218,7 @@ export function led() {
     $('cabnotes').hidden = !cabv;
     $('ledtitle').textContent = cabv ? `Inside an ${S.place === 'out' ? 'outdoor' : 'indoor'} LED cabinet` : 'Walk towards an LED wall';
     $('ledsay').textContent = cabv
-      ? 'Every LED wall is made of cabinets like this one. Drag to turn it.'
+      ? 'Every LED wall is made of cabinets like this one, and a video processor feeds them all. Drag to turn it.'
       : 'P2 means the dots are 2 mm apart. The closer people stand, the smaller the pitch you need. Slide to walk in, all the way to a single lamp.';
     sec.style.setProperty('--near', cabv ? 0 : Math.max(S.place === 'out' ? 0.85 : 0, clamp(1.5 - d / Math.max(W, H))));
     const day = S.place === 'out' && !S.night;

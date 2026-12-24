@@ -10,7 +10,7 @@ The interactive version of the brainadzlive.com home page: same menu, wording, c
 - `js/story.js`, `touch.js`, `range.js`, `led.js`, `cms.js`, `systems.js`: one file per section.
 - `js/rooms.js`: the "Which standee fits your space" section. `js/photo.js`: puts live screens into the rendered rooms. `js/scenes.js`: where the screens sit in each picture.
 - `js/ui.js`: the B remote and the enquiry form, which opens WhatsApp or email with the list filled in.
-- `img/rooms/`: store, restaurant, reception, event, charging, menu board and A-frame pictures are frames from the videos and pictures on brainadzlive.com. `img/soft/`: our own software with sample names. The café, table, size line-up and `img/food/` are rendered in Blender from the same 3D models, with CC0 furniture and textures from Poly Haven. `img/team/`, `img/board/` (screens of the Bright Board app), `img/products/` and `img/about.webp` are from brainadzlive.com.
+- `img/rooms/`: store, restaurant, reception, event, charging, menu board and A-frame pictures are frames from the videos and pictures on brainadzlive.com. `img/soft/`: our own software with sample names. The café, table, size line-up and `img/food/` are rendered in Blender from the same 3D models, with CC0 furniture and textures from Poly Haven. `img/ads/`: pictures for the sample adverts, from brainadzlive.com and BrainADZ Live's own product picture. `img/soft/board-*` are Bright Board screens with a sample lesson written on them. `img/team/`, `img/board/` (screens of the Bright Board app), `img/products/` and `img/about.webp` are from brainadzlive.com.
 - Menu links to About, Blog, Case Studies and the rest go to the pages already on brainadzlive.com.
 
 Run it locally from this folder, then open http://localhost:8000:

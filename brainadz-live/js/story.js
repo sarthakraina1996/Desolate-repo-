@@ -1,7 +1,8 @@
 // After the opening picture: one standee taken apart as you scroll.
 import { build, applyExplode, T } from './models.js';
 import { Stage, contact, feedTexture, lerp, clamp, smooth, damp, calm } from './stage.js';
-import { Feed, onLive } from './content.js';
+import { templates, live, onLive } from './content.js';
+import { warp } from './photo.js';
 import { $, el, go } from './ui.js';
 
 export function story(pickProduct, scenes) {
@@ -13,13 +14,18 @@ export function story(pickProduct, scenes) {
 
   // screens
   const jobs = [];
-  const feed = (w, h, o) => {
-    const f = new Feed(w, h, o);
-    const tex = feedTexture(f.canvas);
-    jobs.push({ run: (t) => f.draw(t), tex });
-    return tex;
-  };
-  const welcome = feed(540, 960, { tpl: 'welcome' });
+  // the advert is drawn taller while the model copies the slim standee of the photograph, so it never looks stretched
+  let tallness = 1;
+  const ad = document.createElement('canvas');
+  ad.width = 540;
+  ad.height = 960;
+  const adTex = feedTexture(ad);
+  jobs.push({ tex: adTex, run: (t) => {
+    const c = ad.getContext('2d');
+    c.setTransform(1, 0, 0, 1 / tallness, 0, 0);
+    templates.water(c, 540, 960 * tallness, t, live);
+  } });
+  const welcome = adTex;
   const K = build('floor', { inch: 55, touch: true, finish: 'black', map: welcome });
   applyExplode(K, 0);
   st.scene.add(K.root, contact(1.5, 1.0, 0.5));
@@ -45,7 +51,7 @@ export function story(pickProduct, scenes) {
     return { from, to, d };
   };
   const list = [cap(1.25, START, 'Let’s open one up', 'This is the 55″ floor standee. Keep scrolling and it comes apart, front to back.')];
-  parts.forEach((p, i) => list.push(cap(START + i * EACH, START + (i + 1) * EACH, p.name, p.note)));
+  parts.forEach((p, i) => list.push(cap(START + i * EACH, START + (i + 1) * EACH, p.name, p.key === 'player' ? p.note + ' Non-touch models also come with a remote.' : p.note)));
   const btn = el('button', { type: 'button', className: 'btn', textContent: 'Use the touch screen', onclick: () => (pickProduct('floor'), go('displays')) });
   list.push(cap(END, 99, 'And back together', 'One plug, one Wi-Fi login. It arrives ready, and our team sets it up with you.', btn));
 
@@ -64,7 +70,7 @@ export function story(pickProduct, scenes) {
     [START + 1.2, 0.82, 0.09, 6.4, 0, 1.02, 0.25, 0.12, 0.035],
     [START + 4.2, 0.98, 0.09, 6.4, 0, 1.02, 0.18, 0.12, 0.035],
     [START + 5 * EACH + 0.4, 2.45, 0.13, 5.2, 0, 1.06, -0.16, 0.15, 0],
-    [END - 0.1, 2.62, 0.13, 3.6, 0, 1.2, -0.2, 0.16, 0],
+    [END - 0.1, 2.62, 0.13, 3.0, 0, 1.12, -0.25, 0.19, 0],
     [END + 0.55, 6.6, 0.04, 5.2, 0, 1.02, 0, 0.16, 0],
     [TOTAL, 6.6, 0.04, 5.2, 0, 1.02, 0, 0.16, 0],
   ];
@@ -74,38 +80,83 @@ export function story(pickProduct, scenes) {
     k[7] = 0;
     k[8] = -0.12;
   });
-  const cam = [];
+  // a smooth path through the keys: the camera never stops at a key and starts again
+  const slopes = new Map();
+  const slope = (K2) => {
+    if (slopes.has(K2)) return slopes.get(K2);
+    const d = K2.slice(1).map((b, i) => b.map((v, j) => (v - K2[i][j]) / (b[0] - K2[i][0])));
+    const m = K2.map((k, i) => k.map((_, j) => {
+      if (!i || i === K2.length - 1) return 0;
+      const [a, b] = [d[i - 1][j], d[i][j]];
+      return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+    }));
+    slopes.set(K2, m);
+    return m;
+  };
   const keyAt = (p) => {
     const K2 = st.w / st.h < 0.95 ? tall : wide;
+    const m = slope(K2);
     let i = 0;
     while (i < K2.length - 2 && p > K2[i + 1][0]) i++;
-    const a = K2[i];
-    const b = K2[i + 1];
-    const k = smooth((p - a[0]) / (b[0] - a[0]));
-    return a.map((v, j) => lerp(v, b[j], k));
+    const h = K2[i + 1][0] - K2[i][0];
+    const u = clamp((p - K2[i][0]) / h);
+    const u2 = u * u;
+    const u3 = u2 * u;
+    return K2[i].map((v, j) => (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * h * m[i][j] + (3 * u2 - 2 * u3) * K2[i + 1][j] + (u3 - u2) * h * m[i + 1][j]);
   };
+
+  // The photograph hands over to the model in one move: the model stands exactly where the photographed
+  // screen is, at the same size, while the room around it clears.
+  const HOLD = 0.62;
+  const [SW, SH] = [55 * 0.0254 * 9 / Math.hypot(9, 16), 55 * 0.0254 * 16 / Math.hypot(9, 16)];
+  const mid = new T.Vector3();
+  K.screen.getWorldPosition(mid);
+  const zoomAt = (p) => 1 + 0.3 * smooth(p / 0.95);
+  let shot = null;
+  function photo(p) {
+    const { q } = scenes.target();
+    const c = [0, 1].map((i) => q.reduce((s, v) => s + v[i], 0) / 4);
+    const w = (Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) + Math.hypot(q[2][0] - q[3][0], q[2][1] - q[3][1])) / 2;
+    const h = (Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]) + Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1])) / 2;
+    const z = zoomAt(p);
+    return { q, c, z, h: h * z, squeeze: clamp((w / h) * (SH / SW), 0.55, 1) };
+  }
 
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
   let p = 0;
+  let speed = 0;
   const readScroll = () => clamp(-sec.getBoundingClientRect().top / innerHeight, 0, TOTAL);
   let near = 0;
-  let turn = 0;
+  let drawn = 0;
   let burst = 0;
   onLive(() => (burst = jobs.length));
 
   function layout() {
-    // step into the picture, then the same standee stands in the studio
-    const w = smooth((p - 0.3) / 0.7);
-    // the photo leaves first, then the standee appears, so the two never mix
-    $('c-story').style.opacity = smooth((p - 0.6) / 0.22);
-    lobby.style.opacity = 1 - smooth((p - 0.4) / 0.24);
-    lobby.style.visibility = p > 0.66 ? 'hidden' : 'visible';
-    lobby.style.transform = `scale(${1 + w * 0.55})`;
-    scenes.pause(p > 0.66);
-    $('hero').style.opacity = clamp(1 - (p - 0.2) / 0.3);
-    $('hero').style.visibility = p > 0.66 ? 'hidden' : 'visible';
-    $('placebar').style.opacity = $('hero').style.opacity;
-    $('placebar').style.visibility = $('hero').style.visibility;
+    // the other pictures show other products, so they lift away like a page and the standee is behind them
+    const lift = scenes.target().id !== 'shop';
+    const over = p > (lift ? 1.02 : HOLD + 0.02);
+    if (!over && lift) {
+      shot = null;
+      lobby.style.transform = `translateY(${-p * innerHeight}px)`;
+      lobby.style.opacity = 1;
+      lobby.style.maskImage = lobby.style.webkitMaskImage = 'none';
+    } else if (!over) {
+      shot = photo(p);
+      lobby.style.transformOrigin = `${shot.c[0]}px ${shot.c[1]}px`;
+      lobby.style.transform = `scale(${shot.z})`;
+      lobby.style.opacity = 1 - smooth((p - 0.26) / (HOLD - 0.26));
+      // soften the top edge of the picture as it goes
+      const soft = st.w / st.h < 0.95 ? smooth(p / 0.35) * 26 : 0;
+      lobby.style.maskImage = lobby.style.webkitMaskImage = soft > 0.1 ? `linear-gradient(transparent,#000 ${soft}%)` : 'none';
+    }
+    lobby.style.display = over ? 'none' : '';
+    $('c-story').style.visibility = p > 0.1 ? 'visible' : 'hidden';
+    scenes.pause(over);
+    // with the page-like lift the words travel with the picture; otherwise they fade
+    const text = lift ? (over ? 0 : 1) : 1 - smooth((p - 0.06) / 0.26);
+    $('hero').style.translate = $('placebar').style.translate = lift ? `0 ${-p * innerHeight}px` : '';
+    $('hero').style.opacity = $('placebar').style.opacity = text;
+    $('hero').style.visibility = $('placebar').style.visibility = text < 0.01 ? 'hidden' : 'visible';
     for (const c of list) {
       const a = clamp((p - c.from) / 0.16) * clamp((c.to - p) / 0.1);
       c.d.style.opacity = a;
@@ -125,29 +176,66 @@ export function story(pickProduct, scenes) {
     });
   }
 
+  let warm = 0;
   st.frame = (dt, t) => {
     const target = readScroll();
-    p = calm ? target : lerp(p, target, damp(dt, 9));
-    if (Math.abs(p - target) < 0.0005) p = target;
+    // behind the opening picture nothing shows: draw a few times to be ready, then rest
+    if (p === target && p < 0.1 && warm > 8) {
+      layout();
+      return false;
+    }
+    warm++;
+    if (calm) p = target;
+    else {
+      // critically damped spring: starts and stops gently, never overshoots
+      const w = 11;
+      const e = Math.exp(-w * dt);
+      const x = p - target;
+      const v = (speed + w * x) * dt;
+      p = target + (x + v) * e;
+      speed = (speed - w * v) * e;
+      if (Math.abs(p - target) < 0.0004 && Math.abs(speed) < 0.001) {
+        p = target;
+        speed = 0;
+      }
+    }
     layout();
-    const k = keyAt(p);
-    const hero = 1 - clamp(p / 1.2);
+    const k = keyAt(shot ? p : Math.max(p, 1.5));
+    // leave the photograph: from the standee's place in the picture to the studio view
+    const go = smooth((p - HOLD) / (1.5 - HOLD));
+    if (shot && go < 1) {
+      const s0 = p <= HOLD + 0.02 ? shot : { ...shot, h: (shot.h / shot.z) * zoomAt(p) };
+      const f = 2 * Math.tan((st.camera.fov * Math.PI) / 360);
+      const top = lobby.offsetTop;
+      const from = [p, 0, 0, (SH * st.h) / (f * s0.h), mid.x, mid.y, mid.z, (lobby.offsetLeft + s0.c[0]) / st.w - 0.5, (top + s0.c[1]) / st.h - 0.5];
+      from.forEach((v, j) => (k[j] = j === 3 ? Math.exp(lerp(Math.log(v), Math.log(k[3]), go)) : j ? lerp(v, k[j], go) : k[j]));
+      K.root.scale.x = lerp(s0.squeeze, 1, go);
+      tallness = 1 / K.root.scale.x;
+      // lean the whole picture by the same few degrees as the photographed screen, then straighten it
+      const straight = smooth((p - HOLD) / 0.4);
+      const [rw, rh] = [s0.h * (SW / SH) * s0.squeeze, s0.h];
+      const [ox, oy] = [lobby.offsetLeft + s0.c[0], top + s0.c[1]];
+      const z = s0.h / shot.h * shot.z;
+      const flat = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [ox + (x * rw) / 2, oy + (y * rh) / 2]);
+      const lean = flat.map(([x, y], i) => [lerp(ox + (s0.q[i][0] - s0.c[0]) * z, x, straight), lerp(oy + (s0.q[i][1] - s0.c[1]) * z, y, straight)]);
+      st.canvas.style.transform = straight < 1 ? `${warp(rw, rh, lean)} translate(${-flat[0][0]}px,${-flat[0][1]}px)` : 'scale(1.0002)';
+    } else {
+      K.root.scale.x = tallness = 1;
+      st.canvas.style.transform = 'scale(1.0002)';
+    }
+    const hero = (shot ? go : 1) * (1 - clamp((p - 1) / 1.2));
     mouse.sx = lerp(mouse.sx, mouse.x, damp(dt, 3));
     mouse.sy = lerp(mouse.sy, mouse.y, damp(dt, 3));
-    const yaw = k[1] + (calm ? 0 : mouse.sx * (0.16 * hero + 0.05));
-    const pitch = k[2] - (calm ? 0 : mouse.sy * 0.03);
+    const yaw = k[1] + (calm ? 0 : mouse.sx * (0.1 * hero + 0.05 * go));
+    const pitch = k[2] - (calm ? 0 : mouse.sy * 0.03 * go);
     st.camera.position.set(k[4] + Math.sin(yaw) * Math.cos(pitch) * k[3], k[5] + Math.sin(pitch) * k[3], k[6] + Math.cos(yaw) * Math.cos(pitch) * k[3]);
     st.camera.lookAt(k[4], k[5], k[6]);
     st.camera.setViewOffset(st.w, st.h, -k[7] * st.w, -k[8] * st.h, st.w, st.h);
-    // refresh screens in turn; when the text changes, catch up quickly
-    const n = burst > 0 ? 3 : 1;
-    const many = 1;
-    if (many === 1 && near++ % 2 && !burst) return;
-    for (let i = 0; i < n; i++) {
-      const j = jobs[turn++ % many];
-      j.run(t);
-      j.tex.needsUpdate = true;
-      burst = Math.max(0, burst - 1);
+    // redraw the advert when its shape or its text changes, else a few times a second
+    if (tallness !== drawn || burst || near++ % 20 === 0) {
+      jobs.forEach((j) => (j.run(t), (j.tex.needsUpdate = true)));
+      drawn = tallness;
+      burst = 0;
     }
   };
 

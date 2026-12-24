@@ -186,7 +186,7 @@ export function plate(w, h, d, r, m, hole) {
     s.holes.push(p);
   }
   const b = Math.min(d * 0.25, 0.004, hole ? Math.min(w - hole[0], h - hole[1]) * 0.12 : 1);
-  const g = new T.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 6 });
+  const g = new T.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 10 });
   g.translate(0, 0, -(d - 2 * b) / 2);
   const o = new T.Mesh(g, m);
   o.castShadow = o.receiveShadow = true;
@@ -263,6 +263,150 @@ function androidBoard(s = 1) {
   const led = add(g, box(0.004, 0.004, 0.003, new T.MeshBasicMaterial({ color: '#39ff7a' })), 0.075, 0.05, 0.003);
   g.userData.led = led;
   chip.castShadow = false;
+  g.scale.setScalar(s);
+  return g;
+}
+// the small black player that sits inside a standee
+function androidBox(s = 1) {
+  const g = new T.Group();
+  const W = 0.128;
+  const shell = once('abox', () => std('#24272c', 0.62, 0.15));
+  g.add(plate(W, W, 0.024, 0.032, shell));
+  // soft light across the lid
+  const lid = once('abox-lid', () => new T.MeshStandardMaterial({
+    map: tex(256, 256, (c, w) => {
+      const k = c.createLinearGradient(0, 0, w * 0.35, w);
+      k.addColorStop(0, '#454a52');
+      k.addColorStop(0.5, '#2b2f35');
+      k.addColorStop(1, '#1a1c20');
+      c.fillStyle = k;
+      c.beginPath();
+      c.roundRect(2, 2, w - 4, w - 4, 62);
+      c.fill();
+    }), transparent: true, roughness: 0.55, metalness: 0.1 }));
+  for (const z of [1, -1]) {
+    const f = add(g, plane(W * 0.96, W * 0.96, lid), 0, 0, z * 0.01225);
+    if (z < 0) f.rotation.y = Math.PI;
+  }
+  // power, HDMI, sound and USB along one edge
+  for (const [x, w, h, m] of [[-0.03, 0.008, 0.007, M.rubber], [-0.012, 0.016, 0.006, M.gold], [0.008, 0.006, 0.006, M.rubber], [0.025, 0.014, 0.007, M.silver]]) add(g, box(w, 0.003, h, m), x, -W / 2 - 0.0003, 0);
+  add(g, box(0.004, 0.0015, 0.0015, new T.MeshBasicMaterial({ color: '#ffffff' })), 0, W / 2 + 0.0003, 0);
+  // cables that leave the back edge
+  for (const [x, r] of [[-0.03, 0.0022], [-0.012, 0.003]]) {
+    const cv = new T.CatmullRomCurve3([[x, -W / 2, 0], [x, -W / 2 - 0.03, 0], [x + 0.012, -W / 2 - 0.055, 0.004], [x + 0.03, -W / 2 - 0.07, 0]].map((q) => new T.Vector3(...q)));
+    const t = new T.Mesh(new T.TubeGeometry(cv, 18, r, 8), M.rubber);
+    t.castShadow = true;
+    g.add(t);
+    add(g, box(r * 4.6, 0.016, r * 3, M.rubber), x, -W / 2 - 0.008, 0);
+  }
+  g.scale.setScalar(s);
+  return g;
+}
+const remoteTex = () => once('remote', () => tex(256, 1080, (c, w, h) => {
+  const k = c.createLinearGradient(0, 0, w, 0);
+  k.addColorStop(0, '#3b3f46');
+  k.addColorStop(0.45, '#4a4f57');
+  k.addColorStop(1, '#33373d');
+  c.fillStyle = k;
+  c.beginPath();
+  c.roundRect(3, 3, w - 6, h - 6, 34);
+  c.fill();
+  const key = (x, y, r) => {
+    c.fillStyle = '#30343a';
+    c.strokeStyle = '#1d2024';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fill();
+    c.stroke();
+  };
+  const ink = '#c3c7ce';
+  const pen = (fn, col = ink, lw = 5) => {
+    c.strokeStyle = c.fillStyle = col;
+    c.lineWidth = lw;
+    c.lineCap = 'round';
+    c.beginPath();
+    fn();
+    c.stroke();
+  };
+  key(128, 62, 30);
+  pen(() => (c.arc(128, 64, 12, -0.9, 4.04), c.moveTo(128, 46), c.lineTo(128, 62)), '#ef8b4a');
+  key(128, 142, 30);
+  pen(() => (c.roundRect(121, 124, 14, 22, 7), c.moveTo(114, 140), c.arc(128, 140, 14, Math.PI, 0, true), c.moveTo(128, 154), c.lineTo(128, 160)), ink, 4);
+  key(128, 306, 108);
+  key(128, 306, 46);
+  key(48, 470, 30);
+  key(128, 470, 30);
+  key(208, 470, 30);
+  c.fillStyle = ink;
+  for (let i = 0; i < 9; i++) c.fillRect(37 + (i % 3) * 8.5, 459 + Math.floor(i / 3) * 8.5, 5, 5);
+  pen(() => (c.moveTo(140, 470), c.lineTo(116, 470), c.moveTo(125, 460), c.lineTo(116, 470), c.lineTo(125, 480)), ink, 4);
+  pen(() => c.arc(208, 470, 11, 0, 7), ink, 4);
+  c.fillStyle = '#30343a';
+  c.strokeStyle = '#1d2024';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.roundRect(98, 540, 60, 150, 30);
+  c.fill();
+  c.stroke();
+  pen(() => (c.moveTo(116, 570), c.lineTo(140, 570), c.moveTo(128, 558), c.lineTo(128, 582), c.moveTo(116, 658), c.lineTo(140, 658)), ink, 4);
+}));
+export function remoteControl(s = 1) {
+  const g = new T.Group();
+  g.add(plate(0.04, 0.168, 0.014, 0.006, once('rcase', () => std('#32363c', 0.5, 0.2))));
+  add(g, plane(0.0392, 0.1655, once('rface', () => new T.MeshStandardMaterial({ map: remoteTex(), transparent: true, roughness: 0.5 }))), 0, 0, 0.00725);
+  for (const [y, r] of [[0.0359, 0.0158], [0.0359, 0.0068]]) {
+    const ring = new T.Mesh(new T.TorusGeometry(r, 0.0006, 8, 40), once('rring', () => std('#5a6069', 0.4, 0.4)));
+    add(g, ring, 0, y, 0.0075);
+  }
+  g.scale.setScalar(s);
+  return g;
+}
+// finned media player with an aerial, for walls made of several screens
+function playerBox(s = 1) {
+  const g = new T.Group();
+  const m = once('pbox', () => std('#33363b', 0.5, 0.5));
+  g.add(plate(0.2, 0.05, 0.17, 0.006, m));
+  for (let i = 0; i < 17; i++) add(g, box(0.006, 0.012, 0.165, m), -0.092 + i * 0.0115, 0.03, 0);
+  const f = 0.086;
+  add(g, box(0.014, 0.014, 0.003, M.rubber), -0.074, -0.002, f);
+  add(g, box(0.026, 0.01, 0.003, M.gold), -0.044, -0.002, f);
+  for (const x of [-0.012, 0.014]) {
+    add(g, box(0.01, 0.026, 0.003, M.silver), x, 0, f);
+    add(g, box(0.006, 0.021, 0.004, once('usb', () => std('#1f62d0', 0.4))), x, 0, f);
+  }
+  add(g, box(0.03, 0.026, 0.003, M.silver), 0.052, 0, f);
+  add(g, box(0.02, 0.016, 0.004, M.rubber), 0.052, -0.002, f);
+  for (const x of [0.043, 0.061]) add(g, box(0.006, 0.004, 0.005, new T.MeshBasicMaterial({ color: '#7be04a' })), x, 0.01, f);
+  add(g, cyl(0.004, 0.02, M.gold, 14), 0.108, 0, -0.04).rotation.z = Math.PI / 2;
+  add(g, cyl(0.0085, 0.11, M.rubber, 18), 0.122, 0.05, -0.04);
+  g.scale.setScalar(s);
+  return g;
+}
+// rack-mount video processor for LED walls
+function processorBox(s = 1) {
+  const g = new T.Group();
+  g.add(plate(0.44, 0.066, 0.26, 0.004, once('proc', () => std('#222429', 0.55, 0.35))));
+  const f = 0.132;
+  for (const x of [-1, 1]) {
+    add(g, box(0.03, 0.066, 0.006, M.black), x * 0.232, 0, f - 0.004);
+    for (const y of [-0.02, 0.02]) add(g, box(0.012, 0.006, 0.002, M.silver), x * 0.234, y, f);
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) add(g, box(0.006, 0.006, 0.002, M.rubber), x * (0.145 + i * 0.0095), -0.017 + j * 0.0115, f);
+  }
+  const lcd = new T.MeshBasicMaterial({ map: once('plcd', () => tex(256, 144, (c, w, h) => {
+    const k = c.createLinearGradient(0, 0, w, h);
+    k.addColorStop(0, '#0b3fd0');
+    k.addColorStop(0.5, '#1f7bff');
+    k.addColorStop(1, '#0a2fae');
+    c.fillStyle = k;
+    c.fillRect(0, 0, w, h);
+  })) });
+  add(g, box(0.094, 0.046, 0.003, M.rubber), -0.072, 0, f);
+  add(g, plane(0.08, 0.034, lcd), -0.072, 0, f + 0.0018);
+  for (let i = 0; i < 6; i++) add(g, box(0.018, 0.013, 0.005, M.steel), 0 + (i % 3) * 0.022, i < 3 ? 0.011 : -0.009, f);
+  const knob = add(g, cyl(0.022, 0.016, M.steel, 32), 0.094, 0, f + 0.006);
+  knob.rotation.x = Math.PI / 2;
+  add(g, new T.Mesh(new T.TorusGeometry(0.0235, 0.0012, 8, 40), new T.MeshBasicMaterial({ color: '#2f86ff' })), 0.094, 0, f + 0.002);
   g.scale.setScalar(s);
   return g;
 }
@@ -351,10 +495,11 @@ function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z,
   parts.push({ key: 'backlight', name: 'LED backlight', note: 'Rows of white LEDs behind the panel. This is where the brightness comes from.', obj: back, dir: [0, 0, 0.02 * reach] });
   return { screen, glass };
 }
-function electronics(head, parts, { z, at = [0, 0], s = 1, reach = 1, spread = 1, name = 'Android player' }) {
-  const b = add(head, androidBoard(1.15 * s), at[0] - 0.02 * spread, at[1] + 0.04 * s, z);
+function electronics(head, parts, { z, at = [0, 0], s = 1, reach = 1, spread = 1, name = 'Android box' }) {
+  const built = name !== 'Android box'; // the teaching board has its computer on a mainboard
+  const b = add(head, built ? androidBoard(1.15 * s) : androidBox(1.25 * s), at[0] - 0.02 * spread, at[1] + 0.04 * s, z);
   b.rotation.y = Math.PI;
-  parts.push({ key: 'player', name, note: 'A small computer runs the content and the apps. Wi-Fi and Bluetooth are built in.', obj: b, dir: [0, 0, -0.22 * reach] });
+  parts.push({ key: 'player', name, note: 'A small player that runs your content and the apps. HDMI goes to the screen, and Wi-Fi and Bluetooth are built in.', obj: b, dir: [0, 0, -0.22 * reach] });
   const p = add(head, new T.Group(), at[0], at[1], z);
   p.add(add(new T.Group(), psu(0.95 * s), 0.0, -0.19 * s, 0));
   const w = 0.125 * spread;
@@ -639,7 +784,7 @@ B.table = ({ inch = 15.6, touch = true, finish = 'black', map }) => {
   const stand = box(0.05, 0.16, 0.005, frame);
   add(head, stand, 0, -h / 2 + 0.085, -0.045).rotation.x = 0.45;
   rearDoor(head, parts, w - 0.008, h - 0.008, -0.0105, [0, 0], finish === 'white' ? M.white : M.dark, 0.38);
-  return { root, parts, screen: s.screen, height: 0.75 + h, aspect: 'p', focusY: 0.75 + h / 2, close: 0.95 };
+  return { root, parts, screen: s.screen, height: 0.75 + h, aspect: 'p', focusY: 0.75 + h / 2, close: 0.72 };
 };
 
 B.board = ({ inch = 75, map }) => {
@@ -688,63 +833,89 @@ function subPlane(w, h, u0, v0, u1, v1, m) {
   return new T.Mesh(g, m);
 }
 
-B.lfd = ({ inch = 55, grid = 3, map }) => {
+B.lfd = ({ inch = 43, grid = 2, map }) => {
   const [tw, th] = screenSize(inch, false);
   const n = grid;
   const root = new T.Group();
   const parts = [];
+  const extra = [];
   const W = tw * n;
   const H = th * n;
-  const base = 0.45;
+  const base = 0.62;
   const m = screenMaterial(map);
   const head = add(root, new T.Group(), 0, base + H / 2, 0);
-  const ci = Math.floor((n - 1) / 2) + (n % 2 ? 0 : 1);
+  const ci = Math.floor(n / 2);
   const cj = Math.floor((n - 1) / 2);
   const screens = [];
+  const rim = 0.0035; // the thin black line between two screens
   let feat;
+  // one complete TV: its own frame, back cover and sockets
+  const shell = (g) => {
+    g.add(plate(tw - 0.001, th - 0.001, 0.036, 0.004, M.black, [tw - 0.012, th - 0.012]));
+    const back = add(g, new T.Group(), 0, 0, -0.022);
+    back.add(plate(tw * 0.985, th * 0.985, 0.01, 0.008, M.dark));
+    add(back, plate(tw * 0.62, th * 0.5, 0.018, 0.012, M.dark), 0, -th * 0.12, -0.012);
+    for (let i = 0; i < 9; i++) add(back, box(tw * 0.3, 0.004, 0.002, M.rubber), 0, th * 0.4 - i * 0.012, -0.0055);
+    return back;
+  };
   for (let i = 0; i < n; i++)
     for (let j = 0; j < n; j++) {
-      const x = (i - (n - 1) / 2) * tw;
-      const y = (j - (n - 1) / 2) * th;
-      const g = add(head, new T.Group(), x, y, 0);
-      const p = subPlane(tw - 0.0045, th - 0.0045, i / n, j / n, (i + 1) / n, (j + 1) / n, m);
+      const a = i - (n - 1) / 2;
+      const b = j - (n - 1) / 2;
+      const g = add(head, new T.Group(), a * tw, b * th, 0);
+      const p = subPlane(tw - rim * 2, th - rim * 2, i / n, j / n, (i + 1) / n, (j + 1) / n, m);
       p.userData.sub = [i / n, j / n, 1 / n];
+      // opening the wall first pulls the screens apart, so each one is seen on its own
+      extra.push({ obj: g, rest: g.position.clone(), dirV: new T.Vector3(a * 0.3, b * 0.24, 0) });
       if (i === ci && j === cj) {
-        const lcd = add(g, new T.Group(), 0, 0, 0.036);
+        const back = shell(g);
+        const lcd = add(g, new T.Group(), 0, 0, 0.0185);
         lcd.add(p);
-        add(lcd, box(tw - 0.002, th - 0.002, 0.004, M.black), 0, 0, -0.003);
-        const diff = add(g, box(tw * 0.985, th * 0.985, 0.003, std('#ffffff', 0.9, 0, { emissive: '#fff', emissiveIntensity: 0.28 })), 0, 0, 0.026);
-        const back = add(g, new T.Group(), 0, 0, 0.018);
-        back.add(box(tw * 0.99, th * 0.99, 0.005, M.steel));
+        add(lcd, box(tw - 0.006, th - 0.006, 0.004, M.black), 0, 0, -0.003);
+        const diff = add(g, box(tw * 0.975, th * 0.975, 0.003, std('#ffffff', 0.9, 0, { emissive: '#fff', emissiveIntensity: 0.28 })), 0, 0, 0.01);
+        const light = add(g, new T.Group(), 0, 0, 0.004);
+        light.add(box(tw * 0.975, th * 0.975, 0.004, M.steel));
         const bt = backlightTex().clone();
         bt.wrapS = bt.wrapT = T.RepeatWrapping;
         bt.repeat.set(5, 3);
-        add(back, plane(tw * 0.97, th * 0.97, new T.MeshBasicMaterial({ map: bt })), 0, 0, 0.003);
-        const brd = add(g, new T.Group(), 0, 0, -0.012);
-        const pb = add(brd, androidBoard(1.6), -0.24, 0, 0);
-        pb.rotation.y = 0;
-        add(brd, psu(1.3), 0.22, 0, 0);
-        brd.add(box(tw * 0.96, th * 0.9, 0.004, M.dark));
-        const arm = add(g, new T.Group(), 0, 0, -0.03);
-        add(arm, box(tw * 0.7, 0.04, 0.02, M.steel), 0, 0.12, 0);
-        add(arm, box(tw * 0.7, 0.04, 0.02, M.steel), 0, -0.12, 0);
+        add(light, plane(tw * 0.96, th * 0.96, new T.MeshBasicMaterial({ map: bt })), 0, 0, 0.0025);
+        const brd = add(g, new T.Group(), 0, 0, -0.006);
+        add(brd, androidBoard(1.2), -0.17, 0, 0).rotation.y = Math.PI;
+        add(brd, psu(1.0), 0.17, 0, 0).rotation.y = Math.PI;
+        const arm = add(g, new T.Group(), 0, 0, -0.05);
+        for (const y of [0.1, -0.1]) add(arm, box(tw * 0.7, 0.03, 0.014, M.steel), 0, y, 0);
+        for (const x of [-0.16, 0.16]) {
+          add(arm, box(0.03, 0.3, 0.012, M.silver), x, 0, 0.012);
+          const l1 = add(arm, box(0.02, 0.012, 0.12, M.steel), x, 0.06, -0.05);
+          const l2 = add(arm, box(0.02, 0.012, 0.12, M.steel), x, -0.06, -0.05);
+          l1.rotation.x = 0.5;
+          l2.rotation.x = -0.5;
+        }
         parts.push(
-          { key: 'lcd', name: 'Ultra-narrow bezel panel', note: 'The edge is so thin that the tiles read as one picture.', obj: lcd, dir: [0, 0, 1.15] },
-          { key: 'diffuser', name: 'Diffuser sheets', note: 'Keep brightness and white balance the same on every tile.', obj: diff, dir: [0, 0, 0.86] },
-          { key: 'backlight', name: 'LED backlight', note: 'Built for 24-hour use, with no fan noise.', obj: back, dir: [0, 0, 0.6] },
-          { key: 'player', name: 'Signal board and power', note: 'HDMI in, HDMI out. The video processor cuts one picture into tiles.', obj: brd, dir: [0, 0, 0.36] },
-          { key: 'bracket', name: 'Pop-out bracket', note: 'Push the tile and it slides out, so one screen can be serviced without touching the rest.', obj: arm, dir: [0, 0, 0.14] },
+          { key: 'lcd', name: 'Samsung QB screen', note: 'Every tile is a complete 4K commercial TV. Four of them make the smallest wall, and more can join later.', obj: lcd, dir: [0, 0, 1.05] },
+          { key: 'diffuser', name: 'Diffuser sheets', note: 'Spread the light evenly, so all the screens match in brightness.', obj: diff, dir: [0, 0, 0.8] },
+          { key: 'backlight', name: 'LED backlight', note: 'Rows of white LEDs behind the picture. This is what makes an LFD wall different from an LED wall, where the LEDs are the picture.', obj: light, dir: [0, 0, 0.56] },
+          { key: 'board', name: 'The TV’s own board and power', note: 'Each screen has its own power supply and HDMI input, so if one needs service the others keep playing.', obj: brd, dir: [0, 0, 0.3] },
+          { key: 'cover', name: 'Back cover', note: 'Holds the sockets for power, HDMI, USB and network.', obj: back, dir: [0, 0, -0.12] },
+          { key: 'bracket', name: 'Pop-out bracket', note: 'Lines the screens up to the millimetre. Push a screen and it slides out for service.', obj: arm, dir: [0, 0, -0.42] },
         );
         feat = p;
       } else {
-        g.add(box(tw - 0.001, th - 0.001, 0.07, M.black));
-        add(g, p, 0, 0, 0.0365);
+        shell(g);
+        add(g, p, 0, 0, 0.0185);
       }
       screens.push(p);
     }
-  add(root, box(W * 0.98, base, 0.3, M.dark), 0, base / 2, -0.1);
-  add(root, box(W * 0.98, 0.02, 0.36, M.black), 0, 0.01, -0.08);
-  return { root, parts, screen: feat, screens, height: base + H, width: W, aspect: 'l', focusY: base + H / 2 };
+  const pl = add(root, playerBox(1.35), -W * 0.24, base - 0.28, 0);
+  parts.push({ key: 'player', name: 'Media player', note: 'Cuts one picture into tiles and sends each screen its own piece over HDMI. It can also play something different on every screen.', obj: pl, dir: [0, 0, 0.62] });
+  // cabinet below the wall
+  add(root, box(W * 0.98, 0.025, 0.36, M.dark), 0, base - 0.03, 0);
+  add(root, box(W * 0.98, 0.025, 0.36, M.dark), 0, 0.09, 0);
+  add(root, box(W * 0.98, base - 0.1, 0.02, M.black), 0, base / 2 + 0.02, -0.17);
+  for (const x of [-0.49, 0, 0.49]) add(root, box(0.025, base - 0.1, 0.36, M.dark), x * W, base / 2 + 0.02, 0);
+  add(root, box(W * 0.94, 0.08, 0.3, M.black), 0, 0.04, -0.02);
+  add(root, box(W * 0.46, base - 0.13, 0.018, M.dark), W * 0.245, base / 2 + 0.02, 0.18);
+  return { root, parts, extra, screen: feat, screens, height: base + H, width: W, aspect: 'l', focusY: base + H / 2 };
 };
 
 B.led = ({ inch = 138, pitch = 2, map }) => {
@@ -765,7 +936,7 @@ B.led = ({ inch = 138, pitch = 2, map }) => {
       m.uniforms.sub.value.set(i / n, j / n, 1 / n, 1 / n);
       mats.push(m);
       const g = add(head, new T.Group(), (i - 2) * cw, (j - 2) * ch, 0);
-      const face = plane(cw, ch, m);
+      const face = plane(cw + 0.0016, ch + 0.0016, m); // a hair over size, so no gap shows between cabinets
       face.userData.sub = [i / n, j / n, 1 / n];
       screens.push(face);
       if (i === pk[0] && j === pk[1]) {
@@ -773,12 +944,21 @@ B.led = ({ inch = 138, pitch = 2, map }) => {
         g.add(cab.root);
         parts.push(...cab.parts);
       } else {
-        add(g, box(cw - 0.0008, ch - 0.0008, 0.06, M.black), 0, 0, 0);
-        add(g, face, 0, 0, 0.031);
+        const back = add(g, plane(cw, ch, M.black), 0, 0, -0.03);
+        back.rotation.y = Math.PI;
+        back.castShadow = true;
+        add(g, face, 0, 0, 0.033);
       }
     }
+  // the outside edge of the wall. Joins between cabinets stay out of sight, as on a real one
+  for (const x of [-1, 1]) add(head, box(0.004, H, 0.062, M.black), x * (W / 2 + 0.002), 0, 0);
+  add(head, box(W + 0.008, 0.004, 0.062, M.black), 0, H / 2 + 0.002, 0);
+  const inner = [];
+  parts.forEach((p) => p.obj.traverse((o) => o.isMesh && !screens.includes(o) && inner.push(o)));
   add(root, box(W, base, 0.34, M.dark), 0, base / 2, -0.12);
-  return { root, parts, screen: screens[pk[0] * n + pk[1]], screens, mats, height: base + H, width: W, aspect: 'l', focusY: base + H / 2 };
+  const pr = add(root, processorBox(1.1), -W * 0.26, base / 2, -0.16);
+  parts.push({ key: 'processor', name: 'Video processor', note: 'Takes HDMI from a laptop, camera or player, fits the picture to the wall and sends it to every cabinet.', obj: pr, dir: [0, 0, 0.75] });
+  return { root, parts, inner, screen: screens[pk[0] * n + pk[1]], screens, mats, height: base + H, width: W, aspect: 'l', focusY: base + H / 2 };
 };
 
 // one LED cabinet, opened up. Used by the explorer and the LED lab
@@ -789,7 +969,7 @@ export function cabinet({ w, h, cols, rows, face, outdoor = false, reach = 1, ma
   const mh = h / rows;
   const D = outdoor ? 0.11 : 0.06;
   const mask = add(root, new T.Group(), 0, 0, D / 2 + 0.001);
-  if (face) mask.add(face);
+  if (face) add(mask, face, 0, 0, 0.002);
   const lampSide = std('#0b0c0e', 0.7);
   const pcbs = add(root, new T.Group(), 0, 0, D / 2 - 0.006);
   const drv = add(root, new T.Group(), 0, 0, D / 2 - 0.012);
@@ -843,6 +1023,7 @@ function finish(parts) {
   }
 }
 export function applyExplode(model, e) {
+  model.inner?.forEach((o) => (o.visible = e > 0.002));
   // e: number for all parts, or a function part → number
   let max = 0;
   for (const p of model.parts) {
@@ -850,16 +1031,35 @@ export function applyExplode(model, e) {
     p.e = k;
     max = Math.max(max, k);
     p.obj.position.copy(p.rest).addScaledVector(p.dirV, k);
+    if (p.grow) p.obj.scale.setScalar(Math.max(0.0001, p.grow * Math.min(1, Math.max(0, k * 1.8 - 0.1))));
     if (p.fade) p.fade.opacity = Math.min(0.95, k * 4);
   }
+  for (const x of model.extra || []) x.obj.position.copy(x.rest).addScaledVector(x.dirV, Math.min(1, max * 1.5));
   if (model.forward) {
     const f = model.forward;
     f.z ??= f.obj.position.z;
     f.obj.position.z = f.z + f.by * max;
   }
 }
+// where the remote appears when a non-touch model is opened: x, y, z and size
+const side = (m, o) => screenSize(o.inch)[0] / 2 + 0.72;
+const REMOTE = {
+  floor: (m, o) => [side(m, o), 1.05, 0.05, 2.5],
+  aframe: (m, o) => [side(m, o), 0.75, 0.05, 2.5],
+  charging: (m, o) => [side(m, o) + 0.05, 1.1, 0.05, 2.5],
+  dmodel: () => [0.95, 0.7, 0.1, 2.4],
+  wall: (m, o) => [side(m, o), 1.2, 0.55, 2.5],
+  table: () => [0.5, 0.95, 0.02, 1.1],
+  lfd: (m) => [m.width / 2 + 0.5, 0.85, 0.15, 2.6],
+};
 export function build(id, opts) {
   const m = B[id](opts);
+  if (REMOTE[id] && !opts.touch) {
+    const [x, y, z, k] = REMOTE[id](m, opts);
+    const r = add(m.root, remoteControl(k), x, y, z);
+    r.rotation.set(-0.12, 0.35, -0.08);
+    m.parts.push({ key: 'remote', name: 'Remote control', note: 'A non-touch screen comes with this. Change the source, volume and settings from across the room.', obj: r, dir: [0, 0, 0.02], grow: k });
+  }
   finish(m.parts);
   m.screens ||= [m.screen];
   m.id = id;

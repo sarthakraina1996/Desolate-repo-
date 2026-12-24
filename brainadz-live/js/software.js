@@ -323,9 +323,34 @@ function office() {
   draw();
 }
 
+// the titration from Bright Board: one real screen for each millilitre
+function lab() {
+  const pics = [];
+  const load = () => {
+    for (let i = pics.length; i < 31; i++) (pics[i] = new Image()).src = `img/board/titration-${i}.webp`;
+  };
+  const draw = () => {
+    const ml = +$('labml').value;
+    load();
+    $('labpic').src = pics[ml].src;
+    $('labn').textContent = ml + ' mL';
+    $('labadd').disabled = $('labfive').disabled = ml >= 30;
+    $('labsay').textContent = !ml ? 'The flask holds acid. Start adding.' : ml < 20 ? 'Still clear. Keep going.' : ml < 25 ? 'Nearly there. Go slowly.' : ml === 25 ? 'Neutral, pH 7. You stopped at the right place.' : 'Pink. The acid is used up. Fill again and try to stop at pH 7.';
+  };
+  const add = (n) => () => {
+    $('labml').value = +$('labml').value + n;
+    draw();
+  };
+  $('labml').oninput = draw;
+  $('labadd').onclick = add(1);
+  $('labfive').onclick = add(5);
+  $('labagain').onclick = add(-30);
+  inView($('labpic'), (v) => v && load());
+}
 export function software() {
   document.querySelectorAll('.scrolly').forEach(scrolly);
   beacons();
   kitchen();
+  lab();
   office();
 }

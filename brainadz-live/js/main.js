@@ -74,6 +74,11 @@ if (!gl) {
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-pick]');
     if (a?.dataset.pick) pick(a.dataset.pick);
+    // "See inside" links also open the model once it is on screen
+    if (a && 'inside' in a.dataset) setTimeout(() => {
+      $('open').value = 100;
+      $('open').dispatchEvent(new Event('input'));
+    }, 900);
   });
   if (site.range && sys) {
     site.range.apps.kiosk.on.feedback = (n) => sys.lead(`${n}-star feedback from the kiosk`);

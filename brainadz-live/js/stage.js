@@ -83,9 +83,9 @@ export class Stage {
     c.updateProjectionMatrix();
   }
   resize() {
-    const r = this.canvas.getBoundingClientRect();
-    this.w = Math.max(1, Math.round(r.width));
-    this.h = Math.max(1, Math.round(r.height));
+    // layout size: a transform on the canvas must not change it
+    this.w = Math.max(1, this.canvas.offsetWidth);
+    this.h = Math.max(1, this.canvas.offsetHeight);
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.maxDpr));
     this.renderer.setSize(this.w, this.h, false);
     this.camera.aspect = this.w / this.h;
@@ -111,8 +111,8 @@ export class Stage {
         this.resize();
       }
       this.raf = requestAnimationFrame(loop);
-      this.frame(dt, this.t);
-      this.render();
+      // a scene can answer false when nothing of it can be seen
+      if (this.frame(dt, this.t) !== false) this.render();
     };
     this.raf = requestAnimationFrame(loop);
   }

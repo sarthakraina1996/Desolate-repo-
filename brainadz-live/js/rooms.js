@@ -9,8 +9,10 @@ import { $, el, enquire } from './ui.js';
 const PLAY = {
   offer: { tpl: 'offer' },
   dosa: { tpl: 'offer', headline: 'Masala dosa', offer: '₹120', art: 'dosa', colour: '#1f5f4a', image: null },
-  thali: { tpl: 'offer', headline: 'Lunch thali', offer: '₹260', art: 'thali', colour: '#c82026', image: null },
-  ribbon: { tpl: 'ribbon' },
+  water: { tpl: 'water' },
+  jewel: { tpl: 'jewel' },
+  sides: { tpl: 'sides' },
+  wave: { tpl: 'scene', pic: 'wave' },
   menu: { tpl: 'menu' },
   welcome: { tpl: 'welcome' },
 };
@@ -58,7 +60,7 @@ export function rooms(pick) {
     const ask = el('button', { type: 'button', className: 'btn', textContent: 'Enquire now', ariaLabel: 'Enquire about the ' + r.title, onclick: () => enquire(r.title) });
     $('rooms').append(el('article', { className: 'room' + (i % 2 ? ' flip' : ''), id: 'room-' + r.id }, box, el('div', { className: 'about' }, el('h3', { textContent: r.title }), el('p', { textContent: r.say }), facts, el('div', { className: 'acts' }, ask, see), more)));
     if (r.id === 'floor') {
-      const all = picture('sizes', { s32: 'welcome', s43: 'welcome', s55: 'welcome', s65: 'welcome' }, [0.5, 0.5]);
+      const all = picture('sizes', { s32: 'water', s43: 'water', s55: 'water', s65: 'water' }, [0.5, 0.5]);
       const names = el('ul', {}, ...[32, 43, 55, 65].map((n) => el('li', {}, el('b', { textContent: n + '″' }), { 32: 'Counters and narrow entrances', 43: 'Shops and receptions', 55: 'Lobbies and malls', 65: 'Large halls and showrooms' }[n])));
       $('rooms').append(el('figure', { className: 'sizes' }, all, el('figcaption', {}, el('h3', { textContent: 'Four sizes, side by side' }), names)));
     }

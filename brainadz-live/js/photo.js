@@ -34,14 +34,16 @@ export class PhotoScene {
     this.layer = el('div', { className: 'ps' });
     this.imgs = images.map((src, i) => el('img', { src, alt: '', decoding: 'async', loading: i ? 'lazy' : 'eager', draggable: false }));
     this.layer.append(...this.imgs);
-    for (const [id, f] of Object.entries(feeds)) {
-      f.canvas.className = 'live';
-      f.canvas.dataset.id = id;
+    // each screen shows a copy of its feed at the size it is seen, with a clear rim that keeps the slanted edges smooth
+    this.out = {};
+    for (const id of Object.keys(feeds)) {
+      const c = (this.out[id] = el('canvas', { className: 'live' }));
+      c.dataset.id = id;
       if (masks[id]) {
-        const m = el('div', { className: 'mask' }, f.canvas);
+        const m = el('div', { className: 'mask' }, c);
         m.style.maskImage = m.style.webkitMaskImage = `url(${masks[id]})`;
         this.layer.append(m);
-      } else this.layer.append(f.canvas);
+      } else this.layer.append(c);
     }
     box.prepend(this.layer);
     this.ids = Object.keys(feeds);
@@ -67,12 +69,19 @@ export class PhotoScene {
     this.y = Math.min(0, Math.max(H - h, H / 2 - fy * h));
     this.layer.style.cssText = `width:${w}px;height:${h}px;left:${this.x}px;top:${this.y}px`;
     for (const id of this.ids) {
-      const c = this.feeds[id].canvas;
-      // a hair larger than the glass, so no edge of the picture underneath shows
-      const q = this.s.q[id];
-      const cx = q.reduce((s, p) => s + p[0], 0) / 4;
-      const cy = q.reduce((s, p) => s + p[1], 0) / 4;
-      c.style.transform = warp(c.width, c.height, q.map(([x, y]) => [(x + (x - cx) * 0.008) * w, (y + (y - cy) * 0.008) * h]));
+      const c = this.out[id];
+      const f = this.feeds[id].canvas;
+      const q = this.s.q[id].map(([x, y]) => [x * w, y * h]);
+      const len = (a, b) => Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1]);
+      const k2 = Math.min(2, devicePixelRatio || 1) * 1.25;
+      const cw = Math.max(24, Math.min(f.width, Math.round(Math.max(len(0, 1), len(3, 2)) * k2)));
+      const ch = Math.max(24, Math.min(f.height, Math.round(Math.max(len(0, 3), len(1, 2)) * k2)));
+      if (c.width !== cw || c.height !== ch) {
+        c.width = cw;
+        c.height = ch;
+        this.paint(id);
+      }
+      c.style.transform = warp(cw, ch, q);
     }
     this.onplace?.();
   }
@@ -81,8 +90,19 @@ export class PhotoScene {
     const q = this.s.q[id];
     return { x: this.x + ((q[0][0] + q[1][0]) / 2) * this.w, y: this.y + Math.min(q[0][1], q[1][1]) * this.h };
   }
+  // where a screen is now, in pixels of the box
+  quad(id) {
+    return this.s.q[id].map(([x, y]) => [this.x + x * this.w, this.y + y * this.h]);
+  }
+  paint(id) {
+    const o = this.out[id];
+    const c = o.getContext('2d');
+    c.imageSmoothingQuality = 'high';
+    c.clearRect(0, 0, o.width, o.height);
+    c.drawImage(this.feeds[id].canvas, 1.5, 1.5, o.width - 3, o.height - 3);
+  }
   all() {
-    this.ids.forEach((id) => this.feeds[id].draw(this.t));
+    this.ids.forEach((id) => (this.feeds[id].draw(this.t), this.paint(id)));
   }
   kick() {
     if (this.raf || !this.visible || document.hidden) return;
@@ -98,6 +118,7 @@ export class PhotoScene {
       if (!calm || this.turn < this.ids.length * 3 || this.dirty) {
         const id = this.ids[this.turn++ % this.ids.length];
         this.feeds[id].draw(this.t);
+        this.paint(id);
         this.dirty = Math.max(0, (this.dirty || 0) - 1);
       }
     };

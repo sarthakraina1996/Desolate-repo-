@@ -109,6 +109,12 @@ const PHOTOS = {
   chair: 'img/food/chair.webp',
   silk: 'img/food/silk.webp',
   diya: 'img/food/diya.webp',
+  water: 'img/ads/water.webp',
+  jewel: 'img/ads/jewel.webp',
+  sides: 'img/ads/sides.webp',
+  globe: 'img/ads/globe.webp',
+  sunset: 'img/ads/sunset.webp',
+  wave: 'img/ads/wave.webp',
 };
 const pics = {};
 export const picsReady = Promise.all(
@@ -248,14 +254,135 @@ export const templates = {
     c.fillStyle = '#fff';
     block(c, d.brand, w * 0.1, h * 0.34, w * 0.8, h * 0.3, { align: 'center', valign: 'middle', weight: 600, max: q * 0.24 });
   },
-  // LED stage wall: the name sits right of the speaker
+  // LED stage wall: a light design, so the speaker keeps the natural edges of the photograph
   stage(c, w, h, t, d) {
-    cover(c, 'silk', w, h, t, d.colour);
-    c.fillStyle = '#fff';
-    block(c, d.brand, w * 0.47, h * 0.3, w * 0.36, h * 0.3, { weight: 600, max: h * 0.2, valign: 'bottom' });
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, w, h);
+    const im = pics.globe;
+    if (im) {
+      const key = 'globe' + d.colour;
+      if (!tints.has(key)) {
+        const cv = document.createElement('canvas');
+        cv.width = im.width;
+        cv.height = im.height;
+        const x = cv.getContext('2d');
+        x.drawImage(im, 0, 0);
+        x.globalCompositeOperation = 'source-in';
+        x.fillStyle = mix(d.colour, '#000000', 0.12);
+        x.fillRect(0, 0, cv.width, cv.height);
+        if (tints.size > 12) tints.delete(tints.keys().next().value);
+        tints.set(key, cv);
+      }
+      c.drawImage(tints.get(key), 0, 0, w, h);
+    }
+    c.fillStyle = '#1b2440';
+    block(c, d.brand, w * 0.335, h * 0.13, w * 0.2, h * 0.24, { weight: 620, max: h * 0.17, valign: 'bottom', lead: 1.02 });
     c.textAlign = 'left';
-    font(c, h * 0.066, 420);
-    c.fillText('Annual conference', w * 0.47, h * 0.72);
+    font(c, h * 0.05, 450);
+    c.fillStyle = '#4b546d';
+    c.fillText('Annual partner meet', w * 0.336, h * 0.455);
+    c.fillStyle = d.colour;
+    c.fillRect(w * 0.336, h * 0.5, w * 0.035, h * 0.009);
+  },
+  // supermarket advert: the brand is on the bottle, the offer sits in a band below
+  water(c, w, h, t, d) {
+    const im = pics.water;
+    const s0 = Math.max(w / 540, h / 1270);
+    const oy = Math.min(0, h - 1270 * s0) * 0.72;
+    const ox = (w - 540 * s0) / 2;
+    c.fillStyle = '#2b78a8';
+    c.fillRect(0, 0, w, h);
+    if (im) c.drawImage(im, ox, oy, 540 * s0, (540 * s0 * im.height) / im.width);
+    const cap = oy + 405 * s0;
+    c.fillStyle = '#17396b';
+    c.strokeStyle = '#17396b';
+    const q = Math.min(w, cap * 2.1);
+    const peak = (x, y, k) => {
+      c.lineWidth = k * 0.12;
+      c.lineJoin = 'miter';
+      c.beginPath();
+      [[-0.95, 0.5], [-0.32, -0.3], [-0.02, 0.02], [0.24, -0.22], [0.95, 0.5]].forEach(([a, b], i) => (i ? c.lineTo(x + a * k, y + b * k) : c.moveTo(x + a * k, y + b * k)));
+      c.stroke();
+    };
+    peak(w / 2, cap * 0.25, q * 0.085);
+    block(c, d.brand, w * 0.1, cap * 0.37, w * 0.8, cap * 0.2, { align: 'center', weight: 620, max: q * 0.13 });
+    block(c, 'Natural spring water', w * 0.1, cap * 0.64, w * 0.8, cap * 0.2, { align: 'center', weight: 480, max: q * 0.07, lead: 1.2 });
+    // the label on the bottle
+    const ly = oy + 762 * s0;
+    peak(ox + 270 * s0, ly - 22 * s0, 24 * s0);
+    c.fillStyle = '#17396b';
+    block(c, d.brand, ox + 184 * s0, ly - 4 * s0, 172 * s0, 40 * s0, { align: 'center', valign: 'middle', weight: 620, max: 34 * s0 });
+    c.textAlign = 'center';
+    font(c, 13 * s0, 500);
+    c.fillText('Spring water, 1 litre', ox + 270 * s0, ly + 60 * s0);
+    // offer
+    const by = Math.min(h * 0.865, oy + 1100 * s0);
+    c.fillStyle = d.colour;
+    c.fillRect(0, by, w, h - by);
+    c.fillStyle = inkOn(d.colour);
+    c.textAlign = 'left';
+    font(c, (h - by) * 0.42, 620);
+    c.fillText('2 for ₹50', w * 0.075, by + (h - by) * 0.52);
+    font(c, (h - by) * 0.17, 450);
+    c.fillText('This week only, aisle 4', w * 0.077, by + (h - by) * 0.8);
+  },
+  // jewellery shop
+  jewel(c, w, h, t, d) {
+    const im = pics.jewel;
+    c.fillStyle = '#5e1e14';
+    c.fillRect(0, 0, w, h);
+    if (im) {
+      const s = Math.max(w / im.width, h / im.height);
+      c.drawImage(im, (w - im.width * s) / 2, (h - im.height * s) / 2, im.width * s, im.height * s);
+    }
+    c.fillStyle = '#ffe9dc';
+    block(c, d.brand, w * 0.1, h * 0.07, w * 0.8, h * 0.09, { align: 'center', valign: 'middle', weight: 420, max: w * 0.13 });
+    block(c, 'The bridal collection is here', w * 0.1, h * 0.53, w * 0.8, h * 0.17, { align: 'center', weight: 440, max: w * 0.1, lead: 1.14 });
+    c.strokeStyle = '#ffe9dc99';
+    c.lineWidth = Math.max(1, w * 0.004);
+    c.strokeRect(w * 0.14, h * 0.76, w * 0.72, h * 0.1);
+    block(c, '20% off making charges', w * 0.17, h * 0.765, w * 0.66, h * 0.09, { align: 'center', valign: 'middle', weight: 520, max: w * 0.056 });
+    c.textAlign = 'center';
+    font(c, w * 0.04, 420);
+    c.fillText('First floor, open till 9 pm', w / 2, h * 0.92);
+  },
+  // one panel of a restaurant menu wall
+  sides(c, w, h, t, d) {
+    c.fillStyle = '#e9edf5';
+    c.fillRect(0, 0, w, h);
+    const im = pics.sides;
+    const ph = (w * 470) / 640;
+    if (im) c.drawImage(im, 0, h * 0.08, w, ph);
+    c.fillStyle = '#23703f';
+    c.textAlign = 'left';
+    font(c, w * 0.12, 640);
+    c.fillText('Sides', w * 0.09, h * 0.115);
+    const top = h * 0.08 + ph + h * 0.055;
+    const list = [['French fries', 140], ['Curly fries', 159], ['Onion rings', 150], ['Cheesy fries', 179], ['Mashed potato', 129], ['Coleslaw', 99], ['Garlic bread', 99]];
+    const rh = (h * 0.97 - top) / list.length;
+    font(c, Math.min(rh * 0.5, w * 0.068), 460);
+    list.forEach(([n, p], i) => {
+      c.fillStyle = '#23262e';
+      c.textAlign = 'left';
+      c.fillText(n, w * 0.09, top + rh * (i + 0.5));
+      c.textAlign = 'right';
+      c.fillText(String(p), w * 0.91, top + rh * (i + 0.5));
+    });
+  },
+  // a landscape film with the brand in the corner
+  scene(c, w, h, t, d) {
+    const im = pics[d.pic || 'sunset'];
+    if (!im) return;
+    const s = Math.max(w / im.width, h / im.height) * (1.05 + Math.sin(t * 0.12) * 0.04);
+    c.drawImage(im, (w - im.width * s) / 2, (h - im.height * s) / 2, im.width * s, im.height * s);
+    const q = Math.min(w, h);
+    const g = c.createLinearGradient(0, h * 0.55, 0, h);
+    g.addColorStop(0, '#00000000');
+    g.addColorStop(1, '#000000a0');
+    c.fillStyle = g;
+    c.fillRect(0, h * 0.55, w, h * 0.45);
+    c.fillStyle = '#fff';
+    block(c, d.brand, w * 0.05, h * 0.72, w * 0.7, h * 0.22, { weight: 600, valign: 'bottom', max: q * 0.13 });
   },
   welcome(c, w, h, t, d) {
     cover(c, 'silk', w, h, t, d.colour);
@@ -350,6 +477,7 @@ export const templates = {
 export const TEMPLATE_NAMES = [
   ['offer', 'Offer'],
   ['menu', 'Menu board'],
+  ['water', 'Product advert'],
   ['welcome', 'Welcome'],
   ['festival', 'Festival'],
   ['ribbon', 'Brand film'],
