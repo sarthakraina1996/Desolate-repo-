@@ -294,7 +294,7 @@ export function createConnectors({ db, config, accounts, admin, live, attendance
   function dataSessions(header, { from, to } = {}) {
     const u = keyUser(header), f = from ? new Date(from) : new Date(Date.now() - 30 * 864e5), t = to ? new Date(new Date(to).getTime() + 864e5) : new Date(Date.now() + 365 * 864e5);
     if (Number.isNaN(+f) || Number.isNaN(+t)) fail(400, 'bad_range', 'Choose valid dates.');
-    return { sessions: db.prepare('SELECT * FROM live_sessions WHERE tenant_id = ? AND COALESCE(scheduled_for, started_at, created_at) >= ? AND COALESCE(scheduled_for, started_at, created_at) < ? ORDER BY COALESCE(scheduled_for, started_at, created_at) LIMIT 1000').all(u.tenant_id, f.toISOString(), t.toISOString()).map((s) => ({ ...payload('', s).data, status: s.status })) };
+    return { sessions: db.prepare('SELECT * FROM live_sessions WHERE tenant_id = ? AND solo = 0 AND cancelled_at IS NULL AND COALESCE(scheduled_for, started_at, created_at) >= ? AND COALESCE(scheduled_for, started_at, created_at) < ? ORDER BY COALESCE(scheduled_for, started_at, created_at) LIMIT 1000').all(u.tenant_id, f.toISOString(), t.toISOString()).map((s) => ({ ...payload('', s).data, status: s.status })) };
   }
 
   // ---------- calendar ----------

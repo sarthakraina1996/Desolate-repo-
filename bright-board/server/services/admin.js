@@ -15,6 +15,7 @@ import { ORG_VOICE_DEFAULTS } from './speech.js';
 import { PRIVACY_DEFAULTS, PRIVACY_SETTINGS } from './privacy.js';
 import { ORG_DRIVE_DEFAULTS } from './drives.js';
 import { csvCell } from '../csv.js';
+import { COUNTRY } from '../../shared/phone.js';
 
 const fail = (status, code, message) => { throw new AppError(status, code, message); };
 const FRESH_MS = 10 * 60 * 1000;
@@ -59,6 +60,7 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
       if (!(ASSIGNABLE_BY[admin.role] || []).includes(input.role)) fail(403, 'role_not_allowed', 'You cannot assign that role.');
       changes.role = input.role;
     }
+    if (input.phone !== undefined) changes.phone = accounts.phoneOf(admin, input.phone);
     if (input.group !== undefined) changes.group_name = String(input.group || '').trim().slice(0, 60) || null;
     if (input.workspace !== undefined) {
       if (!['education', 'corporate', 'both'].includes(input.workspace)) fail(400, 'bad_workspace', 'Choose a workspace.');
@@ -269,6 +271,8 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
     peerPrivateChat: (v) => typeof v === 'boolean',
     recording: (v) => typeof v === 'boolean',
     shareLinks: (v) => typeof v === 'boolean',
+    streaming: (v) => typeof v === 'boolean',
+    phoneCountry: (v) => typeof v === 'string' && /^[1-9]\d{0,2}$/.test(v),
     groupTalk: (v) => typeof v === 'boolean',
     voice: (v) => typeof v === 'boolean',
     cloudDrives: (v) => typeof v === 'boolean',
@@ -286,7 +290,7 @@ export function createAdmin({ db, config, accounts, mailer, storage }) {
   function getSettings(admin) {
     const s = storage.settings(admin.tenant_id);
     return {
-      orgStorage: s.orgStorage !== false, defaultQuotaMb: s.defaultQuotaMb ?? null, serverDefaultQuotaMb: config.storage.defaultQuotaMb,
+      orgStorage: s.orgStorage !== false, defaultQuotaMb: s.defaultQuotaMb ?? null, phoneCountry: s.phoneCountry || COUNTRY, serverDefaultQuotaMb: config.storage.defaultQuotaMb,
       ...ORG_LIVE_DEFAULTS, ...Object.fromEntries(Object.keys(ORG_LIVE_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])),
       ...ORG_DRIVE_DEFAULTS, ...(s.cloudDrives !== undefined ? { cloudDrives: s.cloudDrives } : {}),
       ...ORG_VOICE_DEFAULTS, ...Object.fromEntries(Object.keys(ORG_VOICE_DEFAULTS).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])),

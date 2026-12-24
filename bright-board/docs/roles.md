@@ -119,8 +119,16 @@ Other things decide too: who hosts a session, who a board is shared with, and th
 | `GET /api/live/policy` | The organisation’s rules for sessions | A member of an organisation |
 | `GET /api/live/sessions` | Sessions you host or are invited to | A member of an organisation |
 | `POST /api/live/sessions` | Plan a session | A member of an organisation; needs “Run live sessions” |
+| `GET /api/live/people` | The people and classes a session can be for, and who your last one was for. No addresses or numbers | A member of an organisation; needs “Run live sessions” |
+| `GET /api/live/notices` | What you have been told about sessions and have not put away | A member of an organisation |
+| `POST /api/live/notices/:nid/seen` | Put one of those away | A member of an organisation |
 | `GET /api/live/sessions/:id` | One session | A member of an organisation; people invited to the session |
 | `PATCH /api/live/sessions/:id` | Change a session | A member of an organisation; the session’s host or a co-host |
+| `GET /api/live/sessions/:id/told` | How many people were told, and how many have seen it | A member of an organisation; the session’s host or a co-host |
+| `POST /api/live/sessions/:id/remind` | Tell the people it is for again | A member of an organisation; the session’s host or a co-host; needs “Invite people to sessions” |
+| `POST /api/live/sessions/:id/cancel` | Call off a session that has not started | A member of an organisation; the session’s host |
+| `GET /api/live/sessions/:id/contacts` | Mobile numbers of the people it is for, for a message the host sends | A member of an organisation; the session’s host or a co-host; needs “Invite people to sessions” |
+| `PUT /api/live/sessions/:id/contacts/:userId` | Fill in a missing mobile number | A member of an organisation; the session’s host or a co-host |
 | `POST /api/live/sessions/:id/start` | Go live | A member of an organisation; the session’s host or a co-host |
 | `POST /api/live/sessions/:id/end` | End it for everyone | A member of an organisation; the session’s host or a co-host |
 | `POST /api/live/sessions/:id/cohosts` | Add or remove a co-host | A member of an organisation; the session’s host |
@@ -130,6 +138,15 @@ Other things decide too: who hosts a session, who a board is shared with, and th
 | `GET /api/live/links/:token` | What a join link is for: no names, no settings | Anyone holding the secret in the address |
 | `POST /api/live/links/:token/ticket` | Join by link | A member of an organisation; members of the same organisation |
 | `POST /api/live/links/:token/guest` | Join as a guest | Anyone holding the secret in the address; only where the organisation and the host allow guests |
+
+### Streaming
+
+| Address | What it does | Who |
+| --- | --- | --- |
+| `GET /api/streams` | Where you stream to, and whether this server can. Never a stream key | A member of an organisation; needs “Run live sessions” |
+| `POST /api/streams/places` | Add YouTube or another place that takes RTMP. The key is sealed | A member of an organisation; needs “Run live sessions” |
+| `DELETE /api/streams/places/:pid` | Remove a place and its key | A member of an organisation; the person who added it |
+| `POST /api/streams/start` | Get a ticket for sending the picture over a WebSocket (/api/streams/ws) | A member of an organisation; needs “Run live sessions” |
 
 ### Attendance
 
@@ -149,6 +166,9 @@ Other things decide too: who hosts a session, who a board is shared with, and th
 | --- | --- | --- |
 | `POST /api/live/sessions/:id/recordings` | Keep a recording made on the host’s device | A member of an organisation; the session’s host or a co-host; needs “Record sessions” |
 | `GET /api/live/sessions/:id/recordings` | A session’s recordings | A member of an organisation; the session’s host or a co-host |
+| `POST /api/live/recordings` | Keep a recording of the board made without a class | A member of an organisation; needs “Run live sessions” |
+| `GET /api/live/recordings` | Everything you have recorded | A member of an organisation |
+| `PUT /api/live/recordings/:rid/audience` | Choose who a recording made without a class is for | A member of an organisation; the person who made it |
 | `GET /api/live/recordings/:rid/file` | Watch or download one | A member of an organisation; the session’s host or a co-host |
 | `DELETE /api/live/recordings/:rid` | Delete a recording and its links | A member of an organisation; the session’s host or a co-host |
 | `POST /api/live/recordings/:rid/shares` | Make a link that ends | A member of an organisation; the session’s host or a co-host; needs “Invite people to sessions” |
@@ -234,6 +254,7 @@ Other things decide too: who hosts a session, who a board is shared with, and th
 | Address | What it does | Who |
 | --- | --- | --- |
 | `GET /api/admin/members` | Members | An administrator, with two-step verification passed in this session; needs “Manage members” |
+| `PUT /api/admin/phones` | Save many mobile numbers at once | An administrator, with two-step verification passed in this session; needs “Manage members” |
 | `POST /api/admin/members` | Create a member ID | An administrator, with two-step verification passed in this session; needs “Manage members” |
 | `GET /api/admin/members/:id/detail` | One member, their devices and storage | An administrator, with two-step verification passed in this session; needs “Manage members” |
 | `PATCH /api/admin/members/:id` | Change a member | An administrator, with two-step verification passed in this session; needs “Manage members” |

@@ -57,7 +57,7 @@ export function createRecordings({ db, config, accounts, live, mailer, storage }
   }
   const shareOut = (sh) => ({ id: sh.id, access: sh.access, allowDownload: !!sh.allow_download, expiresAt: sh.expires_at, revokedAt: sh.revoked_at, views: sh.views, state: stateOf(sh), createdAt: sh.created_at, deliveries: deliveries(sh.id) });
   const recOut = (r) => ({
-    id: r.id, sessionId: r.session_id, title: r.title, mime: r.mime, sizeBytes: r.size_bytes, durationMs: r.duration_ms, createdAt: r.created_at,
+    id: r.id, sessionId: r.session_id, alone: !!live.sessionRow(r.session_id)?.solo, title: r.title, mime: r.mime, sizeBytes: r.size_bytes, durationMs: r.duration_ms, createdAt: r.created_at,
     by: userRow(r.created_by)?.display_name || null,
     shares: db.prepare('SELECT * FROM live_shares WHERE recording_id = ? ORDER BY created_at DESC').all(r.id).map(shareOut),
   });
@@ -128,6 +128,34 @@ export function createRecordings({ db, config, accounts, live, mailer, storage }
     return { recording: recOut(db.prepare('SELECT * FROM live_recordings WHERE id = ?').get(id)) };
   }
 
+  // A recording of the board made without a class. It gets a keeper of its own, so sending it works
+  // exactly as for a session: nobody but its maker can open it until they choose who it is for.
+  async function saveAlone(u, req) {
+    if (!can(publicUser(u), 'session.run')) fail(403, 'not_allowed', 'Your account cannot save recordings.');
+    live.gates.plan(u.tenant_id);
+    const key = String(req.get('x-bb-client-key') || '');
+    const was = KEY_RE.test(key) && db.prepare('SELECT r.session_id id FROM live_recordings r JOIN live_sessions s ON s.id = r.session_id WHERE s.host_id = ? AND s.solo = 1 AND r.client_key = ? AND r.deleted_at IS NULL').get(u.id, key);
+    let title = ''; try { title = clean(decodeURIComponent(req.get('x-bb-title') || ''), 120); } catch { /* keep default */ }
+    const s = was ? live.sessionRow(was.id) : live.createSolo(u, title || 'Recording');
+    try { return await save(u, s.id, req); }
+    catch (e) { if (!was) db.prepare('DELETE FROM live_sessions WHERE id = ?').run(s.id); throw e; }
+  }
+  // Everything this person has recorded, newest first, whether in a class or alone.
+  function listMine(u) {
+    const rows = db.prepare(`SELECT r.*, s.title session_title, s.solo FROM live_recordings r JOIN live_sessions s ON s.id = r.session_id
+                             WHERE r.deleted_at IS NULL AND s.tenant_id = ? AND (s.host_id = ? OR s.id IN (SELECT session_id FROM live_cohosts WHERE user_id = ?)) ORDER BY r.created_at DESC LIMIT 300`).all(u.tenant_id, u.id, u.id);
+    return { recordings: rows.map((r) => ({ ...recOut(r), session: r.solo ? null : r.session_title })), policy: { shareLinks: !!live.orgPolicy(u.tenant_id).shareLinks } };
+  }
+  // Who a recording made alone is for: a class, some people, or nobody again.
+  function setAudience(u, id, input = {}) {
+    const r = recording(u, id), s = live.sessionRow(r.session_id);
+    if (!s.solo) fail(409, 'session_people', 'This recording belongs to a session, so it goes to the people of that session.');
+    if (s.host_id !== u.id) fail(403, 'not_host', 'Only the person who made it can choose.');
+    const n = live.setSoloAudience(u, s, input);
+    audit({ tenantId: s.tenant_id, actorId: u.id, action: 'live.recording_audience', targetType: 'live_session', targetId: s.id, detail: { people: audienceOf(n, u.id).length } });
+    return { people: audienceOf(n, u.id).length };
+  }
+
   function list(u, sessionId) {
     const s = hostOf(u, sessionId);
     return { recordings: db.prepare('SELECT * FROM live_recordings WHERE session_id = ? AND deleted_at IS NULL ORDER BY created_at DESC').all(s.id).map(recOut), policy: { shareLinks: !!live.orgPolicy(s.tenant_id).shareLinks } };
@@ -173,16 +201,11 @@ export function createRecordings({ db, config, accounts, live, mailer, storage }
     return { share: shareOut(db.prepare('SELECT * FROM live_shares WHERE id = ?').get(sh.id)) };
   }
 
-  // People the session was for: its classes or teams, the whole organisation, plus its hosts.
+  // People the session was for, or whom a recording made alone was sent to, plus its hosts.
   // Sessions joined only by link have no list; their hosts share the link themselves.
   function audienceOf(s, exceptId) {
-    let rows = [];
-    if (s.audience === 'groups') {
-      const groups = json(s.groups, []).map((g) => g.toLowerCase());
-      if (groups.length) rows = db.prepare(`SELECT * FROM users WHERE tenant_id = ? AND status = 'active' AND lower(group_name) IN (${groups.map(() => '?').join(',')})`).all(s.tenant_id, ...groups);
-    } else if (s.audience === 'org') rows = db.prepare("SELECT * FROM users WHERE tenant_id = ? AND status = 'active' LIMIT 5000").all(s.tenant_id);
     const hosts = db.prepare("SELECT u.* FROM users u WHERE u.status = 'active' AND (u.id = ? OR u.id IN (SELECT user_id FROM live_cohosts WHERE session_id = ?))").all(s.host_id, s.id);
-    const by = new Map([...rows, ...hosts].map((x) => [x.id, x]));
+    const by = new Map([...live.audienceOf(s), ...hosts].map((x) => [x.id, x]));
     by.delete(exceptId);
     return [...by.values()];
   }
@@ -192,14 +215,14 @@ export function createRecordings({ db, config, accounts, live, mailer, storage }
     const people = audienceOf(s, u.id);
     return {
       content: { title: r.title, durationMs: r.duration_ms, sizeBytes: r.size_bytes, session: s.title },
-      audience: { kind: s.audience, groups: json(s.groups, []), withEmail: people.filter((p) => p.email).length, withoutEmail: people.filter((p) => !p.email).length },
+      audience: { kind: s.only_invited ? 'people' : s.audience, groups: json(s.groups, []), people: people.length, withEmail: people.filter((p) => p.email).length, withoutEmail: people.filter((p) => !p.email).length },
       share: shareOut(sh),
       mail: mailer.transport,
     };
   }
   const mailFor = (r, s, sh, url) => ({
     subject: `Recording: ${r.title}`,
-    text: `${userRow(sh.created_by)?.display_name || 'Your host'} shared the recording of “${s.title}” (${tenantOf(s.tenant_id).name}).\n\nWatch it here: ${url}\n\n${sh.access === 'members' ? 'Sign in with your Bright Board account to watch. ' : ''}The link works until ${new Date(sh.expires_at).toUTCString()}.${sh.allow_download ? '' : ' It plays in the browser and cannot be downloaded.'}`,
+    text: `${userRow(sh.created_by)?.display_name || 'Your host'} shared the recording ${s.solo ? '' : 'of '}“${s.title}” (${tenantOf(s.tenant_id).name}).\n\nWatch it here: ${url}\n\n${sh.access === 'members' ? 'Sign in with your Bright Board account to watch. ' : ''}The link works until ${new Date(sh.expires_at).toUTCString()}.${sh.allow_download ? '' : ' It plays in the browser and cannot be downloaded.'}`,
   });
   async function drain(sh, url) {
     const r = db.prepare('SELECT * FROM live_recordings WHERE id = ?').get(sh.recording_id);
@@ -265,5 +288,5 @@ export function createRecordings({ db, config, accounts, live, mailer, storage }
     return { path: fileOf(r), mime: r.mime, name: `${r.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'recording'}.${MIME[r.mime]}` };
   }
 
-  return { gone, save, list, file, remove, createShare, revokeShare, preview, email, open, openFile };
+  return { gone, save, saveAlone, listMine, setAudience, list, file, remove, createShare, revokeShare, preview, email, open, openFile };
 }

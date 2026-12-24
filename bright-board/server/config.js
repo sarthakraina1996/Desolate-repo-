@@ -139,6 +139,13 @@ export function loadConfig(env = process.env, overrides = {}) {
       maxMb: int(env.BB_MAX_RECORDING_MB, 1024),
       orgQuotaMb: int(env.BB_RECORDING_QUOTA_MB, 10240),
     },
+    streams: {
+      // Streaming to YouTube and other places: the FFmpeg program to use, and how many streams at
+      // once (each takes about one processor core). Addresses on this server's own network only if you say so.
+      ffmpeg: env.BB_FFMPEG || 'ffmpeg',
+      max: int(env.BB_STREAMS, 2),
+      allowPrivate: bool(env.BB_STREAM_PRIVATE, false),
+    },
     astra: {
       // A self-hosted model server that accepts chat-completion requests: the Astra service in
       // astra-service/ or llama.cpp's llama-server. Unset means no model: Astra still finds and

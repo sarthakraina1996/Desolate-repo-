@@ -11,6 +11,8 @@ import { createStorage } from './services/storage.js';
 import { createAdmin } from './services/admin.js';
 import { createLive } from './services/live.js';
 import { createRecordings } from './services/recordings.js';
+import { createNotices } from './services/notices.js';
+import { createStreams } from './services/streams.js';
 import { createAttendance } from './services/attendance.js';
 import { createAstra } from './services/astra.js';
 import { createPrep } from './services/prep.js';
@@ -41,6 +43,8 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   const live = createLive({ db, config, accounts, storage });
   const attendance = createAttendance({ db, config, accounts, live });
   const recordings = createRecordings({ db, config, accounts, live, mailer, storage });
+  const notices = createNotices({ db, config, accounts, live, mailer, storage });
+  const streams = createStreams({ db, config, accounts, live });
   const astra = createAstra({ db, config, accounts, storage, fetchImpl, provider: astraProvider });
   const drives = createDrives({ config, db, storage, can, audit: accounts.audit, fetchImpl });
   const speech = createSpeech(config.speech, { storage, fetchImpl });
@@ -310,6 +314,7 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.post('/api/admin/members/:id/:action', requireAdmin, wrap(async (req, res) => {
     res.json({ member: accounts.setMemberStatus(req.user, req.params.id, req.params.action) });
   }));
+  app.put('/api/admin/phones', requireAdmin, (req, res) => res.json(notices.setPhones(req.user, req.body || {})));
   app.get('/api/admin/settings', requireAdmin, (req, res) => res.json(admin.getSettings(req.user)));
   app.put('/api/admin/settings', requireAdmin, (req, res) => res.json(admin.updateSettings(req.user, req.body || {})));
   app.get('/api/admin/handover', requireAdmin, (req, res) => res.json({ handover: admin.getHandover(req.user) }));
@@ -346,9 +351,33 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   // ---------- live studio ----------
   app.get('/api/live/policy', requireUser, (req, res) => res.json(live.orgPolicy(req.user.tenant_id)));
   app.get('/api/live/sessions', requireUser, (req, res) => res.json({ sessions: live.list(req.user) }));
-  app.post('/api/live/sessions', requireUser, (req, res) => res.status(201).json({ session: live.create(req.user, req.body || {}) }));
+  // tell: { email } also tells the people it is for, on their start page and by email if asked.
+  app.post('/api/live/sessions', requireUser, (req, res) => {
+    const session = live.create(req.user, req.body || {});
+    res.status(201).json({ session, ...(req.body?.tell ? { told: notices.tell(req.user, session.id, { kind: 'new', email: !!req.body.tell.email }) } : {}) });
+  });
+  app.get('/api/live/people', requireUser, (req, res) => res.json(notices.people(req.user)));
+  app.get('/api/live/notices', requireUser, (req, res) => res.json(notices.mine(req.user)));
+  app.post('/api/live/notices/:nid/seen', requireUser, (req, res) => res.json(notices.seen(req.user, req.params.nid)));
   app.get('/api/live/sessions/:id', requireUser, (req, res) => res.json({ session: live.get(req.user, req.params.id) }));
-  app.patch('/api/live/sessions/:id', requireUser, (req, res) => res.json({ session: live.update(req.user, req.params.id, req.body || {}) }));
+  app.patch('/api/live/sessions/:id', requireUser, (req, res) => {
+    const session = live.update(req.user, req.params.id, req.body || {});
+    res.json({ session, ...(req.body?.tell ? { told: notices.tell(req.user, session.id, { kind: 'changed', email: !!req.body.tell.email }) } : {}) });
+  });
+  app.get('/api/live/sessions/:id/told', requireUser, (req, res) => res.json(notices.state(req.user, req.params.id)));
+  app.post('/api/live/sessions/:id/remind', requireUser, limit(6, 60_000), (req, res) => res.json(notices.tell(req.user, req.params.id, { kind: 'reminder', email: !!req.body?.email })));
+  app.post('/api/live/sessions/:id/cancel', requireUser, (req, res) => {
+    const session = live.cancel(req.user, req.params.id);
+    res.json({ session, ...(req.body?.tell ? { told: notices.tell(req.user, session.id, { kind: 'cancelled', email: !!req.body.tell.email }) } : {}) });
+  });
+  app.get('/api/live/sessions/:id/contacts', requireUser, (req, res) => res.json(notices.contacts(req.user, req.params.id)));
+  app.put('/api/live/sessions/:id/contacts/:userId', requireUser, (req, res) => res.json(notices.addPhone(req.user, req.params.id, req.params.userId, req.body || {})));
+
+  // ---------- streaming to another place ----------
+  app.get('/api/streams', requireUser, (req, res) => res.json(streams.overview(req.user)));
+  app.post('/api/streams/places', requireUser, limit(10, 60_000), (req, res) => res.status(201).json(streams.addPlace(req.user, req.body || {})));
+  app.delete('/api/streams/places/:pid', requireUser, (req, res) => res.json(streams.removePlace(req.user, req.params.pid)));
+  app.post('/api/streams/start', requireUser, limit(20, 60_000), (req, res) => res.json(streams.start(req.user, req.body || {})));
   app.post('/api/live/sessions/:id/start', requireUser, (req, res) => res.json({ session: live.start(req.user, req.params.id) }));
   app.post('/api/live/sessions/:id/end', requireUser, (req, res) => res.json({ session: live.end(req.user, req.params.id) }));
   app.post('/api/live/sessions/:id/cohosts', requireUser, (req, res) => res.json({ session: live.setCohost(req.user, req.params.id, req.body || {}) }));
@@ -380,6 +409,12 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
     const r = await recordings.save(req.user, req.params.id, req);
     res.status(r.duplicate ? 200 : 201).json(r);
   }));
+  app.post('/api/live/recordings', requireUser, limit(20, 60_000), wrap(async (req, res) => {
+    const r = await recordings.saveAlone(req.user, req);
+    res.status(r.duplicate ? 200 : 201).json(r);
+  }));
+  app.get('/api/live/recordings', requireUser, (req, res) => res.json(recordings.listMine(req.user)));
+  app.put('/api/live/recordings/:rid/audience', requireUser, (req, res) => res.json(recordings.setAudience(req.user, req.params.rid, req.body || {})));
   app.get('/api/live/sessions/:id/recordings', requireUser, (req, res) => res.json(recordings.list(req.user, req.params.id)));
   app.get('/api/live/recordings/:rid/file', requireUser, (req, res) => sendVideo(res, recordings.file(req.user, req.params.rid), req.query.download === '1'));
   app.delete('/api/live/recordings/:rid', requireUser, (req, res) => res.json(recordings.remove(req.user, req.params.rid)));
@@ -604,12 +639,12 @@ export function createApp({ config, db = openDatabase(path.join(config.dataDir, 
   app.listen = function listen(...args) {
     const { tls } = config, read = (f) => (f ? fs.readFileSync(f) : undefined);
     const server = tls ? https.createServer({ pfx: read(tls.pfx), cert: read(tls.cert), key: read(tls.key), passphrase: tls.passphrase, minVersion: 'TLSv1.2' }, this) : http.createServer(this);
-    server.on('upgrade', (req, socket, head) => live.handleUpgrade(req, socket, head));
+    server.on('upgrade', (req, socket, head) => { if (!streams.handleUpgrade(req, socket, head)) live.handleUpgrade(req, socket, head); });
     const close = server.close.bind(server);
-    server.close = (cb) => { live.closeAll(); privacy.close(); licences.close(); diagnostics.close(); return close(cb); };
+    server.close = (cb) => { streams.close(); live.closeAll(); privacy.close(); licences.close(); diagnostics.close(); return close(cb); };
     return server.listen(...args);
   };
 
-  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, astra, prep, drives, connectors, privacy, licences, diagnostics, operator, mailer, config };
+  app.locals = { ...app.locals, db, accounts, oidc, storage, admin, live, attendance, recordings, notices, streams, astra, prep, drives, connectors, privacy, licences, diagnostics, operator, mailer, config };
   return app;
 }

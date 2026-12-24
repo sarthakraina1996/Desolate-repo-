@@ -22,7 +22,7 @@ export const PRIVACY_SETTINGS = {
 // group: what a person would call it. keep: how long, in words; a setting's name in {} is the
 // organisation's own limit. erase: what happens to it when the person is erased.
 export const DATA_MAP = [
-  { group: 'Account', holds: 'Name, organisation ID, email address, role, class or team, preferences', tables: ['users'], keep: 'While the account exists', erase: 'Name, email, ID and preferences are removed. A nameless row stays so that totals still add up' },
+  { group: 'Account', holds: 'Name, organisation ID, email address, mobile number, role, class or team, preferences', tables: ['users'], keep: 'While the account exists', erase: 'Name, email, mobile number, ID and preferences are removed. A nameless row stays so that totals still add up' },
   { group: 'Sign-in', holds: 'Ways of signing in, password and two-step secrets (stored so they cannot be read back or are sealed), invitations', tables: ['identities', 'invitations', 'recovery_codes'], keep: 'While the account exists', erase: 'Deleted' },
   { group: 'Sign-in', holds: 'Signed-in devices: a random device number, first and last use', tables: ['sessions', 'devices'], keep: '30 days after signing out', erase: 'Deleted' },
   { group: 'Sign-in', holds: 'One-time codes and half-finished sign-ins', tables: ['email_codes', 'oidc_flows', 'cloud_flows'], keep: '1 day', erase: 'Deleted' },
@@ -30,7 +30,9 @@ export const DATA_MAP = [
   { group: 'Account', holds: 'Screen size and layout for each display', tables: ['display_profiles'], keep: 'While the account exists', erase: 'Deleted' },
   { group: 'Boards', holds: 'Boards saved on this server, their saved versions (all of the last ones, then fewer the older they are), who saved it, who may open it', tables: ['boards', 'board_versions', 'board_media', 'board_lines', 'board_grants'], keep: 'Until the owner deletes the board; its files go within the hour', erase: 'The person’s boards are deleted, or first moved to someone else' },
   { group: 'Boards', holds: 'Text of boards approved for Astra’s library', tables: ['astra_library', 'astra_passages', 'astra_passages_fts'], keep: 'While the board is in the library', erase: 'Deleted with the board' },
-  { group: 'Live sessions', holds: 'Sessions: title, times, host, co-hosts, links', tables: ['live_sessions', 'live_cohosts', 'live_links', 'live_removals'], keep: 'Kept for the organisation', erase: 'Kept without the name; sessions still to come are closed' },
+  { group: 'Live sessions', holds: 'Sessions: title, times, host, co-hosts, chosen people, links', tables: ['live_sessions', 'live_cohosts', 'live_invited', 'live_links', 'live_removals'], keep: 'Kept for the organisation', erase: 'Kept without the name; sessions still to come are closed' },
+  { group: 'Live sessions', holds: 'Who was told about a session, when, and whether they saw it', tables: ['live_notices'], keep: '30 days after the session', erase: 'Deleted' },
+  { group: 'Live sessions', holds: 'Where a teacher streams to, with a sealed stream key', tables: ['stream_places'], keep: 'Until the teacher removes it', erase: 'Deleted' },
   { group: 'Live sessions', holds: 'Names guests typed', tables: ['live_guests'], keep: '{keepAttendanceDays}', erase: 'Not linked to an account' },
   { group: 'Live sessions', holds: 'Chat, questions, polls, votes and reports', tables: ['live_messages', 'live_reports', 'live_polls', 'live_poll_votes'], keep: '{keepMessagesDays}', erase: 'The words are removed; votes are counted without the name' },
   { group: 'Attendance', holds: 'When people joined and left, and corrections with their reasons', tables: ['attendance_intervals', 'attendance_corrections'], keep: '{keepAttendanceDays}', erase: 'Kept without the name; reasons are removed' },
@@ -80,7 +82,7 @@ export function eraseUser(db, dataDir, userId) {
     run("UPDATE live_sessions SET status = 'ended', ended_at = ?, updated_at = ? WHERE host_id = ? AND status = 'scheduled'", now(), now(), u.id);
     done.attendance = run('UPDATE attendance_intervals SET device_id = NULL WHERE user_id = ?', u.id);
     run("UPDATE attendance_corrections SET reason = '' WHERE user_id = ?", u.id);
-    for (const s of ['identities', 'invitations', 'recovery_codes', 'display_profiles', 'cloud_connections', 'cloud_flows', 'cloud_files', 'cloud_uploads', 'connector_people', 'calendar_feeds']) done.signIn = (done.signIn || 0) + run(`DELETE FROM ${s} WHERE user_id = ?`, u.id);
+    for (const s of ['identities', 'invitations', 'recovery_codes', 'display_profiles', 'cloud_connections', 'cloud_flows', 'cloud_files', 'cloud_uploads', 'connector_people', 'calendar_feeds', 'live_invited', 'live_notices', 'stream_places']) done.signIn = (done.signIn || 0) + run(`DELETE FROM ${s} WHERE user_id = ?`, u.id);
     run('DELETE FROM astra_jobs WHERE owner_id = ?', u.id);
     run('DELETE FROM lesson_plans WHERE owner_id = ?', u.id);
     shas.push(...dropAssignments(db, t, db.prepare('SELECT id FROM assignments WHERE tenant_id = ? AND owner_id = ?').all(t, u.id).map((a) => a.id)), ...dropWork(db, t, 'user_id', u.id));
@@ -109,7 +111,7 @@ export function eraseUser(db, dataDir, userId) {
       if (!d || !Object.values(d).some((v) => v === u.member_id)) continue;
       run('UPDATE audit_events SET detail = ? WHERE id = ?', JSON.stringify(Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === u.member_id ? newId : v]))), e.id);
     }
-    run(`UPDATE users SET member_id = ?, display_name = ?, email = NULL, group_name = NULL, status = 'cancelled', features = '{}', profile = '{}', password_hash = NULL,
+    run(`UPDATE users SET member_id = ?, display_name = ?, email = NULL, phone = NULL, group_name = NULL, status = 'cancelled', features = '{}', profile = '{}', password_hash = NULL,
          mfa_secret = NULL, mfa_enabled_at = NULL, mfa_last_step = NULL, locked_until = NULL, expires_at = NULL, erased_at = COALESCE(erased_at, ?), updated_at = ? WHERE id = ?`, newId, ERASED, now(), now(), u.id);
   });
   done.files = dropBlobs(db, dataDir, t, shas);
@@ -137,13 +139,15 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
     return {
       about: 'Everything this Bright Board server keeps that is linked to your account. Boards kept only on a device are not on the server, so they are not here.',
       madeAt: now(), organisation: p.tenant?.name,
-      account: { name: p.displayName, organisationId: p.memberId, email: p.email, role: p.role, group: p.group, workspace: p.workspace, preferences: p.profile, createdAt: u.created_at, accessEnds: u.expires_at, twoStepVerification: p.mfaEnabled },
+      account: { name: p.displayName, organisationId: p.memberId, email: p.email, mobile: u.phone || null, role: p.role, group: p.group, workspace: p.workspace, preferences: p.profile, createdAt: u.created_at, accessEnds: u.expires_at, twoStepVerification: p.mfaEnabled },
       waysOfSigningIn: all('SELECT provider, email, created_at createdAt, last_used_at lastUsedAt FROM identities WHERE user_id = ?', u.id),
       signIns: all('SELECT provider, created_at createdAt, last_seen_at lastSeenAt, revoked_at endedAt FROM sessions WHERE user_id = ? ORDER BY created_at', u.id),
       displays: all('SELECT data, updated_at updatedAt FROM display_profiles WHERE user_id = ?', u.id).map((d) => ({ ...d, data: json(d.data) })),
       boards: all('SELECT id, title, head_version version, created_at createdAt, updated_at updatedAt FROM boards WHERE tenant_id = ? AND owner_id = ? AND deleted_at IS NULL ORDER BY created_at', u.tenant_id, u.id),
       boardsSharedWithMe: all('SELECT b.title, g.access, g.created_at since FROM board_grants g JOIN boards b ON b.tenant_id = g.tenant_id AND b.id = g.board_id WHERE g.user_id = ? AND b.deleted_at IS NULL', u.id),
-      sessionsHosted: all('SELECT title, kind, status, scheduled_for scheduledFor, started_at startedAt, ended_at endedAt FROM live_sessions WHERE host_id = ? ORDER BY created_at', u.id),
+      sessionsHosted: all('SELECT title, kind, status, scheduled_for scheduledFor, started_at startedAt, ended_at endedAt FROM live_sessions WHERE host_id = ? AND solo = 0 ORDER BY created_at', u.id),
+      toldAbout: all('SELECT s.title session, n.kind, n.email, n.created_at at, n.seen_at seenAt FROM live_notices n JOIN live_sessions s ON s.id = n.session_id WHERE n.user_id = ? ORDER BY n.created_at', u.id),
+      streamPlaces: all('SELECT kind, name, url, created_at createdAt FROM stream_places WHERE user_id = ?', u.id),
       attendance: all('SELECT s.title session, i.source, i.joined_at joinedAt, i.left_at leftAt FROM attendance_intervals i JOIN live_sessions s ON s.id = i.session_id WHERE i.user_id = ? ORDER BY i.joined_at', u.id),
       attendanceCorrections: all('SELECT s.title session, c.status, c.reason, c.created_at at FROM attendance_corrections c JOIN live_sessions s ON s.id = c.session_id WHERE c.user_id = ? ORDER BY c.created_at', u.id),
       messages: all("SELECT s.title session, m.kind, m.text, m.created_at at FROM live_messages m JOIN live_sessions s ON s.id = m.session_id WHERE m.author = ? ORDER BY m.created_at", subject),
@@ -250,6 +254,7 @@ export function createPrivacy({ db, config, accounts, storage, admin }) {
       run('DELETE FROM devices WHERE last_seen_at < ? AND id NOT IN (SELECT device_id FROM sessions WHERE device_id IS NOT NULL)', old(30));
       run("DELETE FROM access_requests WHERE status <> 'pending' AND decided_at < ?", old(90));
       run('DELETE FROM mail_outbox WHERE created_at < ?', old(30));
+      run('DELETE FROM live_notices WHERE created_at < ?1 AND session_id IN (SELECT id FROM live_sessions WHERE ended_at < ?1)', old(30));
       run("DELETE FROM astra_jobs WHERE status IN ('done', 'failed') AND created_at < ?", old(30));
     });
     // Copies of the database made before an update (db.js) are for undoing it soon after.

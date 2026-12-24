@@ -55,12 +55,14 @@ const SETTING_RULES = {
   lateMinutes: (v) => v === null || (Number.isInteger(v) && v >= 0 && v <= 240),
   partialPercent: (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 100),
   media: (v) => ['hosts', 'everyone'].includes(v),
+  zone: (v) => typeof v === 'string' && /^[A-Za-z0-9_+/-]{1,40}$/.test(v), // the host's time zone, for the time in an email
 };
 // Organisation-wide live policy, kept in tenant_settings beside storage settings.
 // recording: hosts may record sessions on their own device. shareLinks: recordings may be shared
 // with anyone who has the link (off: only people invited to the session can open them).
 // groupTalk: hosts may let people use a camera and mic inside breakout groups.
-export const ORG_LIVE_DEFAULTS = { liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false, groupTalk: true };
+// streaming: hosts may send the board to YouTube or another place on the internet.
+export const ORG_LIVE_DEFAULTS = { streaming: false, liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false, groupTalk: true };
 
 const json = (s, d) => { try { return JSON.parse(s ?? ''); } catch { return d; } };
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -78,11 +80,28 @@ export function createLive({ db, config, accounts, storage }) {
   const removed = (sessionId, subject) => !!db.prepare('SELECT 1 FROM live_removals WHERE session_id = ? AND subject = ?').get(sessionId, subject);
   const isCohost = (sessionId, userId) => !!db.prepare('SELECT 1 FROM live_cohosts WHERE session_id = ? AND user_id = ?').get(sessionId, userId);
 
+  const invited = (sessionId, userId) => !!db.prepare('SELECT 1 FROM live_invited WHERE session_id = ? AND user_id = ?').get(sessionId, userId);
+  const invitedIds = (sessionId) => db.prepare('SELECT user_id FROM live_invited WHERE session_id = ?').all(sessionId).map((r) => r.user_id);
+  // The people a session is for. pending: also those who have not used their ID yet.
+  function audienceOf(s, { pending = false } = {}) {
+    const st = pending ? "u.status IN ('active', 'invited')" : "u.status = 'active'";
+    if (s.only_invited) return db.prepare(`SELECT u.* FROM users u JOIN live_invited i ON i.user_id = u.id WHERE i.session_id = ? AND ${st}`).all(s.id);
+    if (s.audience === 'org') return db.prepare(`SELECT u.* FROM users u WHERE u.tenant_id = ? AND ${st} LIMIT 5000`).all(s.tenant_id);
+    const groups = s.audience === 'groups' ? json(s.groups, []).map((g) => g.toLowerCase()) : [];
+    return groups.length ? db.prepare(`SELECT u.* FROM users u WHERE u.tenant_id = ? AND ${st} AND lower(u.group_name) IN (${groups.map(() => '?').join(',')})`).all(s.tenant_id, ...groups) : [];
+  }
+  function setInvited(s, people) {
+    db.prepare('DELETE FROM live_invited WHERE session_id = ?').run(s.id);
+    for (const id of people || []) db.prepare('INSERT INTO live_invited (session_id, user_id) VALUES (?, ?)').run(s.id, id);
+    db.prepare('UPDATE live_sessions SET only_invited = ? WHERE id = ?').run(people ? 1 : 0, s.id);
+  }
+
   // host | cohost | participant | null. Membership of the same organisation is checked first.
   function roleIn(s, u) {
     if (!s || !u || s.tenant_id !== u.tenant_id) return null;
     if (s.host_id === u.id) return 'host';
     if (isCohost(s.id, u.id)) return 'cohost';
+    if (s.only_invited) return invited(s.id, u.id) ? 'participant' : null;
     if (s.audience === 'org') return 'participant';
     if (s.audience === 'groups' && u.group_name && json(s.groups, []).some((g) => g.toLowerCase() === u.group_name.toLowerCase())) return 'participant';
     return null;
@@ -113,7 +132,7 @@ export function createLive({ db, config, accounts, storage }) {
     const links = db.prepare('SELECT id, kind, label, expires_at expiresAt, revoked_at revokedAt, uses, created_at createdAt FROM live_links WHERE session_id = ? ORDER BY created_at DESC').all(s.id)
       .map((l) => ({ ...l, state: l.revokedAt ? 'revoked' : l.expiresAt < now() ? 'expired' : 'active' }));
     const cohosts = db.prepare('SELECT u.id, u.display_name name FROM live_cohosts c JOIN users u ON u.id = c.user_id WHERE c.session_id = ?').all(s.id);
-    return { ...base, boardId: s.board_id, audience: s.audience, groups: json(s.groups, []), settings, links, cohosts, policy: orgPolicy(s.tenant_id) };
+    return { ...base, boardId: s.board_id, audience: s.audience, groups: json(s.groups, []), people: s.only_invited ? invitedIds(s.id) : null, settings, links, cohosts, policy: orgPolicy(s.tenant_id) };
   }
 
   // Told when a session is scheduled, rescheduled or ends (used by connections to other systems).
@@ -122,7 +141,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   // ---------- sessions ----------
   function list(u) {
-    const rows = db.prepare(`SELECT * FROM live_sessions WHERE tenant_id = ? AND (status <> 'ended' OR ended_at > ?)
+    const rows = db.prepare(`SELECT * FROM live_sessions WHERE tenant_id = ? AND solo = 0 AND cancelled_at IS NULL AND (status <> 'ended' OR ended_at > ?)
                              ORDER BY CASE status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END, COALESCE(scheduled_for, created_at) DESC LIMIT 200`)
       .all(u.tenant_id, later(-30 * 864e5));
     return rows.map((s) => [s, roleIn(s, u)]).filter(([, r]) => r).map(([s, r]) => sessionOut(s, r));
@@ -147,8 +166,17 @@ export function createLive({ db, config, accounts, storage }) {
       out.groups = JSON.stringify([...new Set(input.groups.map((g) => clean(g, 60)).filter(Boolean))]);
     }
     const audience = out.audience ?? current?.audience ?? 'groups';
+    // Some people only: their classes are kept beside them, for the lists and the reports.
+    if (input.people !== undefined && input.people !== null) {
+      if (!Array.isArray(input.people) || input.people.length > 1000 || audience !== 'groups') fail(400, 'bad_people', 'Choose people from the list.');
+      const chosen = [...new Set(input.people.map(String))].map((id) => db.prepare("SELECT id, group_name FROM users WHERE id = ? AND tenant_id = ? AND status IN ('active', 'invited')").get(id, u.tenant_id)).filter(Boolean);
+      if (!chosen.length) fail(400, 'bad_people', 'Choose at least one person.');
+      out.people = chosen.map((p) => p.id);
+      const theirs = new Map(chosen.filter((p) => p.group_name).map((p) => [p.group_name.toLowerCase(), p.group_name]));
+      out.groups = JSON.stringify([...theirs.values()].slice(0, 20));
+    } else if (input.people === null || (out.audience && out.audience !== 'groups')) out.people = null;
     const groups = json(out.groups ?? current?.groups ?? '[]', []);
-    if (audience === 'groups' && !groups.length) fail(400, 'bad_groups', 'Name at least one class or team, or let the whole organisation join.');
+    if (audience === 'groups' && !groups.length && !out.people && !(current?.only_invited && out.people === undefined)) fail(400, 'bad_groups', 'Name at least one class or team, or let the whole organisation join.');
     if (input.scheduledFor !== undefined) {
       const d = input.scheduledFor ? new Date(input.scheduledFor) : null;
       if (d && Number.isNaN(+d)) fail(400, 'bad_time', 'Enter a valid start time.');
@@ -180,7 +208,8 @@ export function createLive({ db, config, accounts, storage }) {
       db.prepare(`INSERT INTO live_sessions (id, tenant_id, host_id, title, kind, board_id, audience, groups, settings, scheduled_for, created_at, updated_at)
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(id, u.tenant_id, u.id, v.title, v.kind, v.board_id ?? null, v.audience, v.groups, v.settings, v.scheduled_for ?? null, now(), now());
-      audit({ tenantId: u.tenant_id, actorId: u.id, action: 'live.session_created', targetType: 'live_session', targetId: id, detail: { kind: v.kind, audience: v.audience } });
+      if (v.people) setInvited({ id }, v.people);
+      audit({ tenantId: u.tenant_id, actorId: u.id, action: 'live.session_created', targetType: 'live_session', targetId: id, detail: { kind: v.kind, audience: v.people ? 'people' : v.audience } });
     });
     if (v.scheduled_for) tell('session.scheduled', id);
     return sessionOut(sessionRow(id), 'host');
@@ -194,7 +223,8 @@ export function createLive({ db, config, accounts, storage }) {
   function update(u, id, input) {
     const { s, role } = hosting(u, id);
     if (s.status === 'ended') fail(409, 'ended', 'This session has ended.');
-    const v = validateSession(u, input, s);
+    const { people, ...v } = validateSession(u, input, s);
+    if (people !== undefined) setInvited(s, people);
     const cols = Object.keys(v);
     if (cols.length) {
       db.prepare(`UPDATE live_sessions SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...cols.map((c) => v[c]), now(), s.id);
@@ -248,6 +278,32 @@ export function createLive({ db, config, accounts, storage }) {
       tell('session.ended', s.id);
     }
     return sessionOut(sessionRow(s.id), role);
+  }
+
+  // A session that has not started yet, called off. It leaves the lists; nobody was absent from it.
+  function cancel(u, id) {
+    const { s, role } = hosting(u, id);
+    if (role !== 'host') fail(403, 'not_host', 'Only the host can cancel the session.');
+    if (s.status !== 'scheduled') fail(409, 'started', 'This session has already started. End it instead.');
+    db.prepare("UPDATE live_sessions SET status = 'ended', cancelled_at = ?, ended_at = ?, updated_at = ? WHERE id = ?").run(now(), now(), now(), s.id);
+    db.prepare('UPDATE live_links SET revoked_at = ? WHERE session_id = ? AND revoked_at IS NULL').run(now(), s.id);
+    audit({ tenantId: s.tenant_id, actorId: u.id, action: 'live.cancelled', targetType: 'live_session', targetId: s.id });
+    const room = rooms.get(s.id);
+    if (room) { for (const c of [...room.conns]) { send(c, { t: 'ended' }); c.ws.close(4000, 'ended'); } rooms.delete(s.id); }
+    return sessionOut(sessionRow(s.id), role);
+  }
+
+  // The keeper of a recording made without a class: who made it, and later who it is sent to.
+  function createSolo(u, title) {
+    const id = randomId();
+    db.prepare(`INSERT INTO live_sessions (id, tenant_id, host_id, title, kind, audience, groups, status, settings, ended_at, created_at, updated_at, solo) VALUES (?, ?, ?, ?, ?, 'groups', '[]', 'ended', '{}', ?, ?, ?, 1)`)
+      .run(id, u.tenant_id, u.id, title, u.workspace === 'corporate' ? 'meeting' : 'classroom', now(), now(), now());
+    return sessionRow(id);
+  }
+  function setSoloAudience(u, s, input) {
+    const { people, ...v } = validateSession(u, { audience: input.audience, groups: input.groups, people: input.people ?? null }, { ...s, only_invited: 0 });
+    tx(db, () => { db.prepare('UPDATE live_sessions SET audience = ?, groups = ?, updated_at = ? WHERE id = ?').run(v.audience ?? s.audience, v.groups ?? s.groups, now(), s.id); setInvited(s, people || null); });
+    return sessionRow(s.id);
   }
 
   function setCohost(u, id, { userId, on }) {
@@ -974,7 +1030,7 @@ export function createLive({ db, config, accounts, storage }) {
 
   return {
     list, create, get, update, start, end, setCohost, createLink, revokeLink, linkInfo,
-    memberTicket, linkTicket, guestTicket, handleUpgrade, closeAll, orgPolicy, roleIn, sessionRow, rooms, gates,
+    memberTicket, linkTicket, guestTicket, handleUpgrade, closeAll, orgPolicy, roleIn, sessionRow, rooms, gates, hosting, audienceOf, invitedIds, cancel, createSolo, setSoloAudience, originOk,
     watch: (f) => watchers.push(f),
   };
 }

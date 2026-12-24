@@ -25,6 +25,9 @@
       "name": "Live sessions"
     },
     {
+      "name": "Streaming"
+    },
+    {
       "name": "Attendance"
     },
     {
@@ -2739,6 +2742,12 @@
                       "type": "string"
                     }
                   },
+                  "people": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "scheduledFor": {
                     "type": "string"
                   },
@@ -2746,6 +2755,9 @@
                     "type": "string"
                   },
                   "settings": {
+                    "type": "object"
+                  },
+                  "tell": {
                     "type": "object"
                   }
                 },
@@ -2785,6 +2797,131 @@
         },
         "x-access": "member",
         "x-permission": "session.run"
+      }
+    },
+    "/api/live/people": {
+      "get": {
+        "tags": [
+          "Live sessions"
+        ],
+        "operationId": "getLivePeople",
+        "summary": "The people and classes a session can be for, and who your last one was for. No addresses or numbers",
+        "description": "Who: A member of an organisation. Permission: session.run.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/live/notices": {
+      "get": {
+        "tags": [
+          "Live sessions"
+        ],
+        "operationId": "getLiveNotices",
+        "summary": "What you have been told about sessions and have not put away",
+        "description": "Who: A member of an organisation.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/live/notices/{nid}/seen": {
+      "post": {
+        "tags": [
+          "Live sessions"
+        ],
+        "operationId": "postLiveNoticesNidSeen",
+        "summary": "Put one of those away",
+        "description": "Who: A member of an organisation.",
+        "parameters": [
+          {
+            "name": "nid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
       }
     },
     "/api/live/sessions/{id}": {
@@ -2876,6 +3013,12 @@
                       "type": "string"
                     }
                   },
+                  "people": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "scheduledFor": {
                     "type": "string"
                   },
@@ -2884,8 +3027,313 @@
                   },
                   "settings": {
                     "type": "object"
+                  },
+                  "tell": {
+                    "type": "object"
                   }
                 }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/live/sessions/{id}/told": {
+      "get": {
+        "tags": [
+          "Live sessions"
+        ],
+        "operationId": "getLiveSessionsIdTold",
+        "summary": "How many people were told, and how many have seen it",
+        "description": "Who: A member of an organisation; the session’s host or a co-host.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/live/sessions/{id}/remind": {
+      "post": {
+        "tags": [
+          "Live sessions"
+        ],
+        "operationId": "postLiveSessionsIdRemind",
+        "summary": "Tell the people it is for again",
+        "description": "Who: A member of an organisation; the session’s host or a co-host. Permission: session.invite.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.invite"
+      }
+    },
+    "/api/live/sessions/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Live sessions"
+        ],
+        "operationId": "postLiveSessionsIdCancel",
+        "summary": "Call off a session that has not started",
+        "description": "Who: A member of an organisation; the session’s host.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tell": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/live/sessions/{id}/contacts": {
+      "get": {
+        "tags": [
+          "Live sessions"
+        ],
+        "operationId": "getLiveSessionsIdContacts",
+        "summary": "Mobile numbers of the people it is for, for a message the host sends",
+        "description": "Who: A member of an organisation; the session’s host or a co-host. Permission: session.invite.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.invite"
+      }
+    },
+    "/api/live/sessions/{id}/contacts/{userId}": {
+      "put": {
+        "tags": [
+          "Live sessions"
+        ],
+        "operationId": "putLiveSessionsIdContactsUserId",
+        "summary": "Fill in a missing mobile number",
+        "description": "Who: A member of an organisation; the session’s host or a co-host.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "phone"
+                ]
               }
             }
           }
@@ -3447,6 +3895,230 @@
         "x-access": "link"
       }
     },
+    "/api/streams": {
+      "get": {
+        "tags": [
+          "Streaming"
+        ],
+        "operationId": "getStreams",
+        "summary": "Where you stream to, and whether this server can. Never a stream key",
+        "description": "Who: A member of an organisation. Permission: session.run.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/streams/places": {
+      "post": {
+        "tags": [
+          "Streaming"
+        ],
+        "operationId": "postStreamsPlaces",
+        "summary": "Add YouTube or another place that takes RTMP. The key is sealed",
+        "description": "Who: A member of an organisation. Permission: session.run.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "youtube",
+                      "other"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
+    "/api/streams/places/{pid}": {
+      "delete": {
+        "tags": [
+          "Streaming"
+        ],
+        "operationId": "deleteStreamsPlacesPid",
+        "summary": "Remove a place and its key",
+        "description": "Who: A member of an organisation; the person who added it.",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/streams/start": {
+      "post": {
+        "tags": [
+          "Streaming"
+        ],
+        "operationId": "postStreamsStart",
+        "summary": "Get a ticket for sending the picture over a WebSocket (/api/streams/ws)",
+        "description": "Who: A member of an organisation. Permission: session.run.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "placeId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "placeId"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      }
+    },
     "/api/live/sessions/{id}/attendance": {
       "get": {
         "tags": [
@@ -3993,6 +4665,185 @@
             }
           }
         ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/live/recordings": {
+      "post": {
+        "tags": [
+          "Recordings"
+        ],
+        "operationId": "postLiveRecordings",
+        "summary": "Keep a recording of the board made without a class",
+        "description": "Who: A member of an organisation. Permission: session.run.",
+        "parameters": [
+          {
+            "name": "x-bb-client-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "video/webm": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member",
+        "x-permission": "session.run"
+      },
+      "get": {
+        "tags": [
+          "Recordings"
+        ],
+        "operationId": "getLiveRecordings",
+        "summary": "Everything you have recorded",
+        "description": "Who: A member of an organisation.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "member"
+      }
+    },
+    "/api/live/recordings/{rid}/audience": {
+      "put": {
+        "tags": [
+          "Recordings"
+        ],
+        "operationId": "putLiveRecordingsRidAudience",
+        "summary": "Choose who a recording made without a class is for",
+        "description": "Who: A member of an organisation; the person who made it.",
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "groups",
+                      "org",
+                      "links"
+                    ]
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "people": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "security": [
           {
             "session": []
@@ -7519,6 +8370,9 @@
                   "email": {
                     "type": "string"
                   },
+                  "phone": {
+                    "type": "string"
+                  },
                   "role": {
                     "type": "string"
                   },
@@ -7547,6 +8401,70 @@
                   "displayName",
                   "memberId",
                   "role"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        },
+        "x-access": "admin",
+        "x-permission": "members.manage"
+      }
+    },
+    "/api/admin/phones": {
+      "put": {
+        "tags": [
+          "People"
+        ],
+        "operationId": "putAdminPhones",
+        "summary": "Save many mobile numbers at once",
+        "description": "Who: An administrator, with two-step verification passed in this session. Permission: members.manage.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/fromThisApp"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": [
+                  "rows"
                 ]
               }
             }
@@ -7662,6 +8580,9 @@
                     "type": "string"
                   },
                   "group": {
+                    "type": "string"
+                  },
+                  "phone": {
                     "type": "string"
                   },
                   "workspace": {

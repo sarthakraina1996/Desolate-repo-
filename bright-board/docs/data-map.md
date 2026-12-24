@@ -5,7 +5,7 @@ Made by `npm run api-docs` from `server/services/privacy.js`. A test fails when 
 | What | How long | When the person is erased | Tables |
 | --- | --- | --- | --- |
 | **About the organisation.** Name, settings, licence, how many web searches were made | While the organisation is here | No personal data | `tenants`, `tenant_settings`, `tenant_licences`, `astra_web_usage`, `server_state`, `server_lines`, `schema_migrations` |
-| **Account.** Name, organisation ID, email address, role, class or team, preferences | While the account exists | Name, email, ID and preferences are removed. A nameless row stays so that totals still add up | `users` |
+| **Account.** Name, organisation ID, email address, mobile number, role, class or team, preferences | While the account exists | Name, email, mobile number, ID and preferences are removed. A nameless row stays so that totals still add up | `users` |
 | **Account.** Requests to join: name, email address and note | 90 days after the answer | Deleted | `access_requests` |
 | **Account.** Screen size and layout for each display | While the account exists | Deleted | `display_profiles` |
 | **Account.** A private calendar address | Until the person turns it off | Deleted | `calendar_feeds` |
@@ -23,7 +23,9 @@ Made by `npm run api-docs` from `server/services/privacy.js`. A test fails when 
 | **Lesson and meeting notes.** Reviews, decisions, actions, outlines and prepared drafts | Kept for the organisation | Kept without the name; words typed by others are not searched | `live_reviews`, `meeting_items`, `course_outlines`, `prep_drafts` |
 | **Lesson and meeting notes.** Lesson plans and agendas: their parts, pictures, private notes and quiz answers | Until the owner deletes them | Deleted, or first moved to someone else | `lesson_plans` |
 | **Lesson and meeting notes.** Drafting jobs | 30 days; the text sent to a job goes when it ends | Deleted | `astra_jobs` |
-| **Live sessions.** Sessions: title, times, host, co-hosts, links | Kept for the organisation | Kept without the name; sessions still to come are closed | `live_sessions`, `live_cohosts`, `live_links`, `live_removals` |
+| **Live sessions.** Sessions: title, times, host, co-hosts, chosen people, links | Kept for the organisation | Kept without the name; sessions still to come are closed | `live_sessions`, `live_cohosts`, `live_invited`, `live_links`, `live_removals` |
+| **Live sessions.** Who was told about a session, when, and whether they saw it | 30 days after the session | Deleted | `live_notices` |
+| **Live sessions.** Where a teacher streams to, with a sealed stream key | Until the teacher removes it | Deleted | `stream_places` |
 | **Live sessions.** Names guests typed | The organisation’s limit for attendance; until someone deletes it if there is none | Not linked to an account | `live_guests` |
 | **Live sessions.** Chat, questions, polls, votes and reports | The organisation’s limit for chat; until someone deletes it if there is none | The words are removed; votes are counted without the name | `live_messages`, `live_reports`, `live_polls`, `live_poll_votes` |
 | **Mail.** Messages caught instead of sent, on a development server only | 30 days | Deleted | `mail_outbox` |

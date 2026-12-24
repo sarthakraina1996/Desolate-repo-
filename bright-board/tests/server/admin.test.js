@@ -116,7 +116,7 @@ test('resetting another admin\'s two-step verification needs fresh verification'
 });
 
 test('organisation settings validate and set the default storage limit', async () => {
-  assert.deepEqual((await owner.get('/api/admin/settings')).data, { orgStorage: true, defaultQuotaMb: null, serverDefaultQuotaMb: 1024, liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false, groupTalk: true, voice: true, browserCloudSpeech: false, cloudDrives: true, astra: true, astraCloud: false, astraLibrary: true, astraWeb: false, keepMessagesDays: null, keepRecordingsDays: null, keepAttendanceDays: null, keepAuditDays: null, privacyNotice: '', privacyContact: '', logo: null });
+  assert.deepEqual((await owner.get('/api/admin/settings')).data, { orgStorage: true, defaultQuotaMb: null, serverDefaultQuotaMb: 1024, streaming: false, phoneCountry: '91', liveGuests: false, peerPrivateChat: false, lateMinutes: 10, partialPercent: 75, recording: true, shareLinks: false, groupTalk: true, voice: true, browserCloudSpeech: false, cloudDrives: true, astra: true, astraCloud: false, astraLibrary: true, astraWeb: false, keepMessagesDays: null, keepRecordingsDays: null, keepAttendanceDays: null, keepAuditDays: null, privacyNotice: '', privacyContact: '', logo: null });
   assert.equal((await owner.put('/api/admin/settings', { defaultQuotaMb: -1 })).status, 400);
   const r = await owner.put('/api/admin/settings', { defaultQuotaMb: 5 });
   assert.equal(r.data.defaultQuotaMb, 5);

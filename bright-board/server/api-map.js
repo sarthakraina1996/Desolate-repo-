@@ -17,7 +17,7 @@ const host = 'the session’s host or a co-host', theHost = 'the session’s hos
 const owner = 'the board’s owner', opener = 'the board’s owner and people it is shared with';
 const R = [];
 // Administration is divided by the same switches an administrator can lose.
-const adminNeeds = (p) => (/^\/api\/admin\/audit/.test(p) ? 'audit.view' : /^\/api\/admin\/(members|requests)/.test(p) ? 'members.manage' : /^\/api\/admin\/handover/.test(p) ? undefined : 'policy.manage');
+const adminNeeds = (p) => (/^\/api\/admin\/audit/.test(p) ? 'audit.view' : /^\/api\/admin\/(members|requests|phones)/.test(p) ? 'members.manage' : /^\/api\/admin\/handover/.test(p) ? undefined : 'policy.manage');
 const add = (area, rows) => { for (const [route, access, summary, extra = {}] of rows) { const [method, path] = route.split(' '); R.push({ area, method, path, access, summary, ...(access === 'admin' && adminNeeds(path) ? { needs: adminNeeds(path) } : {}), ...extra }); } };
 
 add('Server', [
@@ -84,9 +84,17 @@ add('Google Drive and OneDrive', [
 add('Live sessions', [
   ['GET /api/live/policy', 'member', 'The organisation’s rules for sessions'],
   ['GET /api/live/sessions', 'member', 'Sessions you host or are invited to'],
-  ['POST /api/live/sessions', 'member', 'Plan a session', { needs: 'session.run', body: 'title:string! kind:classroom|meeting! audience:groups|org groups:string[] scheduledFor:string boardId:string settings:{}' }],
+  ['POST /api/live/sessions', 'member', 'Plan a session', { needs: 'session.run', body: 'title:string! kind:classroom|meeting! audience:groups|org groups:string[] people:string[] scheduledFor:string boardId:string settings:{} tell:{}' }],
+  ['GET /api/live/people', 'member', 'The people and classes a session can be for, and who your last one was for. No addresses or numbers', { needs: 'session.run' }],
+  ['GET /api/live/notices', 'member', 'What you have been told about sessions and have not put away'],
+  ['POST /api/live/notices/:nid/seen', 'member', 'Put one of those away'],
   ['GET /api/live/sessions/:id', 'member', 'One session', { who: invited }],
-  ['PATCH /api/live/sessions/:id', 'member', 'Change a session', { who: host, body: 'title:string audience:groups|org groups:string[] scheduledFor:string boardId:string settings:{}' }],
+  ['PATCH /api/live/sessions/:id', 'member', 'Change a session', { who: host, body: 'title:string audience:groups|org groups:string[] people:string[] scheduledFor:string boardId:string settings:{} tell:{}' }],
+  ['GET /api/live/sessions/:id/told', 'member', 'How many people were told, and how many have seen it', { who: host }],
+  ['POST /api/live/sessions/:id/remind', 'member', 'Tell the people it is for again', { needs: 'session.invite', who: host, body: 'email:boolean' }],
+  ['POST /api/live/sessions/:id/cancel', 'member', 'Call off a session that has not started', { who: theHost, body: 'tell:{}' }],
+  ['GET /api/live/sessions/:id/contacts', 'member', 'Mobile numbers of the people it is for, for a message the host sends', { needs: 'session.invite', who: host }],
+  ['PUT /api/live/sessions/:id/contacts/:userId', 'member', 'Fill in a missing mobile number', { who: host, body: 'phone:string!' }],
   ['POST /api/live/sessions/:id/start', 'member', 'Go live', { who: host }],
   ['POST /api/live/sessions/:id/end', 'member', 'End it for everyone', { who: host }],
   ['POST /api/live/sessions/:id/cohosts', 'member', 'Add or remove a co-host', { who: theHost, body: 'userId:string! on:boolean!' }],
@@ -96,6 +104,12 @@ add('Live sessions', [
   ['GET /api/live/links/:token', 'link', 'What a join link is for: no names, no settings'],
   ['POST /api/live/links/:token/ticket', 'member', 'Join by link', { who: 'members of the same organisation' }],
   ['POST /api/live/links/:token/guest', 'link', 'Join as a guest', { who: 'only where the organisation and the host allow guests', body: 'name:string! resume:string' }],
+]);
+add('Streaming', [
+  ['GET /api/streams', 'member', 'Where you stream to, and whether this server can. Never a stream key', { needs: 'session.run' }],
+  ['POST /api/streams/places', 'member', 'Add YouTube or another place that takes RTMP. The key is sealed', { needs: 'session.run', body: 'kind:youtube|other! name:string address:string key:string!' }],
+  ['DELETE /api/streams/places/:pid', 'member', 'Remove a place and its key', { who: 'the person who added it' }],
+  ['POST /api/streams/start', 'member', 'Get a ticket for sending the picture over a WebSocket (/api/streams/ws)', { needs: 'session.run', body: 'placeId:string!' }],
 ]);
 add('Attendance', [
   ['GET /api/live/sessions/:id/attendance', 'member', 'Who came, when and for how long', { who: `${host}, and administrators` }],
@@ -109,6 +123,9 @@ add('Attendance', [
 add('Recordings', [
   ['POST /api/live/sessions/:id/recordings', 'member', 'Keep a recording made on the host’s device', { needs: 'media.record', who: host, body: 'binary video/webm', headers: 'x-bb-client-key:string!' }],
   ['GET /api/live/sessions/:id/recordings', 'member', 'A session’s recordings', { who: host }],
+  ['POST /api/live/recordings', 'member', 'Keep a recording of the board made without a class', { needs: 'session.run', body: 'binary video/webm', headers: 'x-bb-client-key:string!' }],
+  ['GET /api/live/recordings', 'member', 'Everything you have recorded'],
+  ['PUT /api/live/recordings/:rid/audience', 'member', 'Choose who a recording made without a class is for', { who: 'the person who made it', body: 'audience:groups|org|links groups:string[] people:string[]' }],
   ['GET /api/live/recordings/:rid/file', 'member', 'Watch or download one', { who: host, returns: 'video/webm', query: 'download:1' }],
   ['DELETE /api/live/recordings/:rid', 'member', 'Delete a recording and its links', { who: host }],
   ['POST /api/live/recordings/:rid/shares', 'member', 'Make a link that ends', { needs: 'session.invite', who: host, body: 'access:members|link expiresInHours:integer allowDownload:boolean' }],
@@ -182,9 +199,10 @@ add('Review and prepare', [
 ]);
 add('People', [
   ['GET /api/admin/members', 'admin', 'Members', { query: 'q:string' }],
-  ['POST /api/admin/members', 'admin', 'Create a member ID', { body: 'displayName:string! memberId:string! email:string role:string! group:string workspace:both|education|corporate expiresAt:string boards:{}[]' }],
+  ['PUT /api/admin/phones', 'admin', 'Save many mobile numbers at once', { body: 'rows:{}[]!' }],
+  ['POST /api/admin/members', 'admin', 'Create a member ID', { body: 'displayName:string! memberId:string! email:string phone:string role:string! group:string workspace:both|education|corporate expiresAt:string boards:{}[]' }],
   ['GET /api/admin/members/:id/detail', 'admin', 'One member, their devices and storage'],
-  ['PATCH /api/admin/members/:id', 'admin', 'Change a member', { body: 'role:string group:string workspace:string expiresAt:string storageLimitMb:integer features:{}' }],
+  ['PATCH /api/admin/members/:id', 'admin', 'Change a member', { body: 'role:string group:string phone:string workspace:string expiresAt:string storageLimitMb:integer features:{}' }],
   ['POST /api/admin/members/:id/resend', 'admin', 'Send the invitation again'],
   ['POST /api/admin/members/:id/reassign', 'admin', 'Move a member’s boards to someone else', { body: 'toMemberId:string! keepAccess:none|view|edit' }],
   ['POST /api/admin/members/:id/sessions/revoke', 'admin', 'Sign a member out', { body: 'sessionId:string' }],

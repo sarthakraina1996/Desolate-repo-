@@ -148,6 +148,7 @@ export function createPrep({ db, config, accounts, storage, live, attendance, as
   }
   function ended(u, id) {
     const s = hosted(u, id);
+    if (s.solo || s.cancelled_at) fail(404, 'not_found', 'No such session.');
     if (s.status !== 'ended') fail(409, 'not_ended', 'A session can be reviewed once it has ended.');
     return s;
   }
@@ -156,7 +157,7 @@ export function createPrep({ db, config, accounts, storage, live, attendance, as
   // form a series: a course for a class, or a team's regular meeting.
   function seriesOf(s) {
     const groups = json(s.groups, []).map((g) => g.toLowerCase()).sort();
-    const key = s.audience === 'groups' && groups.length ? `g:${groups.join(',')}` : `t:${s.title.toLowerCase().replace(/[\s\d·#:./-]+$/, '')}`;
+    const key = s.only_invited ? `p:${live.invitedIds(s.id).sort().join(',')}` : s.audience === 'groups' && groups.length ? `g:${groups.join(',')}` : `t:${s.title.toLowerCase().replace(/[\s\d·#:./-]+$/, '')}`;
     return `${s.host_id}|${s.kind}|${key}`;
   }
   function upcoming(s) {

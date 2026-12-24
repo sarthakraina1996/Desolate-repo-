@@ -63,7 +63,7 @@ export function createAttendance({ db, config, accounts, live }) {
     // Expected people: everyone in the named classes or teams. Org-wide and link-only sessions
     // have no fixed roster, so only people who attended or were corrected appear.
     const groups = json(s.groups, []).map((g) => g.toLowerCase());
-    const expected = s.audience === 'groups' && groups.length
+    const expected = s.only_invited ? live.audienceOf(s) : s.audience === 'groups' && groups.length
       ? db.prepare(`SELECT * FROM users WHERE tenant_id = ? AND status <> 'cancelled' AND group_name IS NOT NULL`).all(s.tenant_id).filter((u) => groups.includes(u.group_name.toLowerCase()))
       : [];
     const people = new Map();

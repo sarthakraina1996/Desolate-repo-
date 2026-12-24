@@ -88,7 +88,7 @@ export function PaneFrame({ pane, clip, active, maximised, onActivate, menu, con
 export function PageControls({ page, count, onPage, onAdd, options }) {
   const number = <span className="page-num" aria-live="polite">{page + 1} of {count}</span>;
   return (
-    <div className="page-controls">
+    <div className={`page-controls${count < 2 ? ' one' : ''}`}>
       <button className="btn ghost icon-only sm" aria-label="Previous page" disabled={page <= 0} onClick={() => onPage(page - 1)}><Icon name="prev" size={18} /></button>
       {options ? options(<><Pic name="layers" size={26} />{number}</>, `${page + 1} of ${count}`) : number}
       <button className="btn ghost icon-only sm" aria-label="Next page" disabled={page >= count - 1} onClick={() => onPage(page + 1)}><Icon name="forward" size={18} /></button>

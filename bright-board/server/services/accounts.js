@@ -9,6 +9,7 @@ import {
 } from '../security.js';
 import { ROLES, permissionsFor, ASSIGNABLE_BY } from '../../shared/roles.js';
 import { templates } from '../mail.js';
+import { fullPhone, COUNTRY } from '../../shared/phone.js';
 
 export class AppError extends Error {
   constructor(status, code, message, extra) {
@@ -78,7 +79,7 @@ export function createAccounts({ db, config, mailer }) {
     return {
       id: u.id, memberId: u.member_id, displayName: u.display_name, email: u.email, role: u.role,
       isOwner: !!u.is_owner, group: u.group_name, workspace: u.workspace, status: u.status,
-      expiresAt: u.expires_at, mfaEnabled: !!u.mfa_enabled_at, createdAt: u.created_at,
+      expiresAt: u.expires_at, mfaEnabled: !!u.mfa_enabled_at, createdAt: u.created_at, phone: u.phone || null,
       invitation: invite && {
         kind: invite.kind, expiresAt: invite.expires_at,
         state: invite.used_at ? 'accepted' : invite.cancelled_at ? 'cancelled' : invite.expires_at < now() ? 'expired' : 'pending',
@@ -446,6 +447,11 @@ export function createAccounts({ db, config, mailer }) {
     return u;
   }
 
+  // A mobile number in full; the organisation's own country is put in front of one without it.
+  function phoneOf(admin, value) {
+    const cc = json(db.prepare('SELECT data FROM tenant_settings WHERE tenant_id = ?').get(admin.tenant_id)?.data).phoneCountry;
+    try { return fullPhone(value, cc || COUNTRY); } catch (e) { return fail(400, 'bad_phone', e.message); }
+  }
   function validateMemberInput(admin, input) {
     const displayName = String(input.displayName || '').trim();
     const memberId = String(input.memberId || '').trim();
@@ -455,6 +461,7 @@ export function createAccounts({ db, config, mailer }) {
     if (!displayName || displayName.length > 80) fail(400, 'bad_name', 'Enter a display name (up to 80 characters).');
     if (!MEMBER_ID_RE.test(memberId)) fail(400, 'bad_member_id', 'Member ID: 2–40 letters, digits, dots, dashes or underscores.');
     if (email && !validEmail(email)) fail(400, 'bad_email', 'Enter a valid email address or leave it blank.');
+    const phone = phoneOf(admin, input.phone);
     if (!ROLES.includes(role)) fail(400, 'bad_role', 'Choose a role.');
     if (!(ASSIGNABLE_BY[admin.role] || []).includes(role)) fail(403, 'role_not_allowed', 'You cannot assign that role.');
     if (!['education', 'corporate', 'both'].includes(workspace)) fail(400, 'bad_workspace', 'Choose a workspace.');
@@ -467,7 +474,7 @@ export function createAccounts({ db, config, mailer }) {
       fail(409, 'email_taken', 'Someone in your organisation already uses that email address.');
     }
     return {
-      displayName, memberId, email, role, workspace, group: String(input.group || '').trim().slice(0, 60) || null,
+      displayName, memberId, email, phone, role, workspace, group: String(input.group || '').trim().slice(0, 60) || null,
       expiresAt: expiresAt?.toISOString() || null,
       storageLimitMb: input.storageLimitMb ? Math.max(0, Math.min(1e6, Number(input.storageLimitMb) | 0)) : null,
     };
@@ -485,9 +492,9 @@ export function createAccounts({ db, config, mailer }) {
     const activationSecret = byMail ? null : base32Encode(crypto.randomBytes(8)).slice(0, 12).match(/.{4}/g).join('-');
     const token = byMail ? randomToken() : activationSecret;
     tx(db, () => {
-      db.prepare(`INSERT INTO users (id, tenant_id, member_id, display_name, email, role, group_name, workspace, status, expires_at, storage_limit_mb, created_by, created_at, updated_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'invited', ?, ?, ?, ?, ?)`)
-        .run(userId, admin.tenant_id, v.memberId, v.displayName, v.email, v.role, v.group, v.workspace, v.expiresAt, v.storageLimitMb, admin.id, now(), now());
+      db.prepare(`INSERT INTO users (id, tenant_id, member_id, display_name, email, phone, role, group_name, workspace, status, expires_at, storage_limit_mb, created_by, created_at, updated_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'invited', ?, ?, ?, ?, ?)`)
+        .run(userId, admin.tenant_id, v.memberId, v.displayName, v.email, v.phone, v.role, v.group, v.workspace, v.expiresAt, v.storageLimitMb, admin.id, now(), now());
       db.prepare('INSERT INTO invitations (id, tenant_id, user_id, token_hash, kind, expires_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         .run(randomId(), admin.tenant_id, userId, H(token), byMail ? 'member' : 'activation', later(config.auth.inviteDays * 864e5), admin.id, now());
       audit({ tenantId: admin.tenant_id, actorId: admin.id, action: 'member.created', targetType: 'user', targetId: userId, detail: { role: v.role, hasEmail: !!v.email } });
@@ -650,7 +657,7 @@ export function createAccounts({ db, config, mailer }) {
     startEmail, verifyEmailCode, signInWithEmail, membershipsForEmail, selectMembership, membershipsForIdentity, linkIdentity,
     invitationInfo, acceptInvitation, activateOrgId, loginOrgId,
     mfaSetup, mfaEnable, mfaVerify,
-    listMembers, createMember, resendInvitation, setMemberStatus, getMember, memberSummary, revokeSession,
+    listMembers, createMember, resendInvitation, setMemberStatus, getMember, memberSummary, phoneOf, revokeSession,
     requestAccess, myRequests, listRequests, decideRequest,
     updateProfile, saveDisplayProfile, getDisplayProfile, auditLog,
   };
