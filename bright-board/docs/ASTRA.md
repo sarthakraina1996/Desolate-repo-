@@ -19,8 +19,47 @@ what the app shows and what is allowed:
 | Private network (`10.x`, `172.16–31.x`, `192.168.x`, `100.64–127.x`, `fc00::/7`, `fe80::/10`) | On your organisation's network | Yes |
 | Anything else | On a cloud server | Only if the server sets `BB_ASTRA_ALLOW_CLOUD=1` **and** an organisation admin turns on "Allow a cloud model" |
 
-If no model is set, or the model cannot be reached, Astra stays available for **Find** (keyword search over
-the scope) and help search, and says that answers need a model. It never makes up an answer.
+If no model is set, or the model cannot be reached, Astra works with its **built-in AI** (next section), **Find**
+(keyword search over the scope) and help search. It says that translating and rewriting need a model, and it
+never makes up an answer.
+
+## The built-in AI
+
+Bright Board has a small model of its own, on every edition, with or without the language model above. It was
+trained here from nothing for one job: to tell which of 69 things a person wants from a short sentence in
+English, Hinglish or Hindi. It runs in the browser, needs no connection once the page has loaded, and sends
+nothing anywhere.
+
+| Part | File |
+| --- | --- |
+| What it learns from: phrase patterns written by us | `brain/phrases.txt`, `brain/words.json` |
+| Training (about 40 seconds on a laptop processor, the same result each time) | `npm run brain:train`, which writes `shared/brain/model.js` (276 KB of weights) |
+| Phrases used while tuning, and phrases held back for the final check | `brain/dev.txt` (180), `brain/test.txt` (170) |
+| The model: words, word pairs and letter groups, hashed, into one linear layer | `shared/brain/brain.js` |
+| Minutes, sums, colours, shapes, subjects and topics, read by plain rules | `shared/brain/plan.js` |
+| 205 school words with a Hindi name and a one or two line meaning, written by us | `shared/brain/glossary.js` |
+| Summary, quiz, diagram and answers made only from sentences on the page | `shared/astra/basic.js` |
+
+**Measured** with `node brain/train.js --test`: on the 170 held-back phrases the first answer is right for 161
+(94.7%) and one of the first three for 168 (98.8%). `tests/shared/brain.test.js` fails if this drops below 90% and
+96%. We wrote the training patterns and the held-back phrases ourselves. They were not collected from teachers, so
+expect a lower figure in real classrooms until phrases from real use, given with permission, are added.
+
+**When it is not sure.** At 0.5 or more it acts. Between 0.2 and 0.5 it offers up to three buttons. Below that the
+words are treated as a question about the page.
+
+**What it never does.** It opens the screens for recording, going live, homework and saving. The teacher presses
+Start or Send there. It deletes nothing, stops no recording or class, and runs no code. Changes to the board can be
+undone.
+
+**What it cannot do.** It is not a chat model. It does not write new text, translate, rewrite, or answer questions
+beyond the page, its word list, the elements and maths. Its own replies are in English. A quiz is a sentence from
+the page with one word left out, or a meaning from the word list; now and then a second option fits too, and the
+card says to read it first. Meanings should be checked against the textbook the class uses.
+
+To teach it a new request, add patterns under the right `== kind` in `brain/phrases.txt`, train, and look at the
+figures for `dev.txt`. Keep `test.txt` for the last look only. A new kind also needs an entry in `KINDS` in
+`shared/brain/plan.js` and a line in `act` in `client/src/board/BoardScreen.jsx`.
 
 ## Option A: the bundled Astra service (node-llama-cpp)
 

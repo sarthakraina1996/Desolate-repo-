@@ -962,13 +962,13 @@ export default function BoardScreen({ me, boardId, offline }) {
       { label: 'Keyboard', icon: 'keyboard', run: () => setDialog('keys') },
       { label: 'Display', icon: 'settings', run: () => go('/settings/display') },
     ] },
-    mayAstra && { label: 'Astra', icon: 'astra', tint: 'sky', text: 'Ask, summarise, quiz', items: [
+    mayAstra && { label: 'Astra', icon: 'astra', tint: 'sky', text: 'Say what you need', items: [
       { label: 'Ask Astra', icon: 'astra', run: () => openAstra({ command: 'ask' }) },
       { label: 'Summarise', icon: 'notes', run: () => openAstra({ command: 'summarise' }) },
       { label: 'Write a quiz', icon: 'quiz', run: () => openAstra({ command: 'quiz' }) },
       { label: 'Diagram', icon: 'shapes', run: () => openAstra({ command: 'diagram' }) },
       { label: 'Research', icon: 'web', run: () => openAstra({ scope: 'web' }) },
-    ], note: 'Astra reads only what you choose, and shows what it would add first. ' + (CLAUDE ? 'Answers come from Claude and use your own Claude plan.' : DEVICE ? 'On this device it finds and cites passages; written answers need your organisation’s server.' : 'It runs on a server your organisation controls.') },
+    ], note: 'Astra reads only what you choose, and shows what it would add first. ' + (CLAUDE ? 'Answers come from Claude and use your own Claude plan.' : DEVICE ? 'Its built-in AI works on this device; translating and rewriting need your organisation’s server.' : 'It runs on a server your organisation controls.') },
   ].filter(Boolean);
   // What the built-in AI in Astra may do when it is told to in words: the same buttons as behind B, with what
   // was read from the words filled in. It opens the screens for recording, going live, homework and sending;

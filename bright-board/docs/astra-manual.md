@@ -414,6 +414,20 @@ what was handed in.
 Assignments need the organisation's server and are part of Education. They are for tablets, panels and computers: a phone cannot do them. Nobody is sent an email or
 a message about them. Astra does not mark work.
 
+## Tell Astra what you need
+
+Press B, Astra, Ask Astra, and type or say what you need in your own words, in English, Hindi or Hinglish. A few
+examples: "start a 5 minute timer", "make groups of 4", "show the periodic table", "draw a hexagon", "red pen",
+"graph paper", "15% of 240", "table of 7", "solve 2x + 3 = 11", "photosynthesis kya hai", "make 5 questions from this
+page", "page ka summary do", "close the timer". If Astra is not sure what you mean, it shows buttons to choose from.
+
+This works without a connected model, on this device. It opens the screens to record, go live, give homework or save,
+but you press Start or Send yourself. It does not delete anything. The meaning of a school word comes from Bright
+Board's own word list: check it against your textbook. Read quiz questions before you use them. Translating and
+rewriting need a connected model.
+
+More choices, above the box, shows what Astra reads and the list of commands.
+
 ## Astra scopes
 
 Astra only reads what you choose: the selection, the current page, the current pane, the whole
@@ -455,6 +469,7 @@ are on their page in Members.
 ## Astra and privacy
 
 Astra's model runs on a server your organisation controls: on this Bright Board server or on your
-organisation's network. No paid AI service is used. If no model is connected, Astra can still find
-and cite passages. Astra never sends messages, records, broadcasts, deletes, grants access or
+organisation's network. No paid AI service is used. If no model is connected, Astra's
+built-in AI works on this device and sends nothing. It opens tools, finds passages, and drafts a summary or a quiz
+from the page. Astra never sends messages, records, broadcasts, deletes, grants access or
 uploads files. Anything Astra adds to the board is shown first and can be undone.

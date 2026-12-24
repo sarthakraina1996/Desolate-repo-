@@ -19,6 +19,17 @@ The source of truth for requirements is `reference/Bright-Board-Master-Prompt.md
 | Claude edition | Built and stored as a private claude.ai artifact; not yet used by a person there. See below | 13 unit tests; E2E 16/16 with stand-ins for Claude's services; opened in the claude.ai viewer's test build |
 | M5 hardening and packaging | Built; not on real hardware. Windows installer and Android package (both unsigned test builds), first-run setup, a server without mail, HTTPS, backup and restore, licence notices, no phones, accessibility, load, privacy, licences and operator page, server check, API contract and role tables. Not done: physical devices, code signing, automatic updates, outside review of accessibility, privacy and security | 14/14 under Wine, 42 Android checks in Robolectric, 34 browser suites, 0 accessibility rules broken at 0.19.0; the server kit on two Ubuntu versions; see Evidence |
 
+## A built-in AI in Astra (0.26.0)
+
+- **Say what you need** in English, Hindi or Hinglish and Astra opens the tool with the details filled in: a 5 minute timer, groups of 4, an experiment, a shape, a pen colour, paper, a page
+  (`shared/brain/`, `client/src/astra/AstraPanel.jsx`, `act` in `BoardScreen.jsx`). A small model trained here from nothing (`brain/`, `npm run brain:train`), 276 KB, runs in the browser.
+- **Without a language model** it also works out sums, gives 205 school words a meaning and a Hindi name, and makes a summary, a quiz, a diagram or an answer from sentences on the page
+  (`shared/astra/basic.js`). With a model connected, tools still open at once on the device and questions go to the model.
+- **Measured**: 161 of 170 held-back phrases right first time (94.7%), 168 within three (98.8%). Phrases and test were written by us, not collected from teachers.
+- **Never by itself**: recording, going live, sending, deleting. It opens the screen; the teacher presses the button.
+- **Not possible with it**: open chat, new text, translation, rewriting, answers beyond the page and the word list. These need a connected model.
+- **Astra's panel is simpler**: what it reads and its commands are folded under More choices.
+
 ## Who it is for, record and send, and going live anywhere (0.25.0)
 
 - **The bar of tools stays in the centre** (`styles/bench.css`): one joined bar as wide as its tools, never across the whole foot of the board. On small screens it is two short rows.

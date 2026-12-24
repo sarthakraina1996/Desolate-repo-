@@ -1,6 +1,6 @@
 {
   "name": "bright-board",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Bright Board by BrainADZ Live: an installable, local-first interactive whiteboard for education and corporate teams",
   "private": true,
   "type": "module",
@@ -35,6 +35,7 @@
     "e2e:access": "node --disable-warning=ExperimentalWarning e2e/access.js --run",
     "test:load": "node --disable-warning=ExperimentalWarning scripts/load.js --check",
     "licence": "node --disable-warning=ExperimentalWarning scripts/licence.js",
+    "brain:train": "node brain/train.js",
     "api-docs": "node --disable-warning=ExperimentalWarning scripts/api-docs.js"
   },
   "dependencies": {

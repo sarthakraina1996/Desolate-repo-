@@ -112,7 +112,7 @@ try {
     await is('');
   });
   await srv.step('Words marked in any panel on the screen are taken too, and Hindi is turned into English', async () => {
-    await page.evaluate(() => { const p = document.createElement('p'); p.id = 'said'; p.textContent = 'जल चक्र'; p.style.cssText = 'position:absolute;top:80px;left:300px;z-index:99;user-select:text'; document.querySelector('.board-screen').append(p); const r = document.createRange(); r.selectNodeContents(p); getSelection().removeAllRanges(); getSelection().addRange(r); });
+    await page.evaluate(() => { const p = document.createElement('p'); p.id = 'said'; p.setAttribute('role', 'note'); p.textContent = 'जल चक्र'; p.style.cssText = 'position:absolute;top:80px;left:300px;z-index:99;user-select:text'; document.querySelector('.board-screen').append(p); const r = document.createRange(); r.selectNodeContents(p); getSelection().removeAllRanges(); getSelection().addRange(r); });
     await is('जल चक्र'); const t = card.getByTestId('look-translate'); assert.equal(await t.innerText(), 'In English');
     assert.equal(new URL(await t.getAttribute('href')).searchParams.get('tl'), 'en'); await page.evaluate(() => document.querySelector('#said').remove());
   });

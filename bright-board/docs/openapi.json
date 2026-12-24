@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Bright Board server",
-    "version": "0.25.0",
+    "version": "0.26.0",
     "description": "Made by scripts/api-docs.js from server/api-map.js. Bodies are described field by field; answers are JSON objects unless another type is given. The live connection (wss /live) opens with a ticket and is not part of this contract. The /api/data/v1 addresses are meant for other systems and will stay as they are; the others serve Bright Board’s own pages and can change with a version."
   },
   "tags": [

@@ -1,6 +1,6 @@
 # Bright Board device checklist
 
-For version 0.25.0, on real computers, tablets and classroom panels. Nothing here has been tried on
+For version 0.26.0, on real computers, tablets and classroom panels. Nothing here has been tried on
 real hardware before: a failed check is useful, not a mistake of yours.
 
 **How to use it.** Do the start for your device (W or A), then P, then B. That is about 45 minutes
