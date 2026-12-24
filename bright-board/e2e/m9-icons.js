@@ -8,12 +8,17 @@ import { toolbar, openTools } from './toolbar.js';
 toolbar.mode = 'simple';
 const srv = await startServer('icons'), browser = await chromium.launch();
 const errors = [], GROUPS = ['Write', 'Insert', 'Maths', 'Science', 'Activities', 'Class', 'Board', 'Astra'];
-// The movements of the pictures inside an element that are running now.
-const moving = (l) => l.evaluate((e) => document.getAnimations().filter((a) => a.playState === 'running' && e.contains(a.effect.target) && a.effect.target.closest('.pic') && a.animationName).length);
+// Every movement of a picture that starts is written down, so that a slow computer cannot miss one.
+const watch = () => { if (window.__moves) return; window.__moves = []; addEventListener('animationstart', (e) => { if (e.animationName.startsWith('pic-')) window.__moves.push(e.target); }, true); };
+const forget = (page) => page.evaluate(() => { window.__moves.length = 0; });
+const count = (l) => l.evaluate((e) => window.__moves.filter((t) => e.contains(t)).length);
+const moves = async (page, l, act) => { await forget(page); await act(); const until = Date.now() + 5000; let n = 0; while (!(n = await count(l)) && Date.now() < until) await page.waitForTimeout(50); return n; };
+// Points at a tool; on a touch panel, which knows no pointing, a finger goes down on it.
+const point = async (page, l) => (await page.evaluate(() => matchMedia('(hover: hover)').matches) ? l.hover() : l.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
 const still = async (page) => { await page.mouse.move(700, 250); await page.waitForFunction(() => !document.getAnimations().some((a) => a.animationName?.startsWith('pic-') && a.playState === 'running')); };
 try {
   const { ctx, page } = await teacherPage(srv, browser, { viewport: { width: 1440, height: 900 } });
-  srv.page = page; page.setDefaultTimeout(8000);
+  srv.page = page; page.setDefaultTimeout(8000); await ctx.addInitScript(watch); await page.evaluate(watch);
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && /unique "key"|Invalid|NaN/.test(m.text()) && errors.push(m.text().slice(0, 200)));
 
   await srv.step('The start page and its menu have pictures, and they rest until someone points at one', async () => {
@@ -21,9 +26,9 @@ try {
     for (const b of await page.locator('.side-item').all()) assert.equal(await b.locator('.pic').count(), 1, await b.innerText());
     await still(page);
     const files = page.getByRole('button', { name: 'Open a file' });
-    await files.hover(); assert.ok(await moving(files) > 0, 'it answers the pointer');
-    assert.equal(await moving(page.getByRole('button', { name: 'Experiments' })), 0, 'and only the one pointed at');
-    await page.waitForTimeout(1000); assert.equal(await moving(files), 0, 'once, though the pointer is still there');
+    assert.ok(await moves(page, files, () => point(page, files)) > 0, 'it answers the pointer');
+    assert.equal(await count(page.getByRole('button', { name: 'Experiments' })), 0, 'and only the one pointed at');
+    await page.waitForTimeout(700); await forget(page); await page.waitForTimeout(1000); assert.equal(await count(files), 0, 'once, though the pointer is still there');
   });
   await srv.step('Every tool behind B has a picture of its own, and a movement', async () => {
     await page.getByRole('button', { name: 'New board' }).click(); await page.locator('.surface').waitFor();
@@ -40,7 +45,7 @@ try {
     assert.match((await look(pen)).ring, /inset/); assert.equal((await look(eraser)).ring, 'none');
     const before = (await look(pen)).line; await t.getByRole('button', { name: /Red ink/ }).click(); const after = (await look(pen)).line;
     assert.notEqual(after, before); assert.equal(after, 'rgb(201, 32, 38)');
-    await still(page); await eraser.focus(); await page.keyboard.press('Enter'); assert.ok(await moving(eraser) > 0, 'choosing it by keyboard moves it');
+    await still(page); assert.ok(await moves(page, eraser, async () => { await eraser.focus(); await page.keyboard.press('Enter'); }) > 0, 'choosing it by keyboard moves it');
     assert.match((await look(eraser)).ring, /inset/); await pen.click(); await still(page);
   });
   await srv.step('On a dark board the pictures stay clear of the dark bar', async () => {
@@ -57,8 +62,7 @@ try {
   await srv.step('In a lesson plan, choosing what a part is moves its picture', async () => {
     await page.goto(new URL('/lessons', page.url()).href); await page.getByRole('button', { name: 'New lesson', exact: true }).click();
     await page.getByLabel('Title').fill('Pollination'); await page.getByRole('button', { name: 'Add and write it' }).click();
-    await page.locator('.step-open').nth(1).click(); const kind = page.getByRole('radio', { name: 'Quick quiz' }); await kind.focus(); await page.keyboard.press('Enter');
-    assert.ok(await moving(kind) > 0); assert.match(await kind.evaluate((e) => getComputedStyle(e).boxShadow), /inset/); await still(page); await page.screenshot({ path: path.join(out, 'm9-plan.png') });
+    await page.locator('.step-open').nth(1).click(); const kind = page.getByRole('radio', { name: 'Quick quiz' }); assert.ok(await moves(page, kind, async () => { await kind.focus(); await page.keyboard.press('Enter'); }) > 0); assert.match(await kind.evaluate((e) => getComputedStyle(e).boxShadow), /inset/); await still(page); await page.screenshot({ path: path.join(out, 'm9-plan.png') });
   });
   const state = await ctx.storageState();
   await srv.step('A finger sets a picture off as it touches it', async () => {
@@ -69,7 +73,7 @@ try {
   });
   await srv.step('With “reduce motion” on, nothing moves', async () => {
     const c = await browser.newContext({ storageState: state, viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }), p = await c.newPage(); await p.goto(new URL('/', page.url()).href);
-    const b = p.getByRole('button', { name: 'Open a file' }); await b.hover(); await p.waitForTimeout(120); assert.equal(await moving(b), 0); await c.close();
+    const b = p.getByRole('button', { name: 'Open a file' }); await point(p, b); await p.waitForTimeout(120); assert.equal(await b.evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length), 0); await c.close();
   });
   await srv.step('Nothing broke on the way', () => assert.deepEqual(errors, []));
 } finally { await browser.close(); srv.finish('m9-icons-results.json'); process.exit(); }

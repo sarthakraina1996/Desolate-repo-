@@ -147,7 +147,7 @@ export const PIC_NAMES = Object.keys(PICS);
 // A finger or pen that touches a tool sets its movement off too, once each time.
 if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse' && matchMedia('(hover: hover)').matches) return; // pointing at it was enough
     const b = e.target.closest?.('button, [role="button"], a');
     if (!b?.querySelector('.pic')) return;
     delete b.dataset.tapped; void b.offsetWidth; b.dataset.tapped = '';

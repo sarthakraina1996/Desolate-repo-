@@ -24,7 +24,7 @@ function collector() {
   const state = () => [location.pathname.replace(/[\w-]{16,}/g, ':id'), ...[...document.querySelectorAll('h1,h2,h3,[role=dialog],[aria-selected=true],[aria-expanded=true],button,input,select')].filter(shown).map((e) => `${e.tagName}${(e.getAttribute('aria-label') || (/^(BUTTON|H\d)$/.test(e.tagName) ? e.textContent : '') || '').replace(/\d+/g, '#').slice(0, 30)}${e.disabled ? '!' : ''}`)].join('|');
   document.addEventListener('DOMContentLoaded', () => new MutationObserver(() => { last = performance.now(); }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'aria-expanded', 'disabled', 'hidden'] }));
   setInterval(async () => {
-    if (busy || !document.body || performance.now() - last < 200 || document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity)) return;
+    if (busy || !document.body || performance.now() - last < 200 || document.getAnimations().some((a) => !a.animationName?.startsWith('pic-') && a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity)) return;
     const s = state();
     if (done.has(s)) return;
     busy = true; done.add(s);
