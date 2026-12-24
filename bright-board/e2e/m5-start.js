@@ -45,14 +45,16 @@ try {
         await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(150);
         const gap = await page.evaluate(() => {
           const r = (e) => e.getBoundingClientRect();
-          // BR and the three cards beside it: the least room between any two, and to the edges of the board.
-          const at = [document.querySelector('.launcher'), ...document.querySelectorAll('.dock-card')].map(r), s = r(document.querySelector('.stage'));
+          // BR and the bar of tools: the least room between them, and to the edges of the board.
+          const at = [document.querySelector('.launcher'), document.querySelector('.dock')].map(r), s = r(document.querySelector('.stage'));
           let least = Infinity;
           at.forEach((a, i) => {
             least = Math.min(least, a.left - s.left, s.right - a.right, s.bottom - a.bottom);
             for (const b of at.slice(i + 1)) least = Math.min(least, Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom));
           });
-          return least;
+          // In the middle, or as near to it as BR lets it; never from one side to the other.
+          const d = at[1], off = Math.abs((d.left + d.right) / 2 - (s.left + s.right) / 2), wide = d.width / s.width;
+          return off > 60 || (s.width > 1500 && wide > 0.85) ? -Math.round(off) - 1000 : least;
         });
         if (gap < 6) bad.push(`${width}${panel ? ' with panel' : ''}: ${Math.round(gap)}`);
       }
