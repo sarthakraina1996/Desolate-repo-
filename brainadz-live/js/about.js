@@ -2,7 +2,7 @@
 import { PhotoScene } from './photo.js';
 import { SCENES } from './scenes.js';
 import { Feed, font } from './content.js';
-import { calm } from './stage.js';
+import { calm, clamp, damp } from './stage.js';
 import { $, el } from './ui.js';
 
 const STAGES = [
@@ -27,11 +27,17 @@ const NAMES = { menu: '3 wall displays, 43″', floor: 'Floor standee, 55″', a
 function journey() {
   const box = $('howbox');
   const list = $('stages');
+  const sec = $('project');
+  const pin = sec.querySelector('.hpin');
+  const now = $('hnow');
   const S = SCENES.cafeday;
   let at = 0;
   let since = 0;
   let scene = null;
   let used = false;
+  // the section holds still while the page scrolls through the stages; very low windows keep the plain version
+  let held = false;
+  let part = 0; // how far the scroll is through the current stage, 0 to 1
 
   /* what each screen shows at each stage */
   const screen = (id, i) => {
@@ -43,19 +49,19 @@ function journey() {
     return {
       canvas,
       draw(t) {
-        const s = t - since;
+        const s = held ? part * 4 : t - since;
         c.setTransform(1, 0, 0, 1, 0, 0);
         c.fillStyle = '#0b0d13';
         c.fillRect(0, 0, 405, 720);
         if (at === 5) {
           live.draw(t);
-          c.globalAlpha = calm ? 1 : Math.min(1, Math.max(0, (s - 0.25 - i * 0.16) * 3));
+          c.globalAlpha = calm && !held ? 1 : Math.min(1, Math.max(0, (s - 0.25 - i * 0.16) * 3));
           c.drawImage(live.canvas, 0, 0);
           c.globalAlpha = 1;
           return;
         }
         if (at === 3) {
-          const k = calm ? 1 : Math.min(1, Math.max(0, (s - 0.6 - i * 0.22) / 1.2));
+          const k = calm && !held ? 1 : Math.min(1, Math.max(0, (s - 0.6 - i * 0.22) / 1.2));
           c.fillStyle = '#fff';
           c.textAlign = 'center';
           font(c, 50, 550);
@@ -77,7 +83,7 @@ function journey() {
           c.beginPath();
           c.arc(202, 260, 170, 0, 7);
           c.stroke();
-          const ok = calm || s > 0.8 + i * 0.25;
+          const ok = (calm && !held) || s > 0.8 + i * 0.25;
           c.lineWidth = 26;
           c.lineCap = c.lineJoin = 'round';
           c.strokeStyle = ok ? '#3ccb8b' : '#ffffff30';
@@ -149,6 +155,22 @@ function journey() {
   ];
 
   const layer = el('div', { className: 'marks' });
+  // a note near the side of a cropped picture moves in until all of it can be read; one that would cover another stays away
+  function keepIn() {
+    const b = box.getBoundingClientRect();
+    const kept = [];
+    [...layer.querySelectorAll('.mk')].sort((x, y) => x.classList.contains('more') - y.classList.contains('more')).forEach((m) => {
+      m.style.marginLeft = m.style.visibility = '';
+      let r = m.getBoundingClientRect();
+      if (!r.width) return;
+      if (!m.classList.contains('dim')) {
+        m.style.marginLeft = Math.round(Math.max(0, b.left + 12 - r.left) + Math.min(0, b.right - 12 - r.right)) + 'px';
+        r = m.getBoundingClientRect();
+      }
+      if (kept.some((k) => Math.min(k.right, r.right) > Math.max(k.left, r.left) && Math.min(k.bottom, r.bottom) > Math.max(k.top, r.top))) m.style.visibility = 'hidden';
+      else kept.push(r);
+    });
+  }
   function show(i, by) {
     at = i;
     since = scene ? scene.t : 0;
@@ -159,9 +181,10 @@ function journey() {
       li.classList.toggle('done', j < i);
       li.lastChild.inert = j !== i;
     });
+    now.replaceChildren(el('h3', { textContent: STAGES[i][0] }), el('p', { textContent: STAGES[i][1] }));
     layer.replaceChildren(...marks[i]());
     layer.classList.remove('in');
-    void layer.offsetWidth;
+    keepIn();
     layer.classList.add('in');
     if (scene) {
       scene.dirty = 60;
@@ -169,24 +192,71 @@ function journey() {
     }
   }
   STAGES.forEach(([name, say], i) => {
-    list.append(el('li', {}, el('button', { type: 'button', onclick: () => show(i, true) }, el('i', { textContent: i + 1 }), name), el('div', {}, el('p', { textContent: say }))));
+    list.append(el('li', {}, el('button', { type: 'button', onclick: () => (held ? scrollTo({ top: scrollY + sec.getBoundingClientRect().top - rest + ((i + 0.8) / 6) * run, behavior: calm ? 'auto' : 'smooth' }) : show(i, true)) }, el('i', { textContent: i + 1 }), el('span', { textContent: name })), el('div', {}, el('p', { textContent: say }))));
   });
   show(0);
+
+  /* scrolling moves the café along */
+  let rest = 0; // where the held part sits under the top bar
+  let run = 1; // the distance scrolled while it is held
+  let at6 = 0;
+  let seen = false;
+  const measure = () => {
+    const c = getComputedStyle(pin);
+    held = c.position === 'sticky';
+    rest = parseFloat(c.top) || 0;
+    run = Math.max(1, sec.offsetHeight - pin.offsetHeight);
+    sec.classList.toggle('held', held);
+  };
+  const goal = () => clamp((rest - sec.getBoundingClientRect().top) / run) * 6;
+  const apply = () => {
+    const i = Math.min(5, Math.floor(at6));
+    part = at6 - i;
+    if (i !== at) show(i);
+    sec.style.setProperty('--part', part.toFixed(3));
+    sec.style.setProperty('--near', (1.05 - at6 / 120).toFixed(4));
+    layer.querySelectorAll('.checks li').forEach((li, j) => li.classList.toggle('ok', part > 0.12 + j * 0.17));
+    if (scene) scene.dirty = 14;
+  };
+  let last = 0;
+  const loop = (t) => {
+    if (!seen || !held) return;
+    const g = goal();
+    if (Math.abs(g - at6) > 0.0005) {
+      at6 = calm || Math.abs(g - at6) < 0.004 ? g : at6 + (g - at6) * damp(Math.min(0.05, (t - last) / 1000), 9);
+      apply();
+    }
+    last = t;
+    requestAnimationFrame(loop);
+  };
+  new ResizeObserver(measure).observe(sec);
+  new IntersectionObserver((es) => {
+    const v = es[es.length - 1].isIntersecting;
+    if (v && !seen) {
+      seen = true;
+      measure();
+      if (held) (at6 = goal()), apply();
+      requestAnimationFrame(loop);
+    }
+    seen = v;
+  }, { rootMargin: '100px' }).observe(sec);
 
   new IntersectionObserver((es, o) => {
     if (!es.some((e) => e.isIntersecting)) return;
     o.disconnect();
     scene = new PhotoScene(box, { scene: S, images: ['img/rooms/cafeempty.webp', 'img/rooms/cafeday.webp'], feeds: Object.fromEntries(ids.map((id, i) => [id, screen(id, i)])), focus: (r) => [0.545, r < 1.3 ? 0.42 : 0.46] });
     scene.layer.append(layer);
+    scene.onplace = keepIn;
     show(at);
+    if (held) apply();
   }, { rootMargin: '900px' }).observe(box);
 
-  // it goes through once on its own, until someone picks a stage
+  // without the scroll it goes through once on its own, until someone picks a stage
   if (!calm) {
     let timer = 0;
     new IntersectionObserver((es) => {
       clearInterval(timer);
-      if (es[es.length - 1].isIntersecting && !used) timer = setInterval(() => (used || at === 5 ? clearInterval(timer) : show(at + 1)), 4200);
+      if (es[es.length - 1].isIntersecting && !used && !held) timer = setInterval(() => (used || at === 5 ? clearInterval(timer) : show(at + 1)), 4200);
     }, { threshold: 0.6 }).observe(box);
   }
   return { show };

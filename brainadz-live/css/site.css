@@ -254,7 +254,7 @@ summary::after{content:"";width:8px;height:8px;border:solid;border-width:0 1.5px
 .checks li{display:flex;gap:10px;align-items:center}.checks li::before{content:"";flex:none;width:7px;height:13px;margin:0 4px 4px;border:solid #1b8a55;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
 @media(prefers-reduced-motion:no-preference){
   .marks.in>*{animation:mk .5s both}.marks.in>:nth-child(2){animation-delay:.12s}.marks.in>:nth-child(3){animation-delay:.24s}.marks.in>:nth-child(4){animation-delay:.36s}.marks.in>:nth-child(n+5){animation-delay:.48s}
-  .marks.in .checks li{animation:mk .4s both .9s}.marks.in .checks li:nth-child(2){animation-delay:1.4s}.marks.in .checks li:nth-child(3){animation-delay:1.9s}.marks.in .checks li:nth-child(4){animation-delay:2.4s}
+  .how:not(.held) .marks.in .checks li{animation:mk .4s both .9s}.how:not(.held) .marks.in .checks li:nth-child(2){animation-delay:1.4s}.how:not(.held) .marks.in .checks li:nth-child(3){animation-delay:1.9s}.how:not(.held) .marks.in .checks li:nth-child(4){animation-delay:2.4s}
 }
 @keyframes mk{from{opacity:0}}
 .wgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,3vw,48px);margin-top:32px;align-items:center}

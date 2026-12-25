@@ -19,12 +19,43 @@
 .cards3 img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:50% 40%}.cards3 a:nth-child(2) img{object-position:0 0}
 .cards3 h3{padding:20px 22px 0;font-size:25px}.cards3 p{padding:8px 22px 24px;color:var(--soft)}
 #p-about .how{margin-top:0;border-top:0;background:#fff}
-.values{padding-block:clamp(56px,7vw,110px)}#p-about .how{padding-bottom:0}
+.values{padding-block:clamp(56px,7vw,110px)}
 .values dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px clamp(24px,4vw,60px);margin-top:30px}
 .values dl div{border-top:2px solid var(--navy);padding-top:16px}.values dt{font-size:20px;font-weight:550;letter-spacing:-.02em}.values dd{margin-top:6px;color:var(--soft)}
 .after{background:var(--navy);color:#fff;padding-block:clamp(56px,6vw,96px)}.after .helps p{color:#d9e0f5}.after h3{font-size:23px}
 #p-about .team,#p-about .where{padding-top:clamp(56px,7vw,110px)}#p-about .where{padding-bottom:clamp(56px,7vw,110px)}
 .cta{background:#0f1a3d;color:#fff;padding-block:clamp(48px,5vw,84px);border-bottom:1px solid #ffffff26}.cta p{margin-top:12px;font-size:19px;color:#d5dbea}
+
+/* six stages: the café stays in view while the page scrolls through them */
+.hnow{display:none}
+.how .howbox .ps{transform:scale(var(--near,1))}
+.stages li{position:relative}
+.held .checks li{opacity:.3;transition:opacity .3s}.held .checks li.ok{opacity:1}
+@media(min-height:540px){
+  #p-about .how{padding-block:0;height:calc(100vh + 330vh);height:calc(100svh + 330svh)}
+  .hpin{position:sticky;top:72px;height:calc(100vh - 72px);height:calc(100svh - 72px);display:flex;flex-direction:column;justify-content:center;padding-block:20px}
+  .hpin .hgrid{width:100%;margin-top:clamp(16px,3vh,34px)}
+  .hpin .howbox{width:min(100%,calc((100svh - 272px)*1.6));justify-self:end}
+  .stages li::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--navy);transform:scaleX(0);transform-origin:0 50%}
+  .stages li:has([aria-expanded=true])::after{transform:scaleX(var(--part,0))}
+}
+@media(min-height:540px) and (max-height:760px) and (min-width:901px){.stages button{min-height:46px;font-size:17px}.stages i{width:30px;height:30px}.stages p{font-size:16px;line-height:1.4}.stages p::after{height:12px}.hpin h2{font-size:34px}.hpin .howbox{width:min(100%,calc((100svh - 218px)*1.6))}}
+@media(min-height:540px) and (max-width:900px){
+  .hpin{padding-block:14px 18px}
+  .hpin .head{gap:6px}.hpin .head p{font-size:16px;line-height:1.4}
+  .hpin .hgrid{display:flex;flex-direction:column;gap:0;flex:0 1 auto;min-height:0}
+  .hpin .howbox{order:0;width:100%;aspect-ratio:auto;flex:1 1 520px;min-height:180px;max-height:min(calc((100vw - 40px)*.95),520px)}
+  .hpin .stages{order:1;display:flex;gap:8px;width:100%;margin-top:12px}
+  .hpin .stages li{flex:1;border:0;padding-bottom:7px}.hpin .stages li>div{display:none}
+  .hpin .stages li::after{bottom:0;height:4px;border-radius:2px}
+  .hpin .stages li::before{content:"";position:absolute;inset:auto 0 0;height:4px;border-radius:2px;background:#d9deea}
+  .hpin .stages li.done::after{transform:none}
+  .hpin .stages button{justify-content:center;min-height:44px;padding:4px 0}.hpin .stages button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .hpin .stages i{width:32px;height:32px}
+  .hpin .checks{top:auto;bottom:10px;transform:translateX(-50%)}
+  .hnow{order:2;display:block;margin-top:14px;min-height:7.6em}.hnow h3{font-size:22px;font-weight:500}.hnow p{margin-top:5px;color:var(--soft);line-height:1.45}
+}
+@media(min-height:540px) and (max-width:900px) and (max-height:740px){.hpin .head p{display:none}.hpin .hgrid{margin-top:12px}.hpin .checks{padding:9px 14px;gap:3px;font-size:14px}}
 
 /* guides */
 .ghero{padding-bottom:clamp(40px,4.5vw,72px)}.ghero p{margin-top:16px;font-size:19px;color:#d5dbea}
