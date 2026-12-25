@@ -377,9 +377,10 @@ export class MeetApp extends App {
   }
   /* ---------- guided steps, for the buttons under the picture ---------- */
   // draws a stroke the way a hand would; done() runs once it is finished
-  hand(path, secs, col, done) {
+  hand(path, secs, col, done, home) {
     let from = null;
     const s = this.pin({ col, p: [path[0]] });
+    if (home) Object.assign(s, { spot: 3, from: home });
     const page = this.at;
     this.ink[page].push(s);
     this.play = (t) => {
@@ -395,6 +396,7 @@ export class MeetApp extends App {
   write() {
     this.go('report');
     const [x, y, w] = this.bars[2];
+    const home = this.spots[2];
     const cx = x + w / 2;
     const cy = y + 40;
     const loop = Array.from({ length: 46 }, (_, i) => {
@@ -420,9 +422,9 @@ export class MeetApp extends App {
     this.ink.report = [];
     this.hand(loop, 0.9, red, (s) => {
       this.tidy(s);
-      const next = (i) => i < word.length && this.hand(word[i], 0.22, red, () => next(i + 1));
+      const next = (i) => i < word.length && this.hand(word[i], 0.22, red, () => next(i + 1), home);
       next(0);
-    });
+    }, home);
   }
   change() {
     this.go('report');
