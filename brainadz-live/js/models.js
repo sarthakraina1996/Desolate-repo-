@@ -1082,7 +1082,7 @@ export function cabinet({ w, h, cols, rows, face, outdoor = false, reach = 1, ma
     }
   parts.push({ key: 'lamps', name: outdoor ? 'LED modules with sun louvres' : 'LED modules', note: outdoor ? 'Each dot holds a red, a green and a blue LED. Small hoods above the lamps keep the sun off and the rain out.' : 'Each dot holds a red, a green and a blue LED, set in a matt black mask for contrast.', obj: mask, dir: [0, 0, 0.62 * reach] });
   parts.push({ key: 'ics', name: 'Driver ICs', note: 'Chips on the back of each module switch every LED thousands of times a second. Power-saving ICs cut the electricity bill.', obj: pcbs, dir: [0, 0, 0.42 * reach] });
-  parts.push({ key: 'kit', name: outdoor ? 'Magnets and rubber seal' : 'Magnetic frame', note: outdoor ? 'A rubber gasket seals every module against water and dust.' : 'Magnets hold each module, so one can be swapped from the front in a minute.', obj: drv, dir: [0, 0, 0.24 * reach] });
+  parts.push({ key: 'kit', name: outdoor ? 'Magnets and rubber seal' : 'Magnetic frame', note: outdoor ? 'A rubber gasket seals every module against water and dust, for the IP65 rating.' : 'Magnets hold each module, so one can be swapped from the front in a minute.', obj: drv, dir: [0, 0, 0.24 * reach] });
   const fr = add(root, new T.Group(), 0, 0, 0);
   fr.add(plate(w, h, D * 0.8, 0.004, outdoor ? M.steel : M.silver, [w * 0.93, h * 0.92]));
   add(fr, box(w * 0.94, 0.022, D * 0.3, M.steel), 0, 0, 0);

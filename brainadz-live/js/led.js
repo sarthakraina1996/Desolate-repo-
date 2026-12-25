@@ -315,7 +315,7 @@ export function led() {
     $('cabnotes').hidden = !cabv;
     $('ledtitle').textContent = cabv ? `Inside an ${out ? 'outdoor' : 'indoor'} LED cabinet` : 'How close will people stand?';
     $('ledsay').textContent = cabv
-      ? `Every LED wall is made of cabinets like this one, and a video processor feeds them all. ${out ? 'Outdoor cabinets resist sun, dust and rain. ' : ''}Drag to turn it.`
+      ? `Every LED wall is made of cabinets like this one, and a video processor feeds them all. ${out ? 'Outdoor cabinets are IP65 and resist sun, dust and rain. ' : ''}Drag to turn it.`
       : 'P2.5 means the dots are 2.5 mm apart, and the picture looks right from about 2.5 metres. Come closer than that and it breaks into dots. Compare two walls and walk in.';
     $('wxsay').textContent = { sun: 'Bright enough to read in full sun, up to 6,000 nits.', night: 'Turns down at night, so it is easy on the eyes.', rain: 'Rain resistant. The picture keeps playing in a downpour.', dust: 'Dust resistant, for dry and windy streets.' }[S.wx];
     $('ledfar').textContent = out ? 'Across the street' : 'Back of the room';

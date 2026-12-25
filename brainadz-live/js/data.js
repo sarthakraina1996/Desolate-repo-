@@ -71,7 +71,7 @@ export const PRODUCTS = [
     id: 'led', name: 'LED display', model: null, full: 'Commercial LED Displays & Screens',
     say: 'One picture with no lines in it, at any size. Made from LED cabinets that lock together, for boardrooms, stages and streets.',
     sizes: [108, 120, 135, 138, 150, 162, 165], size: 138, touch: [false], feed: 'wave', wide: true, pitch: 2,
-    specs: [['Contrast', 'Up to 8,000:1'], ['Brightness', '800 to 6,000 nits'], ['Colour', 'Up to 16-bit processing'], ['4K UHD', 'Available at 135″ and 162″'], ['Power', 'High-efficiency supplies and power-saving ICs'], ['Used in', 'Retail, boardrooms, studios, events, BFSI, education']],
+    specs: [['Contrast', 'Up to 8,000:1'], ['Brightness', '800 to 6,000 nits'], ['Outdoor units', 'IP65, resist sun, dust and rain'], ['Colour', 'Up to 16-bit processing'], ['4K UHD', 'Available at 135″ and 162″'], ['Power', 'High-efficiency supplies and power-saving ICs'], ['Used in', 'Retail, boardrooms, studios, events, BFSI, education']],
   },
 ];
 export const byId = (id) => PRODUCTS.find((p) => p.id === id);

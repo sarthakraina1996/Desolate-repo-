@@ -32,12 +32,12 @@ function plan({ place, job, far, many }) {
     r.soft = ['Wayezy indoor navigation', 'software.html#wayezy'];
   } else if (job === 'big') {
     r.id = place === 'office' && far !== 'far' ? 'lfd' : 'led';
-    if (out) r.size = far === 'far' ? 'P5 or P6 outdoor cabinets' : 'P4 outdoor cabinets';
+    if (out) r.size = far === 'far' ? 'P5 or P6 outdoor cabinets, IP65' : 'P4 outdoor cabinets, IP65';
     else r.size = r.id === 'lfd' ? '4 or more screens of 43″ or 55″' : { near: 'P1.5 or P1.8', mid: 'P2 or P2.5', far: 'P4' }[far] + ' indoor cabinets';
     r.touch = 'Non-touch, played from a computer or the cloud';
   } else if (out) {
     r.id = 'led';
-    r.size = far === 'far' ? 'P5 or P6 outdoor cabinets' : 'P4 outdoor cabinets';
+    r.size = far === 'far' ? 'P5 or P6 outdoor cabinets, IP65' : 'P4 outdoor cabinets, IP65';
     r.touch = 'Non-touch, played from the cloud';
   } else {
     r.id = { food: 'wall', hall: 'aframe', office: 'floor', school: 'wall', care: 'wall', shop: 'floor' }[place];
