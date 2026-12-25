@@ -26,9 +26,11 @@ import { software } from './js/software.js';
 import { services } from './js/services.js';
 import { about } from './js/about.js';
 import { guides } from './js/guides.js';
+import { policy } from './js/policy.js';
 import { enquire } from './js/ui.js';
-const NAMES = { 'index.html': ['home', document.title], 'software.html': ['soft', 'Software | BrainADZ Live'], 'about.html': ['p-about', 'About us | BrainADZ Live'], 'guides.html': ['p-guides', 'Blog and buying guides | BrainADZ Live'] };
+const NAMES = { 'index.html': ['home', document.title], 'software.html': ['soft', 'Software | BrainADZ Live'], 'about.html': ['p-about', 'About us | BrainADZ Live'], 'guides.html': ['p-guides', 'Blog and buying guides | BrainADZ Live'], 'privacy-policy.html': ['p-privacy', 'Privacy Policy | BrainADZ Live'], 'terms-and-conditions.html': ['p-terms', 'Terms & Conditions | BrainADZ Live'], 'return-policy.html': ['p-returns', 'Return Policy | BrainADZ Live'] };
 const START = { soft: () => { software(); list = services(); }, 'p-about': about, 'p-guides': guides };
+for (const id of ['p-privacy', 'p-terms', 'p-returns']) START[id] = () => policy(id);
 let list = null;
 let at = 'index.html';
 const box = (file) => document.getElementById(NAMES[file][0]);
@@ -64,7 +66,7 @@ let code = js.outputFiles[0].text;
 code = code.replace(/`img\/[^`]*`|"(?:\.\.\/)?img\/[^"]*"/g, (m) => `__f[${m}]`);
 const css = ['site', 'software', 'pages'].map((f) => readFileSync(join(root, `css/${f}.css`), 'utf8')).join('\n').replace(/url\((['"]?)\.\.\/([^)'"]+)\1\)/g, (m, q, p) => `url(${files[p] || p})`);
 let html = readFileSync(join(root, 'index.html'), 'utf8');
-const more = [['software.html', 'soft'], ['about.html', 'p-about'], ['guides.html', 'p-guides']].map(([f, id]) =>
+const more = [['software.html', 'soft'], ['about.html', 'p-about'], ['guides.html', 'p-guides'], ['privacy-policy.html', 'p-privacy'], ['terms-and-conditions.html', 'p-terms'], ['return-policy.html', 'p-returns']].map(([f, id]) =>
   readFileSync(join(root, f), 'utf8').match(new RegExp(`<main id="${id}">[\\s\\S]*?</main>`))[0].replace('>', ' hidden>'));
 html = html.replace('<main>', '<main id="home">').replace('</main>', () => '</main>\n' + more.join('\n'));
 html = html

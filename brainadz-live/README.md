@@ -2,7 +2,7 @@
 
 The interactive version of the brainadzlive.com home page: same menu, wording, colours and product names, with live displays built in. No build step and no outside services: upload this folder to any web host.
 
-- `index.html`: the home page. `software.html`: the software page. `about.html`: About us. `guides.html`: the Blog, six short buying guides. `css/site.css`: the styling, `css/software.css` and `css/pages.css`: extra styling for the other pages. The top bar and footer are repeated in all four pages: change them together.
+- `index.html`: the home page. `software.html`: the software page. `about.html`: About us. `guides.html`: the Blog, six short buying guides. `privacy-policy.html`, `terms-and-conditions.html`, `return-policy.html`: the policies. `css/site.css`: the styling, `css/software.css` and `css/pages.css`: extra styling for the other pages. The top bar and footer are repeated in all seven pages: change them together.
 - `js/data.js`: products, specifications, industries, software and clients. **Start here to change facts.**
 - `js/content.js`: the artwork that plays on every screen. `js/apps.js`: the touch apps (ordering, showroom, wayfinding, Bright Board). `js/meet.js`: the meeting screen on the digital board.
 - `js/models.js`: the 3D displays and their inside parts.
@@ -13,7 +13,7 @@ The interactive version of the brainadzlive.com home page: same menu, wording, c
 - `js/rooms.js`: the "Which standee fits your space" section. `js/photo.js`: puts live screens into the rendered rooms. `js/scenes.js`: where the screens sit in each picture.
 - `js/ui.js`: the B remote and the enquiry form, which opens WhatsApp or email with the list filled in.
 - `img/rooms/`: store, restaurant, reception, event, charging and menu board pictures are frames from the videos and pictures on brainadzlive.com. `img/soft/`: our own software with sample names. The café, meeting room, classroom, hall, reception desk, A-frame, table, size line-up and `img/food/` are rendered in Blender from the same 3D models, with CC0 furniture and textures from Poly Haven. `img/ads/`: pictures for the sample adverts, from brainadzlive.com and BrainADZ Live's own product picture. `img/soft/board-*` are Bright Board screens with a sample lesson written on them. `img/team/`, `img/board/` (screens of the Bright Board app), `img/products/` and `img/about.webp` are from brainadzlive.com.
-- Privacy Policy, Terms & Conditions and Return Policy link to the pages already on brainadzlive.com: keep those pages when this site goes live.
+- The three policies carry the wording of brainadzlive.com unchanged; only links were added. The file names match the old addresses (`/privacy-policy` and so on), so ask the web host to serve pages without `.html` and old links keep working. `js/policy.js`: the list beside the text.
 
 Run it locally from this folder, then open http://localhost:8000:
 
