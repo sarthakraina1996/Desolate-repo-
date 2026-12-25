@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BrainADZ Exhibits | Exhibition stalls, from design to reality</title>
+<meta name="claude:search" content="Website for BrainADZ Exhibits, an exhibition stall design and fabrication company with offices in New Delhi and Mumbai. Scroll through a 3D stall being planned, designed, cut, trial-built, transported and installed, plan your own stall in 3D, and compare a real design with the finished stand. Search 512 real stalls by size, show and city, then send an enquiry.">
+<meta name="description" content="Exhibition stall design and fabrication. See how a stall goes from a drawing to the show floor, plan your own in 3D, and browse 512 real stalls by size.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/icon.webp">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#planner">Skip to the stall planner</a>
+<header id="bartop">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="BrainADZ Exhibits, back to the start"><img src="img/logo-ex.webp" alt="BrainADZ Exhibits" width="800" height="369"></a>
+    <button type="button" id="burger" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i></i><i></i></button>
+    <nav id="nav" aria-label="Main">
+      <a href="#top" id="toprocess">Our process</a>
+      <a href="#planner">Plan your stall</a>
+      <a href="#projects">Projects</a>
+      <a href="#services">Services</a>
+      <a href="#clients">Clients</a>
+      <a href="#faq">FAQ</a>
+      <a class="phone" href="tel:+918882351644">+91 88823 51644</a>
+      <a class="btn" href="#enquire">Enquire now</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section id="top" class="story" aria-label="How we make a stall">
+  <div class="pin">
+    <canvas id="c-story" aria-hidden="true"></canvas>
+    <div id="tags" aria-hidden="true"></div>
+    <div id="lobby">
+      <div id="shot">
+        <div class="pic" id="pic"><img src="img/hero-real.webp" alt="A finished exhibition stall in a hall, with your name on the header" width="2560" height="1440" fetchpriority="high"><div id="tint"></div><canvas id="nreal"></canvas></div>
+        <div id="paper"><div class="pic"><img src="img/hero-line.webp" alt="" width="2560" height="1440"><canvas id="ndraw"></canvas></div></div>
+        <div id="cut" role="slider" tabindex="0" aria-label="Drag between the drawing and the finished stall" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65"><i></i><b>Drawing</b><b>Built</b></div>
+      </div>
+    </div>
+    <div id="hero">
+      <h1>Exhibition stalls, from design to reality</h1>
+      <p>We design your stall, build it in our own factories and put it up at your show. Drag the line to see the drawing become the stand.</p>
+      <form>
+        <label for="hbrand">Put your name on it</label>
+        <input id="hbrand" type="text" maxlength="22" placeholder="Your brand name" autocomplete="organization">
+        <div class="dots" id="hdots" role="group" aria-label="Brand colour"></div>
+      </form>
+      <div class="acts"><a class="btn" href="#caps" id="start">See how it is made</a><a class="btn line" href="#planner">Plan your stall</a></div>
+    </div>
+    <div id="caps">
+      <div data-step="brief" data-name="Your brief"><h2>It starts with an empty plot</h2><p>Tell us the show, the size and which sides face an aisle. We study the venue, your products and what you want visitors to do.</p><p class="you"><b>From you</b> Show name, plot size, logo and a list of products.</p></div>
+      <div data-step="plan" data-name="Floor plan"><h2>Then a floor plan</h2><p>Where people walk in, where they meet your team, where products stand. The layout is settled before anything else.</p><p class="you"><b>From you</b> A yes to the layout, or your changes.</p></div>
+      <div data-step="design" data-name="3D design"><h2>See it in 3D first</h2><p>You look at the stall from every side, in your colour and with your name, before any wood is cut. Changes are easy here.</p><form class="mini"><input id="sbrand" type="text" maxlength="22" placeholder="Your brand name" aria-label="Brand name"><div class="dots" id="sdots" role="group" aria-label="Brand colour"></div></form><button type="button" class="btn" id="approve">Approve this design</button></div>
+      <div data-step="cost" data-name="Costing"><h2>Every part is counted</h2><p>The quote follows the approved design, part by part. This is the list for the 9 × 6 metre stall you are looking at.</p><dl id="bill"></dl></div>
+      <div data-step="cut" data-name="Cutting"><h2>Cut in our own factories</h2><p>Routers and laser cutters cut the panels and your letters. Wood, metal, paint and print stay in-house, in Delhi and Mumbai.</p></div>
+      <div data-step="trial" data-name="Trial build"><h2>Built once before the show</h2><p>The whole stall goes up at the factory first. We fit it, paint it and check it, and you can see it before it travels.</p><p class="you"><b>From you</b> A last look before it is packed.</p></div>
+      <div data-step="move" data-name="Transport"><h2>Packed flat, on our trucks</h2><p>The stall comes apart into marked crates. Our own trucks take it from the factory to the venue.</p></div>
+      <div data-step="install" data-name="Installation"><h2>Put up at the venue</h2><p>Platform, frame, panels, header, graphics, lights, furniture. A project manager stays on site until it is handed over.</p></div>
+      <div data-step="show" data-name="Show day"><h2>The stall you approved</h2><p>Lights on, doors open. It matches the drawing.</p><blockquote>“It was exactly same as what we got on paper.”<cite>Karan Shah, Triveni Engineering &amp; Industries</cite></blockquote></div>
+      <div data-step="after" data-name="After the show"><h2>Then it comes back</h2><p>We take the stall down. Up to 80% of a structure can be used again. The rest is recycled, stored or repurposed.</p><a class="btn" href="#planner">Plan your own stall</a></div>
+    </div>
+    <ol id="ticks" aria-label="Steps"></ol>
+    <div id="stamp" aria-hidden="true">Approved</div>
+    <div id="bar" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="wrap match" id="match">
+  <div class="head"><h2>One stand, on screen and on the ground</h2><p>Tadano Cranes at bauma CONEXPO INDIA 2026, New Delhi, 468 m². Pick a detail and find it in both pictures.</p></div>
+  <div class="pair">
+    <figure><div class="hold" id="mdraw"><img src="img/tadano-design.webp" alt="Our 3D design for the Tadano Cranes stand" width="1400" height="788" loading="lazy"></div><figcaption>The 3D design</figcaption></figure>
+    <figure><div class="hold" id="mreal"><img src="img/tadano-built.webp" alt="The finished Tadano Cranes stand at the show" width="1200" height="675" loading="lazy"></div><figcaption>The finished stand, photographed at the show</figcaption></figure>
+  </div>
+  <div class="chips" id="mlist" role="group" aria-label="Details to find"></div>
+</section>
+
+<section class="band" id="planner">
+  <div class="wrap">
+    <div class="head"><h2>Plan your own stall</h2><p>Set the size and the open sides, choose what goes inside, and look at it from any angle. Send us the result as your brief.</p></div>
+    <div class="plan">
+      <div class="view" id="pview">
+        <canvas id="c-plan" aria-label="3D view of your stall. Drag to turn it."></canvas>
+        <div class="seg over" id="plook" role="group" aria-label="View"><button type="button" data-v="0">Drawing</button><button type="button" data-v="1">Half</button><button type="button" data-v="2">Built</button></div>
+        <p class="hint">Drag to turn</p>
+      </div>
+      <form class="ctl" id="pform">
+        <div class="area"><b id="parea">54 m²</b><span id="psides">3 sides open</span></div>
+        <label class="rng">Width <output id="pwo">9 m</output><input type="range" id="pw" min="3" max="20" step="1" value="9"></label>
+        <label class="rng">Depth <output id="pdo">6 m</output><input type="range" id="pd" min="3" max="15" step="1" value="6"></label>
+        <fieldset><legend>Open sides</legend><div class="seg" id="popen"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></div></fieldset>
+        <fieldset><legend>Type of stall</legend><div class="seg" id="pkind"><button type="button" data-v="custom">Custom</button><button type="button" data-v="double">Double-decker</button><button type="button" data-v="pavilion">Pavilion</button></div></fieldset>
+        <fieldset id="pinside"><legend>Inside</legend><div class="ticksrow"><label><input type="checkbox" id="proom" checked> Meeting room</label><label><input type="checkbox" id="pled" checked> LED wall</label><label><input type="checkbox" id="pprod" checked> Product plinths</label><label><input type="checkbox" id="pseat" checked> Seating</label></div></fieldset>
+        <label class="fld">Name on the header<input id="pbrand" type="text" maxlength="22" placeholder="Your brand name"></label>
+        <div class="dots" id="pdots" role="group" aria-label="Brand colour"></div>
+        <button type="button" class="btn" id="psend">Ask for this stall</button>
+        <p class="fine" id="pnote" role="status"></p>
+      </form>
+    </div>
+    <div class="near"><h3 id="nearh">Real stalls close to this size</h3><div class="cards three" id="nearbox"></div></div>
+  </div>
+</section>
+
+<section class="wrap projects" id="projects">
+  <div class="head"><h2>What does your size look like?</h2><p>The columns count 512 stalls we built between 2022 and 2026. Slide to your plot size to see real ones, or filter by show and city.</p></div>
+  <div class="ruler">
+    <canvas id="c-dots" aria-hidden="true"></canvas>
+    <input type="range" id="size" min="0" max="1000" value="400" aria-label="Stall size in square metres">
+    <div class="scale" id="scale" aria-hidden="true"></div>
+  </div>
+  <div class="filters">
+    <p id="found" role="status"></p>
+    <label>Show <select id="fshow"><option value="">All shows</option></select></label>
+    <label>City <select id="fcity"><option value="">All cities</option></select></label>
+  </div>
+  <div class="cards" id="grid"></div>
+  <div class="acts mid"><button type="button" class="btn line" id="more">Show more</button><a class="link" href="https://brainadzexhibits.com/photo-gallery/" target="_blank" rel="noopener">All photos on the current website</a></div>
+</section>
+
+<section class="band" id="services">
+  <div class="wrap">
+    <div class="head"><h2>What we do</h2><p>One team from the first drawing to the last crate. Nothing is passed on to another company.</p></div>
+    <div class="serv"><ul id="slist"></ul><figure class="spic"><img id="simg" alt="" width="900" height="600" loading="lazy"><figcaption id="scap"></figcaption></figure></div>
+  </div>
+</section>
+
+<section class="wrap figs2" id="about">
+  <div class="two">
+    <div>
+      <h2>Our own designers, factories and trucks</h2>
+      <p>BrainADZ Exhibits is a stall design and fabrication company with its head office in New Delhi, a branch in Mumbai and offices in Dubai, Germany, Poland, the USA and Thailand.</p>
+      <p>Architects, mechanical engineers and stall designers work next to the workshop: routers, laser cutters, panel saws, paint booths and large-format printers, in 40,000 m² of production and storage.</p>
+      <dl class="nums" id="nums"></dl>
+    </div>
+    <figure class="team"><img src="img/crew.webp" alt="Seven BrainADZ fitters in yellow vests inside a hall during installation" width="1448" height="1086" loading="lazy"><figcaption>Part of our installation crew, during a build</figcaption></figure>
+  </div>
+</section>
+
+<section class="green" id="after">
+  <div class="wrap two">
+    <div>
+      <h2>Most of it is used again</h2>
+      <p>A show is over in a few days. The stall does not have to be. We design it to come apart, travel and go up again.</p>
+      <ul class="bars" id="bars"></ul>
+      <p class="fine">Our own figures. Checks follow 28 internal points based on ISO 14001 and LEED.</p>
+    </div>
+    <figure class="award"><img src="img/award.webp" alt="Hands holding the Exhibition Excellence Awards trophy" width="800" height="1067" loading="lazy"><figcaption><b>Excellence in Stall Fabrication</b>First runner-up, Exhibition Excellence Awards 2025</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap cases" id="cases">
+  <div class="head"><h2>Four stalls and why they look that way</h2></div>
+  <div class="case"><div class="seg wrapseg" id="ctabs" role="tablist" aria-label="Case studies"></div><div class="cbody" id="cbody"></div></div>
+</section>
+
+<section class="band" id="clients">
+  <div class="wrap">
+    <div class="head"><h2>Who we have built for</h2><p>Some of the companies and governments whose stands we have built.</p></div>
+    <ul class="logos" id="logos"></ul>
+    <div class="said" id="said"></div>
+  </div>
+</section>
+
+<section class="wrap faq" id="faq">
+  <h2>Questions people ask</h2>
+  <div id="flist"></div>
+</section>
+
+<section class="enq" id="enquire">
+  <div class="wrap two top">
+    <div>
+      <h2>Tell us about your show</h2>
+      <p>Choose where it is and your message goes to the right person.</p>
+      <div class="seg wrapseg inv" id="region" role="group" aria-label="Where is the show?"></div>
+      <div class="person" id="person"></div>
+      <div class="offices"><h3>Offices</h3><ul id="offices"></ul></div>
+    </div>
+    <form id="eform">
+      <div id="elist" class="elist" hidden></div>
+      <div class="g2"><label class="fld">Your name<input id="ename" autocomplete="name"></label><label class="fld">Company<input id="ecomp" autocomplete="organization"></label></div>
+      <div class="g2"><label class="fld">Mobile<input id="ephone" type="tel" autocomplete="tel"></label><label class="fld">Business email<input id="email" type="email" autocomplete="email"></label></div>
+      <div class="g2"><label class="fld">Show name<input id="eshow"></label><label class="fld">First day of the show<input id="edate" type="date"></label></div>
+      <div class="g2"><label class="fld">Venue or city<input id="ecity"></label><label class="fld">Stall size<input id="esize" placeholder="For example 9 × 6 m"></label></div>
+      <label class="fld">What should the stall do for you?<textarea id="ebrief" rows="3"></textarea></label>
+      <p class="fine" id="edays" role="status"></p>
+      <div class="acts"><a class="btn wa" id="ewa" target="_blank" rel="noopener" href="https://wa.me/918882351644">Send on WhatsApp</a><a class="btn line" id="email2" href="mailto:sumit@brainadzexhibits.com">Send by email</a><button type="button" class="link" id="ecopy">Copy the message</button></div>
+      <p class="fine" id="esay" role="status">Nothing is sent until you press send in WhatsApp or your email.</p>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <img src="img/logo-white.webp" alt="BrainADZ Exhibits" width="800" height="369" loading="lazy">
+    <div><a href="#top">Our process</a><a href="#planner">Plan your stall</a><a href="#projects">Projects</a><a href="#services">Services</a></div>
+    <div><a href="#about">About us</a><a href="#cases">Case studies</a><a href="#clients">Clients</a><a href="#faq">FAQ</a></div>
+    <div><a href="https://brainadzexhibits.com/career/" target="_blank" rel="noopener">Career</a><a href="https://brainadzexhibits.com/press-release/" target="_blank" rel="noopener">Press</a><a href="https://brainadzexhibits.com/privacy/" target="_blank" rel="noopener">Privacy</a><a href="https://brainadzexhibits.com/terms-conditions/" target="_blank" rel="noopener">Terms</a></div>
+    <div><a href="tel:+918882351644">+91 88823 51644</a><a href="mailto:sumit@brainadzexhibits.com">sumit@brainadzexhibits.com</a><span class="soc"><a href="https://www.linkedin.com/company/brainadz-exhibits" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.instagram.com/brainadzexhibits" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/BrainAdzexhibits" target="_blank" rel="noopener">Facebook</a><a href="https://www.youtube.com/channel/UCGRFdyqEIdtgPm5Vq_cN0vg" target="_blank" rel="noopener">YouTube</a></span></div>
+    <p class="fine">Apex Square III, UGF, Plot 6, Pocket B-3, Sector 17, Dwarka, New Delhi 110075. Monday to Saturday, 9:00 to 18:00.</p>
+  </div>
+</footer>
+
+<button type="button" id="b" aria-expanded="false" aria-controls="remote" aria-label="Change the name and colour on every stall"><img src="img/br-white.webp" alt="" width="96" height="96"></button>
+<div id="remote" hidden>
+  <h2>Your name on every stall</h2>
+  <form><label class="fld">Brand name<input id="rbrand" type="text" maxlength="22" placeholder="Your brand name"></label><div class="dots" id="rdots" role="group" aria-label="Brand colour"></div></form>
+  <nav aria-label="Shortcuts"><a href="#planner">Planner</a><a href="#projects">Projects</a><a href="#enquire">Enquire</a></nav>
+</div>
+
+<dialog id="box" aria-label="Project photo"><button type="button" class="x" id="bclose" aria-label="Close">×</button><img id="bimg" alt="" width="1200" height="675"><div class="binfo"><div><h2 id="bt"></h2><p id="bm"></p></div><div class="acts"><button type="button" class="btn line" id="bprev">Previous</button><button type="button" class="btn line" id="bnext">Next</button><button type="button" class="btn" id="bask">Ask for one like this</button></div></div></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

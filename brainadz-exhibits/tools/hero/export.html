@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><script type=module>
+import {GLTFExporter} from './GLTFExporter.js';import * as T from '../../vendor/three.module.min.js';import {buildStall} from '../../js/stall.js';
+window.go=async(o,mute=true)=>{const s=buildStall({...o,colour:'#ffffff'});s.opt.brand='';s.setColour('#ffffff');
+ s.opt.colour='#8f8f8f';s.paint(1.2,true);
+ s.root.remove(s.part('letters').group);
+ const dead=[];s.root.traverse(m=>{if(m.isMesh&&(m.layers.mask===2||m.material.name==='glow'))dead.push(m)});dead.forEach(m=>m.removeFromParent());
+ s.root.traverse(m=>m.layers.set(0));
+ for(const m of Object.values(s.mats)){m.emissiveMap=m.emissiveMap||null}
+ const out=await new GLTFExporter().parseAsync(s.root,{binary:true,onlyVisible:false});
+ let b='';const u=new Uint8Array(out);for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(b)};
+window.ready=1;
+</script>

@@ -1,0 +1,941 @@
+// One stall, built from its real parts. Everything is in metres. The same code draws the plan,
+// the 3D design and the finished stall, so all of them always match.
+import * as T from '../vendor/three.module.min.js';
+import { letterGeometry, trace, fit } from './letters.js';
+
+/* ---------- textures ---------- */
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+function texture(c, repeat) {
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 8;
+  if (repeat) {
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(...repeat);
+  }
+  return t;
+}
+function grain(c, x, y, w, h, tone, r, along = 'x') {
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.fillStyle = tone;
+  c.fillRect(x, y, w, h);
+  const n = Math.round((along === 'x' ? h : w) * 0.9);
+  for (let i = 0; i < n; i++) {
+    c.strokeStyle = r() > 0.5 ? `rgba(92,58,24,${0.03 + r() * 0.09})` : `rgba(255,236,205,${0.03 + r() * 0.1})`;
+    c.lineWidth = 0.6 + r() * 1.6;
+    c.beginPath();
+    const o = r() * (along === 'x' ? h : w);
+    const a = r() * 7;
+    for (let k = 0; k <= 8; k++) {
+      const u = k / 8;
+      const q = o + Math.sin(u * 5 + a) * 2.4;
+      along === 'x' ? c.lineTo(x + u * w, y + q) : c.lineTo(x + q, y + u * h);
+    }
+    c.stroke();
+  }
+  c.restore();
+}
+let shared;
+export function textures() {
+  if (shared) return shared;
+  const r = rng(11);
+  const oak = canvas(1024, 1024); // 2.4 × 2.4 m of planks
+  {
+    const c = oak.getContext('2d');
+    const tones = ['#c79d6c', '#d0a878', '#bf9462', '#cba170', '#c49a68'];
+    for (let j = 0; j < 12; j++) {
+      const y = (j * 1024) / 12;
+      const off = r() * 700;
+      for (let x = -1024 + off; x < 1024; x += 700) grain(c, x, y, 698, 1024 / 12 - 1.2, tones[Math.floor(r() * 5)], r);
+    }
+  }
+  const slat = canvas(512, 256); // 0.6 m wide, 8 slats
+  {
+    const c = slat.getContext('2d');
+    c.fillStyle = '#20160d';
+    c.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 8; i++) {
+      grain(c, i * 64 + 9, 0, 46, 256, ['#c1935f', '#b98a56', '#c79a67'][i % 3], r, 'y');
+      const g = c.createLinearGradient(i * 64 + 9, 0, i * 64 + 55, 0);
+      g.addColorStop(0, 'rgba(255,240,215,.35)');
+      g.addColorStop(0.2, 'rgba(255,240,215,0)');
+      g.addColorStop(0.8, 'rgba(30,15,0,0)');
+      g.addColorStop(1, 'rgba(30,15,0,.45)');
+      c.fillStyle = g;
+      c.fillRect(i * 64 + 9, 0, 46, 256);
+    }
+  }
+  const ply = canvas(512, 1024); // one 1.22 × 2.44 m sheet
+  {
+    const c = ply.getContext('2d');
+    grain(c, 0, 0, 512, 1024, '#dcbc8e', r, 'y');
+    for (let i = 0; i < 9; i++) {
+      const [x, y] = [r() * 512, r() * 1024];
+      c.fillStyle = 'rgba(120,76,36,.3)';
+      c.beginPath();
+      c.ellipse(x, y, 5, 13, 0, 0, 7);
+      c.fill();
+    }
+    c.strokeStyle = 'rgba(80,50,20,.55)';
+    c.lineWidth = 2.5;
+    c.strokeRect(0, 0, 512, 1024);
+    c.fillStyle = 'rgba(60,40,20,.5)';
+    for (let j = 0; j < 6; j++) for (const x of [10, 502]) c.fillRect(x - 2, 60 + j * 180, 4, 4);
+  }
+  const glow = canvas(128, 256); // light falling down a wall from one spot
+  {
+    const c = glow.getContext('2d');
+    const g = c.createRadialGradient(64, -10, 4, 64, 40, 190);
+    g.addColorStop(0, 'rgba(255,236,205,.95)');
+    g.addColorStop(0.25, 'rgba(255,232,196,.5)');
+    g.addColorStop(1, 'rgba(255,230,190,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 256);
+    const d = c.getImageData(0, 0, 128, 256);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const x = ((i / 4) % 128) / 127;
+      const y = Math.floor(i / 512) / 255;
+      const spread = 0.16 + y * 0.42;
+      d.data[i + 3] *= Math.max(0, 1 - Math.pow(Math.abs(x - 0.5) / spread, 2)) * Math.min(1, y * 14);
+    }
+    c.putImageData(d, 0, 0);
+  }
+  shared = {
+    oak: texture(oak, [1 / 2.4, 1 / 2.4]),
+    slat: texture(slat, [1 / 0.6, 1]),
+    ply: texture(ply, [1 / 1.22, 1 / 2.44]),
+    glow: texture(glow),
+  };
+  return shared;
+}
+
+/* ---------- pictures for the stall's own walls ---------- */
+const mix = (hex, k) => `#${new T.Color(hex).lerp(new T.Color(k > 0 ? '#ffffff' : '#000000'), Math.abs(k)).getHexString()}`;
+export function poster(c, w, h, { brand, colour }) {
+  const g = c.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, mix(colour, 0.2));
+  g.addColorStop(1, mix(colour, -0.35));
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 7; i++) {
+    c.beginPath();
+    c.arc(w * 1.02, h * 0.98, w * (0.28 + i * 0.17), 0, 7);
+    c.strokeStyle = `rgba(255,255,255,${0.34 - i * 0.04})`;
+    c.lineWidth = w * (0.045 - i * 0.004);
+    c.stroke();
+  }
+  if (!brand) return;
+  c.fillStyle = '#fff';
+  c.textBaseline = 'alphabetic';
+  let s = w * 0.17;
+  c.font = `600 ${s}px "Inter Variable",Arial,sans-serif`;
+  const m = c.measureText(brand).width;
+  if (m > w * 0.8) c.font = `600 ${(s *= (w * 0.8) / m)}px "Inter Variable",Arial,sans-serif`;
+  c.fillText(brand, w * 0.09, h * 0.2);
+  c.font = `450 ${w * 0.062}px "Inter Variable",Arial,sans-serif`;
+  c.fillStyle = 'rgba(255,255,255,.86)';
+  c.fillText('Your picture prints here', w * 0.09, h * 0.2 + w * 0.12);
+}
+export function film(c, w, h, t, { brand, colour }) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, mix(colour, -0.55));
+  g.addColorStop(1, mix(colour, -0.1));
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+  for (let k = 0; k < 5; k++) {
+    c.beginPath();
+    c.moveTo(0, h);
+    for (let i = 0; i <= 32; i++) {
+      const x = i / 32;
+      c.lineTo(x * w, h * (0.86 - k * 0.1 + 0.07 * Math.sin(x * 4.4 + t * (0.5 + k * 0.13) + k * 1.3) + 0.04 * Math.sin(x * 9 - t * 0.7 + k)));
+    }
+    c.lineTo(w, h);
+    c.closePath();
+    c.fillStyle = `rgba(255,255,255,${0.07 + k * 0.025})`;
+    c.fill();
+  }
+  if (!brand) return;
+  c.fillStyle = '#fff';
+  c.textAlign = 'center';
+  let s = h * 0.24;
+  c.font = `600 ${s}px "Inter Variable",Arial,sans-serif`;
+  const m = c.measureText(brand).width;
+  if (m > w * 0.82) c.font = `600 ${(s *= (w * 0.82) / m)}px "Inter Variable",Arial,sans-serif`;
+  c.fillText(brand, w / 2, h * 0.47);
+  c.textAlign = 'left';
+}
+
+/* ---------- materials ---------- */
+function materials(colour) {
+  const t = textures();
+  const m = (name, o) => Object.assign(new T.MeshStandardMaterial(o), { name });
+  return {
+    white: m('white', { color: '#f3f3f0', roughness: 0.42 }),
+    accent: m('accent', { color: colour, roughness: 0.4 }),
+    oak: m('oak', { map: t.oak, roughness: 0.55 }),
+    slat: m('slat', { map: t.slat, roughness: 0.6 }),
+    timber: m('timber', { color: '#c89a63', roughness: 0.65 }),
+    metal: m('metal', { color: '#a9afb8', roughness: 0.38, metalness: 0.8 }),
+    black: m('black', { color: '#1b1c20', roughness: 0.45, metalness: 0.2 }),
+    fabric: m('fabric', { color: '#e6e2da', roughness: 0.95 }),
+    carpet: m('carpet', { color: colour, roughness: 1 }),
+    leaf: m('leaf', { color: '#4c7a43', roughness: 0.6, side: T.DoubleSide }),
+    soil: m('soil', { color: '#3b2f26', roughness: 1 }),
+    steel: m('steel', { color: '#c4c9d0', roughness: 0.25, metalness: 0.95 }),
+    letter: m('letter', { color: colour, roughness: 0.35 }),
+    letterW: m('letterW', { color: '#ffffff', roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.35 }),
+    led: m('led', { color: '#ffffff', emissive: '#fff4de', emissiveIntensity: 0 }),
+    lens: m('lens', { color: '#dfe3ea', emissive: '#fff1d6', emissiveIntensity: 0 }),
+    glass: m('glass', { color: '#d9ecf2', roughness: 0.05, transparent: true, opacity: 0.2, depthWrite: false }),
+    frost: m('frost', { color: '#f4f8fa', roughness: 0.6, transparent: true, opacity: 0.62, depthWrite: false }),
+    screen: m('screen', { color: '#000000', emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.3 }),
+    screenP: m('screenP', { color: '#000000', emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.3 }),
+    print: m('print', { color: '#ffffff', roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 }),
+    glow: Object.assign(new T.MeshBasicMaterial({ map: t.glow, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }), { name: 'glow' }),
+  };
+}
+
+/* ---------- geometry ---------- */
+const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+function rr(w, d, r) {
+  const s = new T.Shape();
+  const [a, b] = [w / 2, d / 2];
+  r = Math.min(r, a - 0.001, b - 0.001);
+  s.moveTo(-a + r, -b);
+  s.lineTo(a - r, -b);
+  s.absarc(a - r, -b + r, r, -Math.PI / 2, 0);
+  s.lineTo(a, b - r);
+  s.absarc(a - r, b - r, r, 0, Math.PI / 2);
+  s.lineTo(-a + r, b);
+  s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(-a, -b + r);
+  s.absarc(-a + r, -b + r, r, Math.PI, 1.5 * Math.PI);
+  return s;
+}
+// a shape seen from above, pulled up from y = 0 to y = h
+function lift(shape, h, bevel = 0, seg = 10) {
+  const g = new T.ExtrudeGeometry(shape, { depth: h - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: seg });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, bevel, 0);
+  return g;
+}
+const slab = (w, h, d, r = 0.02, bevel = 0) => Object.assign(lift(rr(w, d, r), h, bevel), { posts: [w, h, d, r] });
+const cyl = (r, h, n = 24, r2 = r) => new T.CylinderGeometry(r2, r, h, n).translate(0, h / 2, 0);
+
+// collects shapes for one part and joins them by material
+class Part {
+  constructor(key, name, phase, extra = {}) {
+    Object.assign(this, { key, name, phase, raw: true, ...extra });
+    this.by = {};
+    this.lines = [];
+    this.group = new T.Group();
+    this.group.name = key;
+  }
+  add(g, mat, { at = [0, 0, 0], ry = 0, rx = 0, rz = 0, edges, uv = 'box', angle = 28, tall = false } = {}) {
+    const M = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(1, 1, 1));
+    if (edges !== false) {
+      const e = new T.EdgesGeometry(edges || g, angle);
+      e.applyMatrix4(M);
+      this.lines.push(e.attributes.position.array);
+      e.dispose();
+      const c = (edges || g).posts;
+      if (c) {
+        // round corners have no edge of their own: draw one upright on each
+        const [a, b] = [c[0] / 2 - c[3] * 0.293, c[2] / 2 - c[3] * 0.293];
+        const up = new T.BufferGeometry();
+        up.setAttribute('position', new T.Float32BufferAttribute([[a, b], [-a, b], [a, -b], [-a, -b]].flatMap(([x, z]) => [x, 0, z, x, c[1], z]), 3));
+        up.applyMatrix4(M);
+        this.lines.push(up.attributes.position.array);
+      }
+    }
+    let q = g.index ? g.toNonIndexed() : g.clone();
+    q.applyMatrix4(M);
+    if (uv === 'box') {
+      const p = q.attributes.position;
+      const n = q.attributes.normal;
+      const u = new Float32Array(p.count * 2);
+      for (let i = 0; i < p.count; i++) {
+        const [a, b, c] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
+        if (tall && b < Math.max(a, c)) {
+          u[i * 2] = p.getY(i);
+          u[i * 2 + 1] = a > c ? p.getZ(i) : p.getX(i);
+          continue;
+        }
+        u[i * 2] = b > a && b > c ? p.getX(i) : a > c ? p.getZ(i) : p.getX(i);
+        u[i * 2 + 1] = b > a && b > c ? p.getZ(i) : p.getY(i);
+      }
+      q.setAttribute('uv', new T.BufferAttribute(u, 2));
+    }
+    (this.by[mat] ??= []).push(q);
+    return this;
+  }
+  done(mats) {
+    for (const [name, list] of Object.entries(this.by)) {
+      const n = list.reduce((s, g) => s + g.attributes.position.count, 0);
+      const G = new T.BufferGeometry();
+      for (const [a, k] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+        const out = new Float32Array(n * k);
+        let o = 0;
+        for (const g of list) out.set(g.attributes[a].array, o), (o += g.attributes[a].array.length);
+        G.setAttribute(a, new T.BufferAttribute(out, k));
+      }
+      list.forEach((g) => g.dispose());
+      const mesh = new T.Mesh(G, mats[name]);
+      mesh.name = `${this.key}.${name}`;
+      const clear = ['glass', 'frost', 'glow'].includes(name);
+      mesh.castShadow = !clear && name !== 'led';
+      mesh.receiveShadow = !clear;
+      if (clear) mesh.layers.set(2);
+      if (name === 'glow') mesh.renderOrder = 2;
+      this.group.add(mesh);
+    }
+    const box3 = new T.Box3().setFromObject(this.group);
+    this.box = box3;
+    this.mid = box3.getCenter(new T.Vector3());
+    return this;
+  }
+}
+
+/* ---------- drawn lines, a set width on screen, that draw themselves ---------- */
+export const lineUniforms = { res: { value: new T.Vector2(1, 1) }, width: { value: 1.6 }, reveal: { value: 1 }, plane: { value: new T.Vector4(0, 0, 0, 1) }, ink: { value: new T.Color('#193175') }, alpha: { value: 1 } };
+const lineMat = new T.ShaderMaterial({
+  uniforms: lineUniforms,
+  transparent: true,
+  depthWrite: false,
+  side: T.DoubleSide,
+  vertexShader: `
+    attribute vec3 a; attribute vec3 b; attribute float o;
+    uniform vec2 res; uniform float width, reveal;
+    varying vec3 vW; varying float vK;
+    void main(){
+      float k = clamp((reveal * 1.22 - o) / .22, 0., 1.);
+      vec3 e = mix(a, b, k);
+      vec4 A = projectionMatrix * modelViewMatrix * vec4(a, 1.);
+      vec4 B = projectionMatrix * modelViewMatrix * vec4(e, 1.);
+      vec2 d = (B.xy / max(B.w, .01) - A.xy / max(A.w, .01)) * res;
+      float L = length(d);
+      d = L > .0001 ? d / L : vec2(1., 0.);
+      vec4 P = position.x < .5 ? A : B;
+      P.xy += (vec2(-d.y, d.x) * position.y + d * (position.x * 2. - 1.) * .35) * width / res * P.w * 1.;
+      P.z -= .00004 * P.w;
+      vW = (modelMatrix * vec4(position.x < .5 ? a : e, 1.)).xyz;
+      vK = (A.w < .05 || B.w < .05) ? 0. : k;
+      gl_Position = P;
+    }`,
+  fragmentShader: `
+    uniform vec4 plane; uniform vec3 ink; uniform float alpha; varying vec3 vW; varying float vK;
+    void main(){
+      if (dot(vW, plane.xyz) + plane.w > 0. || vK < .002) discard;
+      gl_FragColor = vec4(ink, alpha);
+      #include <colorspace_fragment>
+    }`,
+});
+const quad = new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, -1, 0, 1, 1, 0, 0, 1, 0]);
+export function drawn(arrays, seed = 1, mat = lineMat) {
+  const n = arrays.reduce((s, a) => s + a.length / 6, 0);
+  const g = new T.InstancedBufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(quad, 3));
+  const [a, b, o] = [new Float32Array(n * 3), new Float32Array(n * 3), new Float32Array(n)];
+  const r = rng(seed * 97 + 5);
+  let i = 0;
+  arrays.forEach((p, k) => {
+    for (let j = 0; j < p.length; j += 6, i++) {
+      a.set(p.subarray(j, j + 3), i * 3);
+      b.set(p.subarray(j + 3, j + 6), i * 3);
+      o[i] = Math.min(1, (k / arrays.length) * 0.75 + r() * 0.25);
+    }
+  });
+  g.setAttribute('a', new T.InstancedBufferAttribute(a, 3));
+  g.setAttribute('b', new T.InstancedBufferAttribute(b, 3));
+  g.setAttribute('o', new T.InstancedBufferAttribute(o, 1));
+  g.instanceCount = n;
+  const m = new T.Mesh(g, mat);
+  m.frustumCulled = false;
+  m.layers.set(1);
+  m.renderOrder = 5;
+  return m;
+}
+
+/* ---------- furniture ---------- */
+function chair(P, x, z, ry, mat = 'fabric', y0 = 0) {
+  const arc = new T.Shape();
+  arc.absarc(0, 0, 0.33, -0.35, Math.PI + 0.35, false);
+  arc.absarc(0, 0, 0.27, Math.PI + 0.35, -0.35, true);
+  const at = (y) => ({ at: [x, y0 + y, z], ry });
+  P.add(lift(arc, 0.4, 0.012, 14), mat, { ...at(0.4), edges: lift(arc, 0.4, 0, 14) });
+  P.add(new T.CylinderGeometry(0.29, 0.27, 0.12, 28).translate(0, 0.42, 0), mat, at(0));
+  for (const [a, b] of [[0.18, 0.18], [-0.18, 0.18], [0.18, -0.18], [-0.18, -0.18]]) P.add(cyl(0.012, 0.37, 8).translate(a, 0, b), 'timber', { ...at(0), edges: false });
+}
+function table(P, x, z, r = 0.38, h = 0.72, y = 0) {
+  P.add(cyl(r, 0.028, 40), 'white', { at: [x, y + h, z] });
+  P.add(cyl(0.028, h, 12), 'metal', { at: [x, y, z], edges: false });
+  P.add(cyl(r * 0.62, 0.012, 32), 'metal', { at: [x, y, z] });
+}
+function plant(P, x, z, s = 1, y = 0, seed = 3) {
+  P.add(slab(0.36 * s, 0.4 * s, 0.36 * s, 0.05), 'white', { at: [x, y, z] });
+  P.add(slab(0.32 * s, 0.012, 0.32 * s, 0.04), 'soil', { at: [x, y + 0.4 * s, z], edges: false });
+  const r = rng(seed * 131 + 7);
+  for (let i = 0; i < 30; i++) {
+    const n = 6;
+    const len = (0.45 + r() * 0.55) * s;
+    const wide = (0.028 + r() * 0.022) * s;
+    const bend = 0.5 + r() * 1.1;
+    const pos = [];
+    const ring = [];
+    for (let k = 0; k <= n; k++) {
+      const u = k / n;
+      const a = u * bend;
+      const px = (Math.sin(a) * u * len) * 0.8;
+      const py = Math.cos(a * 0.75) * u * len;
+      const w = wide * Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.14));
+      ring.push([px, py, w]);
+    }
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [ring[k], ring[k + 1]];
+      pos.push(a[0], a[1], -a[2], b[0], b[1], -b[2], b[0], b[1], b[2], a[0], a[1], -a[2], b[0], b[1], b[2], a[0], a[1], a[2]);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    P.add(g, 'leaf', { at: [x + (r() - 0.5) * 0.14 * s, y + 0.38 * s, z + (r() - 0.5) * 0.14 * s], ry: i * 2.4 + r(), edges: i % 3 ? false : undefined, angle: 60 });
+  }
+}
+function spot(P, x, y, z, ry, mat = 'black') {
+  P.add(box(0.03, 0.03, 0.34), mat, { at: [x + Math.sin(ry) * 0.17, y + 0.02, z + Math.cos(ry) * 0.17], ry, edges: false });
+  P.add(new T.CylinderGeometry(0.05, 0.062, 0.14, 16), mat, { at: [x + Math.sin(ry) * 0.36, y - 0.02, z + Math.cos(ry) * 0.36], ry, rx: -0.5 });
+  P.add(new T.CylinderGeometry(0.05, 0.05, 0.006, 16), 'lens', { at: [x + Math.sin(ry) * 0.325, y - 0.088, z + Math.cos(ry) * 0.325], ry, rx: -0.5, edges: false });
+}
+function product(P, i, x, y, z) {
+  if (i % 3 === 0) {
+    const s = new T.Shape();
+    const N = 18;
+    for (let k = 0; k < N * 4; k++) {
+      const a = (k / (N * 4)) * Math.PI * 2;
+      const r = k % 4 < 2 ? 0.17 : 0.145;
+      k ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(r, 0);
+    }
+    const h = new T.Path();
+    h.absarc(0, 0, 0.05, 0, Math.PI * 2, true);
+    s.holes.push(h);
+    const g = new T.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 1, curveSegments: 20 }).translate(0, 0.18, -0.035);
+    P.add(g, 'steel', { at: [x, y, z], ry: -0.5, angle: 40 });
+    P.add(box(0.16, 0.02, 0.12), 'black', { at: [x, y + 0.01, z], ry: -0.5 });
+  } else if (i % 3 === 1) {
+    P.add(cyl(0.1, 0.2, 32), 'steel', { at: [x, y, z] });
+    P.add(cyl(0.13, 0.025, 32), 'steel', { at: [x, y, z] });
+    P.add(cyl(0.13, 0.025, 32), 'steel', { at: [x, y + 0.19, z] });
+    P.add(cyl(0.022, 0.1, 12), 'steel', { at: [x, y + 0.2, z], edges: false });
+    P.add(new T.TorusGeometry(0.085, 0.013, 10, 32), 'accent', { at: [x, y + 0.3, z], rx: Math.PI / 2, edges: false });
+    P.add(box(0.16, 0.014, 0.018), 'accent', { at: [x, y + 0.3, z] });
+    P.add(box(0.018, 0.014, 0.16), 'accent', { at: [x, y + 0.3, z] });
+  } else {
+    P.add(new T.TorusGeometry(0.13, 0.04, 20, 48), 'steel', { at: [x, y + 0.17, z], ry: 0.6, edges: false });
+    P.add(new T.TorusGeometry(0.075, 0.022, 14, 40), 'steel', { at: [x, y + 0.17, z], ry: 0.6, edges: false });
+    for (let k = 0; k < 11; k++) {
+      const a = (k / 11) * Math.PI * 2;
+      const [u, v] = [Math.cos(a) * 0.1, Math.sin(a) * 0.1];
+      P.add(new T.SphereGeometry(0.02, 12, 8), 'steel', { at: [x + u * Math.cos(0.6), y + 0.17 + v, z - u * Math.sin(0.6)], edges: false });
+    }
+  }
+}
+
+/* ---------- the stall ----------
+   w × d metres; open: how many sides face an aisle (1 to 4); kind: custom | double | pavilion */
+export const DEFAULT = { w: 9, d: 6, open: 3, kind: 'custom', room: true, led: true, plinths: 3, tables: 2, brand: 'Your Brand', colour: '#c82026' };
+export function buildStall(opt = {}) {
+  const o = { ...DEFAULT, ...opt };
+  const { w, d, kind } = o;
+  const mats = materials(o.colour);
+  const parts = [];
+  const add = (...a) => (parts.push(new Part(...a)), parts[parts.length - 1]);
+  const [X, Z] = [w / 2, d / 2];
+  const tight = Math.min(w, d) < 3.6; // small stalls lose the loose furniture first
+  const island = o.open === 4;
+  const [left, right] = [o.open >= 3, o.open >= 2]; // which short sides are open; the front always is
+  const two = kind === 'double';
+  const pav = kind === 'pavilion';
+  const D = 0.1; // platform height
+  const wallH = two ? 5.7 : pav ? 3.1 : 3.95;
+  const ringH = Math.min(0.75, 0.34 + w * 0.05);
+  const ringY = two ? 2.75 : pav ? 3.9 : 3.98 - ringH;
+  const zb = -Z + 0.12; // front face of the back wall
+  const q = { deck: w * d, frame: 0, panels: 0, ring: 0, print: 0, lights: 0, screens: 0 };
+
+  /* platform */
+  let P = add('deck', 'Platform', 'floor');
+  P.add(slab(w, D - 0.012, d, 0.03, 0.006), 'white', { edges: slab(w, D, d, 0.03) });
+  P.add(slab(w - 0.06, 0.013, d - 0.06, 0.02), 'oak', { at: [0, D - 0.012, 0], edges: false });
+  P = add('strip', 'Light strip round the platform', 'lights', { raw: false });
+  P.add(box(w - 0.02, 0.018, 0.012), 'led', { at: [0, 0.03, Z + 0.004], edges: false });
+  if (left) P.add(box(0.012, 0.018, d - 0.02), 'led', { at: [-X - 0.004, 0.03, 0], edges: false });
+  if (right) P.add(box(0.012, 0.018, d - 0.02), 'led', { at: [X + 0.004, 0.03, 0], edges: false });
+
+  /* where things stand */
+  const rw = Math.min(3, w * 0.34);
+  const rd = Math.min(2.4, d * 0.42);
+  const room = o.room && !pav && w >= 6 && d >= 4.5;
+  const roomX = island ? 0 : -X + rw / 2 + 0.12;
+  const roomZ = island ? 0 : zb + rd / 2;
+  const roomH = 2.75;
+
+  /* frame: studs behind the panels, posts and beams inside the header */
+  P = add('frame', 'Frame', 'frame');
+  const stud = (x, y, z, a, b, c) => (P.add(box(a, b, c), 'timber', { at: [x, y, z], edges: false }), (q.frame += Math.max(a, b, c)));
+  const studs = (x0, x1, z, along, H) => {
+    const L = x1 - x0;
+    const n = Math.max(2, Math.round(L / 0.61) + 1);
+    for (let i = 0; i < n; i++) {
+      const u = x0 + 0.025 + ((L - 0.05) * i) / (n - 1);
+      along === 'x' ? stud(u, D + H / 2, z, 0.045, H, 0.07) : stud(z, D + H / 2, u, 0.07, H, 0.045);
+    }
+    for (const y of [0.03, H * 0.33, H * 0.66, H - 0.03]) along === 'x' ? stud((x0 + x1) / 2, D + y, z, L, 0.045, 0.07) : stud(z, D + y, (x0 + x1) / 2, 0.07, 0.045, L);
+  };
+  const H = wallH - D;
+  if (!island) studs(-X, X, zb - 0.07, 'x', H);
+  if (!left) studs(-Z + 0.12, Z, -X + 0.05, 'z', two ? 2.65 : H);
+  if (!right) studs(-Z + 0.12, Z, X - 0.05, 'z', two ? 2.65 : H);
+  if (!pav) {
+    const [a, b] = [w - 0.36, d - 0.36];
+    for (const y of [ringY + 0.05, ringY + ringH - 0.05]) {
+      for (const s of [-1, 1]) {
+        stud(0, y, (s * b) / 2, a - 0.8, 0.05, 0.05);
+        stud((s * a) / 2, y, 0, 0.05, 0.05, b - 0.8);
+      }
+    }
+  }
+
+  /* wall panels, one metre each */
+  const wall = add('walls', 'Wall panels', 'walls');
+  const panel = (x, z, ry, pw, ph, mat = 'white', y = D) => {
+    wall.add(box(pw - 0.004, ph, 0.036), mat, { at: [x, y + ph / 2, z], ry });
+    q.panels += pw * ph;
+  };
+  const row = (x0, x1, z, along, ph, face) => {
+    const L = x1 - x0;
+    const n = Math.max(1, Math.round(L / 1.22));
+    for (let i = 0; i < n; i++) {
+      const u = x0 + (L * (i + 0.5)) / n;
+      along === 'x' ? panel(u, z, 0, L / n, ph, face?.(u) || 'white') : panel(z, u, Math.PI / 2, L / n, ph, 'white');
+    }
+  };
+  if (!island) {
+    row(-X, X, zb - 0.018, 'x', H, (u) => (!pav && u > X * 0.42 ? 'slat' : 'white'));
+    wall.add(box(w, H, 0.02), 'white', { at: [0, D + H / 2, -Z + 0.012], edges: false });
+    wall.add(box(w, 0.05, 0.14), 'white', { at: [0, wallH + 0.025, -Z + 0.072], edges: false });
+  }
+  const sideH = two ? 2.65 : H;
+  if (!left) row(-Z + 0.12, Z, -X + 0.108, 'z', sideH), wall.add(box(0.014, sideH, d), 'white', { at: [-X + 0.008, D + sideH / 2, 0], edges: false }), wall.add(box(0.12, 0.05, d), 'white', { at: [-X + 0.06, D + sideH + 0.025, 0] }), wall.add(box(0.13, sideH, 0.03), 'white', { at: [-X + 0.065, D + sideH / 2, Z - 0.015] });
+  if (!right) row(-Z + 0.12, Z, X - 0.108, 'z', sideH), wall.add(box(0.014, sideH, d), 'white', { at: [X - 0.008, D + sideH / 2, 0], edges: false }), wall.add(box(0.12, 0.05, d), 'white', { at: [X - 0.06, D + sideH + 0.025, 0] }), wall.add(box(0.13, sideH, 0.03), 'white', { at: [X - 0.065, D + sideH / 2, Z - 0.015] });
+
+  /* meeting room */
+  if (room) {
+    P = add('room', 'Meeting room', 'walls');
+    const [x0, x1, z1] = [roomX - rw / 2, roomX + rw / 2, roomZ + rd / 2];
+    P.add(box(0.07, roomH, rd), 'accent', { at: [x1, D + roomH / 2, roomZ] });
+    if (left || island) P.add(box(0.07, roomH, rd), 'white', { at: [x0, D + roomH / 2, roomZ] });
+    if (island) P.add(box(rw, roomH, 0.07), 'white', { at: [roomX, D + roomH / 2, roomZ - rd / 2] });
+    P.add(box(rw + 0.07, 0.3, 0.09), 'white', { at: [roomX, D + roomH - 0.15, z1] });
+    P.add(box(rw + 0.07, 0.03, rd), 'white', { at: [roomX, D + roomH, roomZ] });
+    P.add(box(rw - 0.06, 0.05, 0.05), 'black', { at: [roomX, D + 0.025, z1] });
+    const n = 3;
+    for (let i = 0; i <= n; i++) P.add(box(0.035, roomH - 0.3, 0.05), 'black', { at: [x0 + 0.05 + ((rw - 0.1) * i) / n, D + (roomH - 0.3) / 2, z1], edges: false });
+    P.add(box(rw - 0.1, roomH - 0.35, 0.012), 'glass', { at: [roomX, D + (roomH - 0.3) / 2, z1] });
+    P.add(box(rw - 0.1, 0.62, 0.016), 'frost', { at: [roomX, D + 1.15, z1], edges: false });
+    P.add(box(0.02, 0.5, 0.04), 'steel', { at: [x0 + 0.05 + (rw - 0.1) * 0.61, D + 1.05, z1 + 0.05], edges: false });
+    q.panels += rd * roomH * 2 + rw * 0.3 + rw * rd;
+  }
+
+  /* header */
+  P = add('ring', pav ? 'Canopy' : 'Header', 'header');
+  const ring = (a, b, r, t) => {
+    const s = rr(a, b, r);
+    s.holes.push(rr(a - t * 2, b - t * 2, Math.max(0.02, r - t)));
+    return s;
+  };
+  const inset = 0.1;
+  const [ra, rb] = [w - inset * 2, d - inset * 2];
+  const rad = Math.min(0.7, Math.min(w, d) * 0.12);
+  P.add(lift(ring(ra, rb, rad, 0.2), ringH, 0.012, 16), 'white', { at: [0, ringY, 0], edges: lift(ring(ra, rb, rad, 0.2), ringH, 0, 16) });
+  P.add(lift(ring(ra - 0.002, rb - 0.002, rad, 0.204), 0.05, 0, 16), 'accent', { at: [0, ringY - 0.05, 0], edges: false });
+  q.ring = 2 * (ra + rb);
+  q.panels += q.ring * ringH * 2;
+  if (!pav) {
+    // oak battens across the open top
+    const from = two ? -Z + 0.4 : -Z + 0.5;
+    let nth = 0;
+    for (let z = Z - 0.75; z > (two ? Z * 0.12 : from); z -= 0.42) P.add(box(ra - 0.42, 0.13, 0.045), 'oak', { at: [0, ringY + ringH * 0.42, z], edges: nth++ % 3 ? false : undefined });
+  } else {
+    for (let x = -ra / 2 + 1.2; x < ra / 2 - 0.6; x += 1.2) P.add(box(0.05, 0.16, rb - 0.4), 'oak', { at: [x, ringY + ringH * 0.4, 0] });
+  }
+  P = add('halo', 'Light line under the header', 'lights', { raw: false });
+  P.add(lift(ring(ra - 0.42, rb - 0.42, Math.max(0.02, rad - 0.2), 0.03), 0.02, 0, 12), 'led', { at: [0, ringY + 0.06, 0], edges: false });
+  P.add(lift(ring(ra - 0.09, rb - 0.09, rad - 0.045, 0.03), 0.012, 0, 12), 'led', { at: [0, ringY - 0.06, 0], edges: false });
+
+  /* posts */
+  P = add('posts', 'Columns', 'header');
+  const post = (x, z, h = ringY) => {
+    P.add(slab(0.3, h - D, 0.3, 0.05), 'oak', { at: [x, D, z], tall: true });
+    P.add(slab(0.36, 0.05, 0.36, 0.06), 'black', { at: [x, D, z], edges: false });
+  };
+  const px = X - inset - 0.42;
+  const pz = Z - inset - 0.42;
+  const totem = !pav && w >= 4.5;
+  if (right) post(px, pz);
+  if (left && !totem) post(-px, pz);
+  if (island || pav) post(px, -pz), post(-px, -pz);
+  if (pav) post(-px, pz), w > 14 && (post(0, pz), post(0, -pz));
+  if (w > 11 && !pav) post(px, 0);
+  if (!right && w > 7) post(px - 0.1, pz);
+
+  /* tower in the brand colour */
+  const tw = Math.min(1.35, w * 0.16);
+  const th = two ? 6.3 : 4.75;
+  const tx = -X + inset + tw / 2 + 0.1;
+  const tz = Z - 0.25;
+  if (totem) {
+    P = add('tower', 'Tower', 'header');
+    P.add(slab(tw, th - D, 0.46, 0.05, 0.008), 'accent', { at: [tx, D, tz], edges: slab(tw, th - D, 0.46, 0.05) });
+    P.add(box(tw - 0.04, 0.012, 0.48), 'led', { at: [tx, th - 0.18, tz], edges: false });
+    q.panels += (tw + 0.46) * 2 * th;
+  }
+
+  /* upper floor */
+  if (two) {
+    P = add('upper', 'Upper floor and stairs', 'frame');
+    const ud = d * 0.56;
+    const uz = -Z + 0.12 + ud / 2;
+    P.add(box(w - 0.5, 0.16, ud), 'white', { at: [0, 3.0, uz] });
+    P.add(box(w - 0.54, 0.014, ud - 0.04), 'oak', { at: [0, 3.088, uz], edges: false });
+    const top = 3.1 + 0.5;
+    P.add(box(w - 0.5, 1, 0.014), 'glass', { at: [0, top, uz + ud / 2 - 0.05] });
+    P.add(box(w - 0.5, 0.045, 0.05), 'metal', { at: [0, top + 0.52, uz + ud / 2 - 0.05], edges: false });
+    for (const s of [-1, 1]) {
+      P.add(box(0.014, 1, ud), 'glass', { at: [s * (X - 0.27), top, uz] });
+      P.add(box(0.05, 0.045, ud), 'metal', { at: [s * (X - 0.27), top + 0.52, uz], edges: false });
+    }
+    // stairs climb along the open right side
+    const n = 15;
+    for (let i = 0; i < n; i++) P.add(box(0.95, 0.045, 0.27), 'oak', { at: [X - 1.05, D + ((i + 1) * 2.95) / n, Z - 0.9 - i * 0.2] });
+    for (const s of [-0.5, 0.5]) P.add(box(0.04, 0.22, Math.hypot(n * 0.2, 2.95)), 'black', { at: [X - 1.05 + s, D + 1.5, Z - 0.9 - (n * 0.2) / 2 + 0.1], rx: Math.atan2(2.95, n * 0.2), edges: undefined });
+    P = add('loungeUp', 'Upstairs lounge', 'furniture', { raw: false });
+    const count = Math.max(1, Math.floor((w - 3) / 2.4));
+    for (let i = 0; i < count; i++) {
+      const x = -X + 1.7 + i * 2.4;
+      table(P, x, uz, 0.36, 0.72, 3.1);
+      chair(P, x - 0.7, uz, -Math.PI / 2, 'fabric', 3.1), chair(P, x + 0.7, uz, Math.PI / 2, 'carpet', 3.1);
+    }
+  }
+
+  /* screens and prints */
+  const free0 = island ? roomX - 1.6 : (room ? -X + rw + 0.3 : -X + 0.3);
+  const free1 = island ? roomX + 1.6 : X * 0.4;
+  const mid = (free0 + free1) / 2;
+  const span = free1 - free0;
+  const sw = Math.min(3.4, span * 0.86);
+  const sh = Math.min((sw * 9) / 16, 1.95);
+  if (o.led && !pav && !island && sw > 1.1) {
+    P = add('screen', 'LED wall', 'graphics', { raw: false });
+    P.add(box(sw + 0.08, sh + 0.08, 0.08), 'black', { at: [mid, D + 0.95 + sh / 2, zb + 0.04] });
+    P.add(new T.PlaneGeometry(sw, sh), 'screen', { at: [mid, D + 0.95 + sh / 2, zb + 0.0835], uv: 'keep', edges: false });
+    P.add(box(sw * 0.9, 0.5, 0.36), 'white', { at: [mid, D + 0.34, zb + 0.2] });
+    P.add(box(sw * 0.9, 0.03, 0.38), 'oak', { at: [mid, D + 0.605, zb + 0.2], edges: false });
+    q.screens += sw * sh;
+  }
+  if (!pav) {
+    P = add('print', 'Printed graphics', 'graphics', { raw: false });
+    const gw = Math.min(2, X * 0.5);
+    const gh = gw * 1.28;
+    if (!island && gw > 0.7) {
+      const gx = X * 0.42 + (X * 0.58) / 2 - 0.05;
+      P.add(box(gw + 0.05, gh + 0.05, 0.07), 'metal', { at: [gx, D + 0.75 + gh / 2, zb + 0.035] });
+      P.add(new T.PlaneGeometry(gw, gh), 'print', { at: [gx, D + 0.75 + gh / 2, zb + 0.0735], uv: 'keep', edges: false });
+      q.print += gw * gh;
+    }
+    if (island && room) {
+      P.add(new T.PlaneGeometry(rw - 0.3, 2.1), 'screen', { at: [roomX, D + 1.4, roomZ - rd / 2 - 0.04], ry: Math.PI, uv: 'keep', edges: false });
+      P.add(new T.PlaneGeometry(rd * 0.8, rd), 'print', { at: [roomX - rw / 2 - 0.04, D + 1.4, roomZ], ry: -Math.PI / 2, uv: 'keep', edges: false });
+      q.print += rd * rd * 0.8;
+      q.screens += (rw - 0.3) * 2.1;
+    }
+    if (room && left && !island) {
+      const s = Math.min(rd * 0.8, 1.7);
+      P.add(new T.PlaneGeometry(s, s * 1.28), 'print', { at: [roomX - rw / 2 - 0.038, D + 0.3 + s * 0.64, roomZ], ry: -Math.PI / 2, uv: 'keep', edges: new T.PlaneGeometry(s, s * 1.28) });
+      q.print += s * s * 1.28;
+    }
+    if (totem) {
+      P.add(box(tw * 0.62 + 0.05, tw * 1.1 + 0.05, 0.03), 'black', { at: [tx, D + 1.55, tz + 0.235] });
+      P.add(new T.PlaneGeometry(tw * 0.62, tw * 1.1), 'screenP', { at: [tx, D + 1.55, tz + 0.2515], uv: 'keep', edges: false });
+      q.screens += tw * 0.62 * tw * 1.1;
+    }
+    if (!Object.keys(P.by).length) parts.pop();
+  }
+
+  /* furniture */
+  const cw = Math.min(2.1, w * 0.3);
+  const cx = tight ? X - cw / 2 - 0.4 : Math.min(X - cw / 2 - 1.35, w * 0.1);
+  const cz = Z - 0.95;
+  if (!pav) {
+    P = add('counter', 'Reception counter', 'furniture');
+    P.add(slab(cw - 0.08, 0.1, 0.5, 0.22), 'black', { at: [cx, D, cz], edges: false });
+    P.add(slab(cw, 0.86, 0.58, 0.26, 0.006), 'white', { at: [cx, D + 0.1, cz], edges: slab(cw, 0.86, 0.58, 0.26) });
+    P.add(slab(cw + 0.004, 0.09, 0.584, 0.262), 'accent', { at: [cx, D + 0.1, cz], edges: false });
+    P.add(slab(cw + 0.05, 0.04, 0.64, 0.29), 'oak', { at: [cx, D + 0.96, cz] });
+    q.panels += cw * 2.4;
+    P = add('lounge', 'Tables and chairs', 'furniture', { raw: false });
+    const n = tight ? 0 : Math.max(0, Math.min(o.tables, Math.floor((w - 2.4) / 2)));
+    const lz = island ? Z * 0.3 + 0.55 : -Z * 0.02 + (two ? 0.35 : 0);
+    const lx0 = island ? -X * 0.55 : room ? -X * 0.38 : -X * 0.55;
+    for (let i = 0; i < n; i++) {
+      const x = lx0 + i * 2.05;
+      const z = lz + (i % 2 ? -0.35 : 0.35) * (d > 5 ? 1 : 0.4) + (room ? 0.35 : 0);
+      if (x > X - 1.9) break;
+      table(P, x, z, 0.38);
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.094 + i * 0.8 + 0.4;
+        chair(P, x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, a, k === 1 ? 'carpet' : 'fabric');
+      }
+    }
+    if (room) {
+      table(P, roomX, roomZ - 0.1, 0.45);
+      for (const a of [0.6, 2.2, 3.8, 5.3]) chair(P, roomX + Math.sin(a) * 0.8, roomZ - 0.1 + Math.cos(a) * 0.66, a);
+    }
+    P.group.position.y = D;
+    if (!Object.keys(P.by).length) parts.pop();
+    if (o.plinths) {
+      P = add('plinths', 'Product plinths', 'furniture', { raw: false });
+      const room4 = Math.min(o.plinths, Math.max(1, Math.floor((d - 2.2) / 1.05)));
+      for (let i = 0; i < room4; i++) {
+        const x = island ? -X + 0.8 : X - 0.95 - (!right ? 0.2 : 0);
+        const z = pz - 1.35 - i * 1.1;
+        if (z < -Z + 0.6 || (two && !island)) break;
+        P.add(slab(0.52, 0.86, 0.52, 0.03), 'white', { at: [x, D, z] });
+        P.add(slab(0.524, 0.05, 0.524, 0.032), 'accent', { at: [x, D + 0.8, z], edges: false });
+        product(P, i, x, D + 0.86, z);
+        P.add(box(0.46, 0.46, 0.46), 'glass', { at: [x, D + 0.86 + 0.23, z] });
+      }
+      if (!Object.keys(P.by).length) parts.pop();
+    }
+    P = add('plants', 'Plants', 'furniture', { raw: false });
+    if (totem) plant(P, tx + tw / 2 + 0.34, tz + 0.02, 0.9, D, 2);
+    if (right) plant(P, px, pz - 0.46, 0.8, D, 5);
+    else if (!tight) plant(P, Math.min(cx + cw / 2 + 0.3, X - 0.5), cz, 0.8, D, 5);
+    if (room && !island) plant(P, roomX + rw / 2 + 0.3, roomZ + rd / 2 - 0.2, 1, D, 9);
+  } else {
+    // pavilion: rows of equal booths under one canopy
+    P = add('booths', 'Member booths', 'walls');
+    const names = add('boards', 'Booth name boards', 'graphics', { raw: false });
+    const bits = add('counters', 'Booth counters and seats', 'furniture', { raw: false });
+    const cols = Math.max(2, Math.floor((w - 1.4) / 3));
+    const rows = d >= 9 ? 2 : 1;
+    for (let r = 0; r < rows; r++) {
+      const dir = rows === 1 || r === 0 ? 1 : -1;
+      const zc = rows === 1 ? -Z + 1.7 : 0;
+      for (let i = 0; i < cols; i++) {
+        const x = (i - (cols - 1) / 2) * 3;
+        const z = zc + dir * 1.35 * (rows === 1 ? 0.2 : 1);
+        if (rows > 1 || island) P.add(box(3, 2.5, 0.05), 'white', { at: [x, D + 1.25, zc] });
+        P.add(box(0.05, 2.5, 2.4), 'white', { at: [x - 1.5, D + 1.25, z] });
+        if (i === cols - 1) P.add(box(0.05, 2.5, 2.4), 'white', { at: [x + 1.5, D + 1.25, z] });
+        P.add(box(3, 0.34, 0.07), 'accent', { at: [x, D + 2.5, z + dir * 1.2] });
+        names.add(new T.PlaneGeometry(1.5, 1.1), 'print', { at: [x, D + 1.55, z - dir * 1.2 + dir * 0.13], ry: dir > 0 ? 0 : Math.PI, uv: 'keep', edges: new T.PlaneGeometry(1.5, 1.1) });
+        bits.add(slab(1, 0.9, 0.45, 0.12), 'white', { at: [x - 0.6, D, z + dir * 0.85] });
+        bits.add(slab(1.04, 0.035, 0.5, 0.14), 'oak', { at: [x - 0.6, D + 0.9, z + dir * 0.85], edges: false });
+        chair(bits, x + 0.75, z + dir * 0.2, dir > 0 ? Math.PI * 0.75 : Math.PI * 0.25);
+        q.panels += 14;
+        q.print += 1.65;
+      }
+    }
+    P = add('plants', 'Plants', 'furniture', { raw: false });
+    plant(P, px, pz + 0.05 - 0.45, 1, D, 5), plant(P, -px, pz - 0.4, 1, D, 7);
+  }
+
+  /* spotlights and the light they throw */
+  P = add('spots', 'Spotlights', 'lights', { raw: false });
+  const G = add('glow', 'Light', 'lights', { raw: false });
+  const topY = ringY + ringH;
+  const each = 1.5;
+  const nx = Math.max(2, Math.round((w - 1.2) / each));
+  for (let i = 0; i < nx; i++) {
+    const x = -X + 0.8 + ((w - 1.6) * i) / (nx - 1);
+    if (!(totem && x < tx + tw / 2)) spot(P, x, topY, Z - inset - 0.12, 0), q.lights++;
+    if (!island && !pav) {
+      if (!two && !(room && x < -X + rw)) {
+        spot(P, x, wallH, zb, 0);
+        q.lights++;
+        G.add(new T.PlaneGeometry(1.5, 3).translate(0, -1.5, 0), 'glow', { at: [x, wallH - 0.05, zb + 0.012], uv: 'keep', edges: false });
+      }
+    }
+  }
+  if (room && !island) G.add(new T.PlaneGeometry(rw, 2.4).translate(0, -1.2, 0), 'glow', { at: [roomX, D + roomH - 0.05, zb + 0.01], uv: 'keep', edges: false });
+  if (right) {
+    const nz = Math.max(1, Math.round((d - 1.4) / 1.6));
+    for (let i = 0; i < nz; i++) spot(P, X - inset - 0.12, topY, Z - 1 - i * 1.6, Math.PI / 2), q.lights++;
+  }
+  if (!Object.keys(G.by).length) parts.pop();
+
+  /* the name */
+  const nameAt = [];
+  const front = (mat, s) => nameAt.push({ mat, ...s });
+  const lh = ringH * 0.56;
+  const nameW = Math.min(w * 0.5, 5.2);
+  const nameX = totem ? Math.min((tx + tw / 2 + X - rad) / 2, X) : 0;
+  front('letter', { at: [nameX, ringY + (ringH - lh) / 2, Z - inset], ry: 0, w: nameW, h: lh, deep: 0.045 });
+  if (right) front('letter', { at: [X - inset, ringY + (ringH - lh) / 2, 0], ry: Math.PI / 2, w: Math.min(d * 0.55, 4), h: lh, deep: 0.045 });
+  if (left) front('letter', { at: [-X + inset, ringY + (ringH - lh) / 2, 0], ry: -Math.PI / 2, w: Math.min(d * 0.55, 4), h: lh, deep: 0.045 });
+  if (island || pav) front('letter', { at: [0, ringY + (ringH - lh) / 2, -Z + inset], ry: Math.PI, w: nameW, h: lh, deep: 0.045 });
+  if (!pav) front('letter', { at: [cx, D + 0.45, cz + 0.29], ry: 0, w: cw * 0.6, h: 0.17, deep: 0.014 });
+  if (totem) front('letterW', { at: [tx, D + (two ? 3.6 : 3.05), tz + 0.23], ry: 0, w: tw * 0.6, h: 0.72, deep: 0.03, one: true });
+  
+  const root = new T.Group();
+  const names = new Part('letters', 'Letters', 'graphics', { raw: false });
+  parts.push(names);
+  const line = {};
+  parts.forEach((p, i) => {
+    if (p !== names) p.done(mats);
+    if (p.lines.length) {
+      line[p.key] = drawn(p.lines, i + 1);
+      p.group.add(line[p.key]);
+      delete p.lines;
+    }
+    p.home = p.group.position.clone();
+    root.add(p.group);
+  });
+
+  /* pictures on screens */
+  const cs = canvas(960, 540);
+  const cp = canvas(400, 512);
+  const cv = canvas(360, 640);
+  const ts = texture(cs);
+  const tp = texture(cp);
+  const tv = texture(cv);
+  mats.screen.emissiveMap = ts;
+  mats.screenP.emissiveMap = tv;
+  mats.print.map = mats.print.emissiveMap = tp;
+  const api = {
+    root, parts, mats, size: { w, d, ringY, ringH, wallH, th, D }, opt: o, names: nameAt, qty: q,
+    part: (k) => parts.find((p) => p.key === k),
+    setBrand(text) {
+      o.brand = text || 'Your Brand';
+      for (const c of [...names.group.children]) names.group.remove(c), c.geometry.dispose();
+      const L = [];
+      nameAt.forEach((s) => {
+        const t = s.one ? [...o.brand][0].toUpperCase() : o.brand;
+        const g = letterGeometry(t, s.w, s.h, s.deep);
+        const H2 = g.userData.size;
+        const M = new T.Matrix4().makeRotationY(s.ry).setPosition(...s.at);
+        const up = (s.h - H2 * 0.74) / 2; // capitals are about three quarters of the font size
+        g.translate(0, up, 0);
+        g.applyMatrix4(M);
+        const m = new T.Mesh(g, mats[s.mat]);
+        m.castShadow = true;
+        m.name = 'letters.' + s.mat;
+        names.group.add(m);
+        const e = trace(t).loops;
+        const k = fit(t, s.w, s.h);
+        const half = (trace(t).w * k) / 2;
+        const seg = [];
+        const v = new T.Vector3();
+        e.forEach((p) => p.forEach((a, i) => {
+          const b = p[(i + 1) % p.length];
+          for (const c of [a, b]) v.set(c[0] * k - half, c[1] * k + up, s.deep + 0.002).applyMatrix4(M), seg.push(v.x, v.y, v.z);
+        }));
+        L.push(new Float32Array(seg));
+      });
+      names.group.add(drawn(L, 77));
+      api.paint(0, true);
+    },
+    setColour(hex) {
+      o.colour = hex;
+      for (const k of ['accent', 'carpet', 'letter']) mats[k].color.set(hex);
+      api.paint(0, true);
+    },
+    paint(t, all) {
+      film(cs.getContext('2d'), 960, 540, t, o);
+      ts.needsUpdate = true;
+      const v = cv.getContext('2d');
+      v.save();
+      film(v, 360, 640, t + 4, o);
+      v.restore();
+      tv.needsUpdate = true;
+      if (all) poster(cp.getContext('2d'), 400, 512, o), (tp.needsUpdate = true);
+    },
+    // 0: dark, 1: everything switched on
+    lights(k, screens = k) {
+      mats.led.emissiveIntensity = 3.4 * k;
+      mats.lens.emissiveIntensity = 5 * k;
+      mats.glow.opacity = 0.5 * k;
+      mats.letterW.emissiveIntensity = 0.3 + 0.7 * k;
+      mats.screen.emissiveIntensity = mats.screenP.emissiveIntensity = 1.15 * screens;
+      mats.print.emissiveIntensity = 0.75 * k;
+    },
+    dispose() {
+      root.traverse((m) => m.geometry && m.geometry.dispose());
+      Object.values(mats).forEach((m) => m.dispose());
+      [ts, tp, tv].forEach((t) => t.dispose());
+      root.removeFromParent();
+    },
+  };
+  api.setBrand(o.brand);
+  api.lights(1);
+  return api;
+}
+
+/* ---------- three ways of looking at it ---------- */
+const flat = new T.MeshBasicMaterial({ color: '#fbfbf9', polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2, side: T.DoubleSide });
+let plyMat;
+const ply = () => (plyMat ??= new T.MeshStandardMaterial({ map: textures().ply, roughness: 0.8, side: T.DoubleSide }));
+const pass = [new T.Plane(), new T.Plane()];
+/* sweep: world plane; the finished stall shows on its positive side, the drawing or bare ply on the other.
+   behind: an optional scene for the surroundings */
+export function renderLooks(stage, { plane, other = 'draw', behind, floor = true }) {
+  const r = stage.renderer;
+  const c = stage.camera;
+  r.autoClear = false;
+  r.clear();
+  pass[1].copy(plane);
+  pass[0].normal.set(0, 1, 0), (pass[0].constant = 1e4);
+  if (behind) {
+    r.shadowMap.autoUpdate = false;
+    r.clippingPlanes = [pass[0]];
+    c.layers.enableAll();
+    r.render(behind, c);
+  }
+  r.clippingPlanes = [pass[1]];
+  c.layers.set(0);
+  c.layers.enable(2);
+  r.shadowMap.autoUpdate = false;
+  const built = plane.constant > -50; // false: only the drawing is on show
+  if (floor && (built || other !== 'draw')) {
+    // the ground shadow has a layer of its own; under a drawing it is cut at the same line
+    stage.floor.layers.set(3);
+    stage.key.layers.enable(3);
+    r.clippingPlanes = [other === 'draw' ? pass[1] : pass[0]];
+    c.layers.set(3);
+    r.render(stage.scene, c);
+    c.layers.set(0);
+    c.layers.enable(2);
+    r.clippingPlanes = [pass[1]];
+  }
+  r.shadowMap.autoUpdate = true;
+  if (built) r.render(stage.scene, c);
+  r.shadowMap.autoUpdate = false;
+  pass[1].negate();
+  if (other) {
+    c.layers.set(0);
+    stage.scene.overrideMaterial = other === 'ply' ? ply() : flat;
+    r.render(stage.scene, c);
+    stage.scene.overrideMaterial = null;
+    if (other === 'draw') {
+      lineUniforms.plane.value.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+      lineUniforms.res.value.set(stage.w, stage.h);
+      c.layers.set(1);
+      r.render(stage.scene, c);
+    }
+  }
+  c.layers.set(0);
+  r.shadowMap.autoUpdate = true;
+}
