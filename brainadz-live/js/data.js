@@ -122,20 +122,22 @@ export const ROOMS = [
   },
 ];
 
+// scene: a room picture. feeds: what plays on each of its screens (see industries.js).
+// uses: [product id, where it goes, what it does there]
 export const INDUSTRIES = [
-  ['Corporate offices', 'board', 'Meeting room boards, video calls, lobby screens'],
-  ['Healthcare', 'floor', 'Doctor schedules, directions, health tips'],
-  ['EdTech', 'board', 'Smart classrooms, notices, campus maps'],
-  ['Fintech', 'wall', 'Rates, forms guidance, queue support'],
-  ['Proptech', 'dmodel', 'Site maps and flat selectors on touch'],
-  ['Retail', 'aframe', 'Offers at the door, launches, catalogues'],
-  ['Transport', 'charging', 'Charging points, schedules, adverts'],
-  ['Telecom', 'floor', 'Plans, handset offers, self-service'],
-  ['Automotive', 'lfd', 'Showroom video walls and product films'],
-  ['Insurtech', 'table', 'Counter displays, forms and feedback'],
-  ['Travel and Hospitality', 'order', 'Self-ordering, welcome and event screens'],
-  ['Facility Management', 'dmodel', 'Visitor directions and building notices'],
-  ['Media & Entertainment', 'led', 'LED stages, studios and events'],
+  { n: 'Corporate offices', scene: 'meet', feeds: { board: 'report' }, say: 'Meetings where everyone can see and mark the same report, and a lobby that welcomes each visitor.', uses: [['board', 'Meeting room', 'Present, write on it and call another office'], ['floor', 'Lobby', 'Greet visitors and show the way'], ['wall', 'Each floor', 'Notices and the day’s room bookings']], soft: ['Bright Board', 'software.html#brightboard'] },
+  { n: 'Healthcare', scene: 'dmodel', feeds: { way: 'hospital' }, say: 'Fewer people asking the front desk for directions, and patients who know how long the wait is.', uses: [['dmodel', 'Reception', 'Find a department and take the route on your phone'], ['wall', 'Waiting area', 'Doctor timings and token numbers'], ['floor', 'Entrance', 'Visiting hours, health camps and check-up offers']], soft: ['Wayezy indoor navigation', 'software.html#wayezy'] },
+  { n: 'Education', scene: 'class', feeds: { board: 'lesson' }, say: 'Lessons that students can touch, and notices that nobody has to print.', uses: [['board', 'Classroom', 'Lessons, experiments and quizzes on one board'], ['wall', 'Corridor', 'Timetable, results and event notices'], ['dmodel', 'Campus gate', 'Map of blocks, halls and offices']], soft: ['Bright Board', 'software.html#brightboard'] },
+  { n: 'Banking and finance', scene: 'hall', feeds: { wall: 'queue', stand: 'rates' }, say: 'A calm branch: people see their token, the wait and today’s rates without asking.', uses: [['lfd', 'Banking hall', 'Token numbers and counters'], ['floor', 'Beside the queue', 'Rates, loans and new accounts'], ['table', 'At the counter', 'Feedback, forms and offers']], soft: ['CRM and ERP', 'software.html#business'] },
+  { n: 'Property', scene: 'aframe', y: 0.56, feeds: { offer: 'flats' }, say: 'Walk-in buyers see what is left today, then explore the plan themselves.', uses: [['aframe', 'Site office door', 'Homes available today, updated from your phone'], ['dmodel', 'Sales lounge', 'Floor plans and flats on a touch table'], ['led', 'Launch day', 'The project film at full size']], soft: ['CRM and ERP', 'software.html#business'] },
+  { n: 'Retail', scene: 'floor', feeds: { welcome: 'water' }, say: 'Offers people notice at the door, changed in every store on the same day.', uses: [['floor', 'Store entrance', 'Today’s offer, or a touch catalogue'], ['aframe', 'In the aisle', 'Moves to wherever this week’s campaign is'], ['led', 'Shop window', 'A bright film that works in daylight']], soft: ['Cloud signage software', '#cms'] },
+  { n: 'Transport', scene: 'hall', feeds: { wall: 'departures', stand: 'platform' }, say: 'Passengers read the board, find the platform and charge their phone while they wait.', uses: [['lfd', 'Main hall', 'Arrivals, departures and alerts'], ['floor', 'Entrance', 'The way to each platform'], ['charging', 'Waiting area', 'Phones charge while adverts play']], soft: ['Wayezy indoor navigation', 'software.html#wayezy'] },
+  { n: 'Telecom', scene: 'charging', feeds: { film: 'plans' }, say: 'Customers charge their phone in your store and read about plans while it happens.', uses: [['charging', 'Store floor', 'Free charging under your offers'], ['table', 'Counter', 'Plans and number status'], ['floor', 'Entrance', 'New handset launches']], soft: ['CRM and ERP', 'software.html#business'] },
+  { n: 'Automotive', scene: 'desk', feeds: { wall: 'service', touch: 'carmenu', desk: 'testdrive' }, say: 'Owners see where their car is in the workshop, so the desk gets fewer calls.', uses: [['lfd', 'Waiting lounge', 'The status of every car in service'], ['dmodel', 'Reception', 'Drop, collect or book a test drive'], ['led', 'Showroom', 'The new model at full size']], soft: ['CRM and ERP', 'software.html#business'] },
+  { n: 'Insurance', scene: 'table', zoom: 1.45, y: 0.5, feeds: { dosa: 'claims' }, say: 'People arrive with the right papers and know which counter to go to.', uses: [['table', 'Counter', 'What to bring for a claim'], ['floor', 'Entrance', 'Tokens and policy information'], ['wall', 'Waiting area', 'Queue and helpline numbers']], soft: ['CRM and ERP', 'software.html#business'] },
+  { n: 'Restaurants and hotels', scene: 'order', feeds: { order: 'order', small: 'offer' }, say: 'Guests order and pay on their own, and the menu changes when the kitchen does.', uses: [['order', 'Entrance', 'Order, pay and take a token'], ['wall', 'Above the counter', 'Menu boards that follow stock and time of day'], ['floor', 'Hotel lobby', 'Events, welcome messages and directions']], soft: ['Scran restaurant POS', 'software.html#scran'] },
+  { n: 'Facility management', scene: 'desk', feeds: { wall: 'building', touch: 'way', desk: 'visitor' }, say: 'Visitors sign in and find their host, and everyone hears about the fire drill in time.', uses: [['lfd', 'Lobby wall', 'Who is on which floor, and work in the building'], ['dmodel', 'Entrance', 'Find a company and see the way'], ['table', 'Front desk', 'Visitors scan to sign in']], soft: ['Wayezy indoor navigation', 'software.html#wayezy'] },
+  { n: 'Media and events', scene: 'event', feeds: { stage: 'stage' }, say: 'A stage that can be seen from the last row, and screens that sponsors pay for.', uses: [['led', 'Stage', 'One picture with no lines, at any width'], ['aframe', 'Entrance', 'Programme and directions, folded away at night'], ['lfd', 'Studio', 'A sharp backdrop behind the presenter']], soft: ['Event registration and entry', '#software'] },
 ];
 
 export const APPS = [
@@ -152,6 +154,21 @@ export const APPS = [
 
 export const CLIENTS = [['max', 'Max Healthcare'], ['sodexo', 'Sodexo'], ['hyatt-centric', 'Hyatt Centric'], ['invesco', 'Invesco Mutual Fund'], ['apollo-athenaa', 'Apollo Athenaa'], ['classic-group', 'Classic Group of Hotels'], ['doner-shack', 'Doner Shack'], ['bonjour', 'Bonjour'], ['golden-palms', 'The Golden Palms Hotel & Spa'], ['kiaasa', 'Kiaasa'], ['southgate', 'Southgate Hotel'], ['sattva', 'Sattva Gastroliv & Hospital'], ['doctor-square', 'Doctor Square'], ['food-link', 'Food Link'], ['huhaho', 'HuHaHo'], ['yellow-bowl', 'Yellow Bowl'], ['yfood', 'Yfood'], ['bunnys-kitchen', 'Bunny’s Kitchen'], ['bean-boutique', 'Bean Boutique'], ['kurama', 'Kurama'], ['cake-palace', 'Cake Palace'], ['snowberry', 'Snowberry'], ['rabrees', 'Rabrees'], ['bastar-foods', 'Bastar Foods'], ['natures-balance', 'Nature’s Balance'], ['pudumjee', 'Pudumjee Hygiene'], ['welco', 'Welco Agencies'], ['speedo', 'Speedo'], ['aerocide', 'Aerocide Herbal'], ['pixelsnaps', 'Pixelsnaps Studio'], ['dps', 'D.P.S.'], ['school', 'KIS school'], ['armed-forces', 'Armed forces emblem']];
 
-export const ACTION = [['menu-boards', 'Three menu boards above a restaurant counter'], ['d-model-touch', 'Touch kiosk in use at an exhibition stall'], ['floor-standee-food', 'Floor standee with a sandwich offer'], ['bank-boardroom', 'Standee in a bank boardroom'], ['order-here', 'Wall-mounted self-ordering kiosk'], ['hotel-lobby', 'Standee in a lobby lounge'], ['classroom-board', 'Teaching board showing a science chapter'], ['max-standee', 'Standee at a hospital entrance'], ['a-frame', 'A-frame standee outside a hall'], ['d-model-black', 'Black D-model kiosk on a stand'], ['food-court', 'A-frame at a food court'], ['floor-standee-bonjour', 'Standee in a brand showroom']];
+// Real installations: [picture, what it shows, group, product id, where, what it does there]
+export const ACTION = [
+  ['max-standee', 'Floor standee at a hospital entrance', 'Standees', 'floor', 'Max Healthcare', 'Health information for people coming in through the main doors.'],
+  ['menu-boards', 'Three menu boards above a restaurant counter', 'Menus and ordering', 'wall', 'Restaurant counter', 'Three upright wall screens in a row, so the queue can read the whole menu.'],
+  ['d-model-touch', 'Touch kiosk in use at an exhibition stall', 'Touch kiosks', 'dmodel', 'Exhibition stall', 'Visitors open the catalogue themselves while the team talks to someone else.'],
+  ['floor-standee-bonjour', 'Standee in a brand showroom', 'Standees', 'floor', 'Bonjour', 'The brand film on the screen, and the brand’s own logo lit below it.'],
+  ['bank-boardroom', 'Standee in a bank boardroom', 'Standees', 'floor', 'Bank boardroom', 'A standee beside the table, playing films for people in the meeting.'],
+  ['order-here', 'Wall-mounted self-ordering kiosk', 'Menus and ordering', 'order', 'Quick-service restaurant', 'Guests order and pay here, under the restaurant’s own sign.'],
+  ['floor-standee-food', 'Floor standee with a sandwich offer', 'Standees', 'floor', 'Sattva', 'The offer of the week, with the restaurant’s logo on the body.'],
+  ['classroom-board', 'Teaching board showing a science chapter', 'Digital boards', 'board', 'Classroom', 'A textbook chapter opened on the board, ready to write on.'],
+  ['hotel-lobby', 'Standee in a lobby lounge', 'Standees', 'floor', 'HuHaHo', 'The day’s speakers and timings, seen from the lounge.'],
+  ['a-frame', 'A-frame standee outside a hall', 'Standees', 'aframe', 'Event hall', 'The programme of the day, on a stand that folds away afterwards.'],
+  ['d-model-black', 'Black D-model kiosk on a stand', 'Touch kiosks', 'dmodel', 'Exhibition stand', 'A black D-model with a wide touch screen, angled for people standing.'],
+  ['food-court', 'A-frame at a food court', 'Standees', 'aframe', 'Food court by Food Link', 'A welcome message at the entrance.'],
+  ['../about', 'A-frame standee and touch kiosk at an exhibition stand', 'Touch kiosks', 'dmodel', 'Exhibition stand', 'An A-frame at the front and a white D-model kiosk inside.'],
+];
 
 export const PITCHES = [1.5, 1.8, 2, 2.5, 3, 4, 5, 6];

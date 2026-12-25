@@ -192,10 +192,11 @@ function journey() {
   return { show };
 }
 
-export function about() {
-  /* numbers count up once */
-  const figs = [...document.querySelectorAll('.figs b')];
-  if (!calm && figs.length)
+/* numbers count up once, the first time they are seen */
+export function countUp() {
+  if (calm) return;
+  for (const box of document.querySelectorAll('.figs')) {
+    const figs = [...box.querySelectorAll('b')];
     new IntersectionObserver((es, o) => {
       if (!es.some((e) => e.isIntersecting)) return;
       o.disconnect();
@@ -208,8 +209,11 @@ export function about() {
         if (k < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
-    }, { threshold: 0.6 }).observe(figs[0].closest('.figs'));
+    }, { threshold: 0.6 }).observe(box);
+  }
+}
 
+export function about() {
   /* local time at each office, and the matching pin */
   const places = [...document.querySelectorAll('#places4 li')];
   const pins = [...document.querySelectorAll('#map button')];

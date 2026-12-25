@@ -1,6 +1,6 @@
 // Shared controls: colour dots, picture picker, photo upload, brand fields, the B remote, the quote list.
 import { live, setLive, onLive, ARTS, drawArt, RED, NAVY } from './content.js';
-import { byId } from './data.js';
+import { byId, PRODUCTS } from './data.js';
 
 export const $ = (id) => document.getElementById(id);
 export const el = (tag, props = {}, ...kids) => {
@@ -110,13 +110,13 @@ export function enquire(name) {
 function drawQuote() {
   const box = $('qlist');
   box.replaceChildren();
-  if (!items.length) box.append(el('li', { className: 'none', textContent: 'Nothing chosen yet. Add a product from the page, or just write to us.' }));
   items.forEach((it, i) => {
     const n = el('span', { textContent: it.qty });
     const less = el('button', { type: 'button', textContent: '–', ariaLabel: 'One less ' + it.name, onclick: () => (--it.qty < 1 && items.splice(i, 1), drawQuote()) });
     const more = el('button', { type: 'button', textContent: '+', ariaLabel: 'One more ' + it.name, onclick: () => (it.qty++, drawQuote()) });
     box.append(el('li', {}, el('b', { textContent: it.name }), less, n, more));
   });
+  press($('qpick'), (b) => items.some((i) => i.name === b.dataset.full));
   const total = items.reduce((s, i) => s + i.qty, 0);
   $('qcount').textContent = total;
   $('qcount').hidden = !total;
@@ -141,6 +141,17 @@ function links() {
   $('qmail').href = `mailto:corpsales@brainadzlive.com?subject=${encodeURIComponent('Enquiry from the website')}&body=${m}`;
 }
 export function quote() {
+  $('qpick').append(...PRODUCTS.map((p) => {
+    const b = el('button', { type: 'button', onclick: () => {
+      const i = items.findIndex((x) => x.name === p.full);
+      if (i < 0) addQuote(p.full);
+      else items.splice(i, 1), drawQuote();
+    } }, el('img', { src: `img/products/${p.id}.webp`, alt: '', width: 72, height: 72, loading: 'lazy' }), el('span', { textContent: p.name }));
+    b.dataset.full = p.full;
+    return b;
+  }));
+  $('qwa').addEventListener('click', () => ($('qsay').textContent = 'WhatsApp opens with your message ready. Press send there.'));
+  $('qmail').addEventListener('click', () => ($('qsay').textContent = 'Your email app opens with the message ready. Press send there.'));
   ['qname', 'qcomp', 'qphone', 'qemail', 'qcity', 'qnote'].forEach((i) => $(i).addEventListener('input', links));
   $('qform').addEventListener('submit', (e) => e.preventDefault());
   $('qcopy').onclick = async () => {

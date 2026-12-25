@@ -501,8 +501,8 @@ export const templates = {
 export const TEMPLATE_NAMES = [
   ['offer', 'Offer'],
   ['menu', 'Menu board'],
-  ['water', 'Product advert'],
-  ['welcome', 'Welcome'],
+  ['water', 'Advert'],
+  ['welcome', 'Lobby'],
   ['festival', 'Festival'],
   ['ribbon', 'Brand film'],
 ];

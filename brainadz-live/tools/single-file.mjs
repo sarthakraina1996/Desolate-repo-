@@ -19,46 +19,54 @@ walk(join(root, 'img'));
 walk(join(root, 'fonts'));
 delete files['img/share.jpg'];
 
-// both pages live in one document here; this small router stands in for the links between them
+// all pages live in one document here; this small router stands in for the links between them
 const router = `
 import './js/main.js';
 import { software } from './js/software.js';
+import { services } from './js/services.js';
+import { about } from './js/about.js';
+import { guides } from './js/guides.js';
 import { enquire } from './js/ui.js';
-const home = document.getElementById('home');
-const soft = document.getElementById('soft');
-const title = document.title;
-let ready = false;
-function show(name, id, ask) {
-  const s = name === 'soft';
-  home.hidden = s;
-  soft.hidden = !s;
-  document.title = s ? 'Software | BrainADZ Live' : title;
+const NAMES = { 'index.html': ['home', document.title], 'software.html': ['soft', 'Software | BrainADZ Live'], 'about.html': ['p-about', 'About us | BrainADZ Live'], 'guides.html': ['p-guides', 'Blog and buying guides | BrainADZ Live'] };
+const START = { soft: () => { software(); list = services(); }, 'p-about': about, 'p-guides': guides };
+let list = null;
+let at = 'index.html';
+const box = (file) => document.getElementById(NAMES[file][0]);
+function show(file, id, query) {
+  const [name, title] = NAMES[file];
+  at = file;
+  for (const f in NAMES) box(f).hidden = f !== file;
+  document.title = title;
   document.documentElement.dataset.page = name;
-  if (s && !ready) ready = true, software();
-  const go = () => (id && document.getElementById(id) ? document.getElementById(id).scrollIntoView() : scrollTo(0, 0));
-  if (ask) enquire(ask);
-  requestAnimationFrame(go);
+  document.querySelectorAll('#nav>a').forEach((a) => (a.getAttribute('href') === file ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const start = START[name];
+  delete START[name];
+  start?.();
+  const q = new URLSearchParams(query || '');
+  if (q.get('service')) list?.show(+q.get('service'));
+  if (q.get('ask')) enquire(q.get('ask'));
+  const goal = id && id !== 'top' && document.getElementById(id);
+  requestAnimationFrame(() => (goal ? goal.scrollIntoView({ behavior: 'instant' }) : scrollTo({ top: 0, behavior: 'instant' })));
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href]');
   if (!a) return;
-  const h = a.getAttribute('href');
-  const [path, id] = h.split('#');
-  if (path === 'software.html') e.preventDefault(), show('soft', id);
-  else if (path.startsWith('index.html') || (h[0] === '#' && !soft.hidden && !soft.contains(document.getElementById(id)))) {
-    e.preventDefault();
-    show('home', id === 'top' ? '' : id, new URLSearchParams(path.split('?')[1] || '').get('ask'));
-  }
+  const [path, id] = a.getAttribute('href').split('#');
+  const [file, query] = path.split('?');
+  // a bare #link belongs to the home page unless the open page holds its target
+  const to = NAMES[file] ? file : !path && at !== 'index.html' && !box(at).contains(document.getElementById(id)) ? 'index.html' : '';
+  if (to) e.preventDefault(), show(to, id, query);
 });
 `;
 const js = await build({ stdin: { contents: router, resolveDir: root, loader: 'js' }, bundle: true, format: 'esm', minify: true, write: false, target: 'es2022', charset: 'utf8' });
 let code = js.outputFiles[0].text;
 // every path the scripts build at run time goes through this map
 code = code.replace(/`img\/[^`]*`|"(?:\.\.\/)?img\/[^"]*"/g, (m) => `__f[${m}]`);
-const css = (readFileSync(join(root, 'css/site.css'), 'utf8') + readFileSync(join(root, 'css/software.css'), 'utf8')).replace(/url\((['"]?)\.\.\/([^)'"]+)\1\)/g, (m, q, p) => `url(${files[p] || p})`);
+const css = ['site', 'software', 'pages'].map((f) => readFileSync(join(root, `css/${f}.css`), 'utf8')).join('\n').replace(/url\((['"]?)\.\.\/([^)'"]+)\1\)/g, (m, q, p) => `url(${files[p] || p})`);
 let html = readFileSync(join(root, 'index.html'), 'utf8');
-const page2 = readFileSync(join(root, 'software.html'), 'utf8').match(/<main id="soft">[\s\S]*?<\/main>/)[0].replace('<main id="soft">', '<main id="soft" hidden>');
-html = html.replace('<main>', '<main id="home">').replace('</main>', () => '</main>\n' + page2);
+const more = [['software.html', 'soft'], ['about.html', 'p-about'], ['guides.html', 'p-guides']].map(([f, id]) =>
+  readFileSync(join(root, f), 'utf8').match(new RegExp(`<main id="${id}">[\\s\\S]*?</main>`))[0].replace('>', ' hidden>'));
+html = html.replace('<main>', '<main id="home">').replace('</main>', () => '</main>\n' + more.join('\n'));
 html = html
   .replace(/<link rel="preload"[^>]*>\n?/, '')
   .replace('<link rel="stylesheet" href="css/site.css">', () => `<style>${css}</style>`)

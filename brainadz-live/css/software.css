@@ -47,7 +47,7 @@
 .askrow::before{content:"";flex:0 0 100%;height:1px;background:var(--line);margin-bottom:10px}
 .askrow p{font-size:clamp(21px,1.9vw,27px);letter-spacing:-.02em}
 .ticksy{margin:22px 0 28px;border-top:1px solid var(--line)}.ticksy li{padding:10px 0;border-bottom:1px solid var(--line)}
-.more{padding-block:clamp(48px,5vw,84px)}.more p{margin-top:12px;color:var(--soft);font-size:18px}
+section.more{padding-block:clamp(48px,5vw,84px)}section.more p{margin-top:12px;color:var(--soft);font-size:18px}
 .stack{padding-block:0 clamp(56px,6vw,96px)}.stack h2{font-size:clamp(26px,2.6vw,38px)}.stack dl{margin-top:20px;border-top:1px solid var(--line)}.stack dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:6px 30px;padding:16px 0;border-bottom:1px solid var(--line)}
 svg text{letter-spacing:0;font-family:var(--f);text-anchor:middle;pointer-events:none}
 .hit{fill:transparent}
@@ -68,7 +68,7 @@ svg text{letter-spacing:0;font-family:var(--f);text-anchor:middle;pointer-events
 .dot circle{fill:#1f63e0;stroke:#fff;stroke-width:.35}.dot .halo{fill:#1f63e02b;stroke:none}.dot{pointer-events:none}
 #ble .man{cursor:grab;touch-action:none}.man .ring{fill:none;stroke:#17191e;stroke-width:.32;stroke-dasharray:.8 .5}
 .bside{border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:20px;display:flex;flex-direction:column;gap:12px}
-.bsay{font-weight:500;line-height:1.35;min-height:2.7em}
+#soft .bsay{font-weight:500;line-height:1.35;min-height:2.7em}
 .bside h4,.kds h4{margin:0;font-weight:500;font-size:15px;color:var(--soft)}
 #blelist{display:grid;gap:9px;min-height:168px;align-content:start;font-variant-numeric:tabular-nums;font-size:15px}
 #blelist li{display:grid;grid-template-columns:58px 1fr 66px;gap:10px;align-items:center}#blelist span:last-child{text-align:right}

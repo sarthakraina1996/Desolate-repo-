@@ -39,6 +39,7 @@ export function systems() {
       head(last ? 'Bill, token ' + last.token : 'Ready to bill', last ? last.pay : ''),
       ...(last ? [...last.lines.slice(0, 3).map((l) => row(`${l.qty} × ${l.name}`, inr(l.qty * l.price))), row('GST 5%', inr(last.gst)), row('Paid', inr(last.total), 'l tot')] : [row('Waiting for an order', '')]),
       row('Sales today', inr(sales)),
+      ...(last ? [] : [head('Earlier', ''), row('Token 30, UPI', inr(546)), row('Token 29, card', inr(294)), row('Token 28, UPI', inr(735))]),
     );
     box.erp.replaceChildren(
       head('Stock', po ? 'Order sent' : ''),

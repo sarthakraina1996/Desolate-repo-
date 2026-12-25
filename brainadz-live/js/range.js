@@ -60,13 +60,26 @@ export function range() {
     sync();
     return el('div', { className: 'opt' }, el('span', { textContent: name }), box);
   }
-  const dl = el('dl', { tabIndex: 0 });
+  const dl = el('dl');
+  let full = false;
+  const more = el('button', { type: 'button', className: 'moreinfo', onclick: () => setFull(!full) });
+  // the stage keeps its size while the list beside it grows
+  function setFull(v) {
+    const st = cv.parentElement.style;
+    st.height = v ? cv.parentElement.offsetHeight + 'px' : '';
+    st.alignSelf = v ? 'start' : '';
+    full = v;
+    specs();
+  }
   function specs() {
     const inside = openTo > 0.05;
     dl.className = inside ? 'in' : '';
     dl.setAttribute('aria-label', inside ? 'What is inside' : 'Specifications');
     const rows = inside ? m.parts.map((p) => [p.name, p.note]) : P.specs;
-    dl.replaceChildren(...rows.map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))));
+    more.hidden = rows.length <= 4;
+    more.textContent = full ? 'Fewer details' : inside ? `All ${rows.length} parts` : 'All details';
+    more.setAttribute('aria-expanded', String(full));
+    dl.replaceChildren(...(full ? rows : rows.slice(0, rows.length > 4 ? 3 : 4)).map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))));
   }
   const noTouch = el('button', { type: 'button', className: 'withit', onclick: () => {
     $('open').value = 100;
@@ -82,7 +95,7 @@ export function range() {
     if (P.uses) kids.push(seg('Used in', P.uses, () => opt.use, (v) => (opt.use = v), (v) => (v === 'office' ? 'Meeting room' : 'Classroom')));
     if (P.id === 'aframe') kids.push(seg('Stand', [0, 1], () => opt.fold || 0, (v) => { opt.fold = v; if (v) { openTo = 0; $('open').value = 0; setNear(false); yawTo = 0.85; spin = false; } }, (v) => (v ? 'Folded to carry' : 'Standing')));
     kids.push(noTouch);
-    kids.push(dl);
+    kids.push(dl, more);
     kids.push(el('button', { type: 'button', className: 'btn', textContent: 'Enquire now', onclick: () => {
       enquire(productLine(P.id, opt.size, opt.touch) + (P.grids ? `, ${opt.grid} × ${opt.grid}` : '') + (opt.mount === 'wall' ? ', wall mount' : ''));
     } }));
@@ -142,6 +155,7 @@ export function range() {
     if (!near) $('step').textContent = app ? 'Step up to it' : 'Look closer';
   }
   function choose(id) {
+    if (full) setFull(false);
     P = byId(id) || PRODUCTS[0];
     opt = { size: P.size, touch: P.touch[0], finish: P.finishes?.[0], grid: P.grid, mount: P.mounts?.[0], use: P.uses?.[0] };
     press(list, (b) => b.dataset.id === P.id);

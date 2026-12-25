@@ -1,4 +1,4 @@
-import { APPS, CLIENTS, ACTION, INDUSTRIES } from './data.js';
+import { APPS, CLIENTS } from './data.js';
 import { $, el, remote, quote, enquire } from './ui.js';
 import { picsReady } from './content.js';
 import { rooms } from './rooms.js';
@@ -8,7 +8,10 @@ import { story } from './story.js';
 import { touch } from './touch.js';
 import { range } from './range.js';
 import { boards } from './boards.js';
-import { about } from './about.js';
+import { industries } from './industries.js';
+import { planner } from './plan.js';
+import { work } from './work.js';
+import { countUp } from './about.js';
 import { led } from './led.js';
 import { cms } from './cms.js';
 import { systems } from './systems.js';
@@ -33,23 +36,11 @@ $('apps').append(...APPS.map(([n, what, say, id, label]) => {
   }
   return el('div', { className: 'app' }, el('b', {}, n, el('span', { textContent: what })), right);
 }));
-$('strip').append(...ACTION.map(([f, alt]) => el('figure', {}, el('img', { src: `img/action/${f}.webp`, alt, loading: 'lazy' }))));
 $('clients').append(...CLIENTS.map(([f, alt]) => el('li', {}, el('img', { src: `img/clients/${f}.webp`, alt, loading: 'lazy' }))));
-$('inds').append(...INDUSTRIES.map(([n, id, say]) => {
-  const a = el('a', { href: '#displays' }, el('b', { textContent: n }), el('span', { textContent: say }));
-  a.dataset.pick = id;
-  return a;
-}), el('a', { href: '#quote', className: 'else' }, el('b', { textContent: 'Something else?' }), el('span', { textContent: 'Tell us what you do and where the screen would go. We will suggest a display and send a price.' })));
-const strip = $('strip');
-const move = (d) => strip.scrollBy({ left: d * strip.clientWidth * 0.7, behavior: 'smooth' });
-$('aprev').onclick = () => move(-1);
-$('anext').onclick = () => move(1);
-strip.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    e.preventDefault();
-    move(e.key === 'ArrowRight' ? 1 : -1);
-  }
-});
+const choose = (id) => site.range?.choose(id);
+const site = {};
+safe(() => work(choose));
+safe(() => planner(choose));
 menu();
 document.querySelectorAll('[data-ask]').forEach((x) => (x.onclick = () => enquire(x.dataset.ask)));
 quote();
@@ -58,10 +49,12 @@ await Promise.race([Promise.all([document.fonts.load('700 40px "Inter Variable"'
 remote();
 touch();
 const sys = systems();
-const site = { boards: safe(boards), about: safe(about) };
+site.boards = safe(boards);
+site.industries = safe(industries);
+countUp();
 const gl = document.createElement('canvas').getContext('webgl2');
-rooms((id) => site.range?.choose(id));
-const scenes = hero((id) => site.range?.choose(id));
+rooms(choose);
+const scenes = hero(choose);
 if (!gl) {
   $('top').style.height = '100vh';
   $('caps').hidden = $('ticks').hidden = true;
@@ -71,11 +64,10 @@ if (!gl) {
 } else {
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   site.range = safe(range);
-  const pick = (id) => site.range?.choose(id);
-  site.story = safe(() => story(pick, scenes));
+  site.story = safe(() => story(choose, scenes));
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-pick]');
-    if (a?.dataset.pick) pick(a.dataset.pick);
+    if (a?.dataset.pick) choose(a.dataset.pick);
     // "See inside" links also open the model once it is on screen
     if (a && 'inside' in a.dataset) setTimeout(() => {
       $('open').value = 100;
