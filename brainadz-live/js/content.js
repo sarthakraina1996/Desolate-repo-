@@ -224,9 +224,6 @@ export const templates = {
     const m = q * 0.08;
     backdrop(c, w, h, d.colour, wide ? 0.72 : 0.5, 0.58, wide ? 0.8 : 0.79);
     const s = ease(loop * 0.9);
-    c.globalAlpha = s;
-    if (wide) standArt(c, d.art, w * 0.72, h * (0.93 + (1 - s) * 0.03), w * 0.5, h * 0.8);
-    else standArt(c, d.art, w * 0.5, h * (0.865 + (1 - s) * 0.02), w * 0.9, h * 0.53);
     c.fillStyle = ink;
     c.textBaseline = 'alphabetic';
     c.textAlign = 'left';
@@ -246,6 +243,11 @@ export const templates = {
     c.globalAlpha = 0.86;
     font(c, q * 0.036, 500);
     c.fillText(d.art === 'chair' ? 'In the showroom now' : 'Freshly made, all day', m, h - m * 0.85);
+    // the picture takes the room the words leave, so a long headline never runs into it
+    const top = b.bottom + (d.offer ? w * 0.125 : 0) + m * 0.5;
+    c.globalAlpha = s;
+    if (wide) standArt(c, d.art, w * 0.72, h * (0.93 + (1 - s) * 0.03), w * 0.5, h * 0.8);
+    else standArt(c, d.art, w * 0.5, h * (0.865 + (1 - s) * 0.02), w * 0.9, Math.min(h * 0.53, h * 0.865 - top));
     c.globalAlpha = 1;
   },
   ribbon(c, w, h, t, d) {
@@ -368,6 +370,28 @@ export const templates = {
       c.textAlign = 'right';
       c.fillText(String(p), w * 0.91, top + rh * (i + 0.5));
     });
+  },
+  // the LED comparison: a photo with fine detail and text from very large to small
+  compare(c, w, h, t, d) {
+    const wide = w > h * 1.05;
+    backdrop(c, w, h, '#1f5f4a', wide ? 0.7 : 0.5, 0.5, 0.8);
+    const s = wide ? Math.min(h * 0.86, w * 0.52) : Math.min(w * 0.88, h * 0.5);
+    standArt(c, 'burger', wide ? w * 0.72 : w * 0.5, wide ? h * 0.9 : h * 0.93, s, s);
+    c.fillStyle = '#fff';
+    c.textAlign = 'left';
+    const x = w * (wide ? 0.09 : 0.08);
+    const q = wide ? Math.min(h, w * 0.62) : w * 0.86;
+    font(c, q * 0.055, 600);
+    c.fillText(d.brand, x, q * 0.13);
+    font(c, q * 0.135, 620);
+    c.fillText('Paneer', x, q * 0.33);
+    c.fillText('burger', x, q * 0.465);
+    font(c, q * 0.12, 480);
+    c.fillText('₹160', x, q * 0.635);
+    if (wide) {
+      font(c, q * 0.038, 480);
+      ['Grilled paneer, mint sauce,', 'red onion and a soft bun.', 'Served hot until 11 pm.'].forEach((l, i) => c.fillText(l, x, q * (0.73 + i * 0.057)));
+    }
   },
   // a landscape film with the brand in the corner
   scene(c, w, h, t, d) {

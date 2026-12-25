@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrainADZ Live | Digital Signage and Software</title>
 <meta name="claude:search" content="Interactive website for a digital signage and software company. Photo-real rooms with live standees, kiosks and LED walls that show the name a visitor types, 3D products that open up layer by layer, LED pixel pitches from P1.5 to P6, and a cafe run from a signage CMS. A second page scrolls through the software: indoor navigation with Bluetooth beacons, a restaurant POS and an HR portal. Clean navy and white. Also a product showroom or digital signage catalogue.">
-<meta name="description" content="Digital standees, kiosks, LED walls, teaching boards and the software that runs them. Try each one here, look inside it, and send an enquiry.">
+<meta name="description" content="Digital standees, kiosks, LED walls, digital boards and the software that runs them. Try each one here, look inside it, and send an enquiry.">
 <meta property="og:title" content="BrainADZ Live">
 <meta property="og:description" content="Smart displays and the software that runs them. Type your brand name and see it on every screen.">
 <meta property="og:image" content="https://brainadzlive.com/img/share.jpg">
@@ -25,12 +25,12 @@
     <a href="#top">Home</a>
     <div class="drop"><button type="button" aria-expanded="false" id="sol">Solutions</button>
       <div class="menu">
-        <div><b>Displays</b><a href="#displays">All products in 3D</a><a href="#standees">Standees in detail</a><a href="#led">LED walls, P1.5 to P6</a><a href="#walls">LFD wall or LED wall?</a><a href="#cms">Cloud signage software</a></div>
+        <div><b>Displays</b><a href="#displays">All products in 3D</a><a href="#standees">Standees in detail</a><a href="#led">LED walls, P1.5 to P6</a><a href="#walls">LFD wall or LED wall?</a><a href="#boards">Digital boards for offices and schools</a><a href="#cms">Cloud signage software</a></div>
         <div><b>Software</b><a href="software.html">Software overview</a><a href="software.html#wayezy">Wayezy, indoor navigation</a><a href="software.html#scran">Scran, restaurant POS</a><a href="software.html#brightboard">Bright Board, whiteboard</a><a href="software.html#hr">HR portal</a></div>
         <div><b>More</b><a href="https://brainadzlive.com/software-services">Software Services</a><a href="https://brainadzlive.com/software-platforms">Software Platforms</a><a href="https://brainadzlive.com/industries">Industries</a><a href="https://brainadzlive.com/demos">Demos</a></div>
       </div></div>
     <a href="software.html">Software</a>
-    <a href="https://brainadzlive.com/about-us">About</a><a href="https://brainadzlive.com/consulting">Consulting</a><a href="#quote">Contact</a><a href="https://brainadzlive.com/blog">Blog</a><a href="https://brainadzlive.com/case-studies">Case Studies</a>
+    <a href="#about">About</a><a href="https://brainadzlive.com/consulting">Consulting</a><a href="#quote">Contact</a><a href="https://brainadzlive.com/blog">Blog</a><a href="https://brainadzlive.com/case-studies">Case Studies</a>
   </nav>
   <a class="tel" href="tel:+919211293332">+91 92112 93332</a>
   <a class="btn small" href="#quote">Enquire now <span id="qcount" hidden></span></a>
@@ -61,12 +61,12 @@
   <div class="wrap two">
     <div>
       <h2>Smarter Business. Real Impact.</h2>
-      <p>BrainADZ Live helps businesses build connected digital ecosystems through software engineering, intelligent platforms, cloud capabilities and advanced digital signage solutions.</p>
-      <div class="figs">
-        <p><b>3,500+</b>digital installations</p><p><b>12+</b>industries served</p><p><b>360°</b>end-to-end delivery</p><p><b>24/7</b>support approach</p>
-      </div>
+      <p>We build the display on your wall and the software that runs it, so one team answers for both. Digital signage, custom software, cloud and consulting for businesses across India and abroad.</p>
+      <a class="link" href="#about">More about us</a>
     </div>
-    <img src="img/about.webp" width="1448" height="1086" alt="A-frame standee and touch kiosks in a reception area" loading="lazy">
+    <div class="figs">
+      <p><b>3,500+</b>digital installations</p><p><b>12+</b>industries served</p><p><b>360°</b>end-to-end delivery</p><p><b>24/7</b>support approach</p>
+    </div>
   </div>
 </section>
 
@@ -112,29 +112,37 @@
   <div class="wrap" id="rooms"></div>
 </section>
 
-<section id="led" class="led" data-place="in">
-  <canvas id="c-led" aria-label="3D LED wall. Use the distance slider to walk towards it."></canvas>
-  <div class="labels" id="llabels" aria-hidden="true"></div>
+<section id="led" class="led" data-place="in" data-view="wall">
   <div class="ledtop wrap">
     <div>
-      <h2 id="ledtitle">Walk towards an LED wall</h2>
-      <p id="ledsay">P2 means the dots are 2 mm apart. The closer people stand, the smaller the pitch you need. Slide to walk in, all the way to a single lamp.</p>
+      <h2 id="ledtitle">How close will people stand?</h2>
+      <p id="ledsay">P2.5 means the dots are 2.5 mm apart, and the picture looks right from about 2.5 metres. Come closer than that and it breaks into dots. Compare two walls and walk in.</p>
     </div>
     <div class="segs">
       <div class="seg" role="group" aria-label="Place" id="lplace"><button type="button" data-v="in" aria-pressed="true">Indoor</button><button type="button" data-v="out" aria-pressed="false">Outdoor</button></div>
-      <div class="seg" role="group" aria-label="View" id="lview"><button type="button" data-v="wall" aria-pressed="true">Stand in front</button><button type="button" data-v="cab" aria-pressed="false">Open a cabinet</button></div>
+      <div class="seg" role="group" aria-label="View" id="lview"><button type="button" data-v="wall" aria-pressed="true">Compare two walls</button><button type="button" data-v="cab" aria-pressed="false">Open a cabinet</button></div>
     </div>
+  </div>
+  <div class="ledstage">
+    <canvas id="c-led" aria-label="Two 3D LED walls at the same distance. Use the distance slider to walk towards them."></canvas>
+    <div class="labels" id="llabels" aria-hidden="true"></div>
+    <p class="half" id="ha"></p><p class="half" id="hb"></p>
   </div>
   <div class="leddock" id="leddock">
     <div class="wrap">
-      <div class="walk"><label for="walk"><span id="walkv">4 m away</span></label><input type="range" id="walk" min="0" max="1000" value="130"><div class="verdict"><p id="va"></p><p id="vb"></p></div></div>
-      <div class="pitch"><div role="group" aria-label="Left half pitch"><span>Left half</span><div id="pa"></div></div><div role="group" aria-label="Right half pitch"><span>Right half</span><div id="pb"></div></div></div>
+      <div class="wx only-out"><div class="seg" role="group" aria-label="Weather" id="lwx"><button type="button" data-v="sun" aria-pressed="true">Sun</button><button type="button" data-v="rain" aria-pressed="false">Rain</button><button type="button" data-v="dust" aria-pressed="false">Dust</button><button type="button" data-v="night" aria-pressed="false">Night</button></div><p><b>Outdoor units resist sun, dust and rain.</b> <span id="wxsay"></span></p></div>
+      <div class="walk"><label for="walk">You are <b id="walkv">8 m</b> away</label>
+        <div class="lanes"><input type="range" id="walk" min="0" max="1000" value="200"><p id="la"><span></span><i></i></p><p id="lb"><span></span><i></i></p><small aria-hidden="true"><span id="ledfar">Back of the room</span><span>At the wall</span></small></div>
+      </div>
+      <div class="what" aria-live="polite"><p id="ledwhat"></p><button type="button" class="btn small" id="ledback" hidden></button></div>
+      <div class="pitch">
+        <div role="group" aria-label="Left wall pitch"><h3>Left wall</h3><div class="pp" id="pa"></div><p class="see" id="va"></p><p class="dots" id="vad"></p><button type="button" class="link" id="vaq"></button></div>
+        <div role="group" aria-label="Right wall pitch"><h3>Right wall</h3><div class="pp" id="pb"></div><p class="see" id="vb"></p><p class="dots" id="vbd"></p><button type="button" class="link" id="vbq"></button></div>
+      </div>
       <div class="facts">
         <div class="stepper" id="lw"><span>Wall width</span><button type="button" aria-label="Narrower">–</button><b></b><button type="button" aria-label="Wider">+</button></div>
         <div class="stepper" id="lh"><span>Wall height</span><button type="button" aria-label="Shorter">–</button><b></b><button type="button" aria-label="Taller">+</button></div>
-        <div class="stepper only-out"><button type="button" id="sky" class="wide">Switch to night</button></div>
-        <div class="stepper only-out"><label for="nits" id="nitl">Brightness</label><input type="range" id="nits" min="800" max="6000" step="100" value="5500"></div>
-        <button type="button" class="btn small" id="ledq">Enquire about this wall</button>
+        <div class="stepper only-sun"><label for="nits" id="nitl">Brightness</label><input type="range" id="nits" min="800" max="6000" step="100" value="5500"></div>
       </div>
     </div>
   </div>
@@ -146,12 +154,24 @@
   <div class="wrap wpair">
     <article><img src="img/products/lfd-wall.webp" width="1000" height="660" alt="LFD wall: four screens joined two by two, with thin lines between them" loading="lazy">
       <h3>LFD video wall</h3><p>Commercial TVs joined side by side. The smallest wall is four 43″ Samsung QB screens, and you can add as many as you like.</p>
-      <dl><div><dt>Up close</dt><dd>Sharp 4K picture, thin lines where screens meet</dd></div><div><dt>Good for</dt><dd>Boardrooms, control rooms, receptions, showrooms</dd></div><div><dt>If one part fails</dt><dd>Change that one screen</dd></div></dl>
+      <dl><div><dt>Up close</dt><dd>Sharp 4K picture, thin lines where screens meet</dd></div><div><dt>Where</dt><dd>Indoors: boardrooms, control rooms, receptions</dd></div><div><dt>If one part fails</dt><dd>Change that one screen</dd></div></dl>
       <div class="acts"><a class="btn line" href="#displays" data-pick="lfd" data-inside>See inside an LFD wall</a><button type="button" class="btn" data-ask="LFD Video Wall">Enquire</button></div></article>
     <article><img src="img/products/led-wall.webp" width="1000" height="660" alt="LED wall: one picture of a wave with no lines in it" loading="lazy">
       <h3>LED wall</h3><p>Small LED cabinets locked together into one picture with no lines, at almost any size and shape, indoors or outdoors.</p>
-      <dl><div><dt>Up close</dt><dd>No lines. Choose a finer pitch if people stand near</dd></div><div><dt>Good for</dt><dd>Stages, events, shop fronts, streets, large halls</dd></div><div><dt>If one part fails</dt><dd>Swap one small module from the front</dd></div></dl>
+      <dl><div><dt>Up close</dt><dd>No lines. Choose a finer pitch if people stand near</dd></div><div><dt>Where</dt><dd>Stages, halls, shop fronts and streets. Outdoor units resist sun, dust and rain</dd></div><div><dt>If one part fails</dt><dd>Swap one small module from the front</dd></div></dl>
       <div class="acts"><a class="btn line" href="#displays" data-pick="led" data-inside>See inside an LED wall</a><button type="button" class="btn" data-ask="Commercial LED Displays &amp; Screens">Enquire</button></div></article>
+  </div>
+</section>
+
+<section id="boards" class="boards">
+  <div class="wrap head"><h2>One touch board for meetings and lessons</h2><p>Present on it, write over it, call another office from it. Choose a room and use the board in the picture.</p></div>
+  <div class="wrap bbar"><div class="seg" role="group" aria-label="Room" id="broom"><button type="button" data-v="meet" aria-pressed="true">Meeting room</button><button type="button" data-v="class" aria-pressed="false">Classroom</button></div><button type="button" class="btn line" id="bstep">Step up to the board</button></div>
+  <div class="bbox" id="bbox" data-room="meet" role="img" aria-label="An 86 inch touch board on the wall. The buttons below it show what it can do."></div>
+  <div class="wrap">
+    <div class="btries" id="btries" role="group" aria-label="Try on the board"></div>
+    <p class="bsay" id="bsay" aria-live="polite"></p>
+    <dl class="bfacts"><div><dt>Sizes</dt><dd>65, 75 or 86″, in 4K</dd></div><div><dt>Replaces</dt><dd>Projector, whiteboard and conference camera</dd></div><div><dt>Connects</dt><dd>Your laptop by HDMI or USB-C</dd></div><div><dt>Runs</dt><dd>Android with the Play Store. Sign in with a card</dd></div></dl>
+    <div class="acts"><button type="button" class="btn" data-ask="Digital board for meetings and lessons">Enquire now</button><a class="link" href="#displays" data-pick="board">Turn it and open it in 3D</a><a class="link" href="software.html#brightboard">See the Bright Board app</a></div>
   </div>
 </section>
 
@@ -218,19 +238,43 @@
   <div class="wrap" id="inds"></div>
 </section>
 
-<section id="why" class="why">
-  <div class="wrap helps">
+<section id="about" class="about">
+  <div class="wrap two who">
+    <div>
+      <h2>Technology built around real work</h2>
+      <p class="big">BrainADZ Live makes digital displays, builds business software and connects the two. We look at how your business runs before we decide what to design, build or install.</p>
+      <dl class="aim"><div><dt>Our mission</dt><dd>Turn business requirements into practical technology that is clear, usable and ready for real operations.</dd></div><div><dt>Our vision</dt><dd>Be a trusted partner who brings software, platforms and physical displays together.</dd></div></dl>
+      <a class="link" href="https://brainadzlive.com/about-us">Read more about the company</a>
+    </div>
+    <figure><img src="img/about.webp" width="1448" height="1086" alt="A-frame standee and touch kiosk at an exhibition stand" loading="lazy"><figcaption>One of our installations: an A-frame standee and a D-model touch kiosk at an exhibition stand.</figcaption></figure>
+  </div>
+
+  <div class="how">
+    <div class="wrap head"><h2>From an empty wall to live screens</h2><p>Every project goes through the same six stages. Pick one and watch a café get its screens.</p></div>
+    <div class="wrap hgrid">
+      <ol class="stages" id="stages"></ol>
+      <div class="howbox" id="howbox" role="img" aria-label="A café at each stage of the project"></div>
+    </div>
+  </div>
+
+  <div class="wrap helps" id="why">
     <h2>We stay with you after the screens go up</h2>
     <div><h3>Before it goes live</h3><p>Set-up, staff training and on-site installation support come free with your order, anywhere in India.</p></div>
     <div><h3>After it goes live</h3><p>Help desk 24 hours, 7 days a week. On-site support for hardware. Software updates and bug fixes at no charge.</p></div>
     <div><h3>Made around you</h3><p>If you need a custom size, body, colour or feature, we design it. Built in India to global standards.</p></div>
   </div>
-</section>
 
-<section id="team" class="team">
-  <div class="wrap">
+  <div class="wrap team" id="team">
     <div class="head"><h2>Meet the people you will work with</h2><p>Call any of us directly. <a class="link" href="https://brainadzlive.com/about-us/our-core-team">More about the team</a></p></div>
     <ul class="faces"><li><img src="img/team/sumit.webp" alt="Sumit Jaiswal" width="500" height="500" loading="lazy"><b>Sumit Jaiswal</b><span>CEO &amp; Director</span><a href="tel:+918882351644">+91 88823 51644</a></li><li><img src="img/team/head.webp" alt="Rakesh Singh Rajput" width="500" height="500" loading="lazy"><b>Rakesh Singh Rajput</b><span>Sales Manager</span><a href="tel:+919911078143">+91 99110 78143</a></li><li><img src="img/team/cops.webp" alt="Sarthak Raina" width="500" height="500" loading="lazy"><b>Sarthak Raina</b><span>Corporate Sale &amp; Project Manager</span><a href="tel:+919211293332">+91 92112 93332</a></li><li><img src="img/team/sale.webp" alt="Pooja Paswan" width="500" height="500" loading="lazy"><b>Pooja Paswan</b><span>Sales Executive</span><a href="tel:+917048915802">+91 70489 15802</a></li><li><img src="img/team/tech.webp" alt="Anand Upadhyay" width="500" height="500" loading="lazy"><b>Anand Upadhyay</b><span>Technical Manager</span><a href="tel:+919211366484">+91 92113 66484</a></li></ul>
+  </div>
+
+  <div class="wrap where" id="offices">
+    <h2>Four offices in three countries</h2>
+    <div class="wgrid">
+      <div class="map" id="map"><img src="img/map.svg" width="1000" height="557" alt="Map of the Arabian Sea, India and South-East Asia" loading="lazy"><button type="button" style="left:48.59%;top:26.46%" aria-pressed="false">Delhi</button><button type="button" style="left:42.41%;top:53.67%" aria-pressed="false">Mumbai</button><button type="button" style="left:16.71%;top:36.55%" aria-pressed="false">Dubai</button><button type="button" style="left:83.31%;top:69.03%" aria-pressed="false">Thailand</button></div>
+      <ul id="places4"><li data-tz="Asia/Kolkata"><h4>Delhi</h4><time></time><p>Apex Square 3, UGF, Plot 6, Pocket B-3, Sector 17, Dwarka, New Delhi 110075</p><a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Apex%20Square%203%2C%20Sector%2017%2C%20Dwarka%2C%20New%20Delhi%20110075">Open in Maps</a></li><li data-tz="Asia/Kolkata"><h4>Mumbai</h4><time></time><p>911, 9th Floor, IJMIMA Complex, Off Link Road, Mindspace, Malad West, Mumbai 400064</p><a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=IJMIMA%20Complex%2C%20Mindspace%2C%20Malad%20West%2C%20Mumbai%20400064">Open in Maps</a></li><li data-tz="Asia/Dubai"><h4>Dubai</h4><time></time><p>Wood Leads Technical Services LLC (Hamdan Abid), Warehouse No. 8, Ras Al Khor Indl Area 1</p><a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Ras%20Al%20Khor%20Industrial%20Area%201%2C%20Dubai">Open in Maps</a></li><li data-tz="Asia/Bangkok"><h4>Thailand</h4><time></time><p>96/26, Manthana 2, Soi Si Dan 22, Bang Kaew, Bang Phli, Samut Prakan 10540</p><a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Soi%20Si%20Dan%2022%2C%20Bang%20Kaew%2C%20Bang%20Phli%2C%20Samut%20Prakan%2010540">Open in Maps</a></li></ul>
+    </div>
     <div class="group"><h3>Inside BrainADZ</h3><p><b>BrainADZ Live</b>Displays, software and consulting. You are here.</p><p><b><a href="https://brainadz.marketing/">BrainADZ Marketing</a></b>Digital marketing, creative media, branding and campaigns.</p><p><b><a href="https://brainadzexhibits.com/">BrainADZ Exhibits</a></b>Exhibition stalls: booth design, fabrication and on-site work.</p></div>
   </div>
 </section>
@@ -258,18 +302,12 @@
 </main>
 
 <footer>
-  <div class="wrap offices">
-    <div><h3>Delhi, head office</h3><p>Apex Square 3, UGF, Plot 6, Pocket B-3, Sector 17, Dwarka, New Delhi 110075</p></div>
-    <div><h3>Mumbai</h3><p>911, 9th Floor, IJMIMA Complex, Off Link Road, Mindspace, Malad West, Mumbai 400064</p></div>
-    <div><h3>Dubai</h3><p>Wood Leads Technical Services LLC (Hamdan Abid), Warehouse No. 8, Ras Al Khor Indl Area 1</p></div>
-    <div><h3>Thailand</h3><p>96/26, Manthana 2, Soi Si Dan 22, Bang Kaew, Bang Phli, Samut Prakan 10540</p></div>
-  </div>
   <div class="wrap foot">
     <img src="img/logo-white.svg" alt="BrainADZ Live. From Vision to Visibility" width="150">
-    <p><a href="mailto:corpsales@brainadzlive.com">corpsales@brainadzlive.com</a><a href="tel:+919211293332">+91 92112 93332</a><a href="tel:+919211366484">+91 92113 66484</a></p>
+    <p><a href="mailto:corpsales@brainadzlive.com">corpsales@brainadzlive.com</a><a href="tel:+919211293332">+91 92112 93332</a><a href="tel:+919211366484">+91 92113 66484</a><a href="#offices">Delhi, Mumbai, Dubai, Thailand</a></p>
     <p><a href="https://www.linkedin.com/company/brainadz-live/">LinkedIn</a><a href="https://www.instagram.com/brainadz.live/">Instagram</a><a href="https://www.facebook.com/brainadzlive">Facebook</a><a href="https://www.youtube.com/@BrainADZLive">YouTube</a></p>
     <p><a href="https://brainadzlive.com/privacy-policy">Privacy Policy</a><a href="https://brainadzlive.com/terms-and-conditions">Terms &amp; Conditions</a><a href="https://brainadzlive.com/return-policy">Return Policy</a></p>
-    <p class="fine">The café, its menu, the mall map and the orders on this page are samples. Viewing distances for LED pitch are rules of thumb; we confirm them at your site.</p>
+    <p class="fine">The café, its menu, the mall map, the meeting and the orders on this page are samples. Viewing distances for LED pitch are rules of thumb; we confirm them at your site.</p>
   </div>
 </footer>
 

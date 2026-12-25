@@ -7,7 +7,7 @@ const SOFT = '#6a6d77';
 export const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
 export const GST = 0.05;
 
-class App {
+export class App {
   constructor(w, h) {
     this.w = w;
     this.h = h;

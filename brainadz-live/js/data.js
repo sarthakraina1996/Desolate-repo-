@@ -26,10 +26,10 @@ export const PRODUCTS = [
     specs: [['Touch', 'PCAP touch screen'], ['Body', 'Mild steel frame'], ['Payment', 'QR code or card'], ['Bill', 'Printed receipt'], ['Mounting', 'Floor or wall'], ['Used by', 'Quick-service restaurants, retail, ticketing']],
   },
   {
-    id: 'board', name: 'Teaching board', model: 'BLDB', full: 'Digital Teaching & Conference Board (IFPD)',
-    say: 'A 4K touch board that replaces the blackboard and the projector. It is running Bright Board, our own whiteboard app.',
-    sizes: [65, 75, 86], size: 75, touch: [true], app: 'board', wide: true,
-    specs: [['Picture', '4K, 3840 × 2160'], ['Brightness', '450 cd/m²'], ['Contrast', '1200:1'], ['Glass', '3.2 mm toughened'], ['Processor', 'Octa-core RK3576'], ['Memory', '8 or 16 GB RAM, 128 or 256 GB storage'], ['Whiteboard app', 'Bright Board by BrainADZ Live'], ['System', 'Android 14 or 16, Google EDLA certified with the Play Store'], ['Camera', '48 MP, auto-focus, 4K'], ['Login', 'Teacher sign-in with an NFC card'], ['Ports', 'HDMI, USB 3.0, USB 2.0, USB-C, Touch-USB, LAN, mic in, audio out'], ['Warranty', '3 years, carry-in']],
+    id: 'board', name: 'Digital board', model: 'BLDB', full: 'Digital Teaching & Conference Board (IFPD)',
+    say: 'A 4K touch board that replaces the whiteboard and the projector, in meeting rooms and in classrooms.',
+    sizes: [65, 75, 86], size: 75, touch: [true], app: 'board', uses: ['office', 'class'], wide: true,
+    specs: [['Picture', '4K, 3840 × 2160'], ['Brightness', '450 cd/m²'], ['Contrast', '1200:1'], ['Glass', '3.2 mm toughened'], ['Processor', 'Octa-core RK3576'], ['Memory', '8 or 16 GB RAM, 128 or 256 GB storage'], ['Whiteboard app', 'Bright Board by BrainADZ Live'], ['System', 'Android 14 or 16, Google EDLA certified with the Play Store'], ['Camera', '48 MP, auto-focus, 4K'], ['Login', 'Sign in with an NFC card'], ['Ports', 'HDMI, USB 3.0, USB 2.0, USB-C, Touch-USB, LAN, mic in, audio out'], ['Warranty', '3 years, carry-in']],
   },
   {
     id: 'dmodel', name: 'D-model kiosk', model: null, full: 'D-Model Floor Mount Digital Kiosk',
@@ -40,7 +40,7 @@ export const PRODUCTS = [
   {
     id: 'aframe', name: 'A-frame standee', model: 'BLAF', full: 'A-Frame Digital Standee',
     say: 'Fold it, carry it, open it where the crowd is. A digital replacement for the printed standee.',
-    sizes: [32, 43], size: 43, touch: [false], finishes: ['black', 'white', 'silver'], feed: 'jewel',
+    sizes: [32, 43], size: 43, touch: [false], finishes: ['silver', 'black', 'white'], feed: 'jewel',
     specs: [...lcd, ...android, ['Storage', '8 to 64 GB'], ['Warranty', '1 year, carry-in']],
   },
   {
@@ -87,7 +87,7 @@ export const ROOMS = [
   {
     id: 'aframe', scene: 'aframe', title: 'A-Frame Digital Standee', feeds: { offer: 'jewel' },
     say: 'Fold it, carry it, open it where the crowd is. It replaces the printed standee, and a new campaign needs no new print.',
-    facts: [['Sizes', '32 or 43″'], ['Moving it', 'Portable, nothing fixed to the floor'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black or white']],
+    facts: [['Sizes', '32 or 43″'], ['Moving it', 'Folds flat, one person can carry it'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Silver and black, black or white']],
     uses: 'Boutiques, fashion stores, launches, exhibitions, restaurant entrances',
   },
   {
@@ -123,6 +123,7 @@ export const ROOMS = [
 ];
 
 export const INDUSTRIES = [
+  ['Corporate offices', 'board', 'Meeting room boards, video calls, lobby screens'],
   ['Healthcare', 'floor', 'Doctor schedules, directions, health tips'],
   ['EdTech', 'board', 'Smart classrooms, notices, campus maps'],
   ['Fintech', 'wall', 'Rates, forms guidance, queue support'],
@@ -141,7 +142,7 @@ export const APPS = [
   ['LoopCue', 'Digital signage CMS', 'Design, schedule and publish to every screen from a browser or a phone. Screens keep playing when the internet drops, and report what they played.', 'cms', 'Try it above'],
   ['Wayezy', 'Wayfinding', 'Kiosk, phone app and admin hub for malls and campuses. Visitors search, see a lit path and take the route with them.', 'software.html#wayezy', 'See how it works'],
   ['Scran', 'Restaurant POS', 'Orders, tables, kitchen tickets, pickup display, stock and menu for one restaurant.', 'software.html#scran', 'See how it works'],
-  ['Bright Board', 'Teaching board software', 'The whiteboard, lessons and tools teachers use on our touch boards, kept simple behind one button.', 'software.html#brightboard', 'See how it works'],
+  ['Bright Board', 'Whiteboard software', 'The whiteboard, lessons and tools on our touch boards, kept simple behind one button.', 'software.html#brightboard', 'See how it works'],
   ['BrainADZ Events', 'Event registration and entry', 'Tickets, badge printing, gate check-in, exhibitor lead capture and hall displays for expos and conferences.'],
   ['EventBook', 'Ticket booking', 'Visitors pick their seat in a 3D arena, see the view from it, pay, and get a QR ticket.'],
   ['Hospitality OS', 'Hotel management', 'Reservations, front desk, housekeeping, rates, folios, tax invoices and night audit in one place.'],

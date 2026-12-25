@@ -7,6 +7,8 @@ import { hero } from './hero.js';
 import { story } from './story.js';
 import { touch } from './touch.js';
 import { range } from './range.js';
+import { boards } from './boards.js';
+import { about } from './about.js';
 import { led } from './led.js';
 import { cms } from './cms.js';
 import { systems } from './systems.js';
@@ -37,7 +39,7 @@ $('inds').append(...INDUSTRIES.map(([n, id, say]) => {
   const a = el('a', { href: '#displays' }, el('b', { textContent: n }), el('span', { textContent: say }));
   a.dataset.pick = id;
   return a;
-}));
+}), el('a', { href: '#quote', className: 'else' }, el('b', { textContent: 'Something else?' }), el('span', { textContent: 'Tell us what you do and where the screen would go. We will suggest a display and send a price.' })));
 const strip = $('strip');
 const move = (d) => strip.scrollBy({ left: d * strip.clientWidth * 0.7, behavior: 'smooth' });
 $('aprev').onclick = () => move(-1);
@@ -56,7 +58,7 @@ await Promise.race([Promise.all([document.fonts.load('700 40px "Inter Variable"'
 remote();
 touch();
 const sys = systems();
-const site = {};
+const site = { boards: safe(boards), about: safe(about) };
 const gl = document.createElement('canvas').getContext('webgl2');
 rooms((id) => site.range?.choose(id));
 const scenes = hero((id) => site.range?.choose(id));
@@ -65,7 +67,7 @@ if (!gl) {
   $('caps').hidden = $('ticks').hidden = true;
   $('c-story').remove();
   safe(cms);
-  document.querySelectorAll('.stagebox canvas,.led>canvas').forEach((c) => c.replaceWith(el('p', { className: 'nojs', textContent: 'This browser cannot show 3D. Try Chrome, Edge or Safari with graphics acceleration on.' })));
+  document.querySelectorAll('.stagebox canvas,.ledstage>canvas').forEach((c) => c.replaceWith(el('p', { className: 'nojs', textContent: 'This browser cannot show 3D. Try Chrome, Edge or Safari with graphics acceleration on.' })));
 } else {
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   site.range = safe(range);

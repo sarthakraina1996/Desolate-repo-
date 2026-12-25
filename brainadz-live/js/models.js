@@ -13,6 +13,10 @@ const once = (k, fn) => (cache[k] ??= fn());
 const std = (color, roughness = 0.5, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 export const M = {
   get black() { return once('black', () => std('#17181b', 0.42, 0.35)); },
+  get face() { return once('face', () => std('#0c0d0f', 0.2, 0.0)); },
+  get brushed() { return once('brushed', () => std('#cfd2d6', 0.27, 0.92)); },
+  get blackMetal() { return once('blackMetal', () => std('#1b1c1f', 0.34, 0.55)); },
+  get whiteMetal() { return once('whiteMetal', () => std('#f1f1ef', 0.35, 0.05)); },
   get glossy() { return once('glossy', () => std('#0a0b0d', 0.1, 0.0)); },
   get silver() { return once('silver', () => std('#c3c6cb', 0.3, 0.95)); },
   get steel() { return once('steel', () => std('#9aa0a8', 0.42, 0.8)); },
@@ -211,10 +215,10 @@ const profile = (pts, width, m) => {
 /* ---------- the LED pixel shader: wall → lamp → three dies ---------- */
 export function ledMaterial(map, cols, rows) {
   return new T.ShaderMaterial({
-    uniforms: { map: { value: map }, grid: { value: new T.Vector2(cols, rows) }, gridB: { value: new T.Vector2(cols, rows) }, split: { value: -1 }, gain: { value: 1 }, sub: { value: new T.Vector4(0, 0, 1, 1) }, calm: { value: 0 } },
+    uniforms: { map: { value: map }, grid: { value: new T.Vector2(cols, rows) }, gridB: { value: new T.Vector2(cols, rows) }, split: { value: -1 }, gain: { value: 1 }, sub: { value: new T.Vector4(0, 0, 1, 1) }, arc: { value: -1 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `
-      uniform sampler2D map; uniform vec2 grid,gridB; uniform float split,gain,calm; uniform vec4 sub; varying vec2 vUv;
+      uniform sampler2D map; uniform vec2 grid,gridB; uniform float split,gain,arc; uniform vec4 sub; varying vec2 vUv;
       float rb(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
       void main(){
         vec2 G = (split>=0. && vUv.x>split) ? gridB : grid;
@@ -227,7 +231,7 @@ export function ledMaterial(map, cols, rows) {
         // level 1: average, level 2: round lamps, level 3: the red, green and blue dies
         float d = length(f);
         float aa = clamp(fw,.004,.3);
-        vec3 lamp = pix*1.55*smoothstep(.4+aa*.5,.4-aa*.5-.06,d) + vec3(.012,.013,.016);
+        vec3 lamp = pix*(arc>0. ? 1.9 : 1.55)*smoothstep(.4+aa*.5,.4-aa*.5-.06,d) + vec3(.012,.013,.016);
         float body = smoothstep(aa,-aa,rb(f,vec2(.36),.07));
         float cup = smoothstep(aa,-aa,length(f)-.29);
         vec3 close = mix(vec3(.010,.011,.014), vec3(.035,.036,.042), body);
@@ -237,8 +241,11 @@ export function ledMaterial(map, cols, rows) {
         close += on*cup;
         float pads = smoothstep(aa,-aa,rb(vec2(abs(f.x)-.395,abs(abs(f.y)-.14)-.0),vec2(.035,.045),.01));
         close = mix(close, vec3(.42,.36,.24), pads);
-        vec3 c = mix(smoothc, pix, smoothstep(1.2,.6,fw));
-        c = mix(c, lamp, smoothstep(.42,.2,fw));
+        // arc: size of one dot for the viewer, in arcminutes. Good eyes start to see dots at about 3
+        float seen = arc>0. ? smoothstep(1.8,3.4,arc) : smoothstep(1.2,.6,fw);
+        float dots = arc>0. ? smoothstep(2.9,5.6,arc)*smoothstep(.66,.36,fw) : smoothstep(.42,.2,fw);
+        vec3 c = mix(smoothc, pix, seen);
+        c = mix(c, lamp, dots);
         c = mix(c, close, smoothstep(.034,.012,fw));
         if(split>=0.){ float s=abs(vUv.x-split)/fwidth(vUv.x); c=mix(vec3(1.),c,smoothstep(1.,2.,s)); }
         gl_FragColor = vec4(c*gain,1.);
@@ -508,15 +515,17 @@ function electronics(head, parts, { z, at = [0, 0], s = 1, reach = 1, spread = 1
   p.rotation.y = Math.PI;
   parts.push({ key: 'power', name: 'Power supply and speakers', note: 'One normal 210–240 V plug runs the screen, the player and the sound.', obj: p, dir: [0, 0, -0.32 * reach] });
 }
-function rearDoor(head, parts, w, h, z, at, mat, reach = 1) {
+function rearDoor(head, parts, w, h, z, at, mat, reach = 1, { deep = 0, locks = 0.12 } = {}) {
   const d = add(head, new T.Group(), at[0], at[1], z);
   d.add(plate(w, h, 0.004, 0.012, mat));
-  const v = add(d, plane(w * 0.45, w * 0.3, new T.MeshStandardMaterial({ map: ventTex(), roughness: 0.6 })), 0, h * 0.32, -0.0032);
+  if (deep) add(d, plate(w - 0.006, h - 0.006, deep, 0.01, mat), 0, 0, deep / 2);
+  const wide = w > h;
+  const v = add(d, plane(wide ? h * 0.5 : w * 0.45, wide ? h * 0.2 : w * 0.3, new T.MeshStandardMaterial({ map: ventTex(), roughness: 0.6 })), 0, h * 0.32, -0.0032);
   v.rotation.y = Math.PI;
   const v2 = v.clone();
   v2.position.y = -h * 0.3;
   d.add(v2);
-  for (const y of [h * 0.12, -h * 0.12]) {
+  for (const y of [h * locks, -h * locks]) {
     const l = cyl(0.009, 0.006, M.silver);
     l.rotation.x = Math.PI / 2;
     add(d, l, w * 0.42, y, -0.004);
@@ -573,33 +582,118 @@ B.floor = ({ inch = 43, touch = true, finish = 'silver', map }) => {
   return { root, parts, screen: s.screen, height: h, aspect: 'p' };
 };
 
-B.aframe = ({ inch = 43, finish = 'black', map }) => {
+// round bar bent along a path; corners are rounded by r
+function bar(pts, r, rad, m) {
+  const c = new T.CurvePath();
+  const v = pts.map((q) => new T.Vector3(...q));
+  let at = v[0];
+  for (let i = 1; i < v.length; i++) {
+    if (i === v.length - 1) {
+      c.add(new T.LineCurve3(at, v[i]));
+      break;
+    }
+    const a = v[i].clone().addScaledVector(v[i - 1].clone().sub(v[i]).normalize(), r);
+    const b = v[i].clone().addScaledVector(v[i + 1].clone().sub(v[i]).normalize(), r);
+    c.add(new T.LineCurve3(at, a));
+    c.add(new T.QuadraticBezierCurve3(a, v[i], b));
+    at = b;
+  }
+  const o = new T.Mesh(new T.TubeGeometry(c, 90, rad, 14, false), m);
+  o.castShadow = o.receiveShadow = true;
+  return o;
+}
+B.aframe = ({ inch = 43, finish = 'silver', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
-  const [frame, front] = finishes[finish]();
-  const w = sw + 0.05;
-  const H = sh + 0.56;
-  const ph = sh + 0.27; // panel height; legs below
+  const white = finish === 'white';
+  const rimM = finish === 'silver' ? M.brushed : white ? M.whiteMetal : M.blackMetal;
+  const front = white ? M.white : M.face;
+  const legM = white ? M.whiteMetal : M.blackMetal;
+  const w = sw + 0.072;
+  const H = sh + 0.56; // along the slope
+  const D = 0.036;
+  const R = 0.042;
+  const rim = 0.018; // width of the metal frame, seen from the front
+  const top = 0.036; // border above and below the picture
+  const gh = sh + top * 2 - rim; // glass
+  const ph = 0.16; // closed panel under the glass
   const tilt = 0.15;
-  const head = add(root, new T.Group(), 0, 0, 0.1);
-  head.rotation.x = -tilt;
-  const cy = H - ph / 2;
-  add(head, plate(w, ph, 0.034, 0.014, frame, [w - 0.02, ph - 0.02]), 0, cy, 0);
-  for (const x of [-1, 1]) add(head, box(0.018, H - ph + 0.02, 0.026, frame), x * (w / 2 - 0.009), (H - ph) / 2, 0);
-  add(head, box(w, 0.018, 0.026, frame), 0, 0.009, 0);
-  const face = add(head, new T.Group(), 0, H - sh / 2 - 0.028, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w - 0.008, ph - 0.008], faceR: 0.01, faceAt: [0, cy - (H - sh / 2 - 0.028)], z: 0.018, touch: false, map, faceMat: front });
-  chin(s.glass, 0.15, 0, -ph / 2 + 0.12, 0.0035, finish !== 'white');
-  electronics(face, parts, { z: -0.002, at: [0, 0], s: 0.85, spread: 0.85 });
-  rearDoor(head, parts, w - 0.016, ph - 0.016, -0.015, [0, cy], finish === 'white' ? M.white : M.dark);
-  const leg = add(root, new T.Group(), 0, H * 0.72, 0.1 - H * 0.72 * Math.tan(tilt) - 0.045);
-  leg.rotation.x = 0.3;
-  const L = (H * 0.72) / Math.cos(0.3);
-  for (const x of [-1, 1]) add(leg, box(0.016, L, 0.02, frame), x * (w / 2 - 0.05), -L / 2, 0);
-  add(leg, box(w - 0.09, 0.016, 0.02, frame), 0, -L + 0.01, 0);
-  add(leg, box(w - 0.09, 0.016, 0.02, frame), 0, 0, 0);
-  return { root, parts, screen: s.screen, height: H, aspect: 'p' };
+  const lean = 0.27;
+  const foot = 0.007;
+  const head = add(root, new T.Group(), 0, foot, 0.12);
+  // one bent frame runs all the way round, with a dark face and a metal edge
+  add(head, plate(w, H, D, R, rimM, [w - rim * 2, H - rim * 2]), 0, H / 2, 0);
+  if (finish === 'silver') add(head, plate(w - 0.009, H - 0.009, 0.0016, R - 0.0045, front, [w - rim * 2, H - rim * 2]), 0, H / 2, D / 2 + 0.0004);
+  const iw = w - rim * 2;
+  const gTop = H - rim;
+  const gc = gTop - gh / 2;
+  const cover = 0.012; // the electronics sit in a shallow cover on the back
+  const face = add(head, new T.Group(), 0, gTop - (top - rim) - sh / 2, 0);
+  const s = sandwich(face, parts, { sw, sh, face: [iw + 0.002, gh], faceR: R - rim, faceAt: [0, gc - face.position.y], z: D / 2 - 0.0018, touch: false, map, faceMat: front });
+  // closed panel, with a thin metal line where it meets the glass
+  const py = gTop - gh - ph / 2;
+  add(head, box(iw + 0.002, ph - 0.004, 0.02, front), 0, py - 0.002, D / 2 - 0.0122);
+  add(head, box(iw, 0.0032, 0.004, finish === 'black' ? M.steel : M.brushed), 0, py + ph / 2 - 0.0002, D / 2 - 0.0022);
+  add(head, box(iw, 0.008, D * 0.8, rimM), 0, py - ph / 2, -0.001);
+  chin(head, 0.13, 0, py, D / 2 - 0.0016, !white);
+  electronics(face, parts, { z: -0.004, at: [0, 0], s: 0.85, spread: 0.85 });
+  // back cover
+  const bh = gh + ph - 0.012;
+  rearDoor(head, parts, iw - 0.03, bh - 0.03, -D / 2 - cover, [0, gTop - bh / 2 - 0.004], white ? M.white : M.dark, 1, { deep: cover + 0.004, locks: 0.38 });
+  const lid = add(head, box(iw, bh, 0.003, white ? M.white : M.dark), 0, gTop - bh / 2 - 0.004, -D / 2 + 0.003);
+  parts.at(-1).obj.attach(lid);
+  // rear stand: one bent bar on two hinges, held by a folding stay on each side
+  const Lp = H * 0.66;
+  const zb = -D / 2 - cover - 0.002;
+  const zp = zb - 0.015;
+  const pivotY = Lp * Math.cos(tilt) - zp * -Math.sin(tilt) + foot;
+  const L = (pivotY - 0.012) / Math.cos(lean);
+  const lw = w / 2 - 0.05;
+  const leg = add(head, new T.Group(), 0, Lp, zp);
+  leg.add(bar([[-lw, 0.02, 0], [-lw, -L, 0], [lw, -L, 0], [lw, 0.02, 0]], 0.055, 0.0095, legM));
+  add(leg, bar([[-lw, -0.16, 0], [lw, -0.16, 0]], 0, 0.006, legM));
+  for (const x of [-1, 1]) {
+    // hinge: plate on the frame, pin through it
+    add(head, box(0.03, 0.085, 0.006, rimM === M.brushed ? M.steel : legM), x * lw, Lp - 0.004, zb - 0.002);
+    for (const e of [-1, 1]) add(head, box(0.0035, 0.04, 0.026, rimM === M.brushed ? M.steel : legM), x * lw + e * 0.0128, Lp, zb - 0.013);
+    const pin = add(head, cyl(0.0062, 0.036, M.silver, 20), x * lw, Lp, zp);
+    pin.rotation.z = Math.PI / 2;
+    // rubber feet
+    add(head, box(0.05, 0.007, D * 0.72, M.rubber), x * (w / 2 - R - 0.03), -0.0032, 0);
+    const f = add(leg, cyl(0.0125, 0.05, M.rubber, 18), x * (lw - 0.09), -L, 0);
+    f.rotation.z = Math.PI / 2;
+  }
+  const stays = [-1, 1].map((x) => {
+    const g = add(head, new T.Group(), x * (lw + 0.004), 0, 0);
+    const b = add(g, box(0.003, 1, 0.012, M.steel));
+    const a = add(g, cyl(0.006, 0.01, M.silver, 16));
+    const c = add(g, cyl(0.006, 0.01, M.silver, 16));
+    a.rotation.z = c.rotation.z = Math.PI / 2;
+    return { b, a, c };
+  });
+  const hold = 0.3; // how far below the hinge the stays are fixed
+  const model = { root, parts, screen: s.screen, height: H * Math.cos(tilt), aspect: 'p' };
+  // k: 0 standing, 1 folded flat to carry
+  model.fold = (k) => {
+    head.rotation.x = -tilt * (1 - k);
+    head.position.y = foot + 0.05 * k;
+    head.position.z = 0.12 * (1 - k);
+    const th = (lean + tilt) * (1 - k);
+    leg.rotation.x = th;
+    const p0 = [Lp - hold * 0.72, zb - 0.002];
+    const p1 = [Lp - Math.cos(th) * hold, zp - Math.sin(th) * hold];
+    const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    for (const { b, a, c } of stays) {
+      b.position.set(0, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
+      b.scale.y = len;
+      b.rotation.x = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+      a.position.set(0, ...p0);
+      c.position.set(0, ...p1);
+    }
+  };
+  model.fold(0);
+  return model;
 };
 
 // touch type not fixed for these models, so the page does not name one

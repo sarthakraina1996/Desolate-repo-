@@ -3,13 +3,14 @@ import { build, applyExplode, dispose, box, T } from './models.js';
 import { Stage, contact, feedTexture, lerp, clamp, damp, calm } from './stage.js';
 import { Feed } from './content.js';
 import { OrderApp, KioskApp, WayApp, BoardApp, drawReceipt } from './apps.js';
+import { MeetApp } from './meet.js';
 import { PRODUCTS, byId } from './data.js';
 import { $, el, press, enquire, productLine } from './ui.js';
 
 export function range() {
   const st = new Stage($('c-range'), { fov: 28, floor: 0.2 });
   const cv = st.canvas;
-  const apps = { order: new OrderApp(), kiosk: new KioskApp(), way: new WayApp(), board: new BoardApp() };
+  const apps = { order: new OrderApp(), kiosk: new KioskApp(), way: new WayApp(), board: new BoardApp(), meet: new MeetApp() };
   // height scale beside the display
   const man = new T.Group();
   const line = new T.MeshBasicMaterial({ color: '#8d9097' });
@@ -30,6 +31,7 @@ export function range() {
   let tex = null;
   let openTo = 0;
   let open = 0;
+  let fold = 0;
   let near = false;
   let zoom = 0;
   let yaw = 0.5;
@@ -77,6 +79,8 @@ export function range() {
     if (P.touch.length > 1) kids.push(seg('Type', P.touch, () => opt.touch, (v) => (opt.touch = v), (v) => (v ? 'Touch' : 'Non-touch')));
     if (P.mounts) kids.push(seg('Mount', P.mounts, () => opt.mount, (v) => (opt.mount = v), (v) => (v === 'floor' ? 'Floor' : 'Wall')));
     if (P.finishes?.length > 1) kids.push(seg('Body', P.finishes, () => opt.finish, (v) => (opt.finish = v), (v) => v[0].toUpperCase() + v.slice(1)));
+    if (P.uses) kids.push(seg('Used in', P.uses, () => opt.use, (v) => (opt.use = v), (v) => (v === 'office' ? 'Meeting room' : 'Classroom')));
+    if (P.id === 'aframe') kids.push(seg('Stand', [0, 1], () => opt.fold || 0, (v) => { opt.fold = v; if (v) { openTo = 0; $('open').value = 0; setNear(false); yawTo = 0.85; spin = false; } }, (v) => (v ? 'Folded to carry' : 'Standing')));
     kids.push(noTouch);
     kids.push(dl);
     kids.push(el('button', { type: 'button', className: 'btn', textContent: 'Enquire now', onclick: () => {
@@ -101,7 +105,7 @@ export function range() {
       dispose(m.root);
       tex.dispose();
     }
-    app = opt.touch && P.app ? apps[P.app] : null;
+    app = opt.touch && P.app ? apps[opt.use === 'office' ? 'meet' : P.app] : null;
     noTouch.hidden = opt.touch || P.id === 'led' || P.id === 'lfd';
     // the tabletop unit has its Android processor inside, so only the remote comes with it
     const own = P.id === 'table';
@@ -139,7 +143,7 @@ export function range() {
   }
   function choose(id) {
     P = byId(id) || PRODUCTS[0];
-    opt = { size: P.size, touch: P.touch[0], finish: P.finishes?.[0], grid: P.grid, mount: P.mounts?.[0] };
+    opt = { size: P.size, touch: P.touch[0], finish: P.finishes?.[0], grid: P.grid, mount: P.mounts?.[0], use: P.uses?.[0] };
     press(list, (b) => b.dataset.id === P.id);
     const b = list.querySelector('[aria-pressed=true]');
     if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: b.offsetLeft - 40, behavior: calm ? 'auto' : 'smooth' });
@@ -152,6 +156,7 @@ export function range() {
     spin = true;
     Object.assign(apps.kiosk, { page: 'home', sent: false });
     apps.order.reset();
+    apps.meet.reset();
     rebuild();
     drawPanel();
   }
@@ -176,6 +181,10 @@ export function range() {
     if (near) setNear(false);
     spin = false;
     if (openTo > 0.05 && !was) yawTo = P.id === 'dmodel' ? 0.75 : 0.85;
+    if (openTo > 0.05 && opt.fold) {
+      opt.fold = 0;
+      drawPanel();
+    }
     if (openTo > 0.05 !== was) specs();
   });
 
@@ -297,6 +306,8 @@ export function range() {
     pitch = lerp(pitch, pitchTo, damp(dt, 6));
     zoom = lerp(zoom, near ? 1 : 0, damp(dt, calm ? 60 : 5));
     applyExplode(m, open);
+    fold = lerp(fold, (m.fold && opt.fold && openTo < 0.05) || 0, damp(dt, calm ? 60 : 4.5));
+    m.fold?.(fold);
     for (const d of m.lockers || []) {
       d.userData.open = lerp(d.userData.open, d.userData.to, damp(dt, 8));
       d.rotation.y = -d.userData.open * 1.9;

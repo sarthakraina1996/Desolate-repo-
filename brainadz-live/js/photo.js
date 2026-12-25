@@ -21,6 +21,20 @@ export function warp(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
   return `matrix3d(${n.map((v) => +v.toFixed(9)).join(',')})`;
 }
 
+// the way back: where in the screen (0 to 1, 0 to 1) a point of the picture lies
+export function into([[x0, y0], [x1, y1], [x2, y2], [x3, y3]], x, y) {
+  const sx = x0 - x1 + x2 - x3;
+  const sy = y0 - y1 + y2 - y3;
+  const den = (x1 - x2) * (y3 - y2) - (x3 - x2) * (y1 - y2);
+  const g = (sx * (y3 - y2) - (x3 - x2) * sy) / den;
+  const k = ((x1 - x2) * sy - sx * (y1 - y2)) / den;
+  const [a, b, d, e] = [x1 - x0 + g * x1, x3 - x0 + k * x3, y1 - y0 + g * y1, y3 - y0 + k * y3];
+  const u = (e - y0 * k) * x + (x0 * k - b) * y + (b * y0 - x0 * e);
+  const v = (y0 * g - d) * x + (a - x0 * g) * y + (x0 * d - a * y0);
+  const n = (d * k - e * g) * x + (b * g - a * k) * y + (a * e - b * d);
+  return [u / n, v / n];
+}
+
 export class PhotoScene {
   /* box: element to fill. scene: {w, h, q}. feeds: {id: Feed or App-like {canvas, draw(t)}}
      focus: [x, y] or function(box width / height) → [x, y], the point kept in view when the picture is cropped */
@@ -61,10 +75,14 @@ export class PhotoScene {
     const W = this.box.clientWidth;
     const H = this.box.clientHeight;
     if (!W || !H) return;
-    const k = this.fit === 'cover' ? Math.max(W / this.s.w, H / this.s.h) : W / this.s.w;
+    const k = (this.fit === 'cover' ? Math.max(W / this.s.w, H / this.s.h) : W / this.s.w) * (this.zoom || 1);
     const w = (this.w = this.s.w * k);
     const h = (this.h = this.s.h * k);
-    const [fx, fy] = typeof this.focus === 'function' ? this.focus(W / H) : this.focus;
+    let [fx, fy] = typeof this.focus === 'function' ? this.focus(W / H) : this.focus;
+    if (this.aim) {
+      fx += (this.aim[0] - fx) * this.pull;
+      fy += (this.aim[1] - fy) * this.pull;
+    }
     this.x = Math.min(0, Math.max(W - w, W / 2 - fx * w));
     this.y = Math.min(0, Math.max(H - h, H / 2 - fy * h));
     this.layer.style.cssText = `width:${w}px;height:${h}px;left:${this.x}px;top:${this.y}px`;
@@ -73,7 +91,7 @@ export class PhotoScene {
       const f = this.feeds[id].canvas;
       const q = this.s.q[id].map(([x, y]) => [x * w, y * h]);
       const len = (a, b) => Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1]);
-      const k2 = Math.min(2, devicePixelRatio || 1) * 1.25;
+      const k2 = Math.min(2, devicePixelRatio || 1) * 1.25 * (this.fine || 1);
       const cw = Math.max(24, Math.min(f.width, Math.round(Math.max(len(0, 1), len(3, 2)) * k2)));
       const ch = Math.max(24, Math.min(f.height, Math.round(Math.max(len(0, 3), len(1, 2)) * k2)));
       if (c.width !== cw || c.height !== ch) {

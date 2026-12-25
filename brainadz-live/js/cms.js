@@ -31,7 +31,7 @@ export function cms() {
   add('table', 'Counter display', { all: first.lunch, breakfast: first.breakfast, evening: first.evening });
   add('order', 'Ordering kiosk', { all: base({}) });
   add('floor', 'Floor standee', { all: base({ tpl: 'welcome' }) });
-  add('aframe', 'A-frame standee', { all: base({ headline: 'Mango kulfi', offer: '₹90', art: 'kulfi', colour: '#1f5f4a' }) });
+  add('aframe', 'A-frame', { all: base({ headline: 'Mango kulfi', offer: '₹90', art: 'kulfi', colour: '#1f5f4a' }) });
 
   let hour = 13;
   let online = true;
