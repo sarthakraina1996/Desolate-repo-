@@ -470,7 +470,7 @@ function Register() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 9,
+                fontSize: 12,
                 fontWeight: 700,
               }}
             >
@@ -502,7 +502,7 @@ function Register() {
                   {data.days.map((d) => (
                     <th key={d} className={data.weeklyOffs.includes(dowOf(d)) ? 'we' : ''}>
                       {Number(d.slice(8))}
-                      <div style={{ fontWeight: 500, fontSize: 9.5 }}>
+                      <div style={{ fontWeight: 500, fontSize: 12 }}>
                         {new Date(`${d}T00:00:00Z`).toLocaleString('en-US', {
                           weekday: 'narrow',
                           timeZone: 'UTC',

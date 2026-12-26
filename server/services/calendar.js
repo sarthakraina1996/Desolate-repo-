@@ -1,7 +1,7 @@
 // Working-calendar context (weekly offs + company holidays) and the derived
 // day-by-day attendance status that leave, attendance and payroll all share.
 import { getSettings } from '../core.js';
-import { dow, eachDay } from '../lib/dates.js';
+import { addDays, dow, eachDay } from '../lib/dates.js';
 import { isWorkingDay } from '../lib/leave.js';
 
 // Weekly offs and company holidays, the context isWorkingDay needs.
@@ -10,6 +10,13 @@ export function calendarCtx(db, settings = getSettings(db)) {
     db.all("SELECT date FROM holidays WHERE type = 'Company'").map((r) => r.date),
   );
   return { weeklyOffs: settings.weeklyOffs, holidays };
+}
+
+// `from` itself when it is a working day, otherwise the first working day after it.
+export function nextWorkday(db, from) {
+  const ctx = calendarCtx(db);
+  for (let d = from, i = 0; i < 31; d = addDays(d, 1), i++) if (isWorkingDay(d, ctx)) return d;
+  return from;
 }
 
 // Approved leave for the given employees over [from, to], expanded per day.

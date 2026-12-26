@@ -5,12 +5,13 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Search, Smartphone, X } from 'lucide-react';
 import { useApp } from '../context.jsx';
 import { Monogram, moduleFor } from './icons.jsx';
+import { CountDot } from './ui.jsx';
 
 // Bottom-bar tabs per role; every other module is under More.
 const TABS = {
-  admin: ['/', '/employees', '/attendance', '/leave'],
-  hr: ['/', '/employees', '/attendance', '/leave'],
-  manager: ['/', '/my', '/attendance', '/leave'],
+  admin: ['/', '/approvals', '/employees', '/attendance'],
+  hr: ['/', '/approvals', '/employees', '/attendance'],
+  manager: ['/', '/approvals', '/my', '/attendance'],
   employee: ['/my', '/attendance', '/leave', '/documents'],
 };
 // Shorter tab labels for module names that don't fit under an icon.
@@ -71,6 +72,7 @@ export function BottomBar({ items, moreOpen, onMore }) {
         >
           <span className="bnav-ic">
             <n.icon size={22} />
+            <CountDot n={n.count} />
           </span>
           <span className="bnav-lbl">{SHORT[n.to] || n.label}</span>
         </NavLink>
@@ -208,6 +210,7 @@ export function MoreSheet({ items, onClose, onGetApp }) {
                 >
                   <span className="fq-ic" style={{ '--tint': moduleFor(n.to).soft }}>
                     <n.icon size={28} />
+                    <CountDot n={n.count} />
                   </span>
                   <span className="fq-lbl">{n.label}</span>
                 </button>

@@ -150,27 +150,6 @@ export default function dashboardRoutes(r, { db }) {
       ...(isHR(req.user) ? [] : [req.user.employeeId || 0, `${T}T00:00`]),
     );
 
-    // Leave requests this user can act on
-    // (never their own, so managers don't see themselves in the queue).
-    const approvable = scope === null ? null : scope.filter((x) => x !== req.user.employeeId);
-    const lf = employeeFilter(approvable, vertical);
-    const pendingLeaves = db.all(
-      `
-      SELECT r.id, r.from_date, r.to_date, r.days, r.half_day, t.name AS type, t.code, t.color, e.id AS employee_id, e.first_name, e.last_name,
-             d.name AS department, v.short AS vertical, v.color AS vertical_color
-      FROM leave_requests r JOIN employees e ON e.id = r.employee_id JOIN leave_types t ON t.id = r.leave_type_id
-      LEFT JOIN departments d ON d.id = e.department_id LEFT JOIN verticals v ON v.id = e.vertical_id
-      WHERE r.status = 'Pending' AND ${lf.sql} ${req.user.employeeId ? 'AND r.employee_id != ?' : ''}
-      ORDER BY r.from_date LIMIT 5`,
-      ...lf.params,
-      ...(req.user.employeeId ? [req.user.employeeId] : []),
-    );
-    const pendingLeaveCount = db.value(
-      `SELECT COUNT(*) FROM leave_requests r JOIN employees e ON e.id = r.employee_id WHERE r.status = 'Pending' AND ${lf.sql} ${req.user.employeeId ? 'AND r.employee_id != ?' : ''}`,
-      ...lf.params,
-      ...(req.user.employeeId ? [req.user.employeeId] : []),
-    );
-
     // Payroll status (HR only)
     let payroll = null;
     if (isHR(req.user)) {
@@ -281,8 +260,6 @@ export default function dashboardRoutes(r, { db }) {
       funnel,
       pipeline,
       interviews,
-      pendingLeaves: pendingLeaves.map((l) => ({ ...l, name: fullName(l) })),
-      pendingLeaveCount,
       payroll,
       trend,
       analytics: {

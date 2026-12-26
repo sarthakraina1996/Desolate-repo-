@@ -69,8 +69,13 @@ async function findFreeDay(c, typeId) {
 test('leave: employee applies, other manager cannot approve, own manager approves', async () => {
   const emp = await as(ctx.base, EMP);
   const types = (await emp.get('/leave/balances')).body.items;
-  const cl = types.find((t) => t.code === 'CL');
-  const day = await findFreeDay(emp, cl.typeId);
+  const day = await findFreeDay(emp, types.find((t) => t.code === 'CL').typeId);
+  // Balances for the year that day is in, which near December is the next one
+  const casual = async () =>
+    (await emp.get(`/leave/balances?year=${day.slice(0, 4)}`)).body.items.find(
+      (t) => t.code === 'CL',
+    );
+  const cl = await casual();
   const applied = await emp.post('/leave/requests', {
     leave_type_id: cl.typeId,
     from_date: day,
@@ -85,7 +90,7 @@ test('leave: employee applies, other manager cannot approve, own manager approve
     to_date: day,
   });
   assert.equal(dup.status, 409);
-  const after = (await emp.get('/leave/balances')).body.items.find((t) => t.code === 'CL');
+  const after = await casual();
   assert.equal(after.pending, cl.pending + 1);
 
   const wrong = await as(ctx.base, OTHER_MGR);
@@ -100,7 +105,7 @@ test('leave: employee applies, other manager cannot approve, own manager approve
     (await mgr.post(`/leave/requests/${applied.body.id}/decision`, { action: 'approve' })).status,
     200,
   );
-  const final = (await emp.get('/leave/balances')).body.items.find((t) => t.code === 'CL');
+  const final = await casual();
   assert.equal(final.used, cl.used + 1);
   assert.equal(final.pending, cl.pending);
 });

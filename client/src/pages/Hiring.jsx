@@ -64,11 +64,11 @@ export const STAGES = [
 // [background, text] colours for each pipeline column.
 const STAGE_STYLE = {
   Applied: ['#F3F5F9', '#1b2848'],
-  'AI Screened': ['#EAF1FE', '#1A6DF0'],
+  'AI Screened': ['#EAF1FE', '#1259CC'],
   Shortlisted: ['#F1ECFF', '#6B4FE0'],
-  'Interview 1': ['#FDECEF', '#E31B3B'],
-  'Interview 2': ['#FFF5DC', '#B47B00'],
-  Offer: ['#E8F6EE', '#1FA855'],
+  'Interview 1': ['#FDECEF', '#C8142F'],
+  'Interview 2': ['#FFF5DC', '#8A5A00'],
+  Offer: ['#E8F6EE', '#147A3C'],
   Hired: ['#EAF1FE', '#1350B8'],
 };
 

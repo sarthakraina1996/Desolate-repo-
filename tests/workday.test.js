@@ -73,7 +73,7 @@ test('a short day is explained by the employee and decided by their manager or t
   // Two recent full-attendance days for this employee, made short.
   const days = db
     .all(
-      `SELECT a.date FROM attendance a WHERE a.employee_id = ? AND a.date < ? AND a.date >= date(?, '-7 day') AND a.status = 'P'
+      `SELECT a.date FROM attendance a WHERE a.employee_id = ? AND a.date < ? AND a.date >= date(?, '-7 day') AND a.status IN ('P', 'WFH')
     AND NOT EXISTS (SELECT 1 FROM hour_shortfalls s WHERE s.employee_id = a.employee_id AND s.date = a.date) ORDER BY a.date DESC LIMIT 2`,
       emp.id,
       T,
@@ -84,6 +84,7 @@ test('a short day is explained by the employee and decided by their manager or t
   // Replace each day's sessions with two 3-hour spans around a long gap.
   for (const d of days) {
     db.run('DELETE FROM work_sessions WHERE employee_id = ? AND date = ?', emp.id, d);
+    db.run("UPDATE attendance SET status = 'P' WHERE employee_id = ? AND date = ?", emp.id, d);
     db.insert('work_sessions', {
       employee_id: emp.id,
       date: d,

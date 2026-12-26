@@ -22,6 +22,7 @@ import { useClickOutside, useDebounced, useScrollEdges } from '../lib/hooks.js';
 import { Avatar, Button, Field, Input, Modal } from './ui.jsx';
 import {
   IconDashboard,
+  IconApprovals,
   IconMySpace,
   IconHiring,
   IconScreener,
@@ -51,6 +52,7 @@ import { BottomBar, MoreSheet } from './MobileNav.jsx';
 import { GetAppModal, InstallBanner } from './InstallApp.jsx';
 import { canOfferApp, useInstall } from '../lib/pwa.js';
 import { useWorkday } from '../lib/workday.js';
+import { useApprovals, useApprovalsSync } from '../lib/approvals.js';
 import { openProjects } from '../lib/apps.js';
 
 // BrainADZ HRMS wordmark; the small size drops the tagline.
@@ -136,6 +138,7 @@ const NAV = [
     roles: ['admin', 'hr', 'manager'],
     end: true,
   },
+  { to: '/approvals', label: 'To Approve', icon: IconApprovals, roles: ['admin', 'hr', 'manager'] },
   { to: '/my', label: 'My Space', icon: IconMySpace, roles: ['employee', 'manager'] },
   { to: '/hiring', label: 'Hiring', icon: IconHiring, roles: ['admin', 'hr', 'manager'] },
   { to: '/screener', label: 'Resume Screener AI', icon: IconScreener, roles: ['admin', 'hr'] },
@@ -229,6 +232,12 @@ function Sidebar({ items, open, onClose, collapsed, onToggle, onFloat }) {
             >
               <n.icon size={22} />
               <span className="lbl">{n.label}</span>
+              {n.count > 0 && (
+                <span className="count">
+                  {n.count}
+                  <span className="sr-only"> waiting</span>
+                </span>
+              )}
             </NavLink>
           ))}
           {/* Hide this menu and use the draggable Br button instead. */}
@@ -702,7 +711,12 @@ export default function Layout({ children }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [floating]); // eslint-disable-line react-hooks/exhaustive-deps
   // Modules this role can open, and the verticals offered as top-bar filters (not Corporate).
-  const items = NAV.filter((n) => !n.roles || n.roles.includes(user.role));
+  // "To Approve" carries its count, and shows for anyone who has something waiting.
+  useApprovalsSync();
+  const waiting = useApprovals()?.length || 0;
+  const items = NAV.filter(
+    (n) => !n.roles || n.roles.includes(user.role) || (n.to === '/approvals' && waiting > 0),
+  ).map((n) => (n.to === '/approvals' ? { ...n, count: waiting } : n));
   const verticals = (meta?.verticals || []).filter((v) => v.short !== 'Corporate');
   // Phones: bottom tabs with "More" for everything else, and the app install offer.
   const [more, setMore] = useState(false);

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { Monogram, moduleFor } from './icons.jsx';
+import { CountDot } from './ui.jsx';
 import { useScrollEdges } from '../lib/hooks.js';
 
 const MARGIN = 12; // never closer than this to the edge of the screen
@@ -484,6 +485,7 @@ function FloatMenu({ anchor, items, path, wide, setWide, closing, onPicked, onQu
                 {...tipProps(n.label)}
               >
                 <n.icon size={24} />
+                <CountDot n={n.count} />
                 <span className="lbl">{n.label}</span>
               </NavLink>
             );
@@ -631,6 +633,7 @@ function QuickAccess({ anchor, items, path, closing, onGo, onMenu, onDock, onClo
               >
                 <span className="fq-ic" style={{ '--tint': moduleFor(n.to).soft }}>
                   <n.icon size={28} />
+                  <CountDot n={n.count} />
                 </span>
                 <span className="fq-lbl">{n.label}</span>
               </button>

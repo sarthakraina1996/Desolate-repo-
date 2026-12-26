@@ -51,6 +51,8 @@ import {
 } from '../components/charts.jsx';
 import { BrandBanner } from '../components/Layout.jsx';
 import { AttentionBanner } from '../components/WorkClock.jsx';
+import { ToApproveCard } from '../components/Approvals.jsx';
+import { isPhone } from '../lib/pwa.js';
 
 // Icon and colour for each notice type on the notice board.
 const NOTICE_ICON = {
@@ -224,24 +226,15 @@ function NoticeList({ onClose, render }) {
 // Home dashboard for HR and managers: KPIs, hiring, leave, payroll, analytics and notices.
 // Managers see their team's numbers; HR sees the company (or the selected vertical).
 export default function Dashboard() {
-  const { user, vertical, toast, info } = useApp();
+  const { user, vertical, info } = useApp();
   const nav = useNavigate();
   const { data, error, reload } = useApi(`/dashboard${vertical ? `?vertical=${vertical}` : ''}`);
   const [tab, setTab] = useState('departments');
-  const [run] = useAction(toast);
+  // On phones what needs a decision comes first, above the numbers
+  const phone = isPhone();
   if (error && !data) return <ErrorBox error={error} onRetry={reload} />;
   if (!data) return <Loading />;
   const k = data.kpis;
-  // Approves or rejects a pending leave right from the dashboard, then refreshes it.
-  const decide = async (id, action) => {
-    if (
-      await run(
-        () => api.post(`/leave/requests/${id}/decision`, { action }),
-        action === 'approve' ? 'Leave approved' : 'Leave rejected',
-      )
-    )
-      reload();
-  };
   // Breakdown shown in the People Analytics card for the selected tab.
   const analyticsItems = {
     departments: data.analytics.departments,
@@ -266,7 +259,8 @@ export default function Dashboard() {
         </div>
         <BrandBanner />
       </div>
-      <AttentionBanner />
+      <AttentionBanner approvals={false} />
+      {phone && <ToApproveCard className="mb-16" vertical={vertical} limit={3} onDone={reload} />}
 
       {/* KPI cards */}
       <div className="kpis">
@@ -313,11 +307,16 @@ export default function Dashboard() {
       {/* Headcount by vertical, lifecycle funnel and hiring pipeline */}
       <div className="grid">
         <Card className="span-4" title="Employee Distribution by Vertical">
-          <div className="row donut-row" style={{ gap: 22 }}>
-            <Donut data={data.byVertical} center={{ value: k.headcount, label: 'Employees' }} />
+          <div className="row donut-row" style={{ gap: 18 }}>
+            <Donut
+              data={data.byVertical}
+              size={140}
+              thickness={20}
+              center={{ value: k.headcount, label: 'Employees' }}
+            />
             <Legend
               items={data.byVertical.map((v) => ({
-                label: v.label,
+                label: v.short,
                 value: v.value,
                 color: v.color,
               }))}
@@ -358,7 +357,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Interviews, pending leave and payroll (or the manager's team) */}
+      {/* Interviews, requests to approve and payroll (or the manager's team) */}
       <div className="grid">
         <Card
           className="span-4"
@@ -373,12 +372,11 @@ export default function Dashboard() {
             data.interviews.map((i) => (
               <div key={i.id} className="list-item">
                 <DateBox date={i.scheduled_at.slice(0, 10)} />
-                <span className="small muted nowrap" style={{ width: 66 }}>
-                  {fmtTime(i.scheduled_at.slice(11, 16))}
-                </span>
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div className="b6 ellipsis">{i.name}</div>
-                  <div className="small muted ellipsis">{i.title}</div>
+                  <div className="small muted ellipsis">
+                    {fmtTime(i.scheduled_at.slice(11, 16))} · {i.title}
+                  </div>
                 </div>
                 <Badge tone="blue">
                   {i.mode === 'Virtual' ? (
@@ -404,61 +402,7 @@ export default function Dashboard() {
             <Empty text="No interviews scheduled" />
           )}
         </Card>
-        <Card
-          className="span-4"
-          title={
-            <>
-              Leave Requests{' '}
-              <span className="sub">
-                (Pending Approval{data.pendingLeaveCount > 5 ? ` · ${data.pendingLeaveCount}` : ''})
-              </span>
-            </>
-          }
-          action={
-            <Link className="link" to="/leave?tab=manage">
-              View all <ArrowRight size={14} />
-            </Link>
-          }
-        >
-          {data.pendingLeaves.length ? (
-            data.pendingLeaves.map((l) => (
-              <div key={l.id} className="list-item">
-                <div className="grow" style={{ minWidth: 0 }}>
-                  <Person
-                    name={l.name}
-                    id={l.employee_id}
-                    sub={
-                      <span className="row gap-6">
-                        <span
-                          className="dot"
-                          style={{ background: l.vertical_color || 'var(--amber)' }}
-                        />
-                        {l.vertical} • {l.department}
-                      </span>
-                    }
-                  />
-                </div>
-                <div className="small hide-sm" style={{ width: 96 }}>
-                  <div className="b6">
-                    {l.days} day{l.days === 1 ? '' : 's'}
-                  </div>
-                  <div className="muted">
-                    {fmtShort(l.from_date)}
-                    {l.to_date !== l.from_date ? ` – ${fmtShort(l.to_date)}` : ''}
-                  </div>
-                </div>
-                <Button size="sm" variant="success" onClick={() => decide(l.id, 'approve')}>
-                  Approve
-                </Button>
-                <Button size="sm" variant="reject" onClick={() => decide(l.id, 'reject')}>
-                  Reject
-                </Button>
-              </div>
-            ))
-          ) : (
-            <Empty text="No leave requests waiting for you" />
-          )}
-        </Card>
+        {!phone && <ToApproveCard className="span-4" vertical={vertical} onDone={reload} />}
         {/* Latest payroll run for HR; otherwise (managers, or no run yet) direct reports */}
         {p ? (
           <Card
@@ -577,8 +521,8 @@ export default function Dashboard() {
           </div>
         </Card>
         <div className="span-3 col" style={{ gap: 16 }}>
-          <div className="card tight row" style={{ gap: 14 }}>
-            <b>Org Summary</b>
+          <div className="card tight row wrap" style={{ gap: '10px 18px' }}>
+            <b style={{ width: '100%' }}>Org Summary</b>
             <span className="row gap-6">
               <Building2 size={20} className="blue" />
               <span>

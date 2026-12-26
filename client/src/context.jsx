@@ -10,6 +10,7 @@ import {
 import { useLocation } from 'react-router-dom';
 import { api } from './lib/api.js';
 import { setTimeZone } from './lib/format.js';
+import { clearApprovals } from './lib/approvals.js';
 import { clearWorkday } from './lib/workday.js';
 import Toasts from './components/Toasts.jsx';
 import { moduleFor } from './components/icons.jsx';
@@ -105,6 +106,7 @@ export function AppProvider({ children }) {
       /* ignore */
     }
     clearWorkday();
+    clearApprovals();
     setUser(null);
     setMeta(null);
   }, []);

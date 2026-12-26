@@ -10,6 +10,7 @@ import { appChosen, clearAppFlags, pickPending, wantsProjects } from './lib/apps
 
 // Pages are split into their own chunks and loaded on first visit.
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const Approvals = lazy(() => import('./pages/Approvals.jsx'));
 const MySpace = lazy(() => import('./pages/MySpace.jsx'));
 const Hiring = lazy(() => import('./pages/Hiring.jsx'));
 const Screener = lazy(() => import('./pages/Screener.jsx'));
@@ -139,6 +140,7 @@ function AppRoutes() {
                         user.role === 'employee' ? <Navigate to="/my" replace /> : <Dashboard />
                       }
                     />
+                    <Route path="/approvals" element={<Approvals />} />
                     <Route path="/my" element={<MySpace />} />
                     <Route
                       path="/hiring"

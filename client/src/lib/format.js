@@ -83,18 +83,18 @@ export const initials = (name = '') =>
     .join('')
     .toUpperCase() || '?';
 
-// Avatar background colours, picked per name by colorFor.
+// Avatar background colours, picked per name by colorFor; white initials read on all of them.
 const PALETTE = [
-  '#E5243B',
-  '#1A6DF0',
-  '#1FA855',
-  '#F2A600',
-  '#7C5CFC',
-  '#EF4778',
-  '#1FB2D6',
-  '#F06A2A',
-  '#0F9D8F',
-  '#5B6BD6',
+  '#D11A35',
+  '#1A62DB',
+  '#187A3F',
+  '#946200',
+  '#6B48EE',
+  '#C92B5F',
+  '#0C7A96',
+  '#B84A10',
+  '#0B7A6F',
+  '#4A5AC6',
 ];
 // Stable palette colour for a name, so a person always gets the same avatar colour.
 export function colorFor(name = '') {

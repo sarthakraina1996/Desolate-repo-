@@ -18,6 +18,7 @@ import {
 import { aiEnabled } from '../services/ai.js';
 import { lanAddresses, isLoopback } from '../lib/network.js';
 import { geofencePolicy, exemption } from '../services/geofence.js';
+import { nextWorkday } from '../services/calendar.js';
 import { crmLink, projectsLink } from '../services/sso.js';
 
 // App-wide data: lookups, photos, global search, notifications, notices and helpdesk.
@@ -27,6 +28,7 @@ export default function metaRoutes(r, { db, uploads }) {
     const s = getSettings(db);
     res.json({
       today: today(db),
+      nextWorkday: nextWorkday(db, today(db)),
       settings: {
         companyName: s.companyName,
         weeklyOffs: s.weeklyOffs,

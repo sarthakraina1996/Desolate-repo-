@@ -56,6 +56,9 @@ import { JobForm } from './Hiring.jsx';
 
 // Match score colour: green from 75, amber from 55, red below.
 const scoreColor = (s) => (s >= 75 ? '#1FA855' : s >= 55 ? '#F2A600' : '#E5243B');
+// The same bands in darker shades, for scores written as text
+const scoreInk = (s) =>
+  s >= 75 ? 'var(--green-ink)' : s >= 55 ? 'var(--amber-ink)' : 'var(--red-ink)';
 
 // Circular gauge for a match score; shows a dash when the candidate isn't scored yet.
 function MatchRing({ score, size = 64 }) {
@@ -95,7 +98,7 @@ function MatchRing({ score, size = 64 }) {
         }}
       >
         <b style={{ fontSize: size > 60 ? 16 : 13 }}>{score}%</b>
-        <span style={{ fontSize: 9, color: 'var(--muted)' }}>Match</span>
+        {size > 60 && <span style={{ fontSize: 12, color: 'var(--muted)' }}>Match</span>}
       </div>
     </div>
   );
@@ -947,7 +950,7 @@ function Detail({ c, all, onClose, onAction, onPick }) {
                     <span
                       key={m}
                       className="chip green"
-                      style={{ fontSize: 11.5, padding: '3px 9px' }}
+                      style={{ fontSize: 12, padding: '3px 9px' }}
                     >
                       {m}
                     </span>
@@ -962,7 +965,7 @@ function Detail({ c, all, onClose, onAction, onPick }) {
                       <span
                         key={m}
                         className="chip red"
-                        style={{ fontSize: 11.5, padding: '3px 9px' }}
+                        style={{ fontSize: 12, padding: '3px 9px' }}
                       >
                         {m}
                       </span>
@@ -1069,7 +1072,7 @@ function Detail({ c, all, onClose, onAction, onPick }) {
                         <div className="b6 small">{s.skill}</div>
                         <div className="xs muted">{s.evidence}</div>
                       </td>
-                      <td className="num b6" style={{ color: scoreColor(s.score) }}>
+                      <td className="num b6" style={{ color: scoreInk(s.score) }}>
                         {s.score}%
                       </td>
                     </tr>
@@ -1132,7 +1135,7 @@ function Detail({ c, all, onClose, onAction, onPick }) {
 function Compare({ items, job, onClose }) {
   // Rows as [label, cell renderer], with one row per must-have skill of the job
   const rows = [
-    ['Match', (c) => <b style={{ color: scoreColor(c.ai_score ?? 0) }}>{c.ai_score ?? '—'}%</b>],
+    ['Match', (c) => <b style={{ color: scoreInk(c.ai_score ?? 0) }}>{c.ai_score ?? '—'}%</b>],
     ['Verdict', (c) => c.ai?.verdict || '—'],
     ['Experience', (c) => (c.experience != null ? `${c.experience} yrs` : '—')],
     ['Expected CTC', (c) => (c.expected_ctc ? lpa(c.expected_ctc) : '—')],
@@ -1144,7 +1147,7 @@ function Compare({ items, job, onClose }) {
       s,
       (c) => {
         const k = c.ai?.skills?.find((x) => x.skill === s);
-        return k ? <span style={{ color: scoreColor(k.score) }}>{k.score}%</span> : '—';
+        return k ? <span style={{ color: scoreInk(k.score) }}>{k.score}%</span> : '—';
       },
     ]),
     ['Stage', (c) => <Badge>{c.stage}</Badge>],

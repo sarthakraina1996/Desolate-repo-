@@ -45,6 +45,8 @@ const C = {
   exhibits: '#22A04B',
   teal: '#0E9384',
   tealSoft: '#CDEFEA',
+  gold: '#E09600',
+  goldSoft: '#FFEFC7',
 };
 
 // Shared 24 x 24 SVG wrapper; hidden from screen readers unless given a `title`.
@@ -135,6 +137,20 @@ export const IconMySpace = (p) => (
     <path d="M10 6.2h4" stroke={C.indigo} strokeWidth="2" />
     <circle cx="12" cy="11" r="2.6" fill="#fff" stroke={C.indigo} strokeWidth="2" />
     <path d="M7.6 17.6a4.4 4.4 0 0 1 8.8 0" stroke={C.indigo} strokeWidth="2" />
+  </Svg>
+);
+
+// To approve: a tray with a ticked circle above it.
+export const IconApprovals = (p) => (
+  <Svg {...p}>
+    <path
+      d="M3 14.6h4.6l1.5 2.4h5.8l1.5-2.4H21v4.2a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 18.8Z"
+      fill={C.goldSoft}
+      stroke={C.gold}
+      strokeWidth="2"
+    />
+    <circle cx="12" cy="7" r="4.8" fill={C.gold} />
+    <path d="m9.8 7.1 1.6 1.6 2.9-3.1" stroke="#fff" strokeWidth="1.9" />
   </Svg>
 );
 
@@ -489,6 +505,14 @@ export function Monogram({ className = '', height = 36, color = '#2B3C6D', label
 // ink for small text (at least 4.5:1 on white).
 const MODULES = [
   {
+    path: '/approvals',
+    label: 'To Approve',
+    Icon: IconApprovals,
+    color: C.gold,
+    soft: C.goldSoft,
+    ink: '#8A5A00',
+  },
+  {
     path: '/my',
     label: 'My Space',
     Icon: IconMySpace,
@@ -550,7 +574,7 @@ const MODULES = [
     Icon: IconPayroll,
     color: C.card,
     soft: C.cardSoft,
-    ink: '#1460D0',
+    ink: '#1254B8',
   },
   {
     path: '/performance',

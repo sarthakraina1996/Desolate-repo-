@@ -174,6 +174,14 @@ export function Badge({ tone, children, lg, title }) {
     </span>
   );
 }
+// Red bubble with how many things are waiting, on the corner of a menu icon; nothing at zero.
+export const CountDot = ({ n }) =>
+  n > 0 && (
+    <span className="count-dot">
+      {n > 99 ? '99+' : n}
+      <span className="sr-only"> waiting</span>
+    </span>
+  );
 // Employee status with a coloured dot (active, on leave, notice, exited).
 export function StatusDot({ status }) {
   const color =

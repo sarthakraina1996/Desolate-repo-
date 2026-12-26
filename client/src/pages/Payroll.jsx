@@ -153,7 +153,7 @@ export default function Payroll() {
             document.getElementById('adjustments')?.scrollIntoView({ behavior: 'smooth' })
           }
         />
-        <div className="card kpi">
+        <div className="card kpi wide">
           <Ring size={76} thickness={8} value={data.kpis.completionPct} />
           <div className="grow">
             <div className="lbl">Payroll Completion</div>

@@ -130,7 +130,7 @@ function People({ selectedId }) {
         </div>
         {/* Headcount stats */}
         {k && (
-          <div className="row wrap" style={{ gap: 12 }}>
+          <div className="row wrap mini-stats" style={{ gap: 12 }}>
             <MiniStat icon={Users} tone="blue" label="Total Employees" value={k.total} />
             <MiniStat
               icon={UserCheck}
@@ -185,26 +185,30 @@ function People({ selectedId }) {
             )}
           </div>
           {/* Filters */}
-          <div className="form-grid mb-12" style={{ gap: 10 }}>
+          <div className="form-grid two-up mb-12" style={{ gap: 10 }}>
             <Select
+              aria-label="Department"
               value={filters.department}
               onChange={setF('department')}
               placeholder="All Departments"
               options={meta.departments.map((d) => ({ value: d.id, label: d.name }))}
             />
             <Select
+              aria-label="Employment type"
               value={filters.type}
               onChange={setF('type')}
               placeholder="All Employment Types"
               options={['Full-time', 'Part-time', 'Contract', 'Intern']}
             />
             <Select
+              aria-label="Location"
               value={filters.location}
               onChange={setF('location')}
               placeholder="All Locations"
               options={meta.locations.map((l) => ({ value: l.id, label: l.name }))}
             />
             <Select
+              aria-label="Status"
               value={filters.status}
               onChange={setF('status')}
               options={[
@@ -228,6 +232,7 @@ function People({ selectedId }) {
                 <span className="row gap-6">
                   Sort by:
                   <select
+                    aria-label="Sort by"
                     className="select sm"
                     style={{ width: 130 }}
                     value={filters.sort}
@@ -499,7 +504,7 @@ function EmployeeProfile({ id, onChanged, isSelf }) {
             <VChip vertical={e.vertical_short} color={e.vertical_color} department={e.department} />
             <span
               className="vchip"
-              style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}
+              style={{ background: 'var(--blue-soft)', color: 'var(--blue-ink)' }}
             >
               {e.employment_type}
             </span>

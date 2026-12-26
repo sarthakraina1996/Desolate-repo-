@@ -28,7 +28,7 @@ export const STATUS = {
 };
 // Gridline and axis-label colours.
 const GRID = '#EEF2F7';
-const AXIS = '#6B7A90';
+const AXIS = '#5A687E';
 
 // Hover tooltip: put `ref` on the chart wrapper, call show(e, content), render `el` inside it.
 function useTip() {
@@ -184,7 +184,7 @@ export function Legend({ items, format = (v) => v, total, column = true }) {
       {items.map((d) => (
         <div key={d.label} className="li">
           <span className="dot" style={{ background: d.color, width: 12, height: 12 }} />
-          <span className="ellipsis">{d.label}</span>
+          <span className="t">{d.label}</span>
           {d.value != null && (
             <span className="v">
               {format(d.value)}
@@ -287,7 +287,7 @@ export function Bars({ categories, series, height = 190, format = fmtAxis, tipFo
         {ticks.map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} stroke={GRID} />
-            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill={AXIS}>
+            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill={AXIS}>
               {format(v)}
             </text>
           </g>
@@ -334,7 +334,7 @@ export function Bars({ categories, series, height = 190, format = fmtAxis, tipFo
                 x={pad.l + band * i + band / 2}
                 y={height - 8}
                 textAnchor="middle"
-                fontSize="11.5"
+                fontSize="12"
                 fill={AXIS}
               >
                 {cat}
@@ -386,7 +386,7 @@ export function LineChart({
         {ticks.map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} stroke={GRID} />
-            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill={AXIS}>
+            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill={AXIS}>
               {format(v)}
             </text>
           </g>
@@ -439,7 +439,7 @@ export function LineChart({
         {/* X-axis labels and a hover strip per category */}
         {categories.map((cat, i) => (
           <g key={cat}>
-            <text x={x(i)} y={height - 8} textAnchor="middle" fontSize="11.5" fill={AXIS}>
+            <text x={x(i)} y={height - 8} textAnchor="middle" fontSize="12" fill={AXIS}>
               {cat}
             </text>
             <rect

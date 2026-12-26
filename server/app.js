@@ -22,6 +22,7 @@ import screenerRoutes from './routes/screener.js';
 import passkeyRoutes from './routes/passkeys.js';
 import trainingRoutes from './routes/training.js';
 import appRoutes from './routes/apps.js';
+import approvalRoutes from './routes/approvals.js';
 import { projectsLinkProblem } from './services/sso.js';
 import { ensureTraining } from './services/training.js';
 import { deviceMiddleware } from './services/devices.js';
@@ -155,6 +156,7 @@ export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, 
     passkeyRoutes,
     trainingRoutes,
     appRoutes,
+    approvalRoutes,
   ]) {
     register(api, ctx);
   }
