@@ -16,14 +16,14 @@ export const PRODUCTS = [
   {
     id: 'floor', name: 'Floor standee', model: 'BLFM', full: 'Vertical Floor Mount Digital Kiosk',
     say: 'The one people walk up to. A slim, free-standing screen for lobbies, malls and showrooms, as a plain display or a touch kiosk.',
-    sizes: [32, 43, 55, 65], size: 43, touch: [true, false], finishes: ['silver', 'black', 'white'], app: 'kiosk', feed: 'water',
-    specs: [['Touch', 'IR (infrared) touch, on the touch model'], ...lcd, ...android, ['Storage', '8 to 128 GB'], ['Warranty', '1 year, carry-in']],
+    sizes: [32, 43, 55, 65], size: 43, touch: [true, false], finishes: ['silver', 'black', 'white'], mounts: ['floor', 'wheels'], app: 'kiosk', feed: 'water',
+    specs: [['Touch', 'IR (infrared) touch, on the touch model'], ...lcd, ...android, ['Storage', '8 to 128 GB'], ['Base', 'Fixed steel plate, or wheels with brakes'], ['Warranty', '1 year, carry-in']],
   },
   {
     id: 'order', name: 'Self-ordering kiosk', model: null, full: 'Self Ordering Kiosk',
     say: 'Guests order, pay and take a token on their own. Printer, QR scanner and card machine are built in.',
-    sizes: [21.5, 32], size: 32, touch: [true], finishes: ['white', 'black'], mounts: ['floor', 'wall'], app: 'order',
-    specs: [['Touch', 'PCAP touch screen'], ['Body', 'Mild steel frame'], ['Payment', 'QR code or card'], ['Bill', 'Printed receipt'], ['Mounting', 'Floor or wall'], ['Used by', 'Quick-service restaurants, retail, ticketing']],
+    sizes: [21.5, 32], size: 32, touch: [true], finishes: ['white', 'black'], mounts: ['floor', 'wheels', 'wall'], app: 'order',
+    specs: [['Touch', 'PCAP touch screen'], ['Body', 'Mild steel frame'], ['Payment', 'QR code or card'], ['Bill', 'Printed receipt'], ['Mounting', 'Floor, wheels with brakes, or wall'], ['Used by', 'Quick-service restaurants, retail, ticketing']],
   },
   {
     id: 'board', name: 'Digital board', model: 'BLDB', full: 'Digital Teaching & Conference Board (IFPD)',
@@ -34,19 +34,19 @@ export const PRODUCTS = [
   {
     id: 'dmodel', name: 'D-model kiosk', model: null, full: 'D-Model Floor Mount Digital Kiosk',
     say: 'A tilted touch table that shows visitors where to go: turn-by-turn directions, lit paths and hand-off to their phone.',
-    sizes: [22, 32, 43, 55], size: 43, touch: [true, false], finishes: ['white', 'black'], app: 'way', feed: 'sunset', wide: true,
-    specs: [['Touch', 'PCAP (projected capacitive) touch, on the touch model'], ['Software', 'Interactive maps, turn-by-turn directions, lighted paths'], ['To the phone', 'Mobile hand-off and SMS directions'], ['Type', 'Interactive or static, touch or non-touch'], ['Used in', 'Malls, hospitals, campuses, airports, offices, parks'], ['Finish', 'Choice of colours and footprints']],
+    sizes: [22, 32, 43, 55], size: 43, touch: [true, false], finishes: ['white', 'black'], mounts: ['floor', 'wheels'], app: 'way', feed: 'sunset', wide: true,
+    specs: [['Touch', 'PCAP (projected capacitive) touch, on the touch model'], ['Software', 'Interactive maps, turn-by-turn directions, lighted paths'], ['To the phone', 'Mobile hand-off and SMS directions'], ['Type', 'Interactive or static, touch or non-touch'], ['Used in', 'Malls, hospitals, campuses, airports, offices, parks'], ['Base', 'Fixed, or wheels with brakes'], ['Finish', 'Choice of colours and footprints']],
   },
   {
     id: 'aframe', name: 'A-frame standee', model: 'BLAF', full: 'A-Frame Digital Standee',
     say: 'Fold it, carry it, open it where the crowd is. A digital replacement for the printed standee.',
-    sizes: [32, 43], size: 43, touch: [false], finishes: ['black', 'white', 'silver'], feed: 'jewel',
-    specs: [...lcd, ...android, ['Storage', '8 to 64 GB'], ['Warranty', '1 year, carry-in']],
+    sizes: [32, 43], size: 43, touch: [false], finishes: ['black', 'white', 'silver'], mounts: ['floor', 'wheels'], feed: 'jewel',
+    specs: [...lcd, ...android, ['Storage', '8 to 64 GB'], ['Base', 'Rubber feet, or wheels with brakes'], ['Warranty', '1 year, carry-in']],
   },
   {
     id: 'charging', name: 'Charging kiosk', model: null, full: 'Vertical Mobile Charging Digital Kiosk',
     say: 'People stay near it because their phone is in it. Your adverts play above while phones charge below.',
-    sizes: [32, 43], size: 43, touch: [false, true], finishes: ['silver', 'black'], app: 'kiosk', feed: 'water',
+    sizes: [32, 43], size: 43, touch: [false, true], finishes: ['silver', 'black'], mounts: ['wheels', 'floor'], app: 'kiosk', feed: 'water',
     specs: [['Charging ports', '5 to 10, as you need'], ['System', 'Android or Windows'], ['Touch', 'Touch or non-touch'], ['Colours', 'Black and silver, white and gold'], ['Mobility', 'Wheels with brakes'], ['Plays', 'Images and video, with or without sound'], ['Use', 'Indoor'], ['Warranty', '1 year, carry-in']],
   },
   {
@@ -81,31 +81,31 @@ export const ROOMS = [
   {
     id: 'floor', scene: 'floor', title: 'Vertical Floor Mount Digital Kiosk', feeds: { welcome: 'water' },
     say: 'A freestanding display for promotions, announcements and business information. The one people walk up to.',
-    facts: [['Sizes', '32, 43, 55 or 65″'], ['Screen', 'Full HD, IR touch or non-touch'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black, white or silver, with your branding']],
+    facts: [['Sizes', '32, 43, 55 or 65″'], ['Screen', 'Full HD, IR touch or non-touch'], ['Plays from', 'USB or our cloud software'], ['Base', 'Fixed, or wheels with brakes'], ['Finish', 'Black, white or silver, with your branding']],
     uses: 'Retail stores, shopping malls, reception areas, hospitals, hotels, events',
   },
   {
     id: 'aframe', scene: 'aframe', title: 'A-Frame Digital Standee', feeds: { offer: 'jewel' },
     say: 'Fold it, carry it, open it where the crowd is. It replaces the printed standee, and a new campaign needs no new print.',
-    facts: [['Sizes', '32 or 43″'], ['Moving it', 'Folds flat, one person can carry it'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black, white, or silver and black']],
+    facts: [['Sizes', '32 or 43″'], ['Moving it', 'Folds flat to carry, or comes on wheels'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black, white, or silver and black']],
     uses: 'Boutiques, fashion stores, launches, exhibitions, restaurant entrances',
   },
   {
     id: 'charging', scene: 'charging', title: 'Vertical Mobile Charging Digital Kiosk', feeds: { film: 'wave' },
     say: 'Phones charge below while your adverts play above. People stay near it for as long as their battery needs.',
-    facts: [['Sizes', '32 or 43″'], ['Charging points', '5 to 10, USB-A, USB-C and cables'], ['Bodies', 'Slim cabinet, lockers or open shelf'], ['Finish', 'Black and silver, white and gold']],
+    facts: [['Sizes', '32 or 43″'], ['Charging points', '5 to 10, USB-A, USB-C and cables'], ['Bodies', 'Slim cabinet, lockers or open shelf'], ['Base', 'Wheels with brakes, or fixed'], ['Finish', 'Black and silver, white and gold']],
     uses: 'Malls, airports, hospitals, campuses, hotels, exhibitions',
   },
   {
     id: 'dmodel', scene: 'dmodel', title: 'D-Model Floor Mount Digital Kiosk', feeds: { way: 'way' },
     say: 'A tilted touch table at a comfortable height. Visitors search, see a lit path and take the route away on their phone.',
-    facts: [['Sizes', '22, 32, 43 or 55″'], ['Screen', 'PCAP touch or non-touch'], ['Wayfinding', 'Maps, turn-by-turn, send to phone'], ['Finish', 'Black or white']],
+    facts: [['Sizes', '22, 32, 43 or 55″'], ['Screen', 'PCAP touch or non-touch'], ['Wayfinding', 'Maps, turn-by-turn, send to phone'], ['Base', 'Fixed, or wheels with brakes'], ['Finish', 'Black or white']],
     uses: 'Malls, hospitals, campuses, offices, government buildings, parks and resorts',
   },
   {
     id: 'order', scene: 'order', title: 'Self Ordering Kiosk', feeds: { order: 'order', small: 'offer' },
     say: 'Guests browse, customise, pay and take a token on their own. The counter gets shorter queues.',
-    facts: [['Sizes', '21.5 or 32″'], ['Mounting', 'Floor or wall'], ['Payment', 'QR code or card'], ['Built in', 'Bill printer, touch screen, steel frame']],
+    facts: [['Sizes', '21.5 or 32″'], ['Mounting', 'Floor, wheels or wall'], ['Payment', 'QR code or card'], ['Built in', 'Bill printer, touch screen, steel frame']],
     uses: 'Restaurants, cafés, QSR outlets, food courts, cinemas, ticket counters',
   },
   {

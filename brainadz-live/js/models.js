@@ -30,6 +30,7 @@ export const M = {
   get white() { return once('white', () => std('#e8e8e5', 0.42, 0, {}, paint)); },
   get ceramic() { return once('ceramic', () => std('#f0eeea', 0.09, 0, {}, [0, 0.3, 0])); },
   get grey() { return once('grey', () => std('#b4b7bd', 0.5, 0)); },
+  get nylon() { return once('nylon', () => std('#70747b', 0.5, 0)); },
   get red() { return once('red', () => std('#c4161d', 0.4, 0)); },
   get yellow() { return once('yellow', () => std('#e5b413', 0.45, 0)); },
   get green() { return once('green', () => std('#1f9a48', 0.45, 0)); },
@@ -213,7 +214,16 @@ const flat = (pts, h, m, b) => {
   g.rotateX(-Math.PI / 2);
   return mesh(g, m);
 };
-const inset = (o, d) => o.map(([x, y, a, b]) => [x - a * d, y - b * d, a, b]);
+// corners [x, y, r] of a shape, all sides moved in by d
+const shrink = (pts, d) => pts.map(([x, y, r], i) => {
+  const [ax, ay] = pts[(i + pts.length - 1) % pts.length];
+  const [bx, by] = pts[(i + 1) % pts.length];
+  const la = Math.hypot(x - ax, y - ay);
+  const lb = Math.hypot(bx - x, by - y);
+  const [ux, uy, vx, vy] = [(x - ax) / la, (y - ay) / la, (bx - x) / lb, (by - y) / lb];
+  const turn = ux * vy - uy * vx;
+  return [x + ((vx - ux) * d) / turn, y + ((vy - uy) * d) / turn, Math.max(0.005, turn > 0 ? r - d : r + d)];
+});
 // pan-head screws with a hex socket, facing +z: [x, y]
 function screws(pts, z, r = 0.0042, m = M.steel) {
   const g = new T.Group();
@@ -221,6 +231,47 @@ function screws(pts, z, r = 0.0042, m = M.steel) {
   g.add(join(pts.map(([x, y]) => [new T.CircleGeometry(r * 0.46, 6), x, y, z + 0.00125]), M.hollow, false));
   return g;
 }
+/* Swivel wheel with a foot brake. Its top is at y = 0 and it stands CASTOR lower. The wheel trails towards +z,
+   where the pedal is. stem: fixed with one bolt into a tube, in place of the square plate. */
+const CASTOR = 0.068;
+function castor(stem) {
+  const g = new T.Group();
+  const turn = add(g, new T.Group()); // everything below the plate
+  const [az, ay] = [0.018, -0.043]; // the axle
+  const across = (o) => (o.rotateY(-Math.PI / 2), o); // drawn from the side as [z, y]
+  const cheek = across(solid(outline([[0.0095, -0.052, 0.0075], [0.0265, -0.052, 0.0075], [0.0212, -0.0115, 0.003], [-0.017, -0.0115, 0.003]]), 0.0022, { b: 0.0005 }));
+  const hex = across(solid(ring(0.0072, 6), 0.0045, { b: 0.0006 }));
+  const cap = solid(rr(0.0312, 0.038, 0.004, 4), 0.0024, { b: 0.0006 });
+  const list = [[cheek, 0.0145], [cheek, -0.0145], [cap, 0, -0.0127, 0.002, -Math.PI / 2], [hex, 0.0176, ay, az], [hex, -0.0176, ay, az]];
+  turn.add(join(list, M.steel));
+  const top = stem ? [[solid(ring(0.0055, 24), 0.014, { b: 0.0005 }), 0, 0.001, 0, -Math.PI / 2], [solid(ring(0.0115, 6), 0.006, { b: 0.0008 }), 0, 0.0004, 0, -Math.PI / 2]]
+    : [[solid(rr(0.058, 0.058, 0.007, 4), 0.0026, { b: 0.0006 }), 0, -0.0013, 0, -Math.PI / 2]];
+  g.add(join(top, M.steel));
+  g.add(lathe([[0, -0.0116], [0.0185, -0.0116], [0.0214, -0.009], [0.0216, -0.0048], [0.0206, -0.0026], [0, -0.0025]], M.silver));
+  const wheel = add(turn, new T.Group(), 0, ay, az);
+  const tyre = add(wheel, lathe([[0.0162, -0.0096], [0.0224, -0.0105], [0.0243, -0.0088], [0.025, -0.0045], [0.025, 0.0045], [0.0243, 0.0088], [0.0224, 0.0105], [0.0162, 0.0096]], M.rubber, 56));
+  tyre.rotation.z = Math.PI / 2;
+  const holes = [0, 1, 2, 3, 4].map((i) => ring(0.0031, 14, Math.cos(i * 1.2566) * 0.0112, Math.sin(i * 1.2566) * 0.0112));
+  wheel.add(mesh(across(solid(ring(0.0166, 44), 0.0178, { b: 0.0009, holes })), M.nylon));
+  // the pedal bends round the wheel and presses on it when it is down
+  const [pz, py] = [0.016, -0.0145];
+  const arc = Array.from({ length: 17 }, (_, i) => 0.4 + i * 0.071);
+  const at = (a, R, d) => [az + Math.cos(a) * R - pz, ay + Math.sin(a) * R - py, Math.cos(a) * d, Math.sin(a) * d];
+  const band = [...arc.map((a) => at(a, 0.0312, 1)), ...[...arc].reverse().map((a) => at(a, 0.0285, -1))];
+  const [bx, by] = at(0.4, 0.0298, 1);
+  const pedal = add(turn, new T.Group(), 0, py, pz);
+  const tab = solid(rr(0.0165, 0.0032, 0.0012, 4), 0.0205, { b: 0.0008 });
+  const rib = solid(rr(0.0011, 0.0016, 0.0005, 3), 0.0185, { b: 0.0003 });
+  const [tx, ty, tr] = [bx + 0.0066, by - 0.0006, -0.12];
+  pedal.add(join([[across(solid(band, 0.0205, { b: 0.0006 }))], [across(tab), 0, ty, tx, -tr]], M.dark));
+  pedal.add(join([0, 1, 2].map((i) => [across(rib.clone()), 0, ty + 0.0016 - 0.0003 * i, tx + 0.0008 + i * 0.0026]), M.red, false));
+  pedal.rotation.x = 0.08;
+  return Object.assign(g, { turn, wheel, pedal });
+}
+// all wheels of one unit point the way it was last pushed, give or take
+export const PUSH = 0.62;
+const turnOf = [0.05, -0.07, -0.04, 0.09];
+
 // key lock facing +z
 function lock(r = 0.0095) {
   const g = new T.Group();
@@ -685,11 +736,11 @@ B.floor = ({ inch = 43, touch = true, finish = 'silver', map }) => {
   add(root, box(w * 0.86, lift - 0.008, 0.036, M.rubber), 0, 0.0145, -0.002);
   const bolts = add(root, screws([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => [x * (w / 2 - 0.05), z * 0.125]), 0, 0.0078, M.steel), 0, 0.0106, 0);
   bolts.rotation.x = -Math.PI / 2;
-  add(root, box(bw - 0.05, 0.003, 0.31, M.rubber), 0, 0.0015, 0);
-  return { root, parts, screen: s.screen, height: h + lift + 0.01, aspect: 'p' };
+  const sole = add(root, box(bw - 0.05, 0.003, 0.31, M.rubber), 0, 0.0015, 0);
+  return { root, parts, screen: s.screen, height: h + lift + 0.01, aspect: 'p', base: { sole, x: bw / 2 - 0.045, z: [-0.134, 0.134], under: 0.003, top: 0.01 } };
 };
 
-B.aframe = ({ inch = 43, finish = 'black', map }) => {
+B.aframe = ({ inch = 43, finish = 'black', wheels, map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
@@ -707,7 +758,7 @@ B.aframe = ({ inch = 43, finish = 'black', map }) => {
   const gh = sh + 0.02 + ph; // one sheet of glass covers the picture and the panel
   const tilt = 0.15;
   const lean = 0.3;
-  const foot = 0.006;
+  const foot = wheels ? CASTOR + 0.005 : 0.006;
   const head = add(root, new T.Group(), 0, foot, 0.12);
   add(head, plate(w, H, D, R, tube, [iw, H - rim * 2], 0.0022), 0, H / 2, 0);
   const gTop = H - rim;
@@ -725,18 +776,23 @@ B.aframe = ({ inch = 43, finish = 'black', map }) => {
   const zb = -D / 2 - 0.018;
   const zp = zb - 0.013;
   const pivotY = Lp * Math.cos(tilt) - zp * -Math.sin(tilt) + foot;
-  const L = (pivotY - 0.006) / Math.cos(lean);
+  const L = (pivotY - foot) / Math.cos(lean);
   const leg = add(head, new T.Group(), 0, Lp, zp);
   const lw = w - 0.07;
   const t2 = 0.0165;
   add(leg, plate(lw, L + 0.024, 0.017, white ? 0.026 : 0.006, tube, [lw - t2 * 2, L + 0.024 - t2 * 2], 0.0018), 0, -L / 2 + 0.012, 0);
   add(leg, rbox(lw - t2 * 2 + 0.002, t2, 0.0155, tube, 0.0014), 0, -L * 0.44, 0);
+  const castors = [];
   for (const x of [-1, 1]) {
     // hinge: folded bracket on the cover, pin through the tube
     add(head, plate(0.044, 0.07, 0.003, 0.004, M.steel), x * (lw / 2 - 0.012), Lp + 0.004, zb + 0.0005);
     for (const e of [-1, 1]) add(head, plate(0.024, 0.032, 0.0024, 0.006, M.steel), x * (lw / 2 - t2 / 2) + e * 0.0104, Lp, zp + 0.002).rotation.y = Math.PI / 2;
     const pin = add(head, cyl(0.0048, 0.03, M.silver, 20), x * (lw / 2 - t2 / 2), Lp, zp);
     pin.rotation.z = Math.PI / 2;
+    if (wheels) {
+      castors.push([add(head, castor(true), x * (w / 2 - Math.max(R, 0.02) - 0.014), -0.005, 0), 0], [add(leg, castor(true), x * (lw / 2 - 0.055), -L - 0.005, 0), 1]);
+      continue;
+    }
     // rubber feet
     add(head, box(0.04, 0.007, D * 0.8, M.rubber), x * (w / 2 - Math.max(R, 0.02) - 0.022), -0.0026, 0);
     add(leg, rbox(0.04, 0.007, 0.02, M.rubber, 0.002), x * (lw / 2 - 0.05), -L - 0.0025, 0);
@@ -751,8 +807,9 @@ B.aframe = ({ inch = 43, finish = 'black', map }) => {
     return { b, a, c };
   });
   const hold = 0.2; // how far below the hinge the stays are fixed
-  const flat = Math.max(foot, L - Lp + 0.006); // folded, it stands on whichever foot is lower
-  const model = { root, parts, screen: s.screen, height: H * Math.cos(tilt), aspect: 'p', movers: [head, leg] };
+  castors.forEach(([c], i) => (c.turn.rotation.y = PUSH + turnOf[i]));
+  const flat = Math.max(foot, L - Lp + foot); // folded, it stands on whichever foot is lower
+  const model = { root, parts, screen: s.screen, height: H * Math.cos(tilt) + (wheels ? foot : 0), aspect: 'p', movers: [head, leg], castors: castors.map(([c]) => c) };
   // k: 0 standing, 1 folded flat to carry
   model.fold = (k) => {
     head.rotation.x = -tilt * (1 - k);
@@ -760,6 +817,8 @@ B.aframe = ({ inch = 43, finish = 'black', map }) => {
     head.position.z = 0.12 * (1 - k);
     const th = (lean + tilt) * (1 - k);
     leg.rotation.x = th;
+    // the wheels stay upright whatever the frame does
+    for (const [c, onLeg] of castors) c.rotation.x = tilt * (1 - k) - (onLeg ? th : 0);
     const p0 = [Lp - hold * 0.72, zb - 0.002];
     const p1 = [Lp - Math.cos(th) * hold, zp - Math.sin(th) * hold];
     const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
@@ -841,8 +900,8 @@ B.charging = ({ inch = 43, touch = false, finish = 'silver', map }) => {
   const pl = solid(outline([[-0.2, 0, 0.004], [0.25, 0, 0.004], [0.13, foot, 0.012], [-0.2, foot, 0.006]], 5), bw, { b: 0.003 });
   pl.rotateY(-Math.PI / 2);
   add(root, mesh(pl, M.dark), 0, 0.004, 0.004);
-  add(root, box(bw - 0.04, 0.005, 0.4, M.rubber), 0, 0.0025, 0.02);
-  return { root, parts, screen: s.screen, height: h + foot, aspect: 'p', lockers };
+  const sole = add(root, box(bw - 0.04, 0.005, 0.4, M.rubber), 0, 0.0025, 0.02);
+  return { root, parts, screen: s.screen, height: h + foot, aspect: 'p', lockers, base: { sole, x: bw / 2 - 0.045, z: [-0.15, 0.2], under: 0.004 } };
 };
 
 // a plastered wall with a skirting board, fading out on every side. Seen from the front only, so the back of a display stays in view
@@ -926,15 +985,16 @@ B.dmodel = ({ inch = 43, touch = true, finish = 'white', map }) => {
   const h = sh + 0.056;
   const nw = Math.min(0.42, w * 0.42);
   // folded sheet-metal neck, drawn from the side as [z, y, bend radius]
-  const side = outline([[-0.165, 0, 0.004], [0.03, 0, 0.004], [0.172, 0.455, 0.075], [0.035, 0.972, 0.004], [-0.175, 0.972, 0.004], [-0.004, 0.455, 0.05]], 9);
+  const bends = [[-0.165, 0, 0.004], [0.03, 0, 0.004], [0.172, 0.455, 0.075], [0.035, 0.972, 0.004], [-0.175, 0.972, 0.004], [-0.004, 0.455, 0.05]];
+  const side = outline(bends, 9);
   const neck = solid(side, nw, { b: 0.0035, steps: 4 });
   neck.rotateY(-Math.PI / 2);
   add(root, mesh(neck, body), 0, 0.012, 0);
   // a removable cover on each side, with a fine shadow line round it
   for (const x of [-1, 1]) {
     const g = add(root, new T.Group(), x * (nw / 2), 0.012, 0);
-    const line = sheet(inset(side, 0.022), M.hollow);
-    const cover = mesh(solid(inset(side, 0.0238), 0.0022, { b: 0.0009, steps: 2 }), body);
+    const line = sheet(outline(shrink(bends, 0.022), 9), M.hollow);
+    const cover = mesh(solid(outline(shrink(bends, 0.0238), 9), 0.0022, { b: 0.0009, steps: 2 }), body);
     const pan = add(g, new T.Group());
     pan.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2;
     // the outline runs along +z; mirror it for the side that is seen from the other way
@@ -955,7 +1015,7 @@ B.dmodel = ({ inch = 43, touch = true, finish = 'white', map }) => {
   const b = nw / 2 + 0.115;
   const base = [[-b, -0.25, 0.035], [b, -0.25, 0.035], [b, 0.3, 0.03], [b * 0.6, 0.3, 0.05], [b * 0.3, 0.215, 0.13], [-b * 0.3, 0.215, 0.13], [-b * 0.6, 0.3, 0.05], [-b, 0.3, 0.03]];
   add(root, flat(base, 0.012, body, 0.003), 0, 0.01, 0);
-  add(root, box(b * 1.7, 0.004, 0.42, M.rubber), 0, 0.002, -0.02);
+  const sole = add(root, box(b * 1.7, 0.004, 0.42, M.rubber), 0, 0.002, -0.02);
   const bolts = add(root, screws([[-1, 0.17], [1, 0.17], [-1, -0.2], [1, -0.2]].map(([x, z]) => [x * (nw / 2 + 0.06), -z]), 0, 0.0075, M.steel), 0, 0.0166, 0);
   bolts.rotation.x = -Math.PI / 2;
   const head = add(root, new T.Group(), 0, 1.02, -0.02);
@@ -972,7 +1032,7 @@ B.dmodel = ({ inch = 43, touch = true, finish = 'white', map }) => {
   // the neck fills the space behind this head, so the electronics move out sideways
   parts.find((p) => p.key === 'player').dir = [-sw * 0.78, 0, 0.1];
   parts.find((p) => p.key === 'power').dir = [sw * 0.8, 0, 0.1];
-  return { root, parts, screen: s.screen, height: 1.35, aspect: 'l' };
+  return { root, parts, screen: s.screen, height: 1.35, aspect: 'l', base: { sole, x: b - 0.046, z: [-0.202, 0.25], under: 0.004, top: 0.016 } };
 };
 
 // hand-held card machine in a cradle
@@ -1069,20 +1129,22 @@ B.order = ({ inch = 32, finish = 'white', mount = 'floor', map }) => {
   paper.scale.set(q, 0.001, 1);
   paper.visible = false;
   rearDoor(head, parts, w - 0.012, h - 0.012, -D / 2 + 0.002, [0, 0], body, 1, { step: 0.014, ports: -0.4, locks: 0.12, fit: 0.03 });
+  let base;
   if (mount === 'floor') {
     // two square posts with a crossbar, on one heavy base with a curved front
     for (const x of [-1, 1]) add(root, rbox(0.05, y0 + 0.26, 0.03, body, 0.0035), x * w * 0.24, (y0 + 0.26) / 2 + 0.02, -0.052);
     add(root, rbox(w * 0.48 - 0.046, 0.046, 0.022, body, 0.003), 0, y0 * 0.66, -0.052);
     const b = w / 2 + 0.012;
     add(root, flat([[-b, -0.2, 0.05], [b, -0.2, 0.05], [b, 0.2, 0.045], [b * 0.62, 0.2, 0.06], [b * 0.3, 0.115, 0.14], [-b * 0.3, 0.115, 0.14], [-b * 0.62, 0.2, 0.06], [-b, 0.2, 0.045]], 0.034, body, 0.009), 0, 0.021, 0);
-    add(root, box(b * 1.7, 0.005, 0.24, M.rubber), 0, 0.0025, -0.05);
+    const sole = add(root, box(b * 1.7, 0.005, 0.24, M.rubber), 0, 0.0025, -0.05);
+    base = { sole, x: b - 0.044, z: [-0.15, 0.142], under: 0.004, top: 0.038 };
     for (const x of [-1, 1]) {
       add(root, plate(0.074, 0.054, 0.004, 0.006, M.steel), x * w * 0.24, 0.0395, -0.052).rotation.x = Math.PI / 2;
       const c = add(root, screws([[-0.029, 0], [0.029, 0]], 0, 0.0052, M.silver), x * w * 0.24, 0.0424, -0.052);
       c.rotation.x = -Math.PI / 2;
     }
   } else add(root, wallPanel(4.2, 2.9), 0, 1.45, -0.066);
-  return { root, parts, screen: s.screen, height: y0 + h, aspect: 'p', receipt: { mesh: paper, canvas: rc, tex: rt }, forward: mount === 'wall' ? { obj: head, by: 0.6 } : null };
+  return { root, parts, screen: s.screen, height: y0 + h, aspect: 'p', receipt: { mesh: paper, canvas: rc, tex: rt }, forward: mount === 'wall' ? { obj: head, by: 0.6 } : null, base };
 };
 
 // turned on a lathe: [radius, height]
@@ -1164,13 +1226,9 @@ B.board = ({ inch = 75, map }) => {
     add(st, rbox(0.06, y + 0.14, 0.04, M.steel, 0.006), x * 0.34, (y + 0.14) / 2 + 0.1, 0);
     add(st, rbox(0.06, 0.045, 0.7, M.steel, 0.007), x * 0.42, 0.112, 0.06);
     for (const z of [-0.26, 0.38]) {
-      for (const o of [-0.013, 0.013]) {
-        const wh = add(st, cyl(0.036, 0.018, M.rubber, 36), x * 0.42 + o, 0.036, z);
-        wh.rotation.z = Math.PI / 2;
-        const hub = add(st, cyl(0.02, 0.0196, M.grey, 28), x * 0.42 + o, 0.036, z);
-        hub.rotation.z = Math.PI / 2;
-      }
-      add(st, rbox(0.05, 0.026, 0.05, M.black, 0.006), x * 0.42, 0.079, z);
+      const c = add(st, castor(), x * 0.42, 0.0895, z);
+      c.scale.setScalar(0.0895 / CASTOR);
+      c.turn.rotation.y = PUSH + turnOf[(x + 1) + (z > 0)];
     }
   }
   add(st, rbox(0.8, 0.045, 0.05, M.steel, 0.006), 0, 0.112, 0);
@@ -1408,8 +1466,30 @@ const REMOTE = {
   table: () => [0.5, 0.95, 0.02, 1.1],
   lfd: (m) => [m.width / 2 + 0.5, 0.85, 0.15, 2.6],
 };
+// put a unit on four braked wheels: everything goes up, the rubber sheet comes off
+function onWheels(m, k) {
+  const { sole, x, z, under, top } = m.base;
+  const rise = CASTOR * k - under;
+  sole.removeFromParent();
+  sole.geometry.dispose();
+  for (const o of m.root.children) o.position.y += rise;
+  m.height += rise;
+  const set = add(m.root, new T.Group());
+  m.castors = [[-1, 0], [1, 0], [-1, 1], [1, 1]].map(([s, f], i) => {
+    const c = add(set, castor(), s * x, CASTOR * k, z[f]);
+    c.scale.setScalar(k);
+    c.turn.rotation.y = PUSH + turnOf[i];
+    // the four bolts that hold it, seen from above
+    if (top) add(m.root, screws([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [s * x + a * 0.02, b * 0.02 - z[f]]), 0, 0.0036, M.silver), 0, top + rise + 0.0006, 0).rotation.x = -Math.PI / 2;
+    return c;
+  });
+  return set;
+}
 export function build(id, opts) {
-  const m = B[id](opts);
+  const wheels = opts.mount === 'wheels';
+  const m = B[id](wheels ? { ...opts, mount: 'floor', wheels } : opts);
+  const set = wheels && m.base ? onWheels(m, opts.inch >= 55 && id === 'floor' ? 1.18 : 1) : null;
+  if (wheels) m.parts.push({ key: 'wheels', name: 'Wheels with brakes', note: 'Four swivel wheels, so one person can move it. Press the pedals down and it stays where it is.', obj: set || m.castors[0], dir: [0, 0, 0] });
   if (REMOTE[id] && !opts.touch) {
     const [x, y, z, k] = REMOTE[id](m, opts);
     const r = add(m.root, remoteControl(k), x, y, z);

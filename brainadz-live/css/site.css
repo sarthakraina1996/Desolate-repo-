@@ -143,7 +143,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .list button:hover{border-color:#8f9ab8}
 .list button[aria-pressed=true]{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy)}
 .list button[aria-pressed=true] span{color:var(--navy);font-weight:600}
-@media(min-width:901px){.range .stagebox{position:sticky;top:90px}}
+/* the stage always fits the window, also beside a longer list of options */
+@media(min-width:901px){.range .stagebox{position:sticky;top:90px;align-self:start;height:clamp(560px,calc(100vh - 116px),780px);min-height:0}}
 .range .grid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;margin-top:16px;align-items:stretch}
 .stagebox{position:relative;min-height:clamp(560px,76vh,720px);border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(#dfe1e5,#f3f4f6 58%,#e6e8eb);overflow:hidden}
 .stagebox canvas{position:absolute;inset:0;cursor:grab;outline-offset:-6px;touch-action:pan-y}
@@ -163,8 +164,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .panel{display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px}
 .panel h3{font-size:25px}
 .panel p{line-height:1.45;color:var(--soft)}
-.panel .opt{display:grid;gap:5px}.panel .opt>span{font-size:15px;font-weight:500}
-.panel .seg{justify-self:start}.panel .seg button{padding:4px 11px;min-height:40px}
+.panel .opt{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:center}.panel .opt>span{font-size:15px;font-weight:500}
+.panel .seg{justify-self:start}.panel .seg button{padding:4px 10px;min-height:40px}
 .panel .btn{align-self:stretch}
 .withit{display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:#f6f7f9;padding:8px 14px 8px 8px;font-size:15px;line-height:1.35;color:var(--soft)}.withit[hidden]{display:none}.withit i{font-style:normal}.withit:hover{border-color:var(--navy)}.withit img{width:92px;height:69px;object-fit:cover;border-radius:5px;flex:none}.withit b{display:block;color:var(--ink);font-weight:600}
 .panel dl{margin:0;border-top:1px solid var(--line)}
@@ -206,6 +207,7 @@ dt{color:var(--soft)}
 .about>p{margin-top:12px;color:var(--soft);max-width:46ch}
 .facts4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-block:22px 18px;border-top:1px solid var(--line)}
 .facts4 div{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);line-height:1.35}
+.facts4 div:last-child:nth-child(odd){grid-column:1/-1}
 .facts4 dt{font-size:15px}.facts4 dd{font-weight:500;font-size:16px}
 .room details{margin-top:12px}
 summary{list-style:none;padding:10px 0;font-weight:500;color:var(--navy);display:flex;align-items:center;gap:12px}

@@ -1,11 +1,13 @@
 // The showroom: pick a display, turn it, touch it, open it.
-import { build, applyExplode, dispose, box, T } from './models.js';
+import { build, applyExplode, dispose, box, PUSH, T } from './models.js';
 import { Stage, feedTexture, lerp, clamp, damp, calm } from './stage.js';
 import { Feed } from './content.js';
 import { OrderApp, KioskApp, WayApp, BoardApp, drawReceipt } from './apps.js';
 import { MeetApp } from './meet.js';
 import { PRODUCTS, byId } from './data.js';
 import { $, el, press, enquire, productLine } from './ui.js';
+
+const ROLL = 0.75; // how far a display on wheels is pushed into place
 
 export function range() {
   const st = new Stage($('c-range'), { fov: 28 });
@@ -39,6 +41,9 @@ export function range() {
   let pitch = 0.06;
   let pitchTo = 0.06;
   let spin = true;
+  let roll = 9; // seconds since the display was put on wheels
+  let lookDown = false;
+  let peek = 0;
   let paper = 0;
   let paperTo = 0;
   let labels = [];
@@ -90,14 +95,20 @@ export function range() {
     if (P.sizes.length > 1) kids.push(seg('Size', P.sizes, () => opt.size, (v) => (opt.size = v), (v) => v + '″'));
     if (P.grids) kids.push(seg('Screens', P.grids, () => opt.grid, (v) => (opt.grid = v), (v) => `${v} × ${v}`));
     if (P.touch.length > 1) kids.push(seg('Type', P.touch, () => opt.touch, (v) => (opt.touch = v), (v) => (v ? 'Touch' : 'Non-touch')));
-    if (P.mounts) kids.push(seg('Mount', P.mounts, () => opt.mount, (v) => (opt.mount = v), (v) => (v === 'floor' ? 'Floor' : 'Wall')));
+    if (P.mounts) {
+      const wall = P.mounts.includes('wall');
+      kids.push(seg(wall ? 'Mount' : 'Base', P.mounts, () => opt.mount, (v) => {
+        if (v === 'wheels' && opt.mount !== v) rollIn();
+        opt.mount = v;
+      }, (v) => ({ wheels: 'On wheels', wall: 'Wall' })[v] || (wall ? 'Floor' : 'Fixed')));
+    }
     if (P.finishes?.length > 1) kids.push(seg('Body', P.finishes, () => opt.finish, (v) => (opt.finish = v), (v) => v[0].toUpperCase() + v.slice(1)));
     if (P.uses) kids.push(seg('Used in', P.uses, () => opt.use, (v) => (opt.use = v), (v) => (v === 'office' ? 'Meeting room' : 'Classroom')));
     if (P.id === 'aframe') kids.push(seg('Stand', [0, 1], () => opt.fold || 0, (v) => { opt.fold = v; if (v) { openTo = 0; $('open').value = 0; setNear(false); yawTo = 0.85; spin = false; } }, (v) => (v ? 'Folded to carry' : 'Standing')));
     kids.push(noTouch);
     kids.push(dl, more);
     kids.push(el('button', { type: 'button', className: 'btn', textContent: 'Enquire now', onclick: () => {
-      enquire(productLine(P.id, opt.size, opt.touch) + (P.grids ? `, ${opt.grid} × ${opt.grid}` : '') + (opt.mount === 'wall' ? ', wall mount' : ''));
+      enquire(productLine(P.id, opt.size, opt.touch) + (P.grids ? `, ${opt.grid} × ${opt.grid}` : '') + ({ wall: ', wall mount', wheels: ', on wheels' }[opt.mount] || ''));
     } }));
     panel.replaceChildren(...kids);
     specs();
@@ -110,6 +121,18 @@ export function range() {
     $('rnote').classList.add('on');
     clearTimeout(noteT);
     noteT = setTimeout(() => $('rnote').classList.remove('on'), 2800);
+  }
+
+  // On wheels: the display is pushed in from the side, then the brakes go down. It is the camera that moves, so the shadow stays under it.
+  function rollIn() {
+    if (calm) return;
+    roll = 0;
+    openTo = 0;
+    $('open').value = 0;
+    setNear(false);
+    lookDown = true;
+    spin = false;
+    yawTo = -0.35;
   }
 
   function rebuild() {
@@ -136,7 +159,7 @@ export function range() {
     m.root.updateMatrixWorld(true);
     labels = m.parts.map((p) => {
       const s = el('span', { textContent: p.name });
-      p.low = ['pay', 'lockers', 'power', 'bracket', 'processor', 'remote'].includes(p.key) || p.outside;
+      p.low = ['pay', 'lockers', 'power', 'bracket', 'processor', 'remote', 'wheels'].includes(p.key) || p.outside;
       s.classList.toggle('low', !!p.low);
       // middle of its top and bottom edge
       const b = new T.Box3();
@@ -174,6 +197,8 @@ export function range() {
     const b = list.querySelector('[aria-pressed=true]');
     if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: b.offsetLeft - 40, behavior: calm ? 'auto' : 'smooth' });
     openTo = 0;
+    roll = 9;
+    lookDown = false;
     $('open').value = 0;
     setNear(false);
     yaw = calm ? 0.45 : -0.5;
@@ -262,6 +287,7 @@ export function range() {
     drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
     if (drag.moved < 5) return;
     spin = false;
+    lookDown = false;
     if (near) return;
     yawTo = drag.yaw - (e.clientX - drag.x) * 0.0075;
     pitchTo = clamp(drag.pitch + (e.clientY - drag.y) * 0.003, -0.02, 0.9);
@@ -343,7 +369,10 @@ export function range() {
       m.receipt.mesh.scale.y = Math.max(0.001, paper);
       if (paper < 0.01 && !paperTo) m.receipt.mesh.visible = false;
     }
-    const fade = clamp(1 - Math.max(zoom * 2, open * 5));
+    roll += Math.min(dt, 0.05);
+    if (roll > 2.8 || near || openTo > 0.05) lookDown = false;
+    peek = lerp(peek, lookDown ? 1 : 0, damp(dt, 4));
+    const fade = clamp(1 - Math.max(zoom * 2, open * 5, peek * 6));
     // as a display leaves the wall its shadow grows wide and faint
     st.key.shadow.radius = 3.2 + (m.forward ? open * 9 : 0);
     st.key.shadow.intensity = m.forward ? 1 - open * 0.72 : 1;
@@ -383,6 +412,25 @@ export function range() {
     const z = zoom * zoom * (3 - 2 * zoom);
     st.camera.position.lerpVectors(far, close, z);
     look.lerpVectors(lookFar, look, z);
+    if (peek > 0.001 && m.castors) {
+      // come down to the wheels, wide enough for the whole base
+      const pd = Math.max(0.36 / f, 0.62 / (f * asp));
+      const pk = peek * peek * (3 - 2 * peek);
+      v.set(0, 0.17, 0.05);
+      look.lerp(v, pk);
+      st.camera.position.lerp(v.addScaledVector(n.set(Math.sin(yaw) * 0.98, 0.17, Math.cos(yaw) * 0.98), pd), pk);
+    }
+    if (m.castors) {
+      const k = clamp((roll - 0.25) / 1.75);
+      const gone = ROLL * (1 - k) ** 2 * (1 + 2 * k);
+      for (const c of m.castors) {
+        c.wheel.rotation.x = gone / (0.025 * c.scale.x);
+        c.pedal.rotation.x = -0.12 + 0.2 * clamp((roll - 2.1) / 0.18);
+      }
+      v.set(Math.sin(PUSH) * gone, 0, Math.cos(PUSH) * gone);
+      st.camera.position.sub(v);
+      look.sub(v);
+    }
     st.camera.lookAt(look);
     st.camera.updateMatrixWorld();
     if (man.visible) {
