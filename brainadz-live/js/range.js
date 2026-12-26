@@ -1,6 +1,6 @@
 // The showroom: pick a display, turn it, touch it, open it.
 import { build, applyExplode, dispose, box, T } from './models.js';
-import { Stage, contact, feedTexture, lerp, clamp, damp, calm } from './stage.js';
+import { Stage, feedTexture, lerp, clamp, damp, calm } from './stage.js';
 import { Feed } from './content.js';
 import { OrderApp, KioskApp, WayApp, BoardApp, drawReceipt } from './apps.js';
 import { MeetApp } from './meet.js';
@@ -8,7 +8,7 @@ import { PRODUCTS, byId } from './data.js';
 import { $, el, press, enquire, productLine } from './ui.js';
 
 export function range() {
-  const st = new Stage($('c-range'), { fov: 28, floor: 0.2 });
+  const st = new Stage($('c-range'), { fov: 28 });
   const cv = st.canvas;
   const apps = { order: new OrderApp(), kiosk: new KioskApp(), way: new WayApp(), board: new BoardApp(), meet: new MeetApp() };
   // height scale beside the display
@@ -19,8 +19,8 @@ export function range() {
   for (const o of [pole, ...caps]) o.castShadow = o.receiveShadow = false;
   man.add(pole, ...caps);
   st.scene.add(man);
+  st.floor.hide.push(man);
   const tall = el('span', { className: 'dim' });
-  let ground = null;
   let ruled = true;
 
   let P = PRODUCTS[0];
@@ -130,11 +130,25 @@ export function range() {
     tex = feedTexture(canvas);
     m = build(P.id, { inch: opt.size, touch: opt.touch, finish: opt.finish, grid: opt.grid, mount: opt.mount, pitch: P.pitch, map: tex });
     st.scene.add(m.root);
-    st.shadowBox(Math.max(2.6, (m.width || 1) * 1.1));
+    st.shadowBox(Math.max(1.5, (m.width || 1) * 1.1));
     paper = paperTo = 0;
     $('rlabels').replaceChildren();
+    m.root.updateMatrixWorld(true);
     labels = m.parts.map((p) => {
       const s = el('span', { textContent: p.name });
+      p.low = ['pay', 'lockers', 'power', 'bracket', 'processor', 'remote'].includes(p.key) || p.outside;
+      s.classList.toggle('low', !!p.low);
+      // middle of its top and bottom edge
+      const b = new T.Box3();
+      const inv = p.obj.matrixWorld.clone().invert();
+      p.obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry.computeBoundingBox();
+        b.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)));
+      });
+      const c = b.getCenter(new T.Vector3());
+      p.tip = c.clone().setY(b.max.y);
+      p.foot = c.setY(b.min.y);
       $('rlabels').append(s);
       return s;
     });
@@ -147,9 +161,7 @@ export function range() {
     caps[1].position.y = m.height;
     tall.textContent = `about ${m.height.toFixed(2)} m tall`;
     $('rlabels').append(tall);
-    if (ground) st.scene.remove(ground);
-    ground = contact(half * 2 + 0.7, P.id === 'board' ? 1.6 : 1.0, 0.5);
-    st.scene.add(ground);
+    st.watch(m);
     specs();
     cv.classList.toggle('touching', !!app);
     if (!near) $('step').textContent = app ? 'Step up to it' : 'Look closer';
@@ -332,7 +344,10 @@ export function range() {
       if (paper < 0.01 && !paperTo) m.receipt.mesh.visible = false;
     }
     const fade = clamp(1 - Math.max(zoom * 2, open * 5));
-    man.visible = ruled && fade > 0.5;
+    // as a display leaves the wall its shadow grows wide and faint
+    st.key.shadow.radius = 3.2 + (m.forward ? open * 9 : 0);
+    st.key.shadow.intensity = m.forward ? 1 - open * 0.72 : 1;
+    man.visible = ruled && fade > 0.5 && Math.cos(yaw) > 0.62; // side-on, the ruler would cross the display
     // far view
     const asp = st.w / st.h;
     const H = m.close || Math.max(m.height, 1.75);
@@ -340,7 +355,7 @@ export function range() {
     const W = small ? 0.95 : (m.width || (P.wide ? opt.size * 0.0254 : 0.8)) + (open > 0.3 ? 1.2 : 0.9);
     const f = Math.tan((st.camera.fov * Math.PI) / 360);
     const D = Math.max((H * 0.65) / f, (W * 0.62) / (f * asp)) + open * (small ? 0.25 : 0.8);
-    lookFar.set(open * (P.id === 'dmodel' ? 0 : 0.0), m.focusY && m.close ? m.focusY : Math.max(m.height, 1.7) / 2 - H * 0.055, open * 0.1);
+    lookFar.set(open * (P.id === 'dmodel' ? 0 : 0.0), m.focusY && m.close ? m.focusY : Math.max(m.height, 1.7) / 2 - H * 0.055 + open * H * 0.07, open * 0.1);
     far.set(lookFar.x + Math.sin(yaw) * Math.cos(pitch) * D, lookFar.y + Math.sin(pitch) * D, lookFar.z + Math.cos(yaw) * Math.cos(pitch) * D);
     // near view, square to the screen
     m.screen.getWorldPosition(c0);
@@ -375,29 +390,36 @@ export function range() {
       tall.style.transform = `translate(${Math.max(8, q.x - tall.offsetWidth - 10)}px,${q.y - 14}px)`;
     }
     tall.style.opacity = man.visible ? 1 : 0;
-    // part labels
-    const boxW = st.w;
-    const used = [];
-    labels.forEach((s, i) => {
+    // part labels: names in steps above the parts, or just below, each with a line to its part
+    const show = open > 0.55;
+    const at = labels.map((s, i) => {
+      s.style.opacity = show ? 1 : 0;
       const p = m.parts[i];
-      const show = open > 0.55;
-      if (!show) {
-        s.style.opacity = 0;
-        return;
-      }
-      p.obj.getWorldPosition(v);
-      v.y += (p.key === 'pay' || p.key === 'lockers' || p.key === 'power' ? -0.1 : p.key === 'remote' ? 0.17 * p.grow * 0.62 : (p.key === 'player' && P.id === 'lfd') || p.key === 'processor' ? 0.12 : gh * 0.5 * (P.id === 'led' ? 0.1 : 0.94)) * (P.id === 'dmodel' ? 0.4 : 1);
-      const q = st.project(v);
-      const lw = s.offsetWidth;
-      const x = clamp(q.x - lw / 2, 8, boxW - lw - 8);
-      let y = Math.max(8, q.y - 44);
-      const hit = () => used.some((u) => Math.abs(u.y - y) < 32 && x < u.x + u.w + 6 && x + lw + 6 > u.x);
-      while (y > 40 && hit()) y -= 33;
-      for (let k = 0; k < 12 && hit(); k++) y += 33;
-      used.push({ x, y, w: lw });
-      s.style.transform = `translate(${x}px,${y}px)`;
-      s.style.opacity = 1;
+      const q = st.project(p.obj.localToWorld(v.copy(p.low ? p.foot : p.tip)));
+      return { s, low: p.low, x: clamp(q.x, 12, st.w - 12), y: q.y, w: s.offsetWidth };
     });
+    if (show) {
+      const up = at.filter((a) => !a.low).sort((a, b) => a.x - b.x);
+      const half = Math.ceil(up.length / 2);
+      const base = Math.max(8 + (half - 1) * 29, Math.min(...up.map((a) => a.y)) - 44);
+      up.forEach((a, i) => {
+        const left = i < half;
+        a.left = clamp(left ? a.x - a.w + 12 : a.x - 12, 8, st.w - a.w - 8);
+        a.top = base - (left ? i : up.length - 1 - i) * 29;
+      });
+      const done = [];
+      for (const a of at.filter((a) => a.low).sort((a, b) => b.x - a.x)) {
+        a.left = clamp(a.x - a.w / 2, 8, st.w - a.w - 8);
+        a.top = Math.min(a.y + 18, st.h - 104);
+        for (let k = 0; k < 6 && done.some((d) => Math.abs(d.top - a.top) < 30 && a.left < d.left + d.w + 6 && a.left + a.w + 6 > d.left); k++) a.top += 30;
+        done.push(a);
+      }
+      for (const a of at) {
+        a.s.style.transform = `translate(${a.left}px,${a.top}px)`;
+        a.s.style.setProperty('--x', `${a.x - a.left}px`);
+        a.s.style.setProperty('--l', `${Math.max(0, a.low ? a.top - a.y : a.y - a.top - 26)}px`);
+      }
+    }
   };
   choose('floor');
   return { choose, st, apps, setNear };

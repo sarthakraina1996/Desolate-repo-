@@ -292,7 +292,7 @@ export const templates = {
     const s0 = Math.max(w / 540, h / 1270);
     const oy = Math.min(0, h - 1270 * s0) * 0.72;
     const ox = (w - 540 * s0) / 2;
-    c.fillStyle = '#2b78a8';
+    c.fillStyle = '#6f98bd';
     c.fillRect(0, 0, w, h);
     if (im) c.drawImage(im, ox, oy, 540 * s0, (540 * s0 * im.height) / im.width);
     const cap = oy + 405 * s0;
@@ -311,12 +311,12 @@ export const templates = {
     block(c, 'Natural spring water', w * 0.1, cap * 0.64, w * 0.8, cap * 0.2, { align: 'center', weight: 480, max: q * 0.07, lead: 1.2 });
     // the label on the bottle
     const ly = oy + 762 * s0;
-    peak(ox + 270 * s0, ly - 22 * s0, 24 * s0);
+    peak(ox + 270 * s0, ly - 26 * s0, 26 * s0);
     c.fillStyle = '#17396b';
-    block(c, d.brand, ox + 184 * s0, ly - 4 * s0, 172 * s0, 40 * s0, { align: 'center', valign: 'middle', weight: 620, max: 34 * s0 });
+    block(c, d.brand, ox + 196 * s0, ly - 6 * s0, 148 * s0, 40 * s0, { align: 'center', valign: 'middle', weight: 620, max: 34 * s0 });
     c.textAlign = 'center';
     font(c, 13 * s0, 500);
-    c.fillText('Spring water, 1 litre', ox + 270 * s0, ly + 60 * s0);
+    c.fillText('Spring water, 1 litre', ox + 270 * s0, ly + 56 * s0);
     // offer
     const by = Math.min(h * 0.865, oy + 1100 * s0);
     c.fillStyle = d.colour;

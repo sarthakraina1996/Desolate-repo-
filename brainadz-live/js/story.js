@@ -1,6 +1,6 @@
 // After the opening picture: one standee taken apart as you scroll.
 import { build, applyExplode, T } from './models.js';
-import { Stage, contact, feedTexture, lerp, clamp, smooth, damp, calm } from './stage.js';
+import { Stage, feedTexture, lerp, clamp, smooth, damp, calm } from './stage.js';
 import { templates, live, onLive } from './content.js';
 import { warp } from './photo.js';
 import { $, el, go } from './ui.js';
@@ -8,8 +8,13 @@ import { $, el, go } from './ui.js';
 export function story(pickProduct, scenes) {
   const sec = $('top');
   const pin = sec.querySelector('.pin');
-  const st = new Stage($('c-story'), { fov: 26, floor: 0.3 });
-  st.shadowBox(5.5);
+  const st = new Stage($('c-story'), { fov: 26 });
+  st.shadowBox(2.4);
+  // the canvas runs on below the window, so leaning it never shows its lower edge
+  const BELOW = 1.12;
+  st.canvas.style.height = `${BELOW * 100}%`;
+  st.resize();
+  const tallView = () => (st.w * BELOW) / st.h < 0.95;
   st.key.position.set(-4, 7, 6);
 
   // screens
@@ -26,9 +31,10 @@ export function story(pickProduct, scenes) {
     templates.water(c, 540, 960 * tallness, t, live);
   } });
   const welcome = adTex;
-  const K = build('floor', { inch: 55, touch: true, finish: 'black', map: welcome });
+  const K = build('floor', { inch: 55, touch: true, finish: 'silver', map: welcome });
   applyExplode(K, 0);
-  st.scene.add(K.root, contact(1.5, 1.0, 0.5));
+  st.scene.add(K.root);
+  st.watch(K);
   jobs.forEach((j) => (j.run(0), (j.tex.needsUpdate = true)));
 
   const lobby = $('lobby');
@@ -94,7 +100,7 @@ export function story(pickProduct, scenes) {
     return m;
   };
   const keyAt = (p) => {
-    const K2 = st.w / st.h < 0.95 ? tall : wide;
+    const K2 = tallView() ? tall : wide;
     const m = slope(K2);
     let i = 0;
     while (i < K2.length - 2 && p > K2[i + 1][0]) i++;
@@ -146,7 +152,7 @@ export function story(pickProduct, scenes) {
       lobby.style.transform = `scale(${shot.z})`;
       lobby.style.opacity = 1 - smooth((p - 0.26) / (HOLD - 0.26));
       // soften the top edge of the picture as it goes
-      const soft = st.w / st.h < 0.95 ? smooth(p / 0.35) * 26 : 0;
+      const soft = tallView() ? smooth(p / 0.35) * 26 : 0;
       lobby.style.maskImage = lobby.style.webkitMaskImage = soft > 0.1 ? `linear-gradient(transparent,#000 ${soft}%)` : 'none';
     }
     lobby.style.display = over ? 'none' : '';
@@ -200,6 +206,7 @@ export function story(pickProduct, scenes) {
       }
     }
     layout();
+    const V = st.h / BELOW; // height of the window
     const k = keyAt(shot ? p : Math.max(p, 1.5));
     // leave the photograph: from the standee's place in the picture to the studio view
     const go = smooth((p - HOLD) / (1.5 - HOLD));
@@ -207,7 +214,7 @@ export function story(pickProduct, scenes) {
       const s0 = p <= HOLD + 0.02 ? shot : { ...shot, h: (shot.h / shot.z) * zoomAt(p) };
       const f = 2 * Math.tan((st.camera.fov * Math.PI) / 360);
       const top = lobby.offsetTop;
-      const from = [p, 0, 0, (SH * st.h) / (f * s0.h), mid.x, mid.y, mid.z, (lobby.offsetLeft + s0.c[0]) / st.w - 0.5, (top + s0.c[1]) / st.h - 0.5];
+      const from = [p, 0, 0, (SH * V) / (f * s0.h), mid.x, mid.y, mid.z, (lobby.offsetLeft + s0.c[0]) / st.w - 0.5, (top + s0.c[1]) / V - 0.5];
       from.forEach((v, j) => (k[j] = j === 3 ? Math.exp(lerp(Math.log(v), Math.log(k[3]), go)) : j ? lerp(v, k[j], go) : k[j]));
       K.root.scale.x = lerp(s0.squeeze, 1, go);
       tallness = 1 / K.root.scale.x;
@@ -230,7 +237,8 @@ export function story(pickProduct, scenes) {
     const pitch = k[2] - (calm ? 0 : mouse.sy * 0.03 * go);
     st.camera.position.set(k[4] + Math.sin(yaw) * Math.cos(pitch) * k[3], k[5] + Math.sin(pitch) * k[3], k[6] + Math.cos(yaw) * Math.cos(pitch) * k[3]);
     st.camera.lookAt(k[4], k[5], k[6]);
-    st.camera.setViewOffset(st.w, st.h, -k[7] * st.w, -k[8] * st.h, st.w, st.h);
+    st.camera.aspect = st.w / V;
+    st.camera.setViewOffset(st.w, V, -k[7] * st.w, -k[8] * V, st.w, st.h);
     // redraw the advert when its shape or its text changes, else a few times a second
     if (tallness !== drawn || burst || near++ % 20 === 0) {
       jobs.forEach((j) => (j.run(t), (j.tex.needsUpdate = true)));

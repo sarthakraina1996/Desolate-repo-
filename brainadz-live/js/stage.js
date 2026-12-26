@@ -1,5 +1,6 @@
 // One small WebGL stage: renderer, lights, floor shadow, and a loop that only runs while visible.
 import { T } from './models.js';
+import { ROOM, roomScene, Sky, Floor } from './studio.js';
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const lerp = (a, b, k) => a + (b - a) * k;
@@ -7,27 +8,8 @@ export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
 export const damp = (dt, rate) => 1 - Math.exp(-dt * rate);
 
-// a photo studio: large soft boxes, a bright ceiling and a darker floor
-function envScene() {
-  const s = new T.Scene();
-  s.background = new T.Color('#5d6066');
-  const lamp = (w, h, x, y, z, i, tint = '#ffffff') => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(i), side: T.DoubleSide }));
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    s.add(m);
-  };
-  lamp(9, 5, 0, 7, 1, 4.6);
-  lamp(2.6, 8, -7, 1.5, 3, 7, '#fff6ea');
-  lamp(0.7, 8, -5.4, 1.5, 6, 3);
-  lamp(2, 8, 7, 1.5, 1, 4, '#eef4ff');
-  lamp(10, 3, 0, 2, -8, 2);
-  lamp(30, 30, 0, -5, 0, 0.3);
-  return s;
-}
-
 export class Stage {
-  constructor(canvas, { fov = 30, shadows = true, floor = 0.24, dpr = 1.75 } = {}) {
+  constructor(canvas, { fov = 30, shadows = true, floor = 0.62, mirror = 0.34, dpr = 1.75 } = {}) {
     this.canvas = canvas;
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(0, 0);
@@ -37,25 +19,24 @@ export class Stage {
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(fov, 1, 0.02, 200);
     const pm = new T.PMREMGenerator(this.renderer);
-    this.scene.environment = pm.fromScene(envScene(), 0.03).texture;
-    this.scene.environmentIntensity = 0.95;
+    this.scene.environment = pm.fromScene(roomScene(), 0.012, 0.1, 100, { position: ROOM.eye }).texture;
+    this.scene.environmentIntensity = 0.82;
     pm.dispose();
-    this.key = new T.DirectionalLight('#fff7ee', 1.5);
+    this.key = new T.DirectionalLight('#fff7ee', 2.3);
     this.key.position.set(-3, 6, 5);
     this.scene.add(this.key, this.key.target);
     if (shadows) {
       this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = T.VSMShadowMap;
+      this.renderer.shadowMap.type = T.PCFShadowMap;
       this.key.castShadow = true;
-      this.key.shadow.mapSize.set(1024, 1024);
-      this.key.shadow.radius = 14;
-      this.key.shadow.blurSamples = 20;
+      this.key.shadow.mapSize.set(2048, 2048);
+      this.key.shadow.radius = 3.2;
       this.key.shadow.bias = -0.0004;
-      this.key.shadow.normalBias = 0.02;
+      this.key.shadow.normalBias = 0.012;
       this.shadowBox(4);
-      this.floor = new T.Mesh(new T.PlaneGeometry(60, 60), new T.ShadowMaterial({ opacity: floor }));
-      this.floor.rotation.x = -Math.PI / 2;
-      this.floor.receiveShadow = true;
+      this.sky = new Sky(this.renderer);
+      this.renderer.studio = this.sky.look;
+      this.floor = new Floor(this.sky, { shade: floor, mirror });
       this.scene.add(this.floor);
     }
     this.ray = new T.Raycaster();
@@ -109,7 +90,7 @@ export class Stage {
         this.maxDpr = Math.max(1, this.maxDpr - 0.35);
         this.slow = 0;
         this.resize();
-      }
+      } else if (this.slow > 0.85) this.plain = true; // leave the floor reflection out
       this.raf = requestAnimationFrame(loop);
       // a scene can answer false when nothing of it can be seen
       if (this.frame(dt, this.t) !== false) this.render();
@@ -117,7 +98,17 @@ export class Stage {
     this.raf = requestAnimationFrame(loop);
   }
   render() {
+    if (this.sky) {
+      this.scene.updateMatrixWorld();
+      this.sky.update(this.slow > 0.4 ? 6 : 16);
+      if (!this.plain) this.floor.look(this.renderer, this.scene, this.camera, this.w * this.renderer.getPixelRatio(), this.h * this.renderer.getPixelRatio());
+    }
     this.renderer.render(this.scene, this.camera);
+  }
+  // the display that casts the soft shadows
+  watch(model) {
+    this.sky.keyDir.copy(this.key.position).normalize();
+    this.sky.watch(model.root, model.movers);
   }
   pick(e, objects) {
     const r = this.canvas.getBoundingClientRect();
@@ -129,27 +120,6 @@ export class Stage {
     const p = v.clone().project(this.camera);
     return { x: ((p.x + 1) / 2) * this.w, y: ((1 - p.y) / 2) * this.h, front: p.z < 1 };
   }
-}
-
-// soft contact shadow under a display, w × d metres
-let blob;
-export function contact(w, d, strength = 0.55) {
-  if (!blob) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const x = c.getContext('2d');
-    const g = x.createRadialGradient(64, 64, 6, 64, 64, 63);
-    g.addColorStop(0, '#000000ff');
-    g.addColorStop(0.45, '#00000088');
-    g.addColorStop(1, '#00000000');
-    x.fillStyle = g;
-    x.fillRect(0, 0, 128, 128);
-    blob = new T.CanvasTexture(c);
-  }
-  const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: blob, transparent: true, opacity: strength, depthWrite: false, toneMapped: false }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = 0.003;
-  return m;
 }
 
 // texture that follows a Feed / App canvas

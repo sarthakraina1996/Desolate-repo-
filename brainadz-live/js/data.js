@@ -40,7 +40,7 @@ export const PRODUCTS = [
   {
     id: 'aframe', name: 'A-frame standee', model: 'BLAF', full: 'A-Frame Digital Standee',
     say: 'Fold it, carry it, open it where the crowd is. A digital replacement for the printed standee.',
-    sizes: [32, 43], size: 43, touch: [false], finishes: ['silver', 'black', 'white'], feed: 'jewel',
+    sizes: [32, 43], size: 43, touch: [false], finishes: ['black', 'white', 'silver'], feed: 'jewel',
     specs: [...lcd, ...android, ['Storage', '8 to 64 GB'], ['Warranty', '1 year, carry-in']],
   },
   {
@@ -87,7 +87,7 @@ export const ROOMS = [
   {
     id: 'aframe', scene: 'aframe', title: 'A-Frame Digital Standee', feeds: { offer: 'jewel' },
     say: 'Fold it, carry it, open it where the crowd is. It replaces the printed standee, and a new campaign needs no new print.',
-    facts: [['Sizes', '32 or 43″'], ['Moving it', 'Folds flat, one person can carry it'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Silver and black, black or white']],
+    facts: [['Sizes', '32 or 43″'], ['Moving it', 'Folds flat, one person can carry it'], ['Plays from', 'USB or our cloud software'], ['Finish', 'Black, white, or silver and black']],
     uses: 'Boutiques, fashion stores, launches, exhibitions, restaurant entrances',
   },
   {

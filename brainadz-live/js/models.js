@@ -1,5 +1,7 @@
 // Procedural 3D models of every display, built with their internals so they can be opened.
 import * as T from '../vendor/three.module.min.js';
+import { outline, rr, ring, solid, mesh, join, sheet } from './solid.js';
+import { dressed } from './studio.js';
 
 const IN = 0.0254;
 export const screenSize = (inch, portrait = true) => {
@@ -10,26 +12,47 @@ export const screenSize = (inch, portrait = true) => {
 /* ---------- materials ---------- */
 const cache = {};
 const once = (k, fn) => (cache[k] ??= fn());
-const std = (color, roughness = 0.5, metalness = 0, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+// look: grain, change in gloss, hairlines (see studio.js)
+const std = (color, roughness = 0.5, metalness = 0, extra = {}, look = [0, 0, 0]) => dressed(new T.MeshStandardMaterial({ color, roughness, metalness, ...extra }), look);
+const paint = [0.09, 0.35, 0]; // powder coat
 export const M = {
-  get black() { return once('black', () => std('#17181b', 0.42, 0.35)); },
-  get face() { return once('face', () => std('#0c0d0f', 0.2, 0.0)); },
-  get brushed() { return once('brushed', () => std('#cfd2d6', 0.27, 0.92)); },
-  get blackMetal() { return once('blackMetal', () => std('#1b1c1f', 0.34, 0.55)); },
-  get whiteMetal() { return once('whiteMetal', () => std('#f1f1ef', 0.35, 0.05)); },
-  get glossy() { return once('glossy', () => std('#0a0b0d', 0.1, 0.0)); },
-  get silver() { return once('silver', () => std('#c3c6cb', 0.3, 0.95)); },
-  get steel() { return once('steel', () => std('#9aa0a8', 0.42, 0.8)); },
-  get dark() { return once('dark', () => std('#2a2c33', 0.55, 0.45)); },
-  get white() { return once('white', () => std('#eeeeec', 0.45, 0.0)); },
-  get grey() { return once('grey', () => std('#b9bcc2', 0.6, 0.1)); },
-  get red() { return once('red', () => std('#c82026', 0.4, 0.05)); },
-  get gold() { return once('gold', () => std('#c99b45', 0.3, 0.8)); },
-  get copper() { return once('copper', () => std('#c9763a', 0.35, 0.8)); },
-  get rubber() { return once('rubber', () => std('#1b1c1f', 0.9, 0)); },
-  get wood() { return once('wood', () => std('#b98655', 0.6, 0)); },
+  get black() { return once('black', () => std('#1a1b1d', 0.46, 0, {}, paint)); },
+  get print() { return once('print', () => std('#060607', 0.035, 0, {}, [0, 0.8, 0])); }, // black glass
+  get printTilt() { return once('printTilt', () => std('#060607', 0.05, 0, {}, [0, 0.8, 0, 0.22])); }, // coated against glare: it lies under the ceiling lamps
+  get printW() { return once('printW', () => std('#ecedec', 0.04, 0, {}, [0, 0.8, 0])); }, // white glass
+  get brushed() { return once('brushed', () => std('#c6c9cd', 0.31, 1, {}, [0.08, 0.2, 1])); },
+  get anodised() { return once('anodised', () => std('#2b2d30', 0.36, 0.85, {}, [0.12, 0.25, 0.6])); },
+  get whiteMetal() { return once('whiteMetal', () => std('#e6e6e3', 0.4, 0, {}, paint)); },
+  get glossy() { return once('glossy', () => std('#08090a', 0.07, 0, {}, [0, 0.4, 0])); },
+  get silver() { return once('silver', () => std('#c9ccd1', 0.24, 1, {}, [0, 0.3, 0])); },
+  get steel() { return once('steel', () => std('#9ba1a8', 0.4, 0.9, {}, [0.15, 0.5, 0.4])); },
+  get dark() { return once('dark', () => std('#25272b', 0.52, 0.1, {}, paint)); },
+  get white() { return once('white', () => std('#e8e8e5', 0.42, 0, {}, paint)); },
+  get ceramic() { return once('ceramic', () => std('#f0eeea', 0.09, 0, {}, [0, 0.3, 0])); },
+  get grey() { return once('grey', () => std('#b4b7bd', 0.5, 0)); },
+  get red() { return once('red', () => std('#c4161d', 0.4, 0)); },
+  get yellow() { return once('yellow', () => std('#e5b413', 0.45, 0)); },
+  get green() { return once('green', () => std('#1f9a48', 0.45, 0)); },
+  get blue() { return once('blue', () => std('#7f93a8', 0.45, 0)); },
+  get gold() { return once('gold', () => std('#c99b45', 0.3, 0.9)); },
+  get copper() { return once('copper', () => std('#c9763a', 0.35, 0.9)); },
+  get rubber() { return once('rubber', () => std('#141516', 0.88, 0)); },
+  get hollow() { return once('hollow', () => new T.MeshBasicMaterial({ color: '#030304' })); }, // slots and holes
+  get wood() {
+    return once('wood', () => {
+      const m = std('#ffffff', 0.34, 0, {}, [0.25, 0.7, 0]);
+      const t = new T.TextureLoader().load('img/surface/oak.webp');
+      t.colorSpace = T.SRGBColorSpace;
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      t.repeat.set(1.25, 1.25);
+      t.anisotropy = 8;
+      m.map = t;
+      return m;
+    });
+  },
+  // clear glass: only its reflection is added to what is behind it
   get glass() {
-    return once('glass', () => std('#cfe6ff', 0.05, 0.1, { transparent: true, opacity: 0.1, depthWrite: false }));
+    return once('glass', () => std('#000000', 0.035, 0, { transparent: true, blending: T.AdditiveBlending, depthWrite: false }, [0, 0.8, 0]));
   },
   get edge() { return once('edge', () => std('#8fc7c4', 0.1, 0.1, { transparent: true, opacity: 0.55 })); },
 };
@@ -163,54 +186,92 @@ export const box = (w, h, d, m) => {
   o.castShadow = o.receiveShadow = true;
   return o;
 };
-function rrShape(w, h, r) {
-  const s = new T.Shape();
-  const x = -w / 2;
-  const y = -h / 2;
-  s.moveTo(x + r, y);
-  s.lineTo(x + w - r, y);
-  s.quadraticCurveTo(x + w, y, x + w, y + r);
-  s.lineTo(x + w, y + h - r);
-  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  s.lineTo(x + r, y + h);
-  s.quadraticCurveTo(x, y + h, x, y + h - r);
-  s.lineTo(x, y + r);
-  s.quadraticCurveTo(x, y, x + r, y);
-  return s;
-}
-// rounded plate, optionally with a rectangular window [w,h,cx,cy]; centred on z
-export function plate(w, h, d, r, m, hole) {
-  const s = rrShape(w, h, r);
+// rounded plate, optionally with a rectangular window [w,h,cx,cy]; centred on z. b: rounding of its edges
+export function plate(w, h, d, r, m, hole, b) {
+  b ??= Math.min(d * 0.25, 0.0022, hole ? Math.min(w - hole[0], h - hole[1]) * 0.12 : 1);
+  const holes = [];
   if (hole) {
     const [hw, hh, cx = 0, cy = 0] = hole;
     // match the corner rounding so the window never crosses the outer edge
     const inset = Math.min((w - hw) / 2, (h - hh) / 2);
-    const q = Math.max(0.0005, inset < r ? r - inset * 0.6 : 0.0005);
-    const p = new T.Path(rrShape(hw, hh, q).getPoints(6).map((v) => new T.Vector2(v.x + cx, v.y + cy)));
-    s.holes.push(p);
+    holes.push(rr(hw, hh, Math.max(0.0008, inset < r ? r - inset * 0.6 : 0.0008), 6, cx, cy));
   }
-  const b = Math.min(d * 0.25, 0.004, hole ? Math.min(w - hole[0], h - hole[1]) * 0.12 : 1);
-  const g = new T.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 10 });
-  g.translate(0, 0, -(d - 2 * b) / 2);
-  const o = new T.Mesh(g, m);
-  o.castShadow = o.receiveShadow = true;
-  return o;
+  const edge = Array.isArray(r) ? r.map((v) => Math.max(v, b)) : Math.max(r, b);
+  return mesh(solid(rr(w, h, edge), d, { b, holes, steps: b > 0.004 ? 5 : 2 }), m);
 }
+// block with every edge rounded
+const rbox = (w, h, d, m, r = 0.002) => mesh(solid(rr(w, h, r, 3), d, { b: r, steps: r > 0.004 ? 4 : 2 }), m);
 const plane = (w, h, m) => new T.Mesh(new T.PlaneGeometry(w, h), m);
-const cyl = (r, h, m, seg = 24) => {
-  const o = new T.Mesh(new T.CylinderGeometry(r, r, h, seg), m);
-  o.castShadow = true;
-  return o;
+const cyl = (r, h, m, seg = 28) => {
+  const g = solid(ring(r, seg), h, { b: Math.min(r * 0.12, h * 0.2, 0.0012), steps: 2 });
+  g.rotateX(-Math.PI / 2);
+  return mesh(g, m);
 };
-const profile = (pts, width, m) => {
-  const s = new T.Shape(pts.map(([z, y]) => new T.Vector2(z, y)));
-  const g = new T.ExtrudeGeometry(s, { depth: width, bevelEnabled: false });
-  g.translate(0, 0, -width / 2);
-  g.rotateY(-Math.PI / 2);
-  const o = new T.Mesh(g, m);
-  o.castShadow = o.receiveShadow = true;
-  return o;
+// something lying flat on the floor, drawn as [x, z, r] from above
+const flat = (pts, h, m, b) => {
+  const g = solid(outline(pts.map(([x, z, r]) => [x, -z, r]).reverse()), h, { b, steps: 3 });
+  g.rotateX(-Math.PI / 2);
+  return mesh(g, m);
 };
+const inset = (o, d) => o.map(([x, y, a, b]) => [x - a * d, y - b * d, a, b]);
+// pan-head screws with a hex socket, facing +z: [x, y]
+function screws(pts, z, r = 0.0042, m = M.steel) {
+  const g = new T.Group();
+  g.add(join(pts.map(([x, y]) => [solid(ring(r, 18), 0.0024, { b: 0.0009, steps: 3 }), x, y, z]), m));
+  g.add(join(pts.map(([x, y]) => [new T.CircleGeometry(r * 0.46, 6), x, y, z + 0.00125]), M.hollow, false));
+  return g;
+}
+// key lock facing +z
+function lock(r = 0.0095) {
+  const g = new T.Group();
+  g.add(mesh(solid(ring(r, 28), 0.005, { b: 0.0014, holes: [ring(r * 0.72, 28)] }), M.silver));
+  g.add(mesh(solid(ring(r * 0.7, 24), 0.003, { b: 0.0004 }), M.steel));
+  g.add(add(new T.Group(), plane(r * 0.24, r * 0.86, M.hollow), 0, 0, 0.0016));
+  return g;
+}
+// cooling slots facing +z, each with a lip that catches the light
+function slots(cols, rows, len, pitch, m) {
+  const g = new T.Group();
+  const at = [];
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) at.push([(i - (cols - 1) / 2) * (len + 0.012), (j - (rows - 1) / 2) * pitch]);
+  const cut = rr(len, 0.0046, 0.0022, 4);
+  const pts = sheet(cut).geometry;
+  const lip = solid(rr(len + 0.0016, 0.0022, 0.001, 3), 0.0016, { b: 0.0006, steps: 2 });
+  g.add(join(at.map(([x, y]) => [pts, x, y, 0.0004]), M.hollow, false));
+  g.add(join(at.map(([x, y]) => [lip, x, y - 0.0033, 0.0004]), m, false));
+  return g;
+}
+// sockets on the back: mains inlet with switch, HDMI, network, USB
+function sockets() {
+  const g = new T.Group();
+  g.add(plate(0.2, 0.052, 0.003, 0.005, M.steel));
+  const z = 0.0018;
+  add(g, plate(0.03, 0.026, 0.004, 0.004, M.black), -0.072, 0, z);
+  add(g, sheet(outline([[-0.011, -0.008, 0.001], [0.011, -0.008, 0.001], [0.011, 0.004, 0.001], [0.006, 0.009, 0.001], [-0.006, 0.009, 0.001], [-0.011, 0.004, 0.001]]), M.hollow), -0.072, 0, z + 0.0022);
+  g.add(join([[-0.078, -0.002], [-0.066, -0.002], [-0.072, 0.003]].map(([x, y]) => [new T.BoxGeometry(0.0016, 0.0044, 0.006), x, y, z + 0.004]), M.silver));
+  add(g, plate(0.018, 0.026, 0.005, 0.002, M.black), -0.044, 0, z);
+  const rock = add(g, plate(0.012, 0.02, 0.005, 0.001, M.red), -0.044, 0, z + 0.002);
+  rock.rotation.x = 0.16;
+  for (const [x, w, h] of [[-0.018, 0.0155, 0.0062], [0.006, 0.0155, 0.0125], [0.03, 0.013, 0.006], [0.05, 0.013, 0.006], [0.07, 0.006, 0.006]]) {
+    add(g, plate(w + 0.0024, h + 0.0024, 0.003, 0.001, M.silver), x, 0, z);
+    add(g, plane(w, h, M.hollow), x, 0, z + 0.0016);
+  }
+  return g;
+}
+// printed rating label
+const labelTex = (name, line) => tex(512, 256, (c, w, h) => {
+  c.fillStyle = '#eceae4';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#17181b';
+  c.font = '700 40px "Inter Variable",Inter,Arial,sans-serif';
+  c.fillText('BrainADZ Live', 26, 58);
+  c.font = '500 26px "Inter Variable",Inter,Arial,sans-serif';
+  [name, line, 'Input: 210–240 V~ 50 Hz', 'For indoor use'].forEach((t, i) => c.fillText(t, 26, 108 + i * 38));
+  c.strokeStyle = '#17181b';
+  c.lineWidth = 3;
+  c.strokeRect(8, 8, w - 16, h - 16);
+});
+const sticker = (name, line) => add(new T.Group(), plane(0.1, 0.05, std('#ffffff', 0.5, 0, { map: labelTex(name, line) })), 0, 0, 0);
 
 /* ---------- the LED pixel shader: wall → lamp → three dies ---------- */
 export function ledMaterial(map, cols, rows) {
@@ -442,16 +503,20 @@ function speaker(s = 1) {
 }
 
 /* ---------- LCD sandwich ---------- */
-export function screenMaterial(map) {
-  return new T.MeshBasicMaterial({ map, toneMapped: false });
+// the picture with the glass in front of it: light from the panel plus a faint reflection of the room
+export function screenMaterial(map, matt = false, shine = 1) {
+  return std('#000000', matt ? 0.32 : 0.035, 0, { emissive: '#ffffff', emissiveMap: map, toneMapped: false }, [0, 0.8, 0, shine]);
 }
 // Adds front glass, touch film, LCD, diffuser, backlight to `head`; z = front surface
-function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z, touch, map, faceMat, reach = 1, touchNote, ir }) {
+function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z, touch, map, faceMat, reach = 1, touchNote, ir, soft, shine }) {
   const [cx, cy] = [-faceAt[0], -faceAt[1]];
+  head.userData.free = z - 0.0198; // room for the electronics starts here
   const glass = add(head, new T.Group(), faceAt[0], faceAt[1], z);
-  glass.add(plate(face[0], face[1], 0.004, faceR, faceMat || M.glossy, [sw, sh, cx, cy]));
-  const pane = add(glass, plane(sw, sh, M.glass), cx, cy, 0.0012);
+  glass.add(plate(face[0], face[1], 0.004, faceR, faceMat || M.print, [sw, sh, cx, cy], 0.0008));
+  const pane = add(glass, plane(sw, sh, M.glass), cx, cy, 0.0018);
   pane.renderOrder = 3;
+  pane.visible = false;
+  glass.userData.pane = pane; // shown once the glass is lifted off; until then the screen carries the reflection
   parts.push({ key: 'glass', name: 'Toughened glass', note: touch ? 'The part people actually touch. It takes knocks, wiping and thousands of fingers a day.' : 'Protects the screen. It takes knocks and daily wiping.', obj: glass, dir: [0, 0, 0.62 * reach] });
   if (touch && ir) {
     // infrared frame: a rim of lamps and receivers, with beams crossing the picture
@@ -485,7 +550,7 @@ function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z,
     parts.push({ key: 'touch', name: 'Touch layer', note: touchNote || 'A clear PCAP film with a fine grid of electrodes. A finger changes the charge where the lines cross.', obj: film, dir: [0, 0, 0.44 * reach], fade: m });
   }
   const lcd = add(head, new T.Group(), 0, 0, z - 0.008);
-  const screen = add(lcd, plane(sw, sh, screenMaterial(map)), 0, 0, 0.0025);
+  const screen = add(lcd, plane(sw, sh, screenMaterial(map, soft, shine)), 0, 0, 0.0025);
   const lb = box(sw, sh, 0.003, M.black);
   lcd.add(lb);
   for (let i = -1; i <= 1; i++) add(lcd, box(sw * 0.16, 0.012, 0.002, M.copper), i * sw * 0.28, -sh / 2 + 0.006, -0.003);
@@ -502,39 +567,68 @@ function sandwich(head, parts, { sw, sh, face, faceR = 0.02, faceAt = [0, 0], z,
   parts.push({ key: 'backlight', name: 'LED backlight', note: 'Rows of white LEDs behind the panel. This is where the brightness comes from.', obj: back, dir: [0, 0, 0.02 * reach] });
   return { screen, glass };
 }
-function electronics(head, parts, { z, at = [0, 0], s = 1, reach = 1, spread = 1, name = 'Android box' }) {
+// size of a part measured in its parent
+function depthOf(o) {
+  const b = new T.Box3();
+  o.updateMatrixWorld(true);
+  const inv = o.parent.matrixWorld.clone().invert();
+  o.traverse((q) => {
+    if (!q.isMesh) return;
+    q.geometry.computeBoundingBox();
+    b.union(q.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld)));
+  });
+  return b;
+}
+function electronics(head, parts, { zb, at = [0, 0], s = 1, reach = 1, spread = 1, name = 'Android box' }) {
   const built = name !== 'Android box'; // the teaching board and the tabletop unit have the computer built in
-  const b = add(head, built ? androidBoard(1.15 * s) : androidBox(1.25 * s), at[0] - 0.02 * spread, at[1] + 0.04 * s, z);
+  const b = add(head, built ? androidBoard(1.15 * s) : androidBox(1.25 * s), at[0] - 0.02 * spread, at[1] + 0.04 * s, 0);
   b.rotation.y = Math.PI;
   parts.push({ key: 'player', name, note: built ? 'The Android processor is part of the unit, so there is no separate box to fit. It runs your content and the apps.' : 'A small player that runs your content and the apps. HDMI goes to the screen, and Wi-Fi and Bluetooth are built in.', obj: b, dir: [0, 0, -0.22 * reach] });
-  const p = add(head, new T.Group(), at[0], at[1], z);
+  const p = add(head, new T.Group(), at[0], at[1], 0);
   p.add(add(new T.Group(), psu(0.95 * s), 0.0, -0.19 * s, 0));
   const w = 0.125 * spread;
   add(p, speaker(1.1 * s), -w, -0.19 * s, 0);
   add(p, speaker(1.1 * s), w, -0.19 * s, 0);
   p.rotation.y = Math.PI;
+  // both sit between the backlight and the back cover, so nothing pokes through
+  const zf = head.userData.free;
+  for (const o of [b, p]) {
+    const q = depthOf(o);
+    const k = Math.min(1, (zf - zb) / (q.max.z - q.min.z));
+    o.scale.z *= k;
+    o.position.z = zf - q.max.z * k;
+  }
   parts.push({ key: 'power', name: 'Power supply and speakers', note: 'One normal 210–240 V plug runs the screen, the player and the sound.', obj: p, dir: [0, 0, -0.32 * reach] });
 }
-function rearDoor(head, parts, w, h, z, at, mat, reach = 1, { deep = 0, locks = 0.12 } = {}) {
+// lockable back: a pressed-steel cover with cooling slots, key locks, sockets and a rating label
+function rearDoor(head, parts, w, h, z, at, mat, reach = 1, { step = 0.022, locks = 0.3, ports = -0.36, label, fit = 0.05 } = {}) {
   const d = add(head, new T.Group(), at[0], at[1], z);
-  d.add(plate(w, h, 0.004, 0.012, mat));
-  if (deep) add(d, plate(w - 0.006, h - 0.006, deep, 0.01, mat), 0, 0, deep / 2);
-  const wide = w > h;
-  const v = add(d, plane(wide ? h * 0.5 : w * 0.45, wide ? h * 0.2 : w * 0.3, new T.MeshStandardMaterial({ map: ventTex(), roughness: 0.6 })), 0, h * 0.32, -0.0032);
-  v.rotation.y = Math.PI;
-  const v2 = v.clone();
-  v2.position.y = -h * 0.3;
-  d.add(v2);
-  for (const y of [h * locks, -h * locks]) {
-    const l = cyl(0.009, 0.006, M.silver);
-    l.rotation.x = Math.PI / 2;
-    add(d, l, w * 0.42, y, -0.004);
+  d.add(plate(w, h, 0.003, 0.02, mat));
+  const [cw, ch] = [w - fit * 2, h - fit * 2];
+  add(d, plate(cw, ch, step, 0.016, mat, null, Math.min(0.006, step * 0.4)), 0, 0, -step / 2);
+  const back = add(d, new T.Group(), 0, 0, -step);
+  back.rotation.y = Math.PI;
+  const k = Math.min(1, cw / 0.46);
+  const cols = Math.max(2, Math.round(cw / 0.13));
+  for (const y of [0.38, -0.22]) add(back, slots(cols, Math.max(4, Math.round(ch * 5)), (cw * 0.78) / cols - 0.012, 0.013, mat), 0, ch * y, 0);
+  for (const y of locks ? [locks, -locks] : []) add(back, lock(), cw * 0.5 - 0.028, ch * y, 0.0024);
+  if (cw > 0.2) {
+    const p = add(back, sockets(), cw * 0.5 - 0.13 * k, ch * ports, 0.001);
+    p.scale.setScalar(k);
+    if (label) add(back, sticker(...label), -cw * 0.5 + 0.075 * k, ch * ports, 0.0006).scale.setScalar(k);
   }
+  const e = 0.014;
+  back.add(screws([-1, 1].flatMap((x) => [-0.48, -0.16, 0.16, 0.48].map((y) => [x * (cw / 2 - e), y * (ch - e * 2)])), 0.0006, 0.0036));
   parts.push({ key: 'door', name: 'Lockable back', note: 'Opens with a key for service. Vents let the heat out without a noisy fan.', obj: d, dir: [0, 0, -0.52 * reach] });
+  return d;
 }
-const finishes = { black: () => [M.black, M.glossy], white: () => [M.white, M.white], silver: () => [M.silver, M.glossy] };
+// body metal, front glass, back cover
+const finishes = {
+  black: () => [M.anodised, M.print, M.black],
+  white: () => [M.whiteMetal, M.printW, M.whiteMetal],
+  silver: () => [M.brushed, M.print, M.black],
+};
 
-let brandTex;
 function chin(head, w, x, y, z, dark = true) {
   // printed logo on the body
   const key = dark ? 'chinW' : 'chinC';
@@ -553,9 +647,14 @@ function chin(head, w, x, y, z, dark = true) {
     im.src = dark ? 'img/logo-white.svg' : 'img/logo.svg';
     return t;
   });
-  const p = add(head, plane(w, w * 0.606, new T.MeshBasicMaterial({ map: t, transparent: true, opacity: dark ? 0.92 : 1, depthWrite: false })), x, y, z);
-  p.renderOrder = 4;
+  const p = add(head, plane(w, w * 0.606, new T.MeshBasicMaterial({ map: t, transparent: true, opacity: dark ? 0.86 : 0.95, depthWrite: false })), x, y, z);
+  p.renderOrder = 2;
   return p;
+}
+// small parts on the front of a display: power light and remote sensor
+function sensor(p, x, y, z, live = '#ff3b30') {
+  add(p, mesh(solid(ring(0.0036, 18), 0.001, { b: 0.0003 }), M.glossy, false), x - 0.012, y, z);
+  add(p, new T.Mesh(new T.CircleGeometry(0.0013, 14), new T.MeshBasicMaterial({ color: live })), x + 0.004, y, z + 0.0003);
 }
 
 /* ---------- products ---------- */
@@ -565,119 +664,99 @@ B.floor = ({ inch = 43, touch = true, finish = 'silver', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
-  const [frame, front] = finishes[finish]();
-  const w = sw + 0.066;
+  const [frame, front, back] = finishes[finish]();
+  const w = sw + 0.05;
   const h = sh * 0.98 + 0.86;
-  const D = 0.056;
-  const head = add(root, new T.Group(), 0, h / 2 + 0.014, 0);
-  const sy = h / 2 - sh / 2 - 0.045;
-  add(head, plate(w + 0.014, h + 0.008, D, 0.034, frame, [w - 0.012, h - 0.02]), 0, 0, 0);
-  const face = new T.Group();
-  add(head, face, 0, sy, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w, h - 0.006], faceR: 0.028, faceAt: [0, -sy], z: D / 2 + 0.0005, touch, ir: true, map, faceMat: front });
-  chin(s.glass, Math.min(0.24, sw * 0.42), 0, -h / 2 + 0.42, 0.0035, finish !== 'white');
-  electronics(face, parts, { z: -0.002, at: [0, -sh * 0.12], spread: sw / 0.55 + 0.1 });
-  rearDoor(head, parts, w - 0.02, h - 0.03, -D / 2 + 0.004, [0, 0], finish === 'white' ? M.white : M.dark);
-  add(root, plate(w + 0.13, 0.36, 0.014, 0.03, finish === 'white' ? M.white : M.black), 0, 0.007, 0).rotation.x = -Math.PI / 2;
-  return { root, parts, screen: s.screen, height: h, aspect: 'p' };
+  const D = 0.05;
+  const lift = 0.02; // the body stands on a recessed foot, so a dark gap shows above the base
+  const head = add(root, new T.Group(), 0, h / 2 + lift, 0);
+  const sy = h / 2 - sh / 2 - 0.036;
+  // extruded aluminium frame with round sides
+  add(head, mesh(solid(rr(w + 0.02, h + 0.02, 0.036, 14), D, { b: 0.0086, back: 0.0086, steps: 7, holes: [rr(w + 0.001, h + 0.001, 0.0265, 12)] }), frame));
+  const face = add(head, new T.Group(), 0, sy, 0);
+  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.026, faceAt: [0, -sy], z: D / 2 - 0.0022, touch, ir: true, map, faceMat: front });
+  chin(s.glass, Math.min(0.24, sw * 0.42), 0, -h / 2 + 0.42, 0.0022, finish !== 'white');
+  sensor(s.glass, 0, sy - sh / 2 - 0.018, 0.0021);
+  electronics(face, parts, { zb: -0.042, at: [0, -sh * 0.12], spread: sw / 0.55 + 0.1 });
+  rearDoor(head, parts, w, h, -D / 2 + 0.002, [0, 0], back, 1, { ports: -0.4, label: ['Model BLFM', `${inch}″ floor standee`] });
+  // steel base plate, bolted to the foot
+  const bw = w + 0.17;
+  add(root, flat([[-bw / 2, -0.18, 0.022], [bw / 2, -0.18, 0.022], [bw / 2, 0.18, 0.022], [-bw / 2, 0.18, 0.022]], 0.007, back, 0.0016), 0, 0.0065, 0);
+  add(root, box(w * 0.86, lift - 0.008, 0.036, M.rubber), 0, 0.0145, -0.002);
+  const bolts = add(root, screws([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => [x * (w / 2 - 0.05), z * 0.125]), 0, 0.0078, M.steel), 0, 0.0106, 0);
+  bolts.rotation.x = -Math.PI / 2;
+  add(root, box(bw - 0.05, 0.003, 0.31, M.rubber), 0, 0.0015, 0);
+  return { root, parts, screen: s.screen, height: h + lift + 0.01, aspect: 'p' };
 };
 
-// round bar bent along a path; corners are rounded by r
-function bar(pts, r, rad, m) {
-  const c = new T.CurvePath();
-  const v = pts.map((q) => new T.Vector3(...q));
-  let at = v[0];
-  for (let i = 1; i < v.length; i++) {
-    if (i === v.length - 1) {
-      c.add(new T.LineCurve3(at, v[i]));
-      break;
-    }
-    const a = v[i].clone().addScaledVector(v[i - 1].clone().sub(v[i]).normalize(), r);
-    const b = v[i].clone().addScaledVector(v[i + 1].clone().sub(v[i]).normalize(), r);
-    c.add(new T.LineCurve3(at, a));
-    c.add(new T.QuadraticBezierCurve3(a, v[i], b));
-    at = b;
-  }
-  const o = new T.Mesh(new T.TubeGeometry(c, 90, rad, 14, false), m);
-  o.castShadow = o.receiveShadow = true;
-  return o;
-}
-B.aframe = ({ inch = 43, finish = 'silver', map }) => {
+B.aframe = ({ inch = 43, finish = 'black', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
   const white = finish === 'white';
-  const rimM = finish === 'silver' ? M.brushed : white ? M.whiteMetal : M.blackMetal;
-  const front = white ? M.white : M.face;
-  const legM = white ? M.whiteMetal : M.blackMetal;
-  const w = sw + 0.072;
-  const H = sh + 0.56; // along the slope
-  const D = 0.036;
-  const R = 0.042;
-  const rim = 0.018; // width of the metal frame, seen from the front
-  const top = 0.036; // border above and below the picture
-  const gh = sh + top * 2 - rim; // glass
-  const ph = 0.16; // closed panel under the glass
-  const tilt = 0.15;
-  const lean = 0.27;
-  const foot = 0.007;
-  const head = add(root, new T.Group(), 0, foot, 0.12);
-  // one bent frame runs all the way round, with a dark face and a metal edge
-  add(head, plate(w, H, D, R, rimM, [w - rim * 2, H - rim * 2]), 0, H / 2, 0);
-  if (finish === 'silver') add(head, plate(w - 0.009, H - 0.009, 0.0016, R - 0.0045, front, [w - rim * 2, H - rim * 2]), 0, H / 2, D / 2 + 0.0004);
+  const tube = white ? M.whiteMetal : finish === 'silver' ? M.brushed : M.black; // square steel tube
+  const [, front, back] = finishes[finish]();
+  const rim = 0.017; // the tube, seen from the front
+  const D = 0.032;
+  const R = white ? 0.034 : 0.012;
+  const w = sw + 0.026 + rim * 2;
+  const ph = 0.27; // closed panel under the picture
+  const open = 0.235; // open frame below it
+  const H = sh + 0.02 + ph + open + rim * 2; // along the slope
   const iw = w - rim * 2;
+  const gh = sh + 0.02 + ph; // one sheet of glass covers the picture and the panel
+  const tilt = 0.15;
+  const lean = 0.3;
+  const foot = 0.006;
+  const head = add(root, new T.Group(), 0, foot, 0.12);
+  add(head, plate(w, H, D, R, tube, [iw, H - rim * 2], 0.0022), 0, H / 2, 0);
   const gTop = H - rim;
   const gc = gTop - gh / 2;
-  const cover = 0.012; // the electronics sit in a shallow cover on the back
-  const face = add(head, new T.Group(), 0, gTop - (top - rim) - sh / 2, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [iw + 0.002, gh], faceR: R - rim, faceAt: [0, gc - face.position.y], z: D / 2 - 0.0018, touch: false, map, faceMat: front });
-  // closed panel, with a thin metal line where it meets the glass
-  const py = gTop - gh - ph / 2;
-  add(head, box(iw + 0.002, ph - 0.004, 0.02, front), 0, py - 0.002, D / 2 - 0.0122);
-  add(head, box(iw, 0.0032, 0.004, finish === 'black' ? M.steel : M.brushed), 0, py + ph / 2 - 0.0002, D / 2 - 0.0022);
-  add(head, box(iw, 0.008, D * 0.8, rimM), 0, py - ph / 2, -0.001);
-  chin(head, 0.13, 0, py, D / 2 - 0.0016, !white);
-  electronics(face, parts, { z: -0.004, at: [0, 0], s: 0.85, spread: 0.85 });
-  // back cover
-  const bh = gh + ph - 0.012;
-  rearDoor(head, parts, iw - 0.03, bh - 0.03, -D / 2 - cover, [0, gTop - bh / 2 - 0.004], white ? M.white : M.dark, 1, { deep: cover + 0.004, locks: 0.38 });
-  const lid = add(head, box(iw, bh, 0.003, white ? M.white : M.dark), 0, gTop - bh / 2 - 0.004, -D / 2 + 0.003);
-  parts.at(-1).obj.attach(lid);
-  // rear stand: one bent bar on two hinges, held by a folding stay on each side
-  const Lp = H * 0.66;
-  const zb = -D / 2 - cover - 0.002;
-  const zp = zb - 0.015;
+  const face = add(head, new T.Group(), 0, gTop - 0.012 - sh / 2, 0);
+  const s = sandwich(face, parts, { sw, sh, face: [iw - 0.001, gh - 0.001], faceR: Math.max(0.0015, R - rim), faceAt: [0, gc - face.position.y], z: D / 2 - 0.0034, touch: false, map, faceMat: front });
+  chin(s.glass, Math.min(0.17, sw * 0.32), 0, -gh / 2 + ph / 2, 0.0022, !white);
+  sensor(s.glass, iw / 2 - 0.03, -gh / 2 + 0.016, 0.0021);
+  electronics(face, parts, { zb: -0.027, at: [0, 0], s: 0.85, spread: 0.85 });
+  rearDoor(head, parts, iw - 0.001, gh, -D / 2 + 0.004, [0, gc], back, 1, { step: 0.018, ports: -0.4, locks: 0.18, fit: 0.034, label: ['Model BLAF', `${inch}″ A-frame standee`] });
+  // tray under the panel
+  add(head, rbox(iw, 0.012, D * 0.86, tube, 0.0015), 0, gTop - gh - 0.006, 0);
+  // rear leg: a square-tube frame with a crossbar, hinged behind the picture
+  const Lp = H * 0.6;
+  const zb = -D / 2 - 0.018;
+  const zp = zb - 0.013;
   const pivotY = Lp * Math.cos(tilt) - zp * -Math.sin(tilt) + foot;
-  const L = (pivotY - 0.012) / Math.cos(lean);
-  const lw = w / 2 - 0.05;
+  const L = (pivotY - 0.006) / Math.cos(lean);
   const leg = add(head, new T.Group(), 0, Lp, zp);
-  leg.add(bar([[-lw, 0.02, 0], [-lw, -L, 0], [lw, -L, 0], [lw, 0.02, 0]], 0.055, 0.0095, legM));
-  add(leg, bar([[-lw, -0.16, 0], [lw, -0.16, 0]], 0, 0.006, legM));
+  const lw = w - 0.07;
+  const t2 = 0.0165;
+  add(leg, plate(lw, L + 0.024, 0.017, white ? 0.026 : 0.006, tube, [lw - t2 * 2, L + 0.024 - t2 * 2], 0.0018), 0, -L / 2 + 0.012, 0);
+  add(leg, rbox(lw - t2 * 2 + 0.002, t2, 0.0155, tube, 0.0014), 0, -L * 0.44, 0);
   for (const x of [-1, 1]) {
-    // hinge: plate on the frame, pin through it
-    add(head, box(0.03, 0.085, 0.006, rimM === M.brushed ? M.steel : legM), x * lw, Lp - 0.004, zb - 0.002);
-    for (const e of [-1, 1]) add(head, box(0.0035, 0.04, 0.026, rimM === M.brushed ? M.steel : legM), x * lw + e * 0.0128, Lp, zb - 0.013);
-    const pin = add(head, cyl(0.0062, 0.036, M.silver, 20), x * lw, Lp, zp);
+    // hinge: folded bracket on the cover, pin through the tube
+    add(head, plate(0.044, 0.07, 0.003, 0.004, M.steel), x * (lw / 2 - 0.012), Lp + 0.004, zb + 0.0005);
+    for (const e of [-1, 1]) add(head, plate(0.024, 0.032, 0.0024, 0.006, M.steel), x * (lw / 2 - t2 / 2) + e * 0.0104, Lp, zp + 0.002).rotation.y = Math.PI / 2;
+    const pin = add(head, cyl(0.0048, 0.03, M.silver, 20), x * (lw / 2 - t2 / 2), Lp, zp);
     pin.rotation.z = Math.PI / 2;
     // rubber feet
-    add(head, box(0.05, 0.007, D * 0.72, M.rubber), x * (w / 2 - R - 0.03), -0.0032, 0);
-    const f = add(leg, cyl(0.0125, 0.05, M.rubber, 18), x * (lw - 0.09), -L, 0);
-    f.rotation.z = Math.PI / 2;
+    add(head, box(0.04, 0.007, D * 0.8, M.rubber), x * (w / 2 - Math.max(R, 0.02) - 0.022), -0.0026, 0);
+    add(leg, rbox(0.04, 0.007, 0.02, M.rubber, 0.002), x * (lw / 2 - 0.05), -L - 0.0025, 0);
   }
+  // folding stay on each side
   const stays = [-1, 1].map((x) => {
-    const g = add(head, new T.Group(), x * (lw + 0.004), 0, 0);
-    const b = add(g, box(0.003, 1, 0.012, M.steel));
-    const a = add(g, cyl(0.006, 0.01, M.silver, 16));
-    const c = add(g, cyl(0.006, 0.01, M.silver, 16));
+    const g = add(head, new T.Group(), x * (lw / 2 - t2 - 0.004), 0, 0);
+    const b = add(g, box(0.0026, 1, 0.011, M.steel));
+    const a = add(g, cyl(0.0052, 0.008, M.silver, 16));
+    const c = add(g, cyl(0.0052, 0.008, M.silver, 16));
     a.rotation.z = c.rotation.z = Math.PI / 2;
     return { b, a, c };
   });
-  const hold = 0.3; // how far below the hinge the stays are fixed
-  const model = { root, parts, screen: s.screen, height: H * Math.cos(tilt), aspect: 'p' };
+  const hold = 0.2; // how far below the hinge the stays are fixed
+  const flat = Math.max(foot, L - Lp + 0.006); // folded, it stands on whichever foot is lower
+  const model = { root, parts, screen: s.screen, height: H * Math.cos(tilt), aspect: 'p', movers: [head, leg] };
   // k: 0 standing, 1 folded flat to carry
   model.fold = (k) => {
     head.rotation.x = -tilt * (1 - k);
-    head.position.y = foot + 0.05 * k;
+    head.position.y = foot + (flat - foot) * k;
     head.position.z = 0.12 * (1 - k);
     const th = (lean + tilt) * (1 - k);
     leg.rotation.x = th;
@@ -702,72 +781,137 @@ B.charging = ({ inch = 43, touch = false, finish = 'silver', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
-  const [frame, front] = finishes[finish]();
-  const w = Math.max(sw + 0.07, 0.56);
-  const h = sh + 0.92;
-  const D = 0.2;
-  const head = add(root, new T.Group(), 0, h / 2 + 0.03, 0);
-  add(head, plate(w + 0.012, h, D, 0.03, frame, [w - 0.016, h - 0.03]), 0, 0, 0);
+  const [frame, front, back] = finishes[finish]();
+  const w = Math.max(sw + 0.05, 0.5);
+  const h = sh + 0.93;
+  const D = 0.07;
+  const foot = 0.075;
+  const head = add(root, new T.Group(), 0, h / 2 + foot, 0);
+  // upper part: slim screen housing with a bright rim, running down both sides
+  add(head, mesh(solid(rr(w + 0.024, h, 0.036, 14), D, { b: 0.0095, back: 0.0095, steps: 7, holes: [rr(w + 0.001, h - 0.023, 0.026, 12)] }), frame), 0, 0, 0.075);
   const sy = h / 2 - sh / 2 - 0.045;
+  const gh = sh + 0.066;
   const face = add(head, new T.Group(), 0, sy, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w - 0.004, sh + 0.08], faceR: 0.02, z: D / 2, touch, touchNote: ANY, map, faceMat: front });
-  electronics(face, parts, { z: 0, at: [0, 0], spread: 1 });
-  // lockers
+  const s = sandwich(face, parts, { sw, sh, face: [w, gh], faceR: [0.0012, 0.026], z: 0.108, touch, touchNote: ANY, map, faceMat: front });
+  sensor(s.glass, w / 2 - 0.05, -sh / 2 - 0.017, 0.0021);
+  electronics(face, parts, { zb: 0.016, at: [0, 0], spread: 1 });
+  // lower part: a deeper steel cabinet for the lockers
+  const bh = h - gh - 0.024;
+  const by = -h / 2 + bh / 2 + 0.006;
+  const cab = 0.27;
+  add(head, plate(w + 0.05, bh + 0.02, cab - 0.05, 0.012, M.dark, null, 0.004), 0, by - 0.004, -0.075);
   const lockers = [];
-  const bay = add(head, new T.Group(), 0, -h / 2 + 0.44, D / 2 - 0.01);
-  add(bay, plate(w - 0.004, 0.76, 0.012, 0.01, M.black), 0, -0.02, -0.1);
-  const cw = (w - 0.03) / 3;
-  const ch = 0.235;
+  const bay = add(head, new T.Group(), 0, by, 0.108);
+  const cw = w / 3;
+  const ch = (bh - 0.004) / 3;
+  const bayW = 0.0024; // gap round every door
+  bay.add(mesh(solid(rr(w, bh, 0.003, 3), 0.004, { b: 0.0008, holes: Array.from({ length: 9 }, (_, i) => rr(cw - 0.012, ch - 0.012, 0.003, 3, ((i % 3) - 1) * cw, (1 - Math.floor(i / 3)) * ch)) }), M.dark));
   for (let r = 0; r < 3; r++)
     for (let c = 0; c < 3; c++) {
-      const cell = add(bay, new T.Group(), (c - 1) * cw, 0.245 - r * (ch + 0.012), 0);
-      for (const [x, y, ww, hh] of [[-cw / 2, 0, 0.006, ch], [cw / 2, 0, 0.006, ch], [0, ch / 2, cw, 0.006], [0, -ch / 2, cw, 0.006]]) add(cell, box(ww, hh, 0.09, M.dark), x, y, -0.045);
-      const phone = add(cell, new T.Group(), 0, -0.015, -0.045);
-      phone.add(plate(0.062, 0.128, 0.008, 0.01, M.black));
-      const glow = new T.MeshBasicMaterial({ color: '#1f8f4f' });
-      add(phone, plane(0.054, 0.116, glow), 0, 0, 0.0045);
+      const cell = add(bay, new T.Group(), (c - 1) * cw, (1 - r) * ch, 0);
+      add(cell, box(cw - 0.012, ch - 0.012, 0.002, M.dark), 0, 0, -0.085);
+      for (const [x, y, ww, hh] of [[-cw / 2 + 0.005, 0, 0.002, ch - 0.012], [cw / 2 - 0.005, 0, 0.002, ch - 0.012], [0, ch / 2 - 0.005, cw - 0.012, 0.002], [0, -ch / 2 + 0.005, cw - 0.012, 0.002]]) add(cell, box(ww, hh, 0.084, M.steel), x, y, -0.043);
+      const phone = add(cell, new T.Group(), 0, -0.012, -0.05);
+      phone.add(plate(0.062, 0.128, 0.008, 0.01, M.anodised));
+      add(phone, plane(0.056, 0.121, new T.MeshBasicMaterial({ color: '#16713f' })), 0, 0, 0.0042);
       const bolt = new T.Shape([[0.006, 0.028], [-0.013, -0.004], [-0.001, -0.004], [-0.006, -0.028], [0.013, 0.005], [0.001, 0.005]].map((p) => new T.Vector2(...p)));
-      add(phone, new T.Mesh(new T.ShapeGeometry(bolt), new T.MeshBasicMaterial({ color: '#ffffff' })), 0, 0, 0.0055);
+      add(phone, new T.Mesh(new T.ShapeGeometry(bolt), new T.MeshBasicMaterial({ color: '#ffffff' })), 0, 0, 0.0048);
       phone.rotation.x = -0.12;
-      add(cell, box(0.01, 0.012, 0.008, M.gold), 0, -0.085, -0.04);
+      add(cell, rbox(0.012, 0.016, 0.007, M.rubber, 0.002), 0, -0.08, -0.044);
       const hinge = add(cell, new T.Group(), -cw / 2 + 0.003, 0, 0.004);
-      const door = add(hinge, plate(cw - 0.008, ch - 0.008, 0.008, 0.006, M.black), cw / 2 - 0.003, 0, 0);
-      const pad = add(door, plate(0.05, 0.075, 0.006, 0.006, M.silver), cw * 0.18, 0.02, 0.006);
-      for (let k = 0; k < 12; k++) add(pad, box(0.01, 0.01, 0.003, M.dark), ((k % 3) - 1) * 0.0135, 0.022 - Math.floor(k / 3) * 0.0145, 0.004);
-      const lamp = new T.MeshBasicMaterial({ color: '#39ff7a' });
-      add(door, box(0.012, 0.004, 0.002, lamp), cw * 0.18, -0.045, 0.005);
+      const door = add(hinge, plate(cw - bayW * 2, ch - bayW * 2, 0.009, 0.004, M.black, null, 0.0014), cw / 2 - 0.003, 0, 0);
+      // number pad: light grey body, soft keys, green and red
+      const pad = add(door, plate(0.048, 0.078, 0.008, 0.008, M.white, null, 0.002), cw * 0.16, 0.012, 0.0072);
+      const key = solid(rr(0.0098, 0.0092, 0.0022, 3), 0.003, { b: 0.0009, steps: 2 });
+      const keys = Array.from({ length: 12 }, (_, k) => [key, ((k % 3) - 1) * 0.0132, 0.014 - Math.floor(k / 3) * 0.0128, 0.0046]);
+      pad.add(join(keys.filter((_, k) => k !== 9 && k !== 11), M.blue), join([keys[9]], M.red), join([keys[11]], M.green));
+      add(pad, plate(0.036, 0.011, 0.002, 0.0015, M.glossy), 0, 0.0285, 0.0036);
+      add(door, lock(0.0062), -cw * 0.22, -ch * 0.28, 0.0062);
+      const lamp = new T.MeshBasicMaterial({ color: '#39e07a' });
+      add(door, plane(0.012, 0.0028, lamp), cw * 0.16, -0.04, 0.0047);
       hinge.userData = { door: true, open: 0, to: 0 };
       door.traverse((o) => (o.userData.locker = hinge));
       phone.traverse((o) => (o.userData.locker = hinge));
       lockers.push(hinge);
     }
   parts.push({ key: 'lockers', name: 'Charging lockers', note: 'Each phone charges behind its own locked door. Tap a door on the model to open it.', obj: bay, dir: [0, 0, 0.3] });
-  rearDoor(head, parts, w - 0.02, h - 0.03, -D / 2 + 0.004, [0, 0], M.dark);
-  add(root, plate(w + 0.1, 0.42, 0.03, 0.03, M.black), 0, 0.015, 0).rotation.x = -Math.PI / 2;
-  return { root, parts, screen: s.screen, height: h, aspect: 'p', lockers };
+  rearDoor(head, parts, w, gh, 0.042, [0, sy], back, 1, { step: 0.03, ports: -0.36 });
+  // weighted plinth, wider at the floor
+  const bw = w + 0.05;
+  const pl = solid(outline([[-0.2, 0, 0.004], [0.25, 0, 0.004], [0.13, foot, 0.012], [-0.2, foot, 0.006]], 5), bw, { b: 0.003 });
+  pl.rotateY(-Math.PI / 2);
+  add(root, mesh(pl, M.dark), 0, 0.004, 0.004);
+  add(root, box(bw - 0.04, 0.005, 0.4, M.rubber), 0, 0.0025, 0.02);
+  return { root, parts, screen: s.screen, height: h + foot, aspect: 'p', lockers };
 };
 
+// a plastered wall with a skirting board, fading out on every side. Seen from the front only, so the back of a display stays in view
+const wallFade = () => once('wallFade', () => {
+  const t = tex(256, 256, (c, w, h) => {
+    const im = c.createImageData(w, h);
+    const f = (x) => ((x = Math.min(1, Math.max(0, x))), x * x * (3 - 2 * x));
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const v = 255 * f(Math.min(i, w - 1 - i) / (w * 0.3)) * f((j / h) / 0.24);
+        im.data.set([v, v, v, 255], (j * w + i) * 4);
+      }
+    c.putImageData(im, 0, 0);
+  });
+  t.colorSpace = T.NoColorSpace;
+  return t;
+});
+const wallPanel = (w, h) => {
+  const g = new T.Group();
+  const paintwork = once('plaster', () => std('#d9d7d2', 0.93, 0, { alphaMap: wallFade(), transparent: true, depthWrite: false }, [0.35, 0.3, 0]));
+  const wall = plane(w, h, paintwork);
+  const board = plane(w, 0.09, once('skirting', () => {
+    const m = std('#efeeeb', 0.45, 0, { transparent: true, depthWrite: false });
+    m.alphaMap = wallFade().clone();
+    m.alphaMap.repeat.set(1, 0.05);
+    m.alphaMap.offset.set(0, 0.2);
+    return m;
+  }));
+  const line = plane(w, 0.004, once('skirtline', () => {
+    const m = std('#8d8b86', 0.8, 0, { transparent: true, depthWrite: false });
+    m.alphaMap = board.material.alphaMap;
+    return m;
+  }));
+  wall.receiveShadow = board.receiveShadow = true;
+  [wall, board, line].forEach((o, i) => (o.renderOrder = -5 + i));
+  g.add(wall);
+  add(g, board, 0, -h / 2 + 0.045, 0.004);
+  add(g, line, 0, -h / 2 + 0.092, 0.0045);
+  return g;
+};
 B.wall = ({ inch = 43, touch = true, finish = 'black', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
-  const [frame, front] = finishes[finish]();
-  const w = sw + 0.045;
-  const h = sh + 0.045 + (inch > 24 ? 0.1 : 0.03);
+  const [frame, front, back] = finishes[finish]();
+  const chinH = inch > 24 ? 0.075 : 0.012;
+  const w = sw + 0.03;
+  const h = sh + 0.03 + chinH;
+  const D = 0.036;
   const y = 1.42;
-  const panel = add(root, box(1.9, 2.5, 0.04, std('#d9dade', 0.9)), 0, 1.25, -0.09);
-  panel.castShadow = false;
+  add(root, wallPanel(4.2, 2.9), 0, 1.45, -0.066);
   const head = add(root, new T.Group(), 0, y, 0);
-  add(head, plate(w + 0.01, h + 0.01, 0.045, 0.022, frame, [w - 0.01, h - 0.01]), 0, 0, 0);
-  const sy = h / 2 - sh / 2 - 0.0225;
+  add(head, mesh(solid(rr(w + 0.016, h + 0.016, 0.02, 10), D, { b: 0.0066, back: 0.0066, steps: 6, holes: [rr(w + 0.001, h + 0.001, 0.0125, 8)] }), frame));
+  const sy = h / 2 - sh / 2 - 0.015;
   const face = add(head, new T.Group(), 0, sy, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.018, faceAt: [0, -sy], z: 0.023, touch, touchNote: ANY, map, faceMat: front });
+  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.012, faceAt: [0, -sy], z: D / 2 - 0.0022, touch, touchNote: ANY, map, faceMat: front });
+  if (chinH > 0.05) chin(s.glass, Math.min(0.1, sw * 0.2), 0, -h / 2 + 0.043, 0.0022, finish !== 'white');
+  sensor(s.glass, w / 2 - 0.035, -h / 2 + 0.012, 0.0021);
   const k = Math.min(1, sw / 0.42);
-  electronics(face, parts, { z: -0.002, at: [0, 0], s: 0.9 * k, spread: k });
-  const br = add(head, new T.Group(), 0, 0, -0.045);
-  add(br, box(Math.min(0.4, sw * 0.8), 0.05, 0.012, M.steel), 0, 0.09 * k, 0);
-  add(br, box(Math.min(0.4, sw * 0.8), 0.05, 0.012, M.steel), 0, -0.09 * k, 0);
-  for (const x of [-0.13, 0.13]) add(br, box(0.03, 0.34 * k, 0.016, M.dark), x * k, 0, 0.012);
+  electronics(face, parts, { zb: -0.028, at: [0, 0], s: 0.9 * k, spread: k });
+  add(head, plate(w, h, 0.003, 0.012, back), 0, 0, -D / 2 + 0.002);
+  const br = add(head, new T.Group(), 0, 0, -0.042);
+  const bw = Math.min(0.4, sw * 0.8);
+  for (const s of [0.09, -0.09]) {
+    add(br, plate(bw, 0.05, 0.003, 0.004, M.steel), 0, s * k, -0.018);
+    add(br, rbox(bw, 0.004, 0.014, M.steel, 0.001), 0, s * k + 0.023, -0.011);
+    br.add(add(new T.Group(), screws([-0.4, -0.2, 0.2, 0.4].map((x) => [x * bw, 0]), 0, 0.006, M.silver), 0, s * k, -0.0156));
+  }
+  for (const x of [-0.13, 0.13]) add(br, plate(0.03, 0.34 * k, 0.014, 0.003, M.dark), x * k, 0, 0.008);
   parts.push({ key: 'bracket', name: 'Wall bracket', note: 'Two rails on the wall, two hooks on the screen. It sits almost flat.', obj: br, dir: [0, 0, 0] });
   return { root, parts, screen: s.screen, height: 2.5, aspect: 'p', forward: { obj: head, by: 0.62 }, focusY: y };
 };
@@ -776,55 +920,141 @@ B.dmodel = ({ inch = 43, touch = true, finish = 'white', map }) => {
   const [sw, sh] = screenSize(inch, false);
   const root = new T.Group();
   const parts = [];
-  const [frame, front] = finishes[finish]();
-  const w = sw + 0.06;
-  const h = sh + 0.06;
+  const [frame, , back] = finishes[finish]();
+  const body = finish === 'white' ? M.whiteMetal : M.black;
+  const w = sw + 0.056;
+  const h = sh + 0.056;
   const nw = Math.min(0.42, w * 0.42);
-  const neck = profile([[-0.16, 0.0], [0.03, 0.0], [0.17, 0.46], [0.02, 0.98], [-0.17, 0.98], [-0.0, 0.46]], nw, frame);
-  root.add(neck);
-  add(root, plate(nw + 0.26, 0.56, 0.018, 0.05, frame), 0, 0.009, 0.05).rotation.x = -Math.PI / 2;
+  // folded sheet-metal neck, drawn from the side as [z, y, bend radius]
+  const side = outline([[-0.165, 0, 0.004], [0.03, 0, 0.004], [0.172, 0.455, 0.075], [0.035, 0.972, 0.004], [-0.175, 0.972, 0.004], [-0.004, 0.455, 0.05]], 9);
+  const neck = solid(side, nw, { b: 0.0035, steps: 4 });
+  neck.rotateY(-Math.PI / 2);
+  add(root, mesh(neck, body), 0, 0.012, 0);
+  // a removable cover on each side, with a fine shadow line round it
+  for (const x of [-1, 1]) {
+    const g = add(root, new T.Group(), x * (nw / 2), 0.012, 0);
+    const line = sheet(inset(side, 0.022), M.hollow);
+    const cover = mesh(solid(inset(side, 0.0238), 0.0022, { b: 0.0009, steps: 2 }), body);
+    const pan = add(g, new T.Group());
+    pan.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2;
+    // the outline runs along +z; mirror it for the side that is seen from the other way
+    for (const o of [line, cover]) {
+      if (x > 0) {
+        o.geometry.scale(-1, 1, 1);
+        const i = o.geometry.index.array;
+        for (let q = 0; q < i.length; q += 3) [i[q], i[q + 1]] = [i[q + 1], i[q]];
+      }
+      pan.add(o);
+    }
+    line.position.z = 0.0004;
+    cover.position.z = 0.0008;
+    const at = [[-0.105, 0.045], [0.005, 0.045], [0.098, 0.455], [0.0, 0.915], [-0.112, 0.915]];
+    pan.add(screws(at.map(([z, y]) => [x > 0 ? -z : z, y]), 0.0022, 0.0042));
+  }
+  // base with a curved cut-out for the toes
+  const b = nw / 2 + 0.115;
+  const base = [[-b, -0.25, 0.035], [b, -0.25, 0.035], [b, 0.3, 0.03], [b * 0.6, 0.3, 0.05], [b * 0.3, 0.215, 0.13], [-b * 0.3, 0.215, 0.13], [-b * 0.6, 0.3, 0.05], [-b, 0.3, 0.03]];
+  add(root, flat(base, 0.012, body, 0.003), 0, 0.01, 0);
+  add(root, box(b * 1.7, 0.004, 0.42, M.rubber), 0, 0.002, -0.02);
+  const bolts = add(root, screws([[-1, 0.17], [1, 0.17], [-1, -0.2], [1, -0.2]].map(([x, z]) => [x * (nw / 2 + 0.06), -z]), 0, 0.0075, M.steel), 0, 0.0166, 0);
+  bolts.rotation.x = -Math.PI / 2;
   const head = add(root, new T.Group(), 0, 1.02, -0.02);
   head.rotation.x = -0.92;
-  add(head, plate(w + 0.01, h + 0.01, 0.05, 0.016, frame, [w - 0.01, h - 0.01]), 0, 0, 0.02);
+  const D = 0.034;
+  add(head, mesh(solid(rr(w + 0.014, h + 0.014, 0.02, 10), D, { b: 0.0055, back: 0.0055, steps: 6, holes: [rr(w + 0.001, h + 0.001, 0.0135, 8)] }), frame), 0, 0, 0.026);
   const face = add(head, new T.Group(), 0, 0, 0.02);
-  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.012, z: 0.0255, touch, map, faceMat: finish === 'white' ? M.glossy : front, reach: 0.9 });
+  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.013, z: 0.0208, touch, map, faceMat: M.printTilt, shine: 0.16, reach: 0.9 });
+  sensor(s.glass, 0, -h / 2 + 0.013, 0.0021);
+  add(head, plate(w, h, 0.003, 0.013, body), 0, 0, 0.011);
+  add(head, plate(w * 0.74, h * 0.66, 0.03, 0.02, body, null, 0.009), 0, 0, -0.004);
   const k = Math.min(1, sh / 0.5);
-  electronics(face, parts, { z: -0.004, at: [0, 0.03], s: 0.85 * k, spread: 1.6 * k, reach: -0.0 });
+  electronics(face, parts, { zb: -0.03, at: [0, 0.03], s: 0.85 * k, spread: 1.6 * k, reach: -0.0 });
   // the neck fills the space behind this head, so the electronics move out sideways
   parts.find((p) => p.key === 'player').dir = [-sw * 0.78, 0, 0.1];
   parts.find((p) => p.key === 'power').dir = [sw * 0.8, 0, 0.1];
   return { root, parts, screen: s.screen, height: 1.35, aspect: 'l' };
 };
 
+// hand-held card machine in a cradle
+const payTex = () => once('pay', () => tex(256, 200, (c, w, h) => {
+  c.fillStyle = '#f3f6f8';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#12355f';
+  c.fillRect(0, 0, w, 40);
+  c.fillStyle = '#ffffff';
+  c.font = '600 22px "Inter Variable",Inter,Arial,sans-serif';
+  c.fillText('Ready to pay', 16, 28);
+  c.fillStyle = '#17181b';
+  c.font = '700 30px "Inter Variable",Inter,Arial,sans-serif';
+  c.fillText('Tap, insert', 16, 98);
+  c.fillText('or swipe card', 16, 136);
+  c.strokeStyle = '#12355f';
+  c.lineWidth = 5;
+  for (let i = 0; i < 3; i++) {
+    c.beginPath();
+    c.arc(196, 160, 10 + i * 10, -0.8, 0.8);
+    c.stroke();
+  }
+}));
+function cardMachine() {
+  const g = new T.Group();
+  add(g, plate(0.052, 0.07, 0.03, 0.006, M.dark, null, 0.003), 0, -0.03, -0.028);
+  add(g, plate(0.079, 0.166, 0.026, 0.014, M.black, null, 0.0055));
+  add(g, plate(0.066, 0.056, 0.0016, 0.004, M.glossy), 0, 0.042, 0.0132);
+  add(g, plane(0.054, 0.042, new T.MeshBasicMaterial({ map: payTex() })), 0, 0.0425, 0.0142);
+  const key = solid(rr(0.0148, 0.0088, 0.003, 3), 0.004, { b: 0.0011, steps: 2 });
+  const at = (k) => [key, ((k % 3) - 1) * 0.019, 0.002 - Math.floor(k / 3) * 0.0128, 0.0138];
+  g.add(join(Array.from({ length: 12 }, (_, k) => at(k)), M.grey), join([at(12)], M.red), join([at(13)], M.yellow), join([at(14)], M.green));
+  add(g, box(0.056, 0.0024, 0.012, M.hollow), 0, -0.0828, 0.002);
+  return g;
+}
 B.order = ({ inch = 32, finish = 'white', mount = 'floor', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
-  const [frame] = finishes[finish]();
-  const w = sw + 0.075;
+  const body = finish === 'white' ? M.whiteMetal : M.black;
+  const w = sw + 0.082;
   const h = sh + 0.33;
-  const D = 0.08;
+  const D = 0.078;
   const y0 = mount === 'floor' ? 0.72 : 0.78;
   const head = add(root, new T.Group(), 0, y0 + h / 2, 0.02);
-  add(head, plate(w, h, D, 0.035, frame, [w - 0.02, h - 0.02]), 0, 0, 0);
-  const sy = h / 2 - sh / 2 - 0.055;
+  const sy = h / 2 - sh / 2 - 0.066;
+  const [gw, gh] = [sw + 0.034, sh + 0.034]; // black glass around the picture
+  // steel body with a window for the screen; the front stays on when the back is opened
+  add(head, mesh(solid(rr(w, h, 0.034, 12), D, { b: 0.0075, back: 0.004, steps: 6, holes: [rr(gw + 0.0016, gh + 0.0016, 0.0148, 8, 0, sy)] }), body));
   const face = add(head, new T.Group(), 0, sy, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w - 0.004, h - 0.004], faceR: 0.033, faceAt: [0, -sy], z: D / 2, touch: true, map, faceMat: frame });
-  const cam = cyl(0.007, 0.004, M.glossy);
-  cam.rotation.x = Math.PI / 2;
-  add(s.glass, cam, 0, h / 2 - 0.026, 0.003);
-  electronics(face, parts, { z: -0.004, at: [0, 0], s: 0.85, spread: 0.85 });
-  const dy = -h / 2 + 0.13;
+  const s = sandwich(face, parts, { sw, sh, face: [gw, gh], faceR: 0.014, z: D / 2 - 0.0024, touch: true, map, faceMat: M.print });
+  // camera bar above the screen
+  const cam = add(head, new T.Group(), 0, h / 2 - 0.026, D / 2 + 0.0006);
+  cam.add(plate(0.074, 0.018, 0.003, 0.0085, M.glossy, null, 0.0012));
+  for (const [x, r] of [[-0.02, 0.0044], [0.0, 0.0056], [0.021, 0.003]]) {
+    add(cam, mesh(solid(ring(r, 24), 0.0012, { b: 0.0004, holes: [ring(r * 0.74, 24)] }), M.steel), x, 0, 0.0018);
+    add(cam, new T.Mesh(new T.CircleGeometry(r * 0.72, 22), once('lens', () => std('#0b1220', 0.03, 0.2))), x, 0, 0.002);
+  }
+  electronics(face, parts, { zb: -0.048, at: [0, 0], s: 0.85, spread: 0.85 });
+  const dy = -h / 2 + 0.128;
   const pay = add(head, new T.Group(), 0, dy, D / 2);
-  const slot = add(pay, plate(0.105, 0.05, 0.012, 0.008, M.dark), -w * 0.26, 0.01, 0.006);
-  add(slot, box(0.085, 0.006, 0.004, M.rubber), 0, 0.004, 0.006);
-  const scan = add(pay, plate(0.062, 0.05, 0.012, 0.008, M.black), 0.02, 0.01, 0.006);
-  add(scan, plane(0.045, 0.032, new T.MeshBasicMaterial({ color: '#6e1015' })), 0, 0, 0.0065);
-  const term = add(pay, new T.Group(), w * 0.3, 0.0, 0.03);
-  term.rotation.x = -0.25;
-  term.add(plate(0.076, 0.15, 0.03, 0.012, M.black));
-  add(term, plane(0.058, 0.042, new T.MeshBasicMaterial({ color: '#bfe3ff' })), 0, 0.042, 0.0155);
-  for (let k = 0; k < 12; k++) add(term, box(0.013, 0.01, 0.004, k === 11 ? M.red : M.grey), ((k % 3) - 1) * 0.018, 0.004 - Math.floor(k / 3) * 0.0155, 0.016);
+  const q = Math.min(1, w / 0.44);
+  // code reader: dark window, lens and white lights
+  const scan = add(pay, new T.Group(), -w * 0.285, 0.006, 0);
+  scan.scale.setScalar(q);
+  scan.add(plate(0.076, 0.07, 0.008, 0.009, M.black, null, 0.0024));
+  add(scan, plate(0.06, 0.054, 0.002, 0.004, M.glossy), 0, 0, 0.0042);
+  add(scan, new T.Mesh(new T.RingGeometry(0.0055, 0.0085, 28), M.steel), 0, 0.004, 0.0054);
+  add(scan, plane(0.03, 0.0016, new T.MeshBasicMaterial({ color: '#ff2f22' })), 0, -0.013, 0.0054);
+  for (const x of [-0.018, 0.018]) add(scan, new T.Mesh(new T.CircleGeometry(0.0034, 16), new T.MeshBasicMaterial({ color: '#f4f7ff' })), x, 0.004, 0.0054);
+  const term = add(pay, cardMachine(), 0, 0.004, 0.036);
+  term.rotation.x = -0.24;
+  term.scale.setScalar(q * 0.96);
+  // bill printer: dark bezel, flap, paper slot
+  const px = w * 0.285;
+  const print = add(pay, new T.Group(), px, 0.006, 0);
+  print.scale.setScalar(q);
+  print.add(plate(0.1, 0.084, 0.008, 0.008, M.black, null, 0.0024));
+  add(print, plate(0.086, 0.05, 0.004, 0.004, M.dark, null, 0.0014), 0, 0.0105, 0.0046);
+  add(print, box(0.084, 0.0042, 0.003, M.hollow), 0, -0.0195, 0.0036);
+  add(print, box(0.084, 0.0016, 0.006, M.steel), 0, -0.0226, 0.0046);
+  add(print, new T.Mesh(new T.CircleGeometry(0.0018, 14), new T.MeshBasicMaterial({ color: '#39e07a' })), 0.036, -0.0325, 0.0043);
   parts.push({ key: 'pay', name: 'Printer, scanner, card machine', note: 'Prints the bill, reads a QR code and takes card or UPI. No counter needed.', obj: pay, dir: [0, 0, 0.34] });
   // receipt
   const rc = document.createElement('canvas');
@@ -834,50 +1064,73 @@ B.order = ({ inch = 32, finish = 'white', mount = 'floor', map }) => {
   rt.colorSpace = T.SRGBColorSpace;
   const rg = new T.PlaneGeometry(0.08, 0.131);
   rg.translate(0, -0.0655, 0);
-  const paper = add(pay, new T.Mesh(rg, new T.MeshStandardMaterial({ map: rt, side: T.DoubleSide, roughness: 0.9 })), -w * 0.26, 0.012, 0.016);
+  const paper = add(pay, new T.Mesh(rg, std('#ffffff', 0.9, 0, { map: rt, side: T.DoubleSide })), px, -0.0135 * q, 0.0085);
   paper.rotation.x = -0.12;
-  paper.scale.y = 0.001;
+  paper.scale.set(q, 0.001, 1);
   paper.visible = false;
-  rearDoor(head, parts, w - 0.02, h - 0.02, -D / 2 + 0.004, [0, 0], M.steel);
+  rearDoor(head, parts, w - 0.012, h - 0.012, -D / 2 + 0.002, [0, 0], body, 1, { step: 0.014, ports: -0.4, locks: 0.12, fit: 0.03 });
   if (mount === 'floor') {
-    for (const x of [-1, 1]) add(root, box(0.052, y0 + 0.25, 0.034, frame), x * w * 0.24, (y0 + 0.25) / 2, -0.045);
-    add(root, box(w * 0.48, 0.05, 0.024, frame), 0, y0 * 0.62, -0.045);
-    for (const z of [-0.12, 0.1]) add(root, plate(w * 0.98, 0.15, 0.022, 0.06, frame), 0, 0.011, z).rotation.x = -Math.PI / 2;
-    add(root, plate(w * 0.62, 0.3, 0.02, 0.03, frame), 0, 0.01, 0).rotation.x = -Math.PI / 2;
-  } else {
-    const wall = add(root, box(1.7, 2.3, 0.04, std('#d9dade', 0.9)), 0, 1.15, -0.1);
-    wall.castShadow = false;
-  }
+    // two square posts with a crossbar, on one heavy base with a curved front
+    for (const x of [-1, 1]) add(root, rbox(0.05, y0 + 0.26, 0.03, body, 0.0035), x * w * 0.24, (y0 + 0.26) / 2 + 0.02, -0.052);
+    add(root, rbox(w * 0.48 - 0.046, 0.046, 0.022, body, 0.003), 0, y0 * 0.66, -0.052);
+    const b = w / 2 + 0.012;
+    add(root, flat([[-b, -0.2, 0.05], [b, -0.2, 0.05], [b, 0.2, 0.045], [b * 0.62, 0.2, 0.06], [b * 0.3, 0.115, 0.14], [-b * 0.3, 0.115, 0.14], [-b * 0.62, 0.2, 0.06], [-b, 0.2, 0.045]], 0.034, body, 0.009), 0, 0.021, 0);
+    add(root, box(b * 1.7, 0.005, 0.24, M.rubber), 0, 0.0025, -0.05);
+    for (const x of [-1, 1]) {
+      add(root, plate(0.074, 0.054, 0.004, 0.006, M.steel), x * w * 0.24, 0.0395, -0.052).rotation.x = Math.PI / 2;
+      const c = add(root, screws([[-0.029, 0], [0.029, 0]], 0, 0.0052, M.silver), x * w * 0.24, 0.0424, -0.052);
+      c.rotation.x = -Math.PI / 2;
+    }
+  } else add(root, wallPanel(4.2, 2.9), 0, 1.45, -0.066);
   return { root, parts, screen: s.screen, height: y0 + h, aspect: 'p', receipt: { mesh: paper, canvas: rc, tex: rt }, forward: mount === 'wall' ? { obj: head, by: 0.6 } : null };
 };
 
+// turned on a lathe: [radius, height]
+const lathe = (pts, m, seg = 48) => mesh(new T.LatheGeometry(pts.map((p) => new T.Vector2(...p)), seg), m);
+const coffeeTex = () => once('coffee', () => tex(128, 128, (c, w) => {
+  const g = c.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, '#8a5630');
+  g.addColorStop(0.62, '#7a4825');
+  g.addColorStop(0.88, '#b98050');
+  g.addColorStop(1, '#4d2a14');
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, w);
+}));
 B.table = ({ inch = 15.6, touch = true, finish = 'black', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
-  const [frame, front] = finishes[finish]();
-  const w = sw + 0.026;
-  const h = sh + 0.026;
-  const top = cyl(0.42, 0.03, M.wood, 48);
-  top.receiveShadow = true;
-  add(root, top, 0, 0.735, 0);
-  add(root, cyl(0.035, 0.72, M.dark), 0, 0.36, 0);
-  add(root, cyl(0.24, 0.02, M.dark, 40), 0, 0.01, 0);
-  const cup = add(root, new T.Group(), 0.23, 0.75, 0.12);
-  const c1 = new T.Mesh(new T.CylinderGeometry(0.036, 0.026, 0.06, 28), M.white);
-  c1.castShadow = true;
-  add(cup, c1, 0, 0.032, 0);
-  add(cup, new T.Mesh(new T.CircleGeometry(0.032, 24), std('#6b3f1f', 0.5)), 0, 0.0625, 0).rotation.x = -Math.PI / 2;
-  add(cup, cyl(0.055, 0.005, M.white, 32), 0, 0.003, 0);
-  const head = add(root, new T.Group(), 0, 0.752 + h / 2, 0);
+  const [frame, front, back] = finishes[finish]();
+  const w = sw + 0.03;
+  const h = sh + 0.03;
+  // café table in oiled oak
+  const top = solid(ring(0.42, 96), 0.028, { b: 0.005, steps: 4 });
+  top.rotateX(-Math.PI / 2);
+  add(root, mesh(top, M.wood), 0, 0.736, 0);
+  add(root, cyl(0.12, 0.006, M.black, 40), 0, 0.7185, 0);
+  add(root, cyl(0.03, 0.71, M.black, 40), 0, 0.365, 0);
+  add(root, lathe([[0, 0.028], [0.034, 0.028], [0.05, 0.022], [0.22, 0.01], [0.232, 0.006], [0.234, 0]], M.black, 64));
+  const cup = add(root, new T.Group(), 0.21, 0.75, 0.13);
+  cup.add(lathe([[0.02, 0.006], [0.0225, 0.0045], [0.024, 0.008], [0.0315, 0.024], [0.0378, 0.048], [0.0392, 0.0605], [0.0386, 0.0618], [0.0376, 0.0605], [0.036, 0.046], [0.03, 0.022], [0.02, 0.01], [0, 0.009]], M.ceramic));
+  add(cup, new T.Mesh(new T.CircleGeometry(0.0368, 40), once('coffee-top', () => std('#ffffff', 0.16, 0, { map: coffeeTex() }))), 0, 0.0535, 0).rotation.x = -Math.PI / 2;
+  const ear = add(cup, mesh(new T.TorusGeometry(0.0145, 0.0033, 12, 28, 4.1), M.ceramic), 0.0425, 0.034, 0);
+  ear.rotation.z = -2.05;
+  cup.rotation.y = -0.7;
+  cup.add(lathe([[0, 0.002], [0.026, 0.002], [0.03, 0.0032], [0.052, 0.0075], [0.0632, 0.0118], [0.064, 0.0108], [0.053, 0.0055], [0.032, 0.0005], [0, 0]], M.ceramic));
+  const head = add(root, new T.Group(), 0, 0.751 + h / 2, 0);
   head.rotation.x = -0.1;
-  add(head, plate(w, h, 0.024, 0.008, frame, [w - 0.01, h - 0.01]), 0, 0, 0);
+  const D = 0.02;
+  add(head, mesh(solid(rr(w + 0.004, h + 0.004, 0.0075, 6), D, { b: 0.0009, back: 0.0009, holes: [rr(w + 0.0006, h + 0.0006, 0.0055, 5)] }), frame));
   const face = add(head, new T.Group(), 0, 0, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.008, z: 0.0125, touch, touchNote: ANY, map, faceMat: front, reach: 0.42 });
-  electronics(face, parts, { z: -0.0065, at: [0, 0.02], s: 0.5, spread: 0.5, reach: 0.5, name: 'Built-in Android board' });
-  const stand = box(0.05, 0.16, 0.005, frame);
-  add(head, stand, 0, -h / 2 + 0.085, -0.045).rotation.x = 0.45;
-  rearDoor(head, parts, w - 0.008, h - 0.008, -0.0105, [0, 0], finish === 'white' ? M.white : M.dark, 0.38);
+  const s = sandwich(face, parts, { sw, sh, face: [w, h], faceR: 0.0052, z: D / 2 - 0.0022, touch, touchNote: ANY, map, faceMat: front, reach: 0.42 });
+  sensor(s.glass, 0, -h / 2 + 0.0072, 0.0021);
+  electronics(face, parts, { zb: -0.0185, at: [0, 0.02], s: 0.5, spread: 0.5, reach: 0.5, name: 'Built-in Android board' });
+  rearDoor(head, parts, w, h, -D / 2 + 0.001, [0, 0], back, 0.38, { step: 0.011, ports: 0.02, locks: 0, fit: 0.012 });
+  // folding foot on two pins
+  const stand = add(head, new T.Group(), 0, -h * 0.5 + 0.118, -D / 2 - 0.012);
+  add(stand, plate(0.05, 0.112, 0.005, 0.008, back, [0.026, 0.07, 0, -0.006]), 0, -0.052, 0);
+  stand.rotation.x = 0.62;
+  add(head, plate(0.062, 0.026, 0.008, 0.004, M.dark), 0, -h * 0.5 + 0.12, -D / 2 - 0.013);
   return { root, parts, screen: s.screen, height: 0.75 + h, aspect: 'p', focusY: 0.75 + h / 2, close: 0.72 };
 };
 
@@ -891,9 +1144,9 @@ B.board = ({ inch = 75, map }) => {
   const head = add(root, new T.Group(), 0, y, 0);
   add(head, plate(w, h, 0.07, 0.014, M.dark, [w - 0.02, h - 0.02]), 0, 0, 0);
   const face = add(head, new T.Group(), 0, 0.012, 0);
-  const s = sandwich(face, parts, { sw, sh, face: [w - 0.004, h - 0.004], faceR: 0.012, faceAt: [0, -0.012], z: 0.036, touch: true, map, touchNote: 'Tracks pens and several fingers at once, so two students can write side by side.' });
+  const s = sandwich(face, parts, { sw, sh, face: [w - 0.004, h - 0.004], faceR: 0.012, faceAt: [0, -0.012], z: 0.036, touch: true, map, soft: true, touchNote: 'Tracks pens and several fingers at once, so two students can write side by side.' });
   parts[0].note = '3.2 mm toughened glass, made for a full school day of pens, palms and dusters.';
-  add(s.glass, box(w * 0.99, 0.02, 0.03, M.steel), 0, -h / 2 + 0.008, 0.012);
+  add(s.glass, rbox(w * 0.985, 0.018, 0.034, M.steel, 0.004), 0, -h / 2 + 0.008, 0.012);
   for (let i = 0; i < 5; i++) add(s.glass, box(0.014, 0.006, 0.004, M.black), -w * 0.42 + i * 0.024, -h / 2 + 0.008, 0.028);
   const cam = add(head, new T.Group(), 0, h / 2 + 0.016, 0.012);
   cam.add(plate(0.19, 0.036, 0.034, 0.014, M.black));
@@ -902,21 +1155,26 @@ B.board = ({ inch = 75, map }) => {
   add(cam, l, 0, 0, 0.018);
   add(cam, box(0.004, 0.004, 0.002, new T.MeshBasicMaterial({ color: '#39ff7a' })), 0.03, 0, 0.018);
   parts.push({ key: 'camera', name: '48 MP camera', note: 'Auto-focus 4K camera for video lessons and meetings.', obj: cam, dir: [0, 0.22, 0.3] });
-  electronics(face, parts, { z: -0.004, at: [0, 0.1], s: 1.5, spread: 2.4, name: 'RK3576 mainboard' });
+  electronics(face, parts, { zb: -0.05, at: [0, 0.1], s: 1.5, spread: 2.4, name: 'RK3576 mainboard' });
   parts.find((p) => p.key === 'player').note = 'Octa-core RK3576 with 8 or 16 GB RAM, running Android with the Google Play Store.';
-  rearDoor(head, parts, w - 0.03, h - 0.03, -0.031, [0, 0], M.dark);
+  rearDoor(head, parts, w - 0.03, h - 0.03, -0.031, [0, 0], M.dark, 1, { label: ['Model BLDB', `${inch}″ interactive board`] });
+  // trolley: two upright tubes, a shelf and four braked wheels
   const st = add(root, new T.Group(), 0, 0, -0.1);
   for (const x of [-1, 1]) {
-    add(st, box(0.05, y + 0.2, 0.04, M.steel), x * 0.34, (y + 0.2) / 2 + 0.06, 0);
-    add(st, box(0.06, 0.04, 0.68, M.steel), x * 0.42, 0.1, 0.06);
+    add(st, rbox(0.06, y + 0.14, 0.04, M.steel, 0.006), x * 0.34, (y + 0.14) / 2 + 0.1, 0);
+    add(st, rbox(0.06, 0.045, 0.7, M.steel, 0.007), x * 0.42, 0.112, 0.06);
     for (const z of [-0.26, 0.38]) {
-      const wh = cyl(0.04, 0.03, M.rubber);
-      wh.rotation.z = Math.PI / 2;
-      add(st, wh, x * 0.42, 0.04, z);
+      for (const o of [-0.013, 0.013]) {
+        const wh = add(st, cyl(0.036, 0.018, M.rubber, 36), x * 0.42 + o, 0.036, z);
+        wh.rotation.z = Math.PI / 2;
+        const hub = add(st, cyl(0.02, 0.0196, M.grey, 28), x * 0.42 + o, 0.036, z);
+        hub.rotation.z = Math.PI / 2;
+      }
+      add(st, rbox(0.05, 0.026, 0.05, M.black, 0.006), x * 0.42, 0.079, z);
     }
   }
-  add(st, box(0.8, 0.04, 0.05, M.steel), 0, 0.1, 0);
-  add(st, box(0.76, 0.03, 0.2, M.dark), 0, 0.66, 0.08);
+  add(st, rbox(0.8, 0.045, 0.05, M.steel, 0.006), 0, 0.112, 0);
+  add(st, rbox(0.76, 0.022, 0.24, M.black, 0.005), 0, 0.66, 0.1);
   return { root, parts, screen: s.screen, height: y + h / 2, aspect: 'l', focusY: y };
 };
 
@@ -936,7 +1194,7 @@ B.lfd = ({ inch = 43, grid = 2, map }) => {
   const W = tw * n;
   const H = th * n;
   const base = 0.62;
-  const m = screenMaterial(map);
+  const m = screenMaterial(map, true);
   const head = add(root, new T.Group(), 0, base + H / 2, 0);
   const ci = Math.floor(n / 2);
   const cj = Math.floor((n - 1) / 2);
@@ -1001,7 +1259,7 @@ B.lfd = ({ inch = 43, grid = 2, map }) => {
       screens.push(p);
     }
   const pl = add(root, playerBox(1.35), -W * 0.24, base - 0.28, 0);
-  parts.push({ key: 'player', name: 'Media player', note: 'Cuts one picture into tiles and sends each screen its own piece over HDMI. It can also play something different on every screen.', obj: pl, dir: [0, 0, 0.62] });
+  parts.push({ key: 'player', name: 'Media player', note: 'Cuts one picture into tiles and sends each screen its own piece over HDMI. It can also play something different on every screen.', obj: pl, dir: [0, 0, 0.62], outside: true });
   // cabinet below the wall
   add(root, box(W * 0.98, 0.025, 0.36, M.dark), 0, base - 0.03, 0);
   add(root, box(W * 0.98, 0.025, 0.36, M.dark), 0, 0.09, 0);
@@ -1049,7 +1307,7 @@ B.led = ({ inch = 138, pitch = 2, map }) => {
   add(head, box(W + 0.008, 0.004, 0.062, M.black), 0, H / 2 + 0.002, 0);
   const inner = [];
   parts.forEach((p) => p.obj.traverse((o) => o.isMesh && !screens.includes(o) && inner.push(o)));
-  add(root, box(W, base, 0.34, M.dark), 0, base / 2, -0.12);
+  add(root, rbox(W, base, 0.34, M.black, 0.003), 0, base / 2, -0.12);
   const pr = add(root, processorBox(1.1), -W * 0.26, base / 2, -0.16);
   parts.push({ key: 'processor', name: 'Video processor', note: 'Takes HDMI from a laptop, camera or player, fits the picture to the wall and sends it to every cabinet.', obj: pr, dir: [0, 0, 0.75] });
   return { root, parts, inner, screen: screens[pk[0] * n + pk[1]], screens, mats, height: base + H, width: W, aspect: 'l', focusY: base + H / 2 };
@@ -1116,6 +1374,8 @@ function finish(parts) {
     p.e = 0;
   }
 }
+// parts nobody can see while the display is closed
+const SHUT = new Set(['touch', 'diffuser', 'backlight', 'player', 'power']);
 export function applyExplode(model, e) {
   model.inner?.forEach((o) => (o.visible = e > 0.002));
   // e: number for all parts, or a function part → number
@@ -1126,8 +1386,10 @@ export function applyExplode(model, e) {
     max = Math.max(max, k);
     p.obj.position.copy(p.rest).addScaledVector(p.dirV, k);
     if (p.grow) p.obj.scale.setScalar(Math.max(0.0001, p.grow * Math.min(1, Math.max(0, k * 1.8 - 0.1))));
+    if (p.obj.userData.pane) p.obj.userData.pane.visible = k > 0.03;
     if (p.fade) p.fade.opacity = Math.min(0.95, k * 4);
   }
+  for (const p of model.parts) if (SHUT.has(p.key) && !p.outside) p.obj.visible = max > 0.004;
   for (const x of model.extra || []) x.obj.position.copy(x.rest).addScaledVector(x.dirV, Math.min(1, max * 1.5));
   if (model.forward) {
     const f = model.forward;
@@ -1156,6 +1418,8 @@ export function build(id, opts) {
   }
   finish(m.parts);
   m.screens ||= [m.screen];
+  // everything that can move on its own, for the soft shadows
+  m.movers = [...(m.movers || []), ...m.parts.map((p) => p.obj), ...(m.extra || []).map((x) => x.obj), ...(m.lockers || []), ...(m.forward ? [m.forward.obj] : [])];
   m.id = id;
   return m;
 }
