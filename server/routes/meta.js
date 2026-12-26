@@ -18,6 +18,8 @@ import {
 import { aiEnabled } from '../services/ai.js';
 import { lanAddresses, isLoopback } from '../lib/network.js';
 import { geofencePolicy, exemption } from '../services/geofence.js';
+import { nextWorkday } from '../services/calendar.js';
+import { crmLink, projectsLink } from '../services/sso.js';
 
 // App-wide data: lookups, photos, global search, notifications, notices and helpdesk.
 export default function metaRoutes(r, { db, uploads }) {
@@ -26,6 +28,7 @@ export default function metaRoutes(r, { db, uploads }) {
     const s = getSettings(db);
     res.json({
       today: today(db),
+      nextWorkday: nextWorkday(db, today(db)),
       settings: {
         companyName: s.companyName,
         weeklyOffs: s.weeklyOffs,
@@ -36,6 +39,10 @@ export default function metaRoutes(r, { db, uploads }) {
         workHours: s.workHours,
         requiredDocuments: s.requiredDocuments,
       },
+      // BrainADZ Projects, when it shares sign-in with this HRMS.
+      projectsUrl: projectsLink()?.url ?? null,
+      // The BrainADZ CRM, when its address is set.
+      crmUrl: crmLink(),
       documentCategories: DOC_CATEGORIES,
       verticals: db.all('SELECT * FROM verticals ORDER BY id'),
       departments: db.all('SELECT * FROM departments ORDER BY name'),

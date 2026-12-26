@@ -22,9 +22,9 @@ import {
   Clock,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction } from '../lib/hooks.js';
+import { useApi, useAction, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
-import { fmtDate, fmtShort, addDays, dowOf, greeting } from '../lib/format.js';
+import { fmtDate, fmtShort, addDays, dowOf } from '../lib/format.js';
 import {
   Card,
   Kpi,
@@ -47,7 +47,6 @@ import {
 } from '../components/ui.jsx';
 import { Ring, HBars } from '../components/charts.jsx';
 import { ApplyLeaveModal } from '../components/forms.jsx';
-import { BrandBanner } from '../components/Layout.jsx';
 import { PolicyModal } from './MySpace.jsx';
 
 // Icon component for each leave type's icon key.
@@ -74,20 +73,26 @@ export default function Leave() {
   // Tab comes from the URL; unknown values fall back to Overview
   const tab = TABS.some((t) => t.value === sp.get('tab')) ? sp.get('tab') : 'overview';
   const [year, setYear] = useState(Number(meta.today.slice(0, 4)));
+  const [apply, setApply] = useState(false);
+  const [applied, setApplied] = useState(0); // bumped after applying, so the open tab reloads
+  useDo(user.employeeId ? { apply: () => setApply(true) } : {});
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1>
-            {greeting()}, {user.firstName}! <span aria-hidden="true">👋</span>
-          </h1>
+          <h1>Leave & Policies</h1>
           <div className="sub">Leave, approvals and company policies at BrainADZ.</div>
         </div>
-        <BrandBanner />
+        {user.employeeId && (
+          <Button variant="primary" icon={Plus} onClick={() => setApply(true)}>
+            Apply leave
+          </Button>
+        )}
       </div>
       {/* Tabs and policy year picker */}
       <div className="row between wrap" style={{ alignItems: 'flex-end' }}>
-        <div className="grow">
+        {/* Wide enough that the year picker drops below the tabs on phones */}
+        <div className="grow" style={{ flexBasis: 320 }}>
           <Tabs
             value={tab}
             onChange={(t) => setSp(t === 'overview' ? {} : { tab: t })}
@@ -112,9 +117,12 @@ export default function Leave() {
         </div>
       </div>
       {/* Active tab */}
-      {tab === 'overview' && <Overview year={year} />}
-      {tab === 'manage' && <Manage year={year} />}
+      {tab === 'overview' && <Overview key={applied} year={year} />}
+      {tab === 'manage' && <Manage key={applied} year={year} />}
       {tab === 'policies' && <Policies focus={Number(sp.get('policy')) || null} />}
+      {apply && (
+        <ApplyLeaveModal onClose={() => setApply(false)} onDone={() => setApplied((n) => n + 1)} />
+      )}
     </div>
   );
 }
@@ -122,9 +130,8 @@ export default function Leave() {
 // ---------------------------------------------------------------- overview
 // Overview tab: KPIs, balances, recent requests, who's on leave and policy acknowledgement.
 function Overview({ year }) {
-  const { isHR, user } = useApp();
+  const { isHR } = useApp();
   const { data, error, reload } = useApi(`/leave/overview?year=${year}`);
-  const [apply, setApply] = useState(false);
   if (error && !data) return <ErrorBox error={error} onRetry={reload} />;
   if (!data) return <Loading />;
   return (
@@ -162,23 +169,13 @@ function Overview({ year }) {
         <Kpi
           icon={ShieldCheck}
           tone="green"
-          label="Policy Acknowledgement"
+          label="Policy Acknowledged"
           value={`${data.policyAckPct}%`}
         />
       </div>
       {/* Leave balances and recent requests */}
       <div className="grid">
-        <Card
-          className="span-7"
-          title="Leave Balance Overview"
-          action={
-            user.employeeId && (
-              <Button size="sm" variant="primary" icon={Plus} onClick={() => setApply(true)}>
-                Apply leave
-              </Button>
-            )
-          }
-        >
+        <Card className="span-7" title="Leave Balance Overview">
           {data.balances.length ? (
             <div
               className="grid"
@@ -276,7 +273,6 @@ function Overview({ year }) {
           <AckByDepartment />
         </Card>
       </div>
-      {apply && <ApplyLeaveModal onClose={() => setApply(false)} onDone={reload} />}
     </div>
   );
 }
@@ -600,7 +596,7 @@ function Manage({ year }) {
   return (
     <div>
       <Card flush>
-        {/* Scope, status and type filters, plus apply buttons */}
+        {/* Scope, status and type filters, and applying for someone else */}
         <div className="row wrap" style={{ padding: 16, gap: 10 }}>
           <Seg value={scope} onChange={setScope} options={scopes} />
           <span className="grow" />
@@ -628,11 +624,6 @@ function Manage({ year }) {
               </option>
             ))}
           </select>
-          {user.employeeId && (
-            <Button size="sm" variant="primary" icon={Plus} onClick={() => setModal('apply')}>
-              Apply leave
-            </Button>
-          )}
           {isHR && (
             <Button size="sm" icon={Plus} onClick={() => setModal('behalf')}>
               On behalf
@@ -749,7 +740,6 @@ function Manage({ year }) {
         </Card>
       )}
       {/* Apply leave, for yourself or (HR) on someone's behalf */}
-      {modal === 'apply' && <ApplyLeaveModal onClose={() => setModal(null)} onDone={reload} />}
       {modal === 'behalf' && (
         <ApplyLeaveModal onBehalf onClose={() => setModal(null)} onDone={reload} />
       )}

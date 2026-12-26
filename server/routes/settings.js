@@ -16,10 +16,11 @@ import {
   sendCsv,
   DEFAULT_SETTINGS,
 } from '../core.js';
-import { hashPassword, tempPassword, checkPasswordStrength } from '../auth.js';
+import { hashPassword, tempPassword, checkPasswordStrength, endSessions } from '../auth.js';
 import { seedDemo, LEAVE_TYPES, holidaysFor, policyLibrary } from '../seed.js';
 import * as D from '../lib/dates.js';
 import { GEOFENCE_MODES, geofencePolicy } from '../services/geofence.js';
+import { ensureTraining } from '../services/training.js';
 
 // Master tables managed from settings, with their editable fields.
 const MASTERS = {
@@ -276,7 +277,7 @@ export default function settingsRoutes(r, { db, saveFile }) {
       fail(400, 'There must be at least one active administrator');
     db.update('users', u.id, { role, active });
     // Deactivated users are signed out everywhere
-    if (!active) db.run('DELETE FROM sessions WHERE user_id = ?', u.id);
+    if (!active) endSessions(db, u.id);
     audit(db, req.user, 'user.update', 'user', u.id, { role, active });
     res.json({ ok: true });
   });
@@ -289,7 +290,7 @@ export default function settingsRoutes(r, { db, saveFile }) {
       fail(403, 'Only an administrator can reset an admin password');
     const temp = tempPassword();
     db.update('users', u.id, { password_hash: hashPassword(temp), must_change_password: 1 });
-    db.run('DELETE FROM sessions WHERE user_id = ?', u.id);
+    endSessions(db, u.id);
     audit(db, req.user, 'user.reset', 'user', u.id);
     res.json({ email: u.email, tempPassword: temp });
   });
@@ -421,9 +422,11 @@ export default function settingsRoutes(r, { db, saveFile }) {
   });
 
   // ---------- data management (admin) ----------
-  // Every table, in the order they are emptied (dependent tables first).
+  // Every table, in the order they are emptied (dependent tables first). The company mail account
+  // and push keys (secrets) stay, so alerts keep working afterwards.
   const TABLES = [
     'notifications',
+    'push_devices',
     'sessions',
     'audit_log',
     'candidate_activity',
@@ -443,6 +446,8 @@ export default function settingsRoutes(r, { db, saveFile }) {
     'requests',
     'posh_complaints',
     'posh_training',
+    'training_assignments',
+    'trainings',
     'policy_acks',
     'policies',
     'notices',
@@ -541,6 +546,8 @@ export default function settingsRoutes(r, { db, saveFile }) {
           db.insert('holidays', { date, name, type });
       for (const p of policyLibrary(D.todayIn('Asia/Kolkata'))) db.insert('policies', p);
     });
+    // The built-in POSH awareness course
+    ensureTraining(db, D.todayIn(getSettings(db).timezone));
     res.json({ ok: true });
   });
 }

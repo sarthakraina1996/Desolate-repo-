@@ -71,7 +71,7 @@ const setPip = (w) => {
 };
 
 // Opens the always-on-top clock window; false when the browser can't.
-export async function openFloatingClock() {
+async function openFloatingClock() {
   if (!canPopOut()) return false;
   if (pipWindow) return true;
   const win = await window.documentPictureInPicture.requestWindow({ width: 280, height: 168 });
@@ -157,7 +157,7 @@ function FloatingClock({ s }) {
 
 // ---------- reason for the gap ----------
 // Asks why the clock was paused before resuming; `welcome` is the version shown after sign-in.
-export function GapReasonModal({ welcome, onClose }) {
+function GapReasonModal({ welcome, onClose }) {
   const toast = useClockToast();
   const s = useWorkday();
   const now = useNow(30000);
@@ -518,9 +518,10 @@ export default function WorkClock() {
 }
 
 // Short days to explain, and (for managers) explanations to approve.
-export function AttentionBanner() {
+export function AttentionBanner({ approvals = true }) {
   const s = useWorkday();
-  if (!s || (!s.toExplain && !s.toApprove)) return null;
+  const toApprove = approvals ? s?.toApprove : 0;
+  if (!s || (!s.toExplain && !toApprove)) return null;
   return (
     <div className="col mb-16" style={{ gap: 8 }}>
       {/* The user's own short days */}
@@ -538,16 +539,16 @@ export function AttentionBanner() {
         </div>
       )}
       {/* Explanations waiting for this manager */}
-      {s.toApprove > 0 && (
+      {toApprove > 0 && (
         <div className="alert info">
           <CircleAlert size={16} />
           <span className="grow">
-            {s.toApprove === 1
+            {toApprove === 1
               ? 'One short-hours explanation is'
-              : `${s.toApprove} short-hours explanations are`}{' '}
+              : `${toApprove} short-hours explanations are`}{' '}
             waiting for your approval.
           </span>
-          <Link to="/attendance?tab=short" className="b6">
+          <Link to="/approvals" className="b6">
             Review
           </Link>
         </div>

@@ -16,7 +16,7 @@ import {
   FileCheck2,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction, useDebounced } from '../lib/hooks.js';
+import { useApi, useAction, useDebounced, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
 import { fmtDate, pct } from '../lib/format.js';
 import {
@@ -57,7 +57,7 @@ const kb = (n) => (n ? `${Math.max(1, Math.round(n / 1024))} KB` : '—');
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt';
 
 // Uploads one document; HR picks the employee unless one is given, others upload their own.
-export function UploadModal({ employeeId, category, onClose, onDone }) {
+function UploadModal({ employeeId, category, onClose, onDone }) {
   const { meta, user, isHR, toast } = useApp();
   const [f, setF] = useState({
     employee: employeeId || (isHR ? '' : user.employeeId),
@@ -144,6 +144,7 @@ export default function Documents() {
   const { isHR } = useApp();
   const [sp, setSp] = useSearchParams();
   const [upload, setUpload] = useState(null);
+  useDo({ upload: () => setUpload({}) });
   const [tick, setTick] = useState(0);
   const tab = isHR ? sp.get('tab') || 'checklist' : 'mine';
   // Bumping the key remounts the open tab so it reloads after an upload.
@@ -248,7 +249,7 @@ function Checklist({ onUpload }) {
         }`}
       >
         {/* Filters */}
-        <div className="filters" style={{ padding: '0 18px 14px' }}>
+        <div className="filters" style={{ padding: '0 20px 14px' }}>
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -378,7 +379,7 @@ function AllDocuments() {
   return (
     <Card flush title={`${data.total} documents`}>
       {/* Filters; changing one goes back to page 1 */}
-      <div className="filters" style={{ padding: '0 18px 14px' }}>
+      <div className="filters" style={{ padding: '0 20px 14px' }}>
         <Input
           value={search}
           onChange={(e) => {
@@ -475,7 +476,7 @@ function AllDocuments() {
               </tbody>
             </table>
           </div>
-          <div style={{ padding: '0 18px 14px' }}>
+          <div style={{ padding: '0 20px 14px' }}>
             <Pagination page={page} pageSize={25} total={data.total} onPage={setPage} />
           </div>
         </>

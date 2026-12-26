@@ -10,8 +10,9 @@ import { Button, EmployeeSelect, Field, Input, Modal, Select, Textarea } from '.
 // Leave application; with `onBehalf`, HR picks the employee and can record it as approved.
 export function ApplyLeaveModal({ onClose, onDone, employeeId: fixedEmployee, onBehalf }) {
   const { meta, user, toast } = useApp();
-  const T = meta.today;
-  const [f, setF] = useState({
+  // Start on a day that can be taken: today, or the next working day on a weekly off or holiday
+  const T = meta.nextWorkday;
+  const [f, setFields] = useState({
     employee_id: fixedEmployee || '',
     leave_type_id: '',
     from_date: T,
@@ -20,6 +21,12 @@ export function ApplyLeaveModal({ onClose, onDone, employeeId: fixedEmployee, on
     reason: '',
     approve: true,
   });
+  // Nothing is shown as an error until the form has been changed
+  const [touched, setTouched] = useState(false);
+  const setF = (next) => {
+    setTouched(true);
+    setFields(next);
+  };
   // Whose balances to show: the picked employee, the given one, or the signed-in user.
   const target = onBehalf ? f.employee_id : fixedEmployee || user.employeeId;
   const [balances, setBalances] = useState([]);
@@ -32,7 +39,7 @@ export function ApplyLeaveModal({ onClose, onDone, employeeId: fixedEmployee, on
       .get(`/leave/balances?employee=${target}`)
       .then((r) => {
         setBalances(r.items);
-        setF((s) => ({ ...s, leave_type_id: s.leave_type_id || r.items[0]?.typeId || '' }));
+        setFields((s) => ({ ...s, leave_type_id: s.leave_type_id || r.items[0]?.typeId || '' }));
       })
       .catch(() => setBalances([]));
   }, [target]);
@@ -165,11 +172,13 @@ export function ApplyLeaveModal({ onClose, onDone, employeeId: fixedEmployee, on
           {preview &&
             (preview.ok ? (
               <div className="alert info">
-                This request uses <b>{preview.days}</b> working day(s)
-                {bal?.available != null ? `; ${bal.available - preview.days} will remain.` : '.'}
+                <span>
+                  Uses <b>{preview.days}</b> working {preview.days === 1 ? 'day' : 'days'}
+                  {bal?.available != null ? `; ${bal.available - preview.days} will remain.` : '.'}
+                </span>
               </div>
             ) : (
-              <div className="alert error">{preview.error}</div>
+              <div className={`alert ${touched ? 'error' : 'info'}`}>{preview.error}</div>
             ))}
         </div>
       </div>

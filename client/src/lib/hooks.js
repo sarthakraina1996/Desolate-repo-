@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from './api.js';
 
 // Loads `path` and keeps the previous data while reloading to avoid flicker.
@@ -86,20 +87,6 @@ export function useClickOutside(onOutside) {
   return ref;
 }
 
-// Small form-state helper: const [f, set, setF] = useForm({...}); <input value={f.x} onChange={set('x')} />
-export function useForm(initial) {
-  const [values, setValues] = useState(initial);
-  const set = useCallback(
-    (k) => (e) => {
-      const v =
-        e && e.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e;
-      setValues((s) => ({ ...s, [k]: v }));
-    },
-    [],
-  );
-  return [values, set, setValues];
-}
-
 // Runs an async action with a busy flag and toast feedback.
 export function useAction(toast) {
   const [busy, setBusy] = useState(false);
@@ -122,4 +109,23 @@ export function useAction(toast) {
     [toast],
   );
   return [run, busy];
+}
+
+// Runs the action named in the address once, and takes it out of the address: the search box opens
+// "Apply for leave" as /leave?do=apply. Pages pass the actions this person may use.
+export function useDo(actions) {
+  const [sp, setSp] = useSearchParams();
+  const name = sp.get('do');
+  useEffect(() => {
+    if (!name) return;
+    setSp(
+      (now) => {
+        const next = new URLSearchParams(now);
+        next.delete('do');
+        return next;
+      },
+      { replace: true },
+    );
+    actions[name]?.();
+  }, [name]); // eslint-disable-line react-hooks/exhaustive-deps
 }

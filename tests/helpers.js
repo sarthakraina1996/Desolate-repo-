@@ -4,9 +4,14 @@ import path from 'node:path';
 import { createApp } from '../server/app.js';
 
 // Boots an app on a random port with a fresh demo database in a temp dir.
-export async function boot({ serveClient = false } = {}) {
+export async function boot({ serveClient = false, alertOptions } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hrms-test-'));
-  const { app, db } = createApp({ dbFile: path.join(dir, 'test.db'), dataDir: dir, serveClient });
+  const { app, db, alerts } = createApp({
+    dbFile: path.join(dir, 'test.db'),
+    dataDir: dir,
+    serveClient,
+    alertOptions,
+  });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
@@ -20,7 +25,7 @@ export async function boot({ serveClient = false } = {}) {
         resolve();
       }),
     );
-  return { base, db, close };
+  return { base, db, alerts, close };
 }
 
 // API client that keeps its cookies (session and device) and sends the X-Requested-With header.

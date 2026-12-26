@@ -43,6 +43,10 @@ const C = {
   statusHalo: '#D4EEDD',
   peach: '#FADCCF',
   exhibits: '#22A04B',
+  teal: '#0E9384',
+  tealSoft: '#CDEFEA',
+  gold: '#E09600',
+  goldSoft: '#FFEFC7',
 };
 
 // Shared 24 x 24 SVG wrapper; hidden from screen readers unless given a `title`.
@@ -133,6 +137,20 @@ export const IconMySpace = (p) => (
     <path d="M10 6.2h4" stroke={C.indigo} strokeWidth="2" />
     <circle cx="12" cy="11" r="2.6" fill="#fff" stroke={C.indigo} strokeWidth="2" />
     <path d="M7.6 17.6a4.4 4.4 0 0 1 8.8 0" stroke={C.indigo} strokeWidth="2" />
+  </Svg>
+);
+
+// To approve: a tray with a ticked circle above it.
+export const IconApprovals = (p) => (
+  <Svg {...p}>
+    <path
+      d="M3 14.6h4.6l1.5 2.4h5.8l1.5-2.4H21v4.2a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 18.8Z"
+      fill={C.goldSoft}
+      stroke={C.gold}
+      strokeWidth="2"
+    />
+    <circle cx="12" cy="7" r="4.8" fill={C.gold} />
+    <path d="m9.8 7.1 1.6 1.6 2.9-3.1" stroke="#fff" strokeWidth="1.9" />
   </Svg>
 );
 
@@ -297,6 +315,21 @@ export const IconPerformance = (p) => (
   </Svg>
 );
 
+// Training: a graduation cap with its tassel.
+export const IconTraining = (p) => (
+  <Svg {...p}>
+    <path
+      d="M6.2 11.4v4.7c0 1.8 2.6 3.3 5.8 3.3s5.8-1.5 5.8-3.3v-4.7"
+      fill={C.tealSoft}
+      stroke={C.teal}
+      strokeWidth="2"
+    />
+    <path d="M12 4.2 22 9l-10 4.8L2 9Z" fill="#E9F8F5" stroke={C.teal} strokeWidth="2" />
+    <path d="M20.4 9.8v4.8" stroke={C.teal} strokeWidth="2" />
+    <circle cx="20.4" cy="16.3" r="1.4" fill={C.teal} />
+  </Svg>
+);
+
 // Attendance: a clock face.
 export const IconAttendance = (p) => (
   <Svg {...p}>
@@ -417,7 +450,7 @@ export const IconChevronDown = (p) => (
 );
 
 // Live vertical: a screen with a red play button.
-export const IconLive = (p) => (
+const IconLive = (p) => (
   <Svg {...p}>
     <rect x="2.4" y="3.8" width="19.2" height="13.4" rx="2" {...line} />
     <path d="M12 17.2v3.4M8 20.6h8" {...line} />
@@ -426,7 +459,7 @@ export const IconLive = (p) => (
 );
 
 // Marketing vertical: a megaphone.
-export const IconMarketing = (p) => (
+const IconMarketing = (p) => (
   <Svg {...p}>
     <path
       d="M4.2 9.2h3.4l8-4.6v14.8l-8-4.6H4.2a1.6 1.6 0 0 1-1.6-1.6v-2.4a1.6 1.6 0 0 1 1.6-1.6Z"
@@ -438,7 +471,7 @@ export const IconMarketing = (p) => (
 );
 
 // Exhibits vertical: four tiles, one in green.
-export const IconExhibits = (p) => (
+const IconExhibits = (p) => (
   <Svg {...p}>
     <rect x="3" y="3" width="7.6" height="7.6" rx="2" {...line} />
     <rect x="13.4" y="3" width="7.6" height="7.6" rx="2" stroke={C.exhibits} strokeWidth="1.9" />
@@ -470,7 +503,15 @@ export function Monogram({ className = '', height = 36, color = '#2B3C6D', label
 
 // Each portal section's look, taken from its sidebar icon: color for accents, soft for tiles,
 // ink for small text (at least 4.5:1 on white).
-export const MODULES = [
+const MODULES = [
+  {
+    path: '/approvals',
+    label: 'To Approve',
+    Icon: IconApprovals,
+    color: C.gold,
+    soft: C.goldSoft,
+    ink: '#8A5A00',
+  },
   {
     path: '/my',
     label: 'My Space',
@@ -533,7 +574,7 @@ export const MODULES = [
     Icon: IconPayroll,
     color: C.card,
     soft: C.cardSoft,
-    ink: '#1460D0',
+    ink: '#1254B8',
   },
   {
     path: '/performance',
@@ -542,6 +583,14 @@ export const MODULES = [
     color: C.violetBar,
     soft: C.violetSoft,
     ink: '#6A3FD6',
+  },
+  {
+    path: '/training',
+    label: 'Training',
+    Icon: IconTraining,
+    color: C.teal,
+    soft: C.tealSoft,
+    ink: '#0B6F64',
   },
   {
     path: '/attendance',

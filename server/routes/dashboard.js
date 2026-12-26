@@ -3,6 +3,7 @@ import * as D from '../lib/dates.js';
 import { balances } from '../services/leave.js';
 import { calendarCtx, dayStatuses } from '../services/calendar.js';
 import { runSummary } from '../services/payroll.js';
+import { poshTrainedCount } from '../services/training.js';
 
 // Percentage to one decimal place, 0 when the base is 0.
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
@@ -10,7 +11,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const change = (now, prev) => (prev ? Math.round(((now - prev) / prev) * 100) : now ? 100 : 0);
 
 // WHERE fragment limiting employees to the viewer's scope and, optionally, one vertical.
-export function employeeFilter(scope, vertical, alias = 'e') {
+function employeeFilter(scope, vertical, alias = 'e') {
   const parts = [];
   const params = [];
   if (scope !== null) {
@@ -149,27 +150,6 @@ export default function dashboardRoutes(r, { db }) {
       ...(isHR(req.user) ? [] : [req.user.employeeId || 0, `${T}T00:00`]),
     );
 
-    // Leave requests this user can act on
-    // (never their own, so managers don't see themselves in the queue).
-    const approvable = scope === null ? null : scope.filter((x) => x !== req.user.employeeId);
-    const lf = employeeFilter(approvable, vertical);
-    const pendingLeaves = db.all(
-      `
-      SELECT r.id, r.from_date, r.to_date, r.days, r.half_day, t.name AS type, t.code, t.color, e.id AS employee_id, e.first_name, e.last_name,
-             d.name AS department, v.short AS vertical, v.color AS vertical_color
-      FROM leave_requests r JOIN employees e ON e.id = r.employee_id JOIN leave_types t ON t.id = r.leave_type_id
-      LEFT JOIN departments d ON d.id = e.department_id LEFT JOIN verticals v ON v.id = e.vertical_id
-      WHERE r.status = 'Pending' AND ${lf.sql} ${req.user.employeeId ? 'AND r.employee_id != ?' : ''}
-      ORDER BY r.from_date LIMIT 5`,
-      ...lf.params,
-      ...(req.user.employeeId ? [req.user.employeeId] : []),
-    );
-    const pendingLeaveCount = db.value(
-      `SELECT COUNT(*) FROM leave_requests r JOIN employees e ON e.id = r.employee_id WHERE r.status = 'Pending' AND ${lf.sql} ${req.user.employeeId ? 'AND r.employee_id != ?' : ''}`,
-      ...lf.params,
-      ...(req.user.employeeId ? [req.user.employeeId] : []),
-    );
-
     // Payroll status (HR only)
     let payroll = null;
     if (isHR(req.user)) {
@@ -262,12 +242,7 @@ export default function dashboardRoutes(r, { db }) {
       );
       fullyAcked = acks.filter((a) => a.n >= required.length).length;
     }
-    const poshTrained = ids.length
-      ? db.value(
-          `SELECT COUNT(*) FROM posh_training WHERE employee_id IN (${ids.map(() => '?').join(',')})`,
-          ...ids,
-        )
-      : 0;
+    const poshTrained = poshTrainedCount(db, ids);
 
     res.json({
       today: T,
@@ -285,8 +260,6 @@ export default function dashboardRoutes(r, { db }) {
       funnel,
       pipeline,
       interviews,
-      pendingLeaves: pendingLeaves.map((l) => ({ ...l, name: fullName(l) })),
-      pendingLeaveCount,
       payroll,
       trend,
       analytics: {
@@ -442,7 +415,14 @@ export default function dashboardRoutes(r, { db }) {
         "SELECT id, status, last_working_day FROM resignations WHERE employee_id = ? AND status NOT IN ('Rejected','Withdrawn') ORDER BY id DESC LIMIT 1",
         empId,
       ),
-      poshTrained: Boolean(db.value('SELECT 1 FROM posh_training WHERE employee_id = ?', empId)),
+      // Unfinished training, for the reminder at the top of My Space
+      training: db.get(
+        `SELECT COUNT(*) AS toDo, COALESCE(SUM(due_date < ?), 0) AS overdue
+         FROM training_assignments a JOIN trainings t ON t.id = a.training_id
+         WHERE a.employee_id = ? AND a.completed_at IS NULL AND t.active = 1`,
+        T,
+        empId,
+      ),
       requests: db.all(
         'SELECT * FROM requests WHERE employee_id = ? ORDER BY created_at DESC LIMIT 5',
         empId,

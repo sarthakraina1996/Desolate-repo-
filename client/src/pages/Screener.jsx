@@ -51,11 +51,13 @@ import {
   Menu,
   Input,
 } from '../components/ui.jsx';
-import { BrandBanner } from '../components/Layout.jsx';
 import { JobForm } from './Hiring.jsx';
 
 // Match score colour: green from 75, amber from 55, red below.
 const scoreColor = (s) => (s >= 75 ? '#1FA855' : s >= 55 ? '#F2A600' : '#E5243B');
+// The same bands in darker shades, for scores written as text
+const scoreInk = (s) =>
+  s >= 75 ? 'var(--green-ink)' : s >= 55 ? 'var(--amber-ink)' : 'var(--red-ink)';
 
 // Circular gauge for a match score; shows a dash when the candidate isn't scored yet.
 function MatchRing({ score, size = 64 }) {
@@ -95,7 +97,7 @@ function MatchRing({ score, size = 64 }) {
         }}
       >
         <b style={{ fontSize: size > 60 ? 16 : 13 }}>{score}%</b>
-        <span style={{ fontSize: 9, color: 'var(--muted)' }}>Match</span>
+        {size > 60 && <span style={{ fontSize: 12, color: 'var(--muted)' }}>Match</span>}
       </div>
     </div>
   );
@@ -194,14 +196,11 @@ export default function Screener() {
     <div>
       <div className="page-head">
         <div>
-          <h1>
-            Resume Screener AI <Sparkles size={26} className="blue" />
-          </h1>
+          <h1>Resume Screener AI</h1>
           <div className="sub">
             AI-powered resume reading, matching and shortlisting to find the right talent faster.
           </div>
         </div>
-        <BrandBanner />
       </div>
 
       {/* Job requirements, with a picker to switch jobs */}
@@ -244,7 +243,7 @@ export default function Screener() {
             <div
               className="grid"
               style={{
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
                 gap: 16,
                 marginBottom: 0,
               }}
@@ -280,7 +279,7 @@ export default function Screener() {
                 label="Salary Band"
                 value={job.salary_max ? `₹ ${job.salary_min} - ${job.salary_max} LPA` : '—'}
               />
-              <div style={{ gridColumn: 'span 2' }}>
+              <div className="req-wide">
                 <Req
                   icon={FileText}
                   color="var(--blue)"
@@ -913,10 +912,7 @@ function Detail({ c, all, onClose, onAction, onPick }) {
               <h4 className="mt-12 mb-8" style={{ fontSize: 14 }}>
                 Key Highlights
               </h4>
-              <div
-                className="grid"
-                style={{ gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 8 }}
-              >
+              <div className="grid pair" style={{ gap: 10, marginBottom: 8 }}>
                 {[
                   [Briefcase, `${c.experience ?? '—'} Years`, 'Total Experience'],
                   [GraduationCap, c.education || '—', 'Education'],
@@ -950,7 +946,7 @@ function Detail({ c, all, onClose, onAction, onPick }) {
                     <span
                       key={m}
                       className="chip green"
-                      style={{ fontSize: 11.5, padding: '3px 9px' }}
+                      style={{ fontSize: 12, padding: '3px 9px' }}
                     >
                       {m}
                     </span>
@@ -965,7 +961,7 @@ function Detail({ c, all, onClose, onAction, onPick }) {
                       <span
                         key={m}
                         className="chip red"
-                        style={{ fontSize: 11.5, padding: '3px 9px' }}
+                        style={{ fontSize: 12, padding: '3px 9px' }}
                       >
                         {m}
                       </span>
@@ -1057,27 +1053,29 @@ function Detail({ c, all, onClose, onAction, onPick }) {
       {tab === 'AI Analysis' &&
         (ai ? (
           <div>
-            <table className="table compact">
-              <thead>
-                <tr>
-                  <th>Skill</th>
-                  <th className="num">Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ai.skills.map((s) => (
-                  <tr key={s.skill}>
-                    <td>
-                      <div className="b6 small">{s.skill}</div>
-                      <div className="xs muted">{s.evidence}</div>
-                    </td>
-                    <td className="num b6" style={{ color: scoreColor(s.score) }}>
-                      {s.score}%
-                    </td>
+            <div className="table-wrap">
+              <table className="table compact">
+                <thead>
+                  <tr>
+                    <th>Skill</th>
+                    <th className="num">Score</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {ai.skills.map((s) => (
+                    <tr key={s.skill}>
+                      <td>
+                        <div className="b6 small">{s.skill}</div>
+                        <div className="xs muted">{s.evidence}</div>
+                      </td>
+                      <td className="num b6" style={{ color: scoreInk(s.score) }}>
+                        {s.score}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {ai.knockout?.length > 0 && (
               <>
                 <h4 className="mt-12 mb-8" style={{ fontSize: 14 }}>
@@ -1133,7 +1131,7 @@ function Detail({ c, all, onClose, onAction, onPick }) {
 function Compare({ items, job, onClose }) {
   // Rows as [label, cell renderer], with one row per must-have skill of the job
   const rows = [
-    ['Match', (c) => <b style={{ color: scoreColor(c.ai_score ?? 0) }}>{c.ai_score ?? '—'}%</b>],
+    ['Match', (c) => <b style={{ color: scoreInk(c.ai_score ?? 0) }}>{c.ai_score ?? '—'}%</b>],
     ['Verdict', (c) => c.ai?.verdict || '—'],
     ['Experience', (c) => (c.experience != null ? `${c.experience} yrs` : '—')],
     ['Expected CTC', (c) => (c.expected_ctc ? lpa(c.expected_ctc) : '—')],
@@ -1145,7 +1143,7 @@ function Compare({ items, job, onClose }) {
       s,
       (c) => {
         const k = c.ai?.skills?.find((x) => x.skill === s);
-        return k ? <span style={{ color: scoreColor(k.score) }}>{k.score}%</span> : '—';
+        return k ? <span style={{ color: scoreInk(k.score) }}>{k.score}%</span> : '—';
       },
     ]),
     ['Stage', (c) => <Badge>{c.stage}</Badge>],

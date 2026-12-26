@@ -30,7 +30,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction, useDebounced } from '../lib/hooks.js';
+import { useApi, useAction, useDebounced, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
 import { fmtDate, inr, lpa, fmtMonth, addMonths, fmtTime } from '../lib/format.js';
 import {
@@ -57,6 +57,7 @@ import {
   FileDrop,
   EmployeeSelect,
   toneOf,
+  Kpi,
 } from '../components/ui.jsx';
 import { ApplyLeaveModal, RaiseRequestModal, TempPasswordModal } from '../components/forms.jsx';
 import { VerticalFilterNote } from './Dashboard.jsx';
@@ -67,26 +68,26 @@ export default function Employees() {
   const [sp, setSp] = useSearchParams();
   const { isHR } = useApp();
   const tab = sp.get('tab') || 'people';
-  return (
-    <div>
-      {/* Only HR gets the tabs; everyone else always sees the directory */}
-      {isHR && (
-        <Tabs
-          value={tab}
-          onChange={(t) => setSp(t === 'people' ? {} : { tab: t })}
-          tabs={[
-            { value: 'people', label: 'People' },
-            { value: 'requests', label: 'Helpdesk Requests' },
-          ]}
-        />
-      )}
-      {tab === 'requests' && isHR ? <Requests /> : <People selectedId={id ? Number(id) : null} />}
-    </div>
+  // Only HR gets the tabs, under the heading; everyone else always sees the directory
+  const tabs = isHR && (
+    <Tabs
+      value={tab}
+      onChange={(t) => setSp(t === 'people' ? {} : { tab: t })}
+      tabs={[
+        { value: 'people', label: 'People' },
+        { value: 'requests', label: 'Helpdesk Requests' },
+      ]}
+    />
+  );
+  return tab === 'requests' && isHR ? (
+    <Requests tabs={tabs} />
+  ) : (
+    <People selectedId={id ? Number(id) : null} tabs={tabs} />
   );
 }
 
 // Searchable, filterable employee list with the selected employee's profile beside it.
-function People({ selectedId }) {
+function People({ selectedId, tabs }) {
   const { meta, isHR, vertical, user } = useApp();
   const nav = useNavigate();
   const [q, setQ] = useState('');
@@ -102,6 +103,7 @@ function People({ selectedId }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [adding, setAdding] = useState(false);
+  useDo(isHR ? { add: () => setAdding(true) } : {});
   // Build the list query, dropping empty params
   const qs = new URLSearchParams({
     page,
@@ -128,34 +130,17 @@ function People({ selectedId }) {
             Our people make BrainADZ extraordinary. <VerticalFilterNote />
           </div>
         </div>
-        {/* Headcount stats */}
-        {k && (
-          <div className="row wrap" style={{ gap: 12 }}>
-            <MiniStat icon={Users} tone="blue" label="Total Employees" value={k.total} />
-            <MiniStat
-              icon={UserCheck}
-              tone="green"
-              label="Active Employees"
-              value={k.active}
-              dot="var(--green)"
-            />
-            <MiniStat
-              icon={CalendarPlus}
-              tone="amber"
-              label="On Leave"
-              value={k.onLeave}
-              dot="var(--amber)"
-            />
-            <MiniStat
-              icon={UserPlus}
-              tone="green"
-              label="New Joiners (This Month)"
-              value={k.joiners}
-              dot="var(--green)"
-            />
-          </div>
-        )}
       </div>
+      {tabs}
+      {/* Headcount stats */}
+      {k && (
+        <div className="kpis">
+          <Kpi icon={Users} label="Total Employees" value={k.total} />
+          <Kpi icon={UserCheck} tone="green" label="Active Employees" value={k.active} />
+          <Kpi icon={CalendarPlus} tone="amber" label="On Leave" value={k.onLeave} />
+          <Kpi icon={UserPlus} tone="purple" label="New Joiners (This Month)" value={k.joiners} />
+        </div>
+      )}
       {/* Employee list, narrowed when a profile is open beside it */}
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className={`card ${shown ? 'span-5' : 'span-12'}`}>
@@ -185,26 +170,30 @@ function People({ selectedId }) {
             )}
           </div>
           {/* Filters */}
-          <div className="form-grid mb-12" style={{ gap: 10 }}>
+          <div className="form-grid two-up mb-12" style={{ gap: 10 }}>
             <Select
+              aria-label="Department"
               value={filters.department}
               onChange={setF('department')}
               placeholder="All Departments"
               options={meta.departments.map((d) => ({ value: d.id, label: d.name }))}
             />
             <Select
+              aria-label="Employment type"
               value={filters.type}
               onChange={setF('type')}
               placeholder="All Employment Types"
               options={['Full-time', 'Part-time', 'Contract', 'Intern']}
             />
             <Select
+              aria-label="Location"
               value={filters.location}
               onChange={setF('location')}
               placeholder="All Locations"
               options={meta.locations.map((l) => ({ value: l.id, label: l.name }))}
             />
             <Select
+              aria-label="Status"
               value={filters.status}
               onChange={setF('status')}
               options={[
@@ -228,6 +217,7 @@ function People({ selectedId }) {
                 <span className="row gap-6">
                   Sort by:
                   <select
+                    aria-label="Sort by"
                     className="select sm"
                     style={{ width: 130 }}
                     value={filters.sort}
@@ -241,15 +231,15 @@ function People({ selectedId }) {
                   </select>
                 </span>
               </div>
-              {/* Employee table; the role column hides while a profile is open */}
+              {/* Employee table; only names and status while a profile is open beside it */}
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
                       <th>Employee</th>
-                      <th>ID</th>
+                      {!shown && <th className="hide-sm">ID</th>}
                       {!shown && <th className="hide-sm">Role</th>}
-                      <th>Vertical</th>
+                      {!shown && <th className="hide-sm">Vertical</th>}
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -269,15 +259,17 @@ function People({ selectedId }) {
                             link={false}
                           />
                         </td>
-                        <td className="muted nowrap">{e.code}</td>
+                        {!shown && <td className="muted nowrap hide-sm">{e.code}</td>}
                         {!shown && <td className="hide-sm">{e.grade || '—'}</td>}
-                        <td>
-                          <VChip
-                            vertical={e.vertical_short}
-                            color={e.vertical_color}
-                            department={e.department}
-                          />
-                        </td>
+                        {!shown && (
+                          <td className="hide-sm">
+                            <VChip
+                              vertical={e.vertical_short}
+                              color={e.vertical_color}
+                              department={e.department}
+                            />
+                          </td>
+                        )}
                         <td>
                           <StatusDot status={e.status} />
                         </td>
@@ -328,39 +320,9 @@ function People({ selectedId }) {
   );
 }
 
-// Small stat card with an icon, label, value and optional status dot.
-function MiniStat({ icon: Icon, tone, label, value, dot }) {
-  return (
-    <div className="card tight row" style={{ gap: 12, minWidth: 170 }}>
-      <div
-        className={`tone-${tone}`}
-        style={{
-          width: 46,
-          height: 46,
-          borderRadius: 12,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Icon size={22} />
-      </div>
-      <div>
-        <div className="small" style={{ color: 'var(--text-2)' }}>
-          {label}
-        </div>
-        <div className="row gap-6" style={{ fontSize: 22, fontWeight: 700 }}>
-          {value}
-          {dot && <span className="dot" style={{ background: dot }} />}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------- profile
 // Employee profile card: header, HR actions menu and the profile tabs.
-export function EmployeeProfile({ id, onChanged, isSelf }) {
+function EmployeeProfile({ id, onChanged, isSelf }) {
   const { isHR, toast, refreshMeta } = useApp();
   // Attendance month being viewed; null means the server's default (this month)
   const [month, setMonth] = useState(null);
@@ -499,7 +461,7 @@ export function EmployeeProfile({ id, onChanged, isSelf }) {
             <VChip vertical={e.vertical_short} color={e.vertical_color} department={e.department} />
             <span
               className="vchip"
-              style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}
+              style={{ background: 'var(--blue-soft)', color: 'var(--blue-ink)' }}
             >
               {e.employment_type}
             </span>
@@ -826,10 +788,7 @@ function Overview({ data, isSelf, onAction, reload }) {
             <h3 className="mb-12" style={{ fontSize: 15 }}>
               Quick Actions (Self Service)
             </h3>
-            <div
-              className="grid"
-              style={{ gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, marginBottom: 0 }}
-            >
+            <div className="grid pair" style={{ gap: 10, marginBottom: 0 }}>
               <QuickAction
                 icon={CalendarCheck}
                 color="var(--blue)"
@@ -1021,64 +980,66 @@ function Documents({ data, reload }) {
       )}
       {/* Uploaded documents */}
       {data.documents.length ? (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Document</th>
-              <th>Category</th>
-              <th>Size</th>
-              <th>Uploaded</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {data.documents.map((d) => (
-              <tr key={d.id}>
-                <td className="row gap-6">
-                  <FileText size={16} className="blue" />
-                  {d.name}
-                </td>
-                <td>
-                  <Badge tone="gray">{d.category}</Badge>
-                </td>
-                <td className="small muted">
-                  {d.size ? `${Math.max(1, Math.round(d.size / 1024))} KB` : '—'}
-                </td>
-                <td className="small muted">{fmtDate(d.uploaded_at)}</td>
-                <td className="right nowrap">
-                  <Button
-                    size="xs"
-                    icon={Download}
-                    onClick={() => download(`/documents/${d.id}/download`)}
-                  >
-                    Download
-                  </Button>
-                  {isHR && (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Category</th>
+                <th>Size</th>
+                <th>Uploaded</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {data.documents.map((d) => (
+                <tr key={d.id}>
+                  <td className="row gap-6">
+                    <FileText size={16} className="blue" />
+                    {d.name}
+                  </td>
+                  <td>
+                    <Badge tone="gray">{d.category}</Badge>
+                  </td>
+                  <td className="small muted">
+                    {d.size ? `${Math.max(1, Math.round(d.size / 1024))} KB` : '—'}
+                  </td>
+                  <td className="small muted">{fmtDate(d.uploaded_at)}</td>
+                  <td className="right nowrap">
                     <Button
                       size="xs"
-                      variant="ghost"
-                      icon={Trash2}
-                      aria-label="Delete"
-                      onClick={async () => {
-                        if (
-                          await confirm({
-                            title: 'Delete document?',
-                            text: d.name,
-                            danger: true,
-                            confirmLabel: 'Delete',
-                          })
-                        ) {
-                          await run(() => api.del(`/documents/${d.id}`), 'Deleted');
-                          reload();
-                        }
-                      }}
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                      icon={Download}
+                      onClick={() => download(`/documents/${d.id}/download`)}
+                    >
+                      Download
+                    </Button>
+                    {isHR && (
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        icon={Trash2}
+                        aria-label="Delete"
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: 'Delete document?',
+                              text: d.name,
+                              danger: true,
+                              confirmLabel: 'Delete',
+                            })
+                          ) {
+                            await run(() => api.del(`/documents/${d.id}`), 'Deleted');
+                            reload();
+                          }
+                        }}
+                      />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <Empty icon={FileText} text="No documents uploaded yet" />
       )}
@@ -1216,38 +1177,40 @@ function LeaveTab({ data, onApply, canApply }) {
         Recent requests
       </h3>
       {data.leave.requests.length ? (
-        <table className="table compact">
-          <thead>
-            <tr>
-              <th>Type</th>
-              <th>Dates</th>
-              <th>Days</th>
-              <th>Status</th>
-              <th className="hide-sm">Reason</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.leave.requests.map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <span className="row gap-6">
-                    <span className="dot" style={{ background: r.color }} />
-                    {r.type}
-                  </span>
-                </td>
-                <td className="nowrap">
-                  {fmtDate(r.from_date)}
-                  {r.to_date !== r.from_date ? ` – ${fmtDate(r.to_date)}` : ''}
-                </td>
-                <td>{r.days}</td>
-                <td>
-                  <Badge>{r.status}</Badge>
-                </td>
-                <td className="hide-sm small muted">{r.reason}</td>
+        <div className="table-wrap">
+          <table className="table compact">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Dates</th>
+                <th>Days</th>
+                <th>Status</th>
+                <th className="hide-sm">Reason</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.leave.requests.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <span className="row gap-6">
+                      <span className="dot" style={{ background: r.color }} />
+                      {r.type}
+                    </span>
+                  </td>
+                  <td className="nowrap">
+                    {fmtDate(r.from_date)}
+                    {r.to_date !== r.from_date ? ` – ${fmtDate(r.to_date)}` : ''}
+                  </td>
+                  <td>{r.days}</td>
+                  <td>
+                    <Badge>{r.status}</Badge>
+                  </td>
+                  <td className="hide-sm small muted">{r.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <Empty text="No leave requests" />
       )}
@@ -1297,30 +1260,32 @@ function PerformanceTab({ data }) {
         Review history
       </h3>
       {p.reviews.length ? (
-        <table className="table compact">
-          <thead>
-            <tr>
-              <th>Cycle</th>
-              <th>Status</th>
-              <th>Self</th>
-              <th>Manager</th>
-              <th>Final</th>
-            </tr>
-          </thead>
-          <tbody>
-            {p.reviews.map((r) => (
-              <tr key={r.id}>
-                <td>{r.cycle_name}</td>
-                <td>
-                  <Badge>{r.status}</Badge>
-                </td>
-                <td>{r.self_rating ?? '—'}</td>
-                <td>{r.manager_rating ?? '—'}</td>
-                <td className="b7">{r.final_rating ?? '—'}</td>
+        <div className="table-wrap">
+          <table className="table compact">
+            <thead>
+              <tr>
+                <th>Cycle</th>
+                <th>Status</th>
+                <th>Self</th>
+                <th>Manager</th>
+                <th>Final</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {p.reviews.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.cycle_name}</td>
+                  <td>
+                    <Badge>{r.status}</Badge>
+                  </td>
+                  <td>{r.self_rating ?? '—'}</td>
+                  <td>{r.manager_rating ?? '—'}</td>
+                  <td className="b7">{r.final_rating ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <Empty text="No reviews yet" />
       )}
@@ -1349,24 +1314,26 @@ function Compensation({ data }) {
           <b>Salary structure</b>
           <span className="badge b-blue lg">CTC {lpa(c.ctc / 100000)}</span>
         </div>
-        <table className="table compact">
-          <thead>
-            <tr>
-              <th>Component</th>
-              <th className="num">Monthly</th>
-              <th className="num">Annual</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([l, v]) => (
-              <tr key={l} className={l === 'Gross Salary' || l === 'Cost to Company' ? 'b7' : ''}>
-                <td>{l}</td>
-                <td className="num">{inr(v)}</td>
-                <td className="num">{inr(v * 12)}</td>
+        <div className="table-wrap">
+          <table className="table compact">
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th className="num">Monthly</th>
+                <th className="num">Annual</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map(([l, v]) => (
+                <tr key={l} className={l === 'Gross Salary' || l === 'Cost to Company' ? 'b7' : ''}>
+                  <td>{l}</td>
+                  <td className="num">{inr(v)}</td>
+                  <td className="num">{inr(v * 12)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <div className="small muted mt-8">
           Estimated TDS: {inr(c.monthlyTds)}/month (new regime estimate; update after investment
           declaration).
@@ -1442,62 +1409,64 @@ function Assets({ data, reload }) {
       )}
       {/* Asset list with return / re-issue for HR */}
       {data.assets.length ? (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Asset</th>
-              <th>Serial</th>
-              <th>Issued</th>
-              <th>Status</th>
-              {isHR && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {data.assets.map((a) => (
-              <tr key={a.id}>
-                <td>
-                  <div className="b6">{a.name}</div>
-                  <div className="small muted">{a.type}</div>
-                </td>
-                <td className="small muted">{a.serial || '—'}</td>
-                <td className="small">{fmtDate(a.issued_on)}</td>
-                <td>
-                  <Badge>{a.status}</Badge>
-                  {a.returned_on && <div className="xs muted">{fmtDate(a.returned_on)}</div>}
-                </td>
-                {isHR && (
-                  <td className="right">
-                    {a.status === 'Issued' ? (
-                      <Button
-                        size="xs"
-                        onClick={async () => {
-                          await run(
-                            () => api.put(`/assets/${a.id}`, { status: 'Returned' }),
-                            'Marked returned',
-                          );
-                          reload();
-                        }}
-                      >
-                        Mark returned
-                      </Button>
-                    ) : (
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={async () => {
-                          await run(() => api.put(`/assets/${a.id}`, { status: 'Issued' }));
-                          reload();
-                        }}
-                      >
-                        Re-issue
-                      </Button>
-                    )}
-                  </td>
-                )}
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th>Serial</th>
+                <th>Issued</th>
+                <th>Status</th>
+                {isHR && <th />}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.assets.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    <div className="b6">{a.name}</div>
+                    <div className="small muted">{a.type}</div>
+                  </td>
+                  <td className="small muted">{a.serial || '—'}</td>
+                  <td className="small">{fmtDate(a.issued_on)}</td>
+                  <td>
+                    <Badge>{a.status}</Badge>
+                    {a.returned_on && <div className="xs muted">{fmtDate(a.returned_on)}</div>}
+                  </td>
+                  {isHR && (
+                    <td className="right">
+                      {a.status === 'Issued' ? (
+                        <Button
+                          size="xs"
+                          onClick={async () => {
+                            await run(
+                              () => api.put(`/assets/${a.id}`, { status: 'Returned' }),
+                              'Marked returned',
+                            );
+                            reload();
+                          }}
+                        >
+                          Mark returned
+                        </Button>
+                      ) : (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={async () => {
+                            await run(() => api.put(`/assets/${a.id}`, { status: 'Issued' }));
+                            reload();
+                          }}
+                        >
+                          Re-issue
+                        </Button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <Empty text="No assets issued" />
       )}
@@ -1941,7 +1910,7 @@ function ExitModal({ employee, onClose, onDone }) {
 
 // ---------------------------------------------------------------- helpdesk
 // HR view of employee helpdesk requests: list, filter and respond.
-function Requests() {
+function Requests({ tabs }) {
   const { toast } = useApp();
   const { data, reload } = useApi('/requests');
   const [edit, setEdit] = useState(null);
@@ -1969,6 +1938,7 @@ function Requests() {
           style={{ width: 180 }}
         />
       </div>
+      {tabs}
       {/* Requests table */}
       <Card flush>
         {!data ? (

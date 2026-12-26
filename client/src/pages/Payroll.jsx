@@ -11,7 +11,6 @@ import {
   Info,
   CircleCheck,
   Plus,
-  Wallet,
   Send,
   Undo2,
   Trash2,
@@ -36,7 +35,6 @@ import {
   Menu,
 } from '../components/ui.jsx';
 import { Steps, Donut, Legend, Bars, Ring, CAT, STATUS } from '../components/charts.jsx';
-import { BrandBanner } from '../components/Layout.jsx';
 import { ClaimModal } from '../components/forms.jsx';
 
 // Payroll page for a month: run status, salary lines, approvals, compliance and adjustments.
@@ -95,12 +93,10 @@ export default function Payroll() {
     <div>
       <div className="page-head">
         <div>
-          <h1>
-            Payroll <Wallet size={26} className="blue" />
-          </h1>
+          <h1>Payroll</h1>
           <div className="sub">Simplified. Accurate. Compliant.</div>
         </div>
-        {/* Month, department and location filters */}
+        {/* Month, department and location filters, and the run / re-run button */}
         <div className="filters">
           <input
             type="month"
@@ -122,11 +118,34 @@ export default function Payroll() {
             placeholder="All Locations"
             options={meta.locations.map((l) => ({ value: l.id, label: l.name }))}
           />
+          {/* Run or re-run while open (a re-run asks first: it clears finance approval) */}
+          {canRecompute && (
+            <Button
+              variant="primary"
+              icon={r ? RefreshCw : Play}
+              loading={busy}
+              onClick={async () => {
+                if (
+                  !r ||
+                  (await confirm({
+                    title: 'Re-run payroll?',
+                    text: 'Payslips are recalculated from the latest attendance, leave and adjustments. Finance approval, if given, is cleared.',
+                    confirmLabel: 'Re-run',
+                  }))
+                )
+                  act(
+                    () => api.post('/payroll/runs', { month }),
+                    r ? 'Payroll recalculated' : 'Payroll processed',
+                  );
+              }}
+            >
+              {r ? 'Re-run' : 'Run Payroll'}
+            </Button>
+          )}
         </div>
-        <BrandBanner />
       </div>
 
-      {/* KPI cards, with the run / re-run button */}
+      {/* KPI cards */}
       <div className="kpis">
         <Kpi
           icon={Banknote}
@@ -153,43 +172,15 @@ export default function Payroll() {
             document.getElementById('adjustments')?.scrollIntoView({ behavior: 'smooth' })
           }
         />
-        <div className="card kpi">
-          <Ring size={76} thickness={8} value={data.kpis.completionPct} />
+        <div className="card kpi wide">
+          <Ring size={56} thickness={6} value={data.kpis.completionPct} />
           <div className="grow">
             <div className="lbl">Payroll Completion</div>
-            <div className="b7" style={{ fontSize: 20 }}>
+            <div className="val nowrap">
               {data.kpis.processed} / {data.kpis.eligible}
             </div>
-            <div className="small muted">Employees processed</div>
+            <div className="xs muted">Employees processed</div>
           </div>
-          {/* Run or re-run while open (a re-run asks first: it clears finance approval) */}
-          {canRecompute ? (
-            <Button
-              variant="primary"
-              icon={r ? RefreshCw : Play}
-              loading={busy}
-              onClick={async () => {
-                if (
-                  !r ||
-                  (await confirm({
-                    title: 'Re-run payroll?',
-                    text: 'Payslips are recalculated from the latest attendance, leave and adjustments. Finance approval, if given, is cleared.',
-                    confirmLabel: 'Re-run',
-                  }))
-                )
-                  act(
-                    () => api.post('/payroll/runs', { month }),
-                    r ? 'Payroll recalculated' : 'Payroll processed',
-                  );
-              }}
-            >
-              {r ? 'Re-run' : 'Run Payroll'}
-            </Button>
-          ) : (
-            <Badge tone="green" lg>
-              {status}
-            </Badge>
-          )}
         </div>
       </div>
 
@@ -393,24 +384,26 @@ export default function Payroll() {
         <Card className="span-4" title="Bank Transfer Batch Status">
           {r?.bankBatch ? (
             <div>
-              <table className="table compact">
-                <thead>
-                  <tr>
-                    <th>Batch ID</th>
-                    <th>Bank</th>
-                    <th>Employees</th>
-                    <th className="num">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="small">{r.bankBatch.id}</td>
-                    <td>{r.bankBatch.bank}</td>
-                    <td>{r.bankBatch.count}</td>
-                    <td className="num">{inr(r.bankBatch.amount)}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div className="table-wrap">
+                <table className="table compact">
+                  <thead>
+                    <tr>
+                      <th>Batch ID</th>
+                      <th>Bank</th>
+                      <th>Employees</th>
+                      <th className="num">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="small">{r.bankBatch.id}</td>
+                      <td>{r.bankBatch.bank}</td>
+                      <td>{r.bankBatch.count}</td>
+                      <td className="num">{inr(r.bankBatch.amount)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
               <div className="row between mt-12">
                 <span className="small muted">
                   Initiated {fmtDate(r.bankBatch.initiatedAt)} · pay date{' '}
@@ -611,34 +604,36 @@ function Structure({ line, lines, onSelect }) {
         ))}
       </select>
       {/* Earnings with their share of gross, then deductions */}
-      <table className="table compact">
-        <tbody>
-          {rows.map(([l, v]) => (
-            <tr key={l}>
-              <td>{l}</td>
-              <td className="num">{inr(v)}</td>
-              <td className="num small muted">{Math.round((v / gross) * 100)}%</td>
+      <div className="table-wrap">
+        <table className="table compact">
+          <tbody>
+            {rows.map(([l, v]) => (
+              <tr key={l}>
+                <td>{l}</td>
+                <td className="num">{inr(v)}</td>
+                <td className="num small muted">{Math.round((v / gross) * 100)}%</td>
+              </tr>
+            ))}
+            <tr style={{ background: 'var(--blue-soft)' }}>
+              <td className="b7 blue">Gross Earnings</td>
+              <td className="num b7 blue">{inr(p.totalEarnings)}</td>
+              <td className="num small blue">100%</td>
             </tr>
-          ))}
-          <tr style={{ background: 'var(--blue-soft)' }}>
-            <td className="b7 blue">Gross Earnings</td>
-            <td className="num b7 blue">{inr(p.totalEarnings)}</td>
-            <td className="num small blue">100%</td>
-          </tr>
-          {ded.map(([l, v]) => (
-            <tr key={l}>
-              <td>{l}</td>
-              <td className="num">{inr(v)}</td>
+            {ded.map(([l, v]) => (
+              <tr key={l}>
+                <td>{l}</td>
+                <td className="num">{inr(v)}</td>
+                <td />
+              </tr>
+            ))}
+            <tr style={{ background: 'var(--blue-soft)' }}>
+              <td className="b7 blue">Total Deductions</td>
+              <td className="num b7 blue">{inr(p.totalDeductions)}</td>
               <td />
             </tr>
-          ))}
-          <tr style={{ background: 'var(--blue-soft)' }}>
-            <td className="b7 blue">Total Deductions</td>
-            <td className="num b7 blue">{inr(p.totalDeductions)}</td>
-            <td />
-          </tr>
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
       {/* Net pay */}
       <div
         className="row between mt-12"
@@ -775,7 +770,7 @@ export function PayslipView({ data: p, label, company = 'BrainADZ' }) {
         </div>
       </div>
       {/* Employee details */}
-      <dl className="kv mt-16" style={{ gridTemplateColumns: '130px 1fr 130px 1fr' }}>
+      <dl className="kv kv-4 mt-16">
         <dt>Employee</dt>
         <dd>{e.name}</dd>
         <dt>Employee ID</dt>
@@ -799,32 +794,62 @@ export function PayslipView({ data: p, label, company = 'BrainADZ' }) {
         </dd>
       </dl>
       {/* Earnings and deductions side by side */}
-      <table className="table mt-16" style={{ border: '1px solid var(--border)' }}>
-        <thead>
-          <tr>
-            <th>Earnings</th>
-            <th className="num">Amount</th>
-            <th>Deductions</th>
-            <th className="num">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: n }, (_, i) => (
-            <tr key={i}>
-              <td>{earn[i]?.[0]}</td>
-              <td className="num">{earn[i] ? inr(earn[i][1]) : ''}</td>
-              <td>{ded[i]?.[0]}</td>
-              <td className="num">{ded[i] ? inr(ded[i][1]) : ''}</td>
+      <div className="table-wrap hide-sm">
+        <table className="table mt-16" style={{ border: '1px solid var(--border)' }}>
+          <thead>
+            <tr>
+              <th>Earnings</th>
+              <th className="num">Amount</th>
+              <th>Deductions</th>
+              <th className="num">Amount</th>
             </tr>
-          ))}
-          <tr className="b7">
-            <td>Total Earnings</td>
-            <td className="num">{inr(p.totalEarnings)}</td>
-            <td>Total Deductions</td>
-            <td className="num">{inr(p.totalDeductions)}</td>
-          </tr>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {Array.from({ length: n }, (_, i) => (
+              <tr key={i}>
+                <td>{earn[i]?.[0]}</td>
+                <td className="num">{earn[i] ? inr(earn[i][1]) : ''}</td>
+                <td>{ded[i]?.[0]}</td>
+                <td className="num">{ded[i] ? inr(ded[i][1]) : ''}</td>
+              </tr>
+            ))}
+            <tr className="b7">
+              <td>Total Earnings</td>
+              <td className="num">{inr(p.totalEarnings)}</td>
+              <td>Total Deductions</td>
+              <td className="num">{inr(p.totalDeductions)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {/* Phones: earnings, then deductions */}
+      <div className="show-sm">
+        {[
+          ['Earnings', earn, 'Total Earnings', p.totalEarnings],
+          ['Deductions', ded, 'Total Deductions', p.totalDeductions],
+        ].map(([title, rows, total, sum]) => (
+          <table key={title} className="table mt-16" style={{ border: '1px solid var(--border)' }}>
+            <thead>
+              <tr>
+                <th>{title}</th>
+                <th className="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([name, amount]) => (
+                <tr key={name}>
+                  <td>{name}</td>
+                  <td className="num">{inr(amount)}</td>
+                </tr>
+              ))}
+              <tr className="b7">
+                <td>{total}</td>
+                <td className="num">{inr(sum)}</td>
+              </tr>
+            </tbody>
+          </table>
+        ))}
+      </div>
       {/* Net pay */}
       <div
         className="row between mt-16"
@@ -1016,26 +1041,28 @@ function Statutory({ s, month }) {
     ['LWF', s.lwf, 'Labour Welfare Fund', s.lwf ? due('15') : '—'],
   ];
   return (
-    <table className="table compact">
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th className="num">Amount</th>
-          <th>Due by</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([l, v, hint, d]) => (
-          <tr key={l} title={hint}>
-            <td>{l}</td>
-            <td className="num">{inr(v)}</td>
-            <td>
-              <Badge tone={v ? 'green' : 'gray'}>{v ? d : 'Nil'}</Badge>
-            </td>
+    <div className="table-wrap">
+      <table className="table compact">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th className="num">Amount</th>
+            <th>Due by</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map(([l, v, hint, d]) => (
+            <tr key={l} title={hint}>
+              <td>{l}</td>
+              <td className="num">{inr(v)}</td>
+              <td>
+                <Badge tone={v ? 'green' : 'gray'}>{v ? d : 'Nil'}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

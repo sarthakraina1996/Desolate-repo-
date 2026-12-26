@@ -16,7 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction } from '../lib/hooks.js';
+import { useApi, useAction, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
 import { greeting, fmtDate, fmtShort, fmtTime, inr, fmtMonth, fmtDay } from '../lib/format.js';
 import {
@@ -52,7 +52,7 @@ export default function MySpace() {
       <div className="page-head">
         <div>
           <h1>
-            {greeting()}, {user.firstName}! <span aria-hidden="true">👋</span>
+            {greeting()}, {user.firstName}
           </h1>
           <div className="sub">Your attendance, leave, pay and requests in one place.</div>
         </div>
@@ -159,6 +159,11 @@ function Overview() {
   const { data, error, reload } = useApi('/dashboard/me');
   const [modal, setModal] = useState(null);
   const [policy, setPolicy] = useState(null);
+  useDo({
+    request: () => setModal('request'),
+    claim: () => setModal('claim'),
+    profile: () => setModal('profile'),
+  });
   const [run] = useAction(toast);
   // Refresh when the work clock changes (check-in, pause, check-out)
   useOnWorkdayChange(reload);
@@ -181,10 +186,7 @@ function Overview() {
           <CheckIn data={data} />
         </div>
         <Card className="span-4" title="Quick actions">
-          <div
-            className="grid"
-            style={{ gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, marginBottom: 0 }}
-          >
+          <div className="grid pair" style={{ gap: 10, marginBottom: 0 }}>
             <Button icon={CalendarCheck} onClick={() => setModal('leave')}>
               Apply leave
             </Button>
@@ -229,12 +231,14 @@ function Overview() {
         </div>
       )}
       <PasskeyBanner />
-      {!data.poshTrained && (
-        <div className="alert info mb-16">
+      {/* Unfinished training, with how many are overdue */}
+      {data.training?.toDo > 0 && (
+        <div className={`alert ${data.training.overdue ? 'warn' : 'info'} mb-16`}>
           <CircleAlert size={18} />
           <span>
-            You have not completed POSH awareness training. <Link to="/posh">Take it now</Link> (10
-            minutes).
+            You have {data.training.toDo} training{data.training.toDo === 1 ? '' : 's'} to finish
+            {data.training.overdue ? ` (${data.training.overdue} overdue)` : ''}.{' '}
+            <Link to="/training">Open Training</Link>
           </span>
         </div>
       )}
@@ -253,7 +257,7 @@ function Overview() {
           <div
             className="grid"
             style={{
-              gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(116px, 1fr))',
               gap: 10,
               marginBottom: 0,
             }}
@@ -552,40 +556,42 @@ function Payslips() {
       {/* Payslips table */}
       <Card className="span-7" title="Payslips" flush>
         {data.items.length ? (
-          <table className="table">
-            <thead>
-              <tr>
-                <th style={{ paddingLeft: 18 }}>Month</th>
-                <th className="num">Gross</th>
-                <th className="num">Deductions</th>
-                <th className="num">Net pay</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((p) => (
-                <tr key={p.id}>
-                  <td style={{ paddingLeft: 18 }} className="b6">
-                    {p.label}
-                  </td>
-                  <td className="num">{inr(p.gross)}</td>
-                  <td className="num">{inr(p.deductions)}</td>
-                  <td className="num b7">{inr(p.net)}</td>
-                  <td className="right" style={{ paddingRight: 18 }}>
-                    <a
-                      className="btn sm"
-                      href={`/print/payslip/${p.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <Download size={15} />
-                      View / PDF
-                    </a>
-                  </td>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th style={{ paddingLeft: 18 }}>Month</th>
+                  <th className="num">Gross</th>
+                  <th className="num">Deductions</th>
+                  <th className="num">Net pay</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.items.map((p) => (
+                  <tr key={p.id}>
+                    <td style={{ paddingLeft: 18 }} className="b6">
+                      {p.label}
+                    </td>
+                    <td className="num">{inr(p.gross)}</td>
+                    <td className="num">{inr(p.deductions)}</td>
+                    <td className="num b7">{inr(p.net)}</td>
+                    <td className="right" style={{ paddingRight: 18 }}>
+                      <a
+                        className="btn sm"
+                        href={`/print/payslip/${p.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Download size={15} />
+                        View / PDF
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div style={{ padding: 18 }}>
             <Empty icon={Wallet} text="Payslips appear here once payroll is paid" />

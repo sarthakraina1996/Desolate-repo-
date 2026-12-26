@@ -26,7 +26,7 @@ export function Card({ title, sub, action, children, className = '', flush, tigh
       id={id}
     >
       {(title || action) && (
-        <div className="card-head" style={flush ? { padding: '16px 18px 0' } : undefined}>
+        <div className="card-head">
           <h3>
             {title}
             {sub != null && <span className="sub">{sub}</span>}
@@ -40,7 +40,7 @@ export function Card({ title, sub, action, children, className = '', flush, tigh
 }
 
 // Percentage change with an up/down arrow; `invert` marks a rise as bad (e.g. attrition).
-export function Delta({ value, label = 'vs. last month', invert = false }) {
+function Delta({ value, label = 'vs. last month', invert = false }) {
   if (value == null) return null;
   // No change: a neutral 0% without an arrow.
   if (value === 0)
@@ -79,8 +79,21 @@ export function Kpi({
   onClick,
 }) {
   return (
-    <div className="card kpi" onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
-      <div className={`ic tone-${tone}`}>{Icon && <Icon size={30} strokeWidth={2} />}</div>
+    <div
+      className="card kpi"
+      {...(onClick && {
+        onClick,
+        role: 'button',
+        tabIndex: 0,
+        // Enter and Space work as on a button
+        onKeyDown: (e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          onClick(e);
+        },
+      })}
+    >
+      <div className={`ic tone-${tone}`}>{Icon && <Icon size={21} strokeWidth={2} />}</div>
       <div className="grow">
         <div className="lbl">{label}</div>
         <div className="val">
@@ -174,6 +187,14 @@ export function Badge({ tone, children, lg, title }) {
     </span>
   );
 }
+// Red bubble with how many things are waiting, on the corner of a menu icon; nothing at zero.
+export const CountDot = ({ n }) =>
+  n > 0 && (
+    <span className="count-dot">
+      {n > 99 ? '99+' : n}
+      <span className="sr-only"> waiting</span>
+    </span>
+  );
 // Employee status with a coloured dot (active, on leave, notice, exited).
 export function StatusDot({ status }) {
   const color =
@@ -199,7 +220,7 @@ export function Avatar({ name = '', id, hasPhoto, size = 36, online, square }) {
     width: size,
     height: size,
     fontSize: Math.max(11, size * 0.38),
-    background: colorFor(name),
+    '--who': colorFor(name),
     borderRadius: square ? 12 : '50%',
   };
   return (

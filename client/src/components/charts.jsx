@@ -1,6 +1,6 @@
 // Hand-rolled SVG charts. Palettes were checked with the dataviz validator:
 // CAT (categorical order), vertical brand colours, and status colours.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Tracks an element's rendered width so SVG text stays at real pixel size.
 function useWidth(fallback = 560) {
@@ -28,7 +28,7 @@ export const STATUS = {
 };
 // Gridline and axis-label colours.
 const GRID = '#EEF2F7';
-const AXIS = '#6B7A90';
+const AXIS = '#5A687E';
 
 // Hover tooltip: put `ref` on the chart wrapper, call show(e, content), render `el` inside it.
 function useTip() {
@@ -184,7 +184,7 @@ export function Legend({ items, format = (v) => v, total, column = true }) {
       {items.map((d) => (
         <div key={d.label} className="li">
           <span className="dot" style={{ background: d.color, width: 12, height: 12 }} />
-          <span className="ellipsis">{d.label}</span>
+          <span className="t">{d.label}</span>
           {d.value != null && (
             <span className="v">
               {format(d.value)}
@@ -287,7 +287,7 @@ export function Bars({ categories, series, height = 190, format = fmtAxis, tipFo
         {ticks.map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} stroke={GRID} />
-            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill={AXIS}>
+            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill={AXIS}>
               {format(v)}
             </text>
           </g>
@@ -334,7 +334,7 @@ export function Bars({ categories, series, height = 190, format = fmtAxis, tipFo
                 x={pad.l + band * i + band / 2}
                 y={height - 8}
                 textAnchor="middle"
-                fontSize="11.5"
+                fontSize="12"
                 fill={AXIS}
               >
                 {cat}
@@ -386,7 +386,7 @@ export function LineChart({
         {ticks.map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={w - pad.r} y1={y(v)} y2={y(v)} stroke={GRID} />
-            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill={AXIS}>
+            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill={AXIS}>
               {format(v)}
             </text>
           </g>
@@ -439,7 +439,7 @@ export function LineChart({
         {/* X-axis labels and a hover strip per category */}
         {categories.map((cat, i) => (
           <g key={cat}>
-            <text x={x(i)} y={height - 8} textAnchor="middle" fontSize="11.5" fill={AXIS}>
+            <text x={x(i)} y={height - 8} textAnchor="middle" fontSize="12" fill={AXIS}>
               {cat}
             </text>
             <rect
@@ -627,62 +627,6 @@ export function PipelineDots({ items }) {
             </div>
           ))}
         </div>
-      </div>
-    </div>
-  );
-}
-
-// Month grid with marked days (`marks` by date) and previous/next month buttons.
-export function MiniCalendar({ month, marks = {}, today, onPrev, onNext, title }) {
-  const days = useMemo(() => {
-    const [y, m] = month.split('-').map(Number);
-    const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
-    const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    return { first, count, y, m };
-  }, [month]);
-  // Blank cells up to the month's first weekday, then one cell per day.
-  const cells = [];
-  for (let i = 0; i < days.first; i++) cells.push(<div key={`b${i}`} />);
-  for (let d = 1; d <= days.count; d++) {
-    const date = `${month}-${String(d).padStart(2, '0')}`;
-    const mark = marks[date];
-    cells.push(
-      <div
-        key={date}
-        className={`d ${mark?.kind || ''} ${date === today ? 'today' : ''}`}
-        title={mark?.title}
-      >
-        {d}
-      </div>,
-    );
-  }
-  return (
-    <div>
-      {/* Month switcher */}
-      <div className="row between mb-8">
-        <button type="button" className="btn ghost sm" onClick={onPrev} aria-label="Previous month">
-          ‹
-        </button>
-        <b>
-          {title ||
-            new Date(Date.UTC(days.y, days.m - 1, 1)).toLocaleString('en-US', {
-              month: 'long',
-              year: 'numeric',
-              timeZone: 'UTC',
-            })}
-        </b>
-        <button type="button" className="btn ghost sm" onClick={onNext} aria-label="Next month">
-          ›
-        </button>
-      </div>
-      {/* Weekday headings and days */}
-      <div className="calendar">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-          <div key={d} className="dh">
-            {d}
-          </div>
-        ))}
-        {cells}
       </div>
     </div>
   );

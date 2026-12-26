@@ -24,7 +24,7 @@ import {
   CircleCheck,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction, useDebounced } from '../lib/hooks.js';
+import { useApi, useAction, useDebounced, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
 import { fmtDate, fmtShort, fmtTime, ago, lpa, plural } from '../lib/format.js';
 import {
@@ -64,11 +64,11 @@ export const STAGES = [
 // [background, text] colours for each pipeline column.
 const STAGE_STYLE = {
   Applied: ['#F3F5F9', '#1b2848'],
-  'AI Screened': ['#EAF1FE', '#1A6DF0'],
+  'AI Screened': ['#EAF1FE', '#1259CC'],
   Shortlisted: ['#F1ECFF', '#6B4FE0'],
-  'Interview 1': ['#FDECEF', '#E31B3B'],
-  'Interview 2': ['#FFF5DC', '#B47B00'],
-  Offer: ['#E8F6EE', '#1FA855'],
+  'Interview 1': ['#FDECEF', '#C8142F'],
+  'Interview 2': ['#FFF5DC', '#8A5A00'],
+  Offer: ['#E8F6EE', '#147A3C'],
   Hired: ['#EAF1FE', '#1350B8'],
 };
 
@@ -88,6 +88,7 @@ export default function Hiring() {
   // The selected candidate lives in the URL so it can be linked and survives a reload
   const selected = Number(sp.get('candidate')) || null;
   const [modal, setModal] = useState(null);
+  useDo({ job: () => setModal({ type: 'job' }) });
   const [run] = useAction(toast);
   // Drag and drop on the pipeline: drag is the card being moved, over the column under it.
   const [drag, setDrag] = useState(null);
@@ -298,7 +299,7 @@ export default function Hiring() {
                 >
                   <h4 style={{ color: fg }}>
                     {col.stage}
-                    <span style={{ color: fg, fontWeight: 500 }}>({col.total})</span>
+                    <span className="n">{col.total}</span>
                   </h4>
                   {drag && col.stage === 'Hired' && drag.from !== 'Hired' && (
                     <div className="drop-hint">
@@ -601,66 +602,68 @@ export default function Hiring() {
           }
         >
           {data.onboarding.length ? (
-            <table className="table compact">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Vertical</th>
-                  <th>Join Date</th>
-                  <th>Onboarding Tasks</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.onboarding.map((o) => (
-                  <tr key={o.id}>
-                    <td>
-                      <Person
-                        name={o.name}
-                        sub={o.designation}
-                        id={o.id}
-                        hasPhoto={o.has_photo}
-                        size={28}
-                      />
-                    </td>
-                    <td>
-                      <span className="row gap-6 small">
-                        <span className="dot" style={{ background: o.vertical_color }} />
-                        {o.vertical}
-                      </span>
-                    </td>
-                    <td className="small nowrap">{fmtDate(o.join_date)}</td>
-                    <td style={{ minWidth: 120 }}>
-                      <div className="row gap-6">
-                        <div className="grow">
-                          <Progress
-                            value={(o.done / o.total) * 100}
-                            color="var(--blue)"
-                            height={6}
-                          />
-                        </div>
-                        <span className="xs muted">
-                          {o.done}/{o.total}
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <Badge
-                        tone={
-                          o.status === 'Completed'
-                            ? 'green'
-                            : o.status === 'In Progress'
-                              ? 'amber'
-                              : 'red'
-                        }
-                      >
-                        {o.status}
-                      </Badge>
-                    </td>
+            <div className="table-wrap">
+              <table className="table compact">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Vertical</th>
+                    <th>Join Date</th>
+                    <th>Onboarding Tasks</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.onboarding.map((o) => (
+                    <tr key={o.id}>
+                      <td>
+                        <Person
+                          name={o.name}
+                          sub={o.designation}
+                          id={o.id}
+                          hasPhoto={o.has_photo}
+                          size={28}
+                        />
+                      </td>
+                      <td>
+                        <span className="row gap-6 small">
+                          <span className="dot" style={{ background: o.vertical_color }} />
+                          {o.vertical}
+                        </span>
+                      </td>
+                      <td className="small nowrap">{fmtDate(o.join_date)}</td>
+                      <td style={{ minWidth: 120 }}>
+                        <div className="row gap-6">
+                          <div className="grow">
+                            <Progress
+                              value={(o.done / o.total) * 100}
+                              color="var(--blue)"
+                              height={6}
+                            />
+                          </div>
+                          <span className="xs muted">
+                            {o.done}/{o.total}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <Badge
+                          tone={
+                            o.status === 'Completed'
+                              ? 'green'
+                              : o.status === 'In Progress'
+                                ? 'amber'
+                                : 'red'
+                          }
+                        >
+                          {o.status}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <Empty text="No new hires being onboarded" />
           )}
@@ -774,7 +777,7 @@ function CandidateList({ title, query, onPick, onClose }) {
 
 // ---------------------------------------------------------------- candidate panel
 // Candidate profile with overview, interviews, scorecard, offer and activity tabs plus actions.
-export function CandidatePanel({ id, onChanged }) {
+function CandidatePanel({ id, onChanged }) {
   const { toast, isHR } = useApp();
   const nav = useNavigate();
   const { data, error, reload } = useApi(`/candidates/${id}`);
@@ -853,10 +856,7 @@ export function CandidatePanel({ id, onChanged }) {
       {/* Overview tab: key facts, skills match, education and resume */}
       {tab === 'Overview' && (
         <div>
-          <div
-            className="grid"
-            style={{ gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}
-          >
+          <div className="grid pair" style={{ gap: 10, marginBottom: 12 }}>
             {[
               ['Experience', c.experience != null ? `${c.experience} years` : '—'],
               ['Current Company', c.current_company || '—'],

@@ -37,7 +37,6 @@ import {
   useConfirm,
 } from '../components/ui.jsx';
 import { Donut, Legend, Bars, LineChart, Steps, CAT } from '../components/charts.jsx';
-import { BrandBanner } from '../components/Layout.jsx';
 
 // Resignation page: HR and managers manage resignations; employees see their own.
 export default function Resignation() {
@@ -69,14 +68,13 @@ function Manage() {
           <h1>Resignation Management</h1>
           <div className="sub">Handle resignations and ensure a smooth offboarding experience.</div>
         </div>
-        <BrandBanner />
       </div>
       {/* KPI cards; Pending Approvals toggles the pending filter */}
       <div className="kpis">
         <Kpi
           icon={UserMinus}
           tone="red"
-          label="Total Resignation Requests"
+          label="Total Requests"
           value={k.total}
           delta={k.totalChange}
           invert
@@ -125,7 +123,6 @@ function Manage() {
                   <tr>
                     <th>Employee</th>
                     <th className="hide-sm">Submitted</th>
-                    <th>Notice</th>
                     <th>Last Working Day</th>
                     <th>Status</th>
                   </tr>
@@ -148,8 +145,10 @@ function Manage() {
                         />
                       </td>
                       <td className="hide-sm small nowrap">{fmtDate(r.submitted_on)}</td>
-                      <td className="small">{r.notice_days} days</td>
-                      <td className="small nowrap">{fmtDate(r.last_working_day)}</td>
+                      <td className="small nowrap">
+                        {fmtDate(r.last_working_day)}
+                        <div className="xs muted">{r.notice_days} days' notice</div>
+                      </td>
                       <td>
                         <Badge>{r.status}</Badge>
                       </td>
@@ -306,7 +305,7 @@ function Detail({ id, onChanged, labels, isHR }) {
           </span>
         }
       >
-        <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 0 }}>
+        <div className="grid pair stack-sm" style={{ gap: 18, marginBottom: 0 }}>
           {/* Workflow timeline with the reason and decision note */}
           <div>
             <b className="small">Resignation & Offboarding Workflow</b>
@@ -396,7 +395,7 @@ function Detail({ id, onChanged, labels, isHR }) {
                             ? 'green'
                             : item.status === 'In Progress'
                               ? 'blue'
-                              : 'red'
+                              : 'gray'
                         }
                       >
                         {item.status}
@@ -485,54 +484,56 @@ function Detail({ id, onChanged, labels, isHR }) {
       </Card>
 
       {/* Department clearances; HR approves each one during offboarding */}
-      <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 0 }}>
+      <div className="grid pair stack-sm" style={{ gap: 16, marginBottom: 0 }}>
         <Card title="Clearance Matrix">
-          <table className="table compact">
-            <thead>
-              <tr>
-                <th>Department</th>
-                <th>Status</th>
-                <th>Approved By</th>
-              </tr>
-            </thead>
-            <tbody>
-              {labels.clearanceLabels.map(([key, label]) => {
-                const c = r.clearance[key] || { status: 'Pending' };
-                return (
-                  <tr key={key}>
-                    <td className="small">{label}</td>
-                    <td>
-                      {c.status === 'Approved' ? (
-                        <CircleCheck size={18} className="green" />
-                      ) : isHR && r.status === 'In Progress' ? (
-                        <Button
-                          size="xs"
-                          onClick={() =>
-                            act(
-                              () =>
-                                api.put(`/resignations/${r.id}/clearance`, {
-                                  key,
-                                  status: 'Approved',
-                                }),
-                              `${label} cleared`,
-                            )
-                          }
-                        >
-                          Approve
-                        </Button>
-                      ) : (
-                        <Clock size={18} className="amber" />
-                      )}
-                    </td>
-                    <td className="small">
-                      {c.by || 'Pending'}
-                      <div className="xs muted">{c.at ? fmtDate(c.at) : ''}</div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table className="table compact">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Status</th>
+                  <th>Approved By</th>
+                </tr>
+              </thead>
+              <tbody>
+                {labels.clearanceLabels.map(([key, label]) => {
+                  const c = r.clearance[key] || { status: 'Pending' };
+                  return (
+                    <tr key={key}>
+                      <td className="small">{label}</td>
+                      <td>
+                        {c.status === 'Approved' ? (
+                          <CircleCheck size={18} className="green" />
+                        ) : isHR && r.status === 'In Progress' ? (
+                          <Button
+                            size="xs"
+                            onClick={() =>
+                              act(
+                                () =>
+                                  api.put(`/resignations/${r.id}/clearance`, {
+                                    key,
+                                    status: 'Approved',
+                                  }),
+                                `${label} cleared`,
+                              )
+                            }
+                          >
+                            Approve
+                          </Button>
+                        ) : (
+                          <Clock size={18} className="amber" />
+                        )}
+                      </td>
+                      <td className="small">
+                        {c.by || 'Pending'}
+                        <div className="xs muted">{c.at ? fmtDate(c.at) : ''}</div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Card>
         {/* Rehire flag, exit letters, settlement and exit interview summary */}
         <Card title="Rehire & Documentation">

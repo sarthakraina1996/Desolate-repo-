@@ -1,13 +1,16 @@
-import { Component, lazy, Suspense } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Component, lazy, Suspense, useRef, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './context.jsx';
 import Layout from './components/Layout.jsx';
 import { Loading } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
 import { OfflineBanner } from './components/InstallApp.jsx';
+import AppPicker from './components/AppPicker.jsx';
+import { appChosen, clearAppFlags, pickPending, wantsProjects } from './lib/apps.js';
 
 // Pages are split into their own chunks and loaded on first visit.
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const Approvals = lazy(() => import('./pages/Approvals.jsx'));
 const MySpace = lazy(() => import('./pages/MySpace.jsx'));
 const Hiring = lazy(() => import('./pages/Hiring.jsx'));
 const Screener = lazy(() => import('./pages/Screener.jsx'));
@@ -23,6 +26,7 @@ const SettingsPage = lazy(() => import('./pages/Settings.jsx'));
 const Print = lazy(() => import('./pages/Print.jsx'));
 const Documents = lazy(() => import('./pages/Documents.jsx'));
 const HolidayCalendar = lazy(() => import('./pages/HolidayCalendar.jsx'));
+const Training = lazy(() => import('./pages/Training.jsx'));
 
 // Redirects users whose role is not allowed back to their own home page.
 function Guard({ roles, children }) {
@@ -88,9 +92,33 @@ export default function App() {
 function AppRoutes() {
   const { user, meta } = useApp();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // Where this visit began: opening the home address lands on the app picker.
+  const startPath = useRef(pathname).current;
+  // Bumped when someone picks HRMS, so the picker gives way to the app.
+  const [, setPicked] = useState(0);
   // Wait for the sign-in check and the shared lookup data before rendering any page
   if (user === undefined || (user && !meta)) return <Loading text="Loading BrainADZ HRMS…" />;
   if (!user) return <Login />;
+  // With Projects connected, the app picker is the landing page: after signing in, when a visit
+  // starts at the home address, and at /apps. Links to a page go straight there. Any forced
+  // password change comes first.
+  const landing = !appChosen() && (pickPending() || ['/', '/my'].includes(startPath));
+  if (
+    meta.projectsUrl &&
+    !user.mustChangePassword &&
+    (wantsProjects() || landing || pathname === '/apps')
+  )
+    return (
+      <AppPicker
+        direct={wantsProjects()}
+        onHrms={() => {
+          clearAppFlags();
+          if (pathname === '/apps') navigate('/', { replace: true });
+          else setPicked((n) => n + 1);
+        }}
+      />
+    );
   const HR = ['admin', 'hr'];
   return (
     <Suspense fallback={<Loading />}>
@@ -112,6 +140,7 @@ function AppRoutes() {
                         user.role === 'employee' ? <Navigate to="/my" replace /> : <Dashboard />
                       }
                     />
+                    <Route path="/approvals" element={<Approvals />} />
                     <Route path="/my" element={<MySpace />} />
                     <Route
                       path="/hiring"
@@ -143,6 +172,7 @@ function AppRoutes() {
                       }
                     />
                     <Route path="/performance" element={<Performance />} />
+                    <Route path="/training" element={<Training />} />
                     <Route path="/attendance" element={<Attendance />} />
                     <Route path="/posh" element={<Posh />} />
                     <Route path="/resignation" element={<Resignation />} />

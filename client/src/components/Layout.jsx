@@ -1,6 +1,6 @@
 // The app shell: side menu (or floating menu), top bar with search, clock, notifications and
 // account menu, and the phone navigation.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu as MenuIcon,
@@ -10,16 +10,21 @@ import {
   LayoutGrid,
   CheckCheck,
   ChevronsLeft,
+  BellRing,
   Fingerprint,
   Smartphone,
+  FolderKanban,
+  Handshake,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
 import { api } from '../lib/api.js';
 import { ago } from '../lib/format.js';
-import { useClickOutside, useDebounced, useScrollEdges } from '../lib/hooks.js';
+import { useClickOutside, useScrollEdges } from '../lib/hooks.js';
+import { canOfferAlerts, showUnread, syncAlerts } from '../lib/alerts.js';
 import { Avatar, Button, Field, Input, Modal } from './ui.jsx';
 import {
   IconDashboard,
+  IconApprovals,
   IconMySpace,
   IconHiring,
   IconScreener,
@@ -29,12 +34,12 @@ import {
   IconHolidays,
   IconPayroll,
   IconPerformance,
+  IconTraining,
   IconAttendance,
   IconPosh,
   IconResignation,
   IconReports,
   IconSettings,
-  IconSearch,
   IconBell,
   IconProfile,
   IconChevronDown,
@@ -43,11 +48,15 @@ import {
 } from './icons.jsx';
 import WorkClock, { SignInPrompts, SignOutModal, LocationGuard } from './WorkClock.jsx';
 import FloatingNav from './FloatingNav.jsx';
+import GlobalSearch from './GlobalSearch.jsx';
+import { AlertsModal } from './Alerts.jsx';
 import { PasskeyModal, PasskeyPrompts } from './Passkey.jsx';
 import { BottomBar, MoreSheet } from './MobileNav.jsx';
 import { GetAppModal, InstallBanner } from './InstallApp.jsx';
 import { canOfferApp, useInstall } from '../lib/pwa.js';
 import { useWorkday } from '../lib/workday.js';
+import { useApprovals, useApprovalsSync } from '../lib/approvals.js';
+import { openProjects } from '../lib/apps.js';
 
 // BrainADZ HRMS wordmark; the small size drops the tagline.
 export function Logo({ size = '' }) {
@@ -65,7 +74,7 @@ export function Logo({ size = '' }) {
 // Brand colour of each vertical's name in its logo.
 const VSTYLE = { Live: '#E5243B', Marketing: '#E5243B', Exhibits: '#3C9A3A' };
 // A vertical's logo in the top bar; clicking shows only that vertical, clicking again shows all.
-export function VerticalLogo({ v, active, onClick }) {
+function VerticalLogo({ v, active, onClick }) {
   const Icon = VERTICAL_ICONS[v.short];
   return (
     <button
@@ -132,6 +141,7 @@ const NAV = [
     roles: ['admin', 'hr', 'manager'],
     end: true,
   },
+  { to: '/approvals', label: 'To Approve', icon: IconApprovals, roles: ['admin', 'hr', 'manager'] },
   { to: '/my', label: 'My Space', icon: IconMySpace, roles: ['employee', 'manager'] },
   { to: '/hiring', label: 'Hiring', icon: IconHiring, roles: ['admin', 'hr', 'manager'] },
   { to: '/screener', label: 'Resume Screener AI', icon: IconScreener, roles: ['admin', 'hr'] },
@@ -141,6 +151,7 @@ const NAV = [
   { to: '/calendar', label: 'Holiday Calendar', icon: IconHolidays },
   { to: '/payroll', label: 'Payroll', icon: IconPayroll, roles: ['admin', 'hr'] },
   { to: '/performance', label: 'Performance', icon: IconPerformance },
+  { to: '/training', label: 'Training', icon: IconTraining },
   { to: '/attendance', label: 'Attendance', icon: IconAttendance },
   { to: '/posh', label: 'POSH', icon: IconPosh },
   { to: '/resignation', label: 'Resignation', icon: IconResignation },
@@ -224,6 +235,12 @@ function Sidebar({ items, open, onClose, collapsed, onToggle, onFloat }) {
             >
               <n.icon size={22} />
               <span className="lbl">{n.label}</span>
+              {n.count > 0 && (
+                <span className="count">
+                  {n.count}
+                  <span className="sr-only"> waiting</span>
+                </span>
+              )}
             </NavLink>
           ))}
           {/* Hide this menu and use the draggable Br button instead. */}
@@ -264,86 +281,9 @@ function Sidebar({ items, open, onClose, collapsed, onToggle, onFloat }) {
   );
 }
 
-// Top-bar search across employees, jobs and policies, with arrow-key navigation.
-function GlobalSearch() {
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState(false);
-  const [results, setResults] = useState([]);
-  const [focus, setFocus] = useState(0);
-  const dq = useDebounced(q, 220);
-  const nav = useNavigate();
-  const ref = useClickOutside(useCallback(() => setOpen(false), []));
-  // Search once typing pauses (2+ characters); a reply to an older query is ignored.
-  useEffect(() => {
-    if (dq.trim().length < 2) return setResults([]);
-    let alive = true;
-    api
-      .get(`/search?q=${encodeURIComponent(dq.trim())}`)
-      .then((r) => alive && (setResults(r.results), setFocus(0)))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [dq]);
-  // Opens a result and clears the box.
-  const go = (r) => {
-    setOpen(false);
-    setQ('');
-    nav(r.link);
-  };
-  return (
-    <div className="search" ref={ref}>
-      <IconSearch size={19} />
-      <input
-        value={q}
-        placeholder="Search employees, jobs, policies…"
-        aria-label="Search"
-        onChange={(e) => {
-          setQ(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') setFocus((f) => Math.min(results.length - 1, f + 1));
-          if (e.key === 'ArrowUp') setFocus((f) => Math.max(0, f - 1));
-          if (e.key === 'Enter' && results[focus]) go(results[focus]);
-          if (e.key === 'Escape') setOpen(false);
-        }}
-      />
-      {/* Results list, from 2 characters */}
-      {open && q.trim().length >= 2 && (
-        <div className="dropdown" style={{ left: 0, right: 'auto', width: '100%', minWidth: 300 }}>
-          {results.length === 0 ? (
-            <div className="item muted">No matches</div>
-          ) : (
-            results.map((r, i) => (
-              <div
-                key={`${r.type}${r.id}`}
-                className={`item ${i === focus ? 'focus' : ''}`}
-                onMouseDown={() => go(r)}
-              >
-                {r.type === 'Employee' ? (
-                  <Avatar name={r.title} size={30} />
-                ) : (
-                  <span className="badge b-blue" style={{ minWidth: 70, justifyContent: 'center' }}>
-                    {r.type}
-                  </span>
-                )}
-                <div style={{ minWidth: 0 }}>
-                  <div className="b6 ellipsis">{r.title}</div>
-                  <div className="small muted ellipsis">{r.subtitle}</div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Notification bell and list; reloads every minute and whenever the page changes.
-function Notifications() {
+// Notification bell and list; reloads every minute, whenever the page changes, and when an alert
+// arrives on this device.
+function Notifications({ onAlerts }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState({ items: [], unread: 0 });
   const nav = useNavigate();
@@ -353,14 +293,21 @@ function Notifications() {
     () =>
       api
         .get('/notifications')
-        .then(setData)
+        .then((d) => {
+          setData(d);
+          showUnread(d.unread);
+        })
         .catch(() => {}),
     [],
   );
   useEffect(() => {
     load();
     const t = setInterval(load, 60000);
-    return () => clearInterval(t);
+    window.addEventListener('hrms:alert', load);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('hrms:alert', load);
+    };
   }, [load, loc.pathname]);
   // Marks it read, then follows its link.
   const click = async (n) => {
@@ -370,7 +317,7 @@ function Notifications() {
     if (n.link) nav(n.link);
   };
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="bell-wrap">
       {/* Bell with the unread count */}
       <button
         type="button"
@@ -385,7 +332,7 @@ function Notifications() {
       </button>
       {/* Dropdown: "Mark all read", then the list */}
       {open && (
-        <div className="dropdown" style={{ width: 360 }}>
+        <div className="dropdown notif-panel">
           <div className="head">
             Notifications{' '}
             {data.unread > 0 && (
@@ -426,6 +373,19 @@ function Notifications() {
               </div>
             ))}
           </div>
+          {onAlerts && (
+            <button
+              type="button"
+              className="notif-foot"
+              onClick={() => {
+                setOpen(false);
+                onAlerts();
+              }}
+            >
+              <BellRing size={15} />
+              Phone and email alerts
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -433,7 +393,7 @@ function Notifications() {
 }
 
 // Change-password dialog; when `forced` (temporary password) it can't be dismissed.
-export function ChangePassword({ onClose, forced }) {
+function ChangePassword({ onClose, forced }) {
   const { toast, loadMe } = useApp();
   const [f, setF] = useState({ current: '', next: '', confirm: '' });
   const [busy, setBusy] = useState(false);
@@ -504,19 +464,14 @@ export function ChangePassword({ onClose, forced }) {
   );
 }
 
-// Account chip and menu: My Space, profile, password, the app and sign-out.
-function UserMenu({ onGetApp }) {
-  const { user, logout } = useApp();
-  const workday = useWorkday();
+// Account chip and menu: My Space, profile, password, alerts, the app, switching to Projects and
+// sign-out. `has` says which optional entries apply; `onRun` runs one of the shell's actions.
+function UserMenu({ has, onRun }) {
+  const { user, meta } = useApp();
   const [open, setOpen] = useState(false);
-  const [pw, setPw] = useState(false);
-  const [passkey, setPasskey] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  // With the clock still running, ask about checking out before signing out.
-  const signOut = () => {
+  const run = (name) => () => {
     setOpen(false);
-    if (workday?.workday?.openSince) setLeaving(true);
-    else logout();
+    onRun(name);
   };
   const nav = useNavigate();
   const ref = useClickOutside(useCallback(() => setOpen(false), []));
@@ -571,57 +526,59 @@ function UserMenu({ onGetApp }) {
               My profile
             </div>
           )}
-          <div
-            className="item"
-            onClick={() => {
-              setOpen(false);
-              setPw(true);
-            }}
-          >
+          <div className="item" onClick={run('password')}>
             <KeyRound size={16} />
             Change password
           </div>
           {user.employeeId && (
-            <div
-              className="item"
-              onClick={() => {
-                setOpen(false);
-                setPasskey(true);
-              }}
-            >
+            <div className="item" onClick={run('passkey')}>
               <Fingerprint size={16} />
               Fingerprint check-in
             </div>
           )}
-          {onGetApp && (
-            <div
-              className="item"
-              onClick={() => {
-                setOpen(false);
-                onGetApp();
-              }}
-            >
+          {has.alerts && (
+            <div className="item" onClick={run('alerts')}>
+              <BellRing size={16} />
+              Alerts
+            </div>
+          )}
+          {has.app && (
+            <div className="item" onClick={run('getapp')}>
               <Smartphone size={16} />
               Get the mobile app
             </div>
           )}
-          <div className="item" style={{ color: 'var(--red)' }} onClick={signOut}>
+          {has.projects && (
+            <div className="item" onClick={run('projects')}>
+              <FolderKanban size={16} />
+              Open BrainADZ Projects
+            </div>
+          )}
+          {meta.crmUrl && (
+            <div
+              className="item"
+              onClick={() => {
+                setOpen(false);
+                window.location.assign(meta.crmUrl);
+              }}
+            >
+              <Handshake size={16} />
+              Open BrainADZ CRM
+            </div>
+          )}
+          <div className="item" style={{ color: 'var(--red-ink)' }} onClick={run('signout')}>
             <LogOut size={16} />
             Sign out
           </div>
         </div>
       )}
-      {/* Change password and the check-out-before-sign-out dialog */}
-      {pw && <ChangePassword onClose={() => setPw(false)} />}
-      {passkey && <PasskeyModal onClose={() => setPasskey(false)} />}
-      {leaving && <SignOutModal onClose={() => setLeaving(false)} />}
     </div>
   );
 }
 
 // The shell around every signed-in page.
 export default function Layout({ children }) {
-  const { user, meta, vertical, setVertical } = useApp();
+  const { user, meta, vertical, setVertical, logout, toast } = useApp();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   // Collapses or expands the sidebar and remembers the choice.
@@ -673,14 +630,51 @@ export default function Layout({ children }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [floating]); // eslint-disable-line react-hooks/exhaustive-deps
   // Modules this role can open, and the verticals offered as top-bar filters (not Corporate).
-  const items = NAV.filter((n) => !n.roles || n.roles.includes(user.role));
+  // "To Approve" carries its count, and shows for anyone who has something waiting.
+  useApprovalsSync();
+  const waiting = useApprovals()?.length || 0;
+  const items = NAV.filter(
+    (n) => !n.roles || n.roles.includes(user.role) || (n.to === '/approvals' && waiting > 0),
+  ).map((n) => (n.to === '/approvals' ? { ...n, count: waiting } : n));
   const verticals = (meta?.verticals || []).filter((v) => v.short !== 'Corporate');
   // Phones: bottom tabs with "More" for everything else, and the app install offer.
   const [more, setMore] = useState(false);
-  const [getApp, setGetApp] = useState(false);
   const app = useInstall();
-  // Offered only where the app can be installed and isn't already.
-  const offerApp = canOfferApp() && !app.installed ? () => setGetApp(true) : null;
+  // Which optional actions apply here: the app is offered only where it can still be installed.
+  const has = useMemo(
+    () => ({
+      employee: Boolean(user.employeeId),
+      alerts: canOfferAlerts(),
+      app: canOfferApp() && !app.installed,
+      projects: Boolean(meta?.projectsUrl),
+    }),
+    [user.employeeId, app.installed, meta?.projectsUrl],
+  );
+  // The shell's own actions, shared by the account menu, search, bell and phone sheet: most open a
+  // dialog. With the clock still running, signing out first asks about checking out.
+  const [dialog, setDialog] = useState(null); // 'password' | 'passkey' | 'alerts' | 'getapp' | 'leaving'
+  const closeDialog = () => setDialog(null);
+  const workday = useWorkday();
+  const run = (name) => {
+    if (name === 'projects') openProjects().catch((e) => toast(e.message, 'error'));
+    else if (name !== 'signout') setDialog(name);
+    else if (workday?.workday?.openSince) setDialog('leaving');
+    else logout();
+  };
+  // Alerts: link this browser to whoever signed in, and follow an alert tapped while HRMS is open.
+  const nav = useNavigate();
+  useEffect(() => {
+    syncAlerts(user.id).catch(() => {});
+  }, [user.id]);
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return undefined;
+    const onMessage = ({ data }) => {
+      if (data?.type === 'hrms:alert') window.dispatchEvent(new Event('hrms:alert'));
+      if (data?.type === 'hrms:open' && /^\/(?!\/)/.test(data.link || '')) nav(data.link);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [nav]);
   return (
     <div className={`app ${floating ? 'nav-floating' : ''}`}>
       {/* Side menu (hidden in floating mode) and the floating Br button */}
@@ -719,22 +713,26 @@ export default function Layout({ children }) {
           )}
           <div className="spacer" />
           {/* Search, work clock, notifications and account */}
-          <GlobalSearch />
+          <GlobalSearch items={items} has={has} onRun={run} />
           <WorkClock />
-          <Notifications />
-          <UserMenu onGetApp={offerApp} />
+          <Notifications onAlerts={has.alerts ? () => run('alerts') : null} />
+          <UserMenu has={has} onRun={run} />
         </header>
         {/* Page content, under the one-time install banner on phones */}
         <main className="content">
-          <InstallBanner onHow={() => setGetApp(true)} />
+          <InstallBanner onHow={() => run('getapp')} />
           {children}
         </main>
       </div>
       {/* Phone tab bar and its More sheet */}
       <BottomBar items={items} moreOpen={more} onMore={() => setMore(true)} />
-      {more && <MoreSheet items={items} onClose={() => setMore(false)} onGetApp={offerApp} />}
-      {/* App-wide dialogs: get the app, forced password change, sign-in and location prompts */}
-      {getApp && <GetAppModal onClose={() => setGetApp(false)} />}
+      {more && <MoreSheet items={items} onClose={() => setMore(false)} has={has} onRun={run} />}
+      {/* App-wide dialogs, then the forced password change, sign-in and location prompts */}
+      {dialog === 'password' && <ChangePassword onClose={closeDialog} />}
+      {dialog === 'passkey' && <PasskeyModal onClose={closeDialog} />}
+      {dialog === 'alerts' && <AlertsModal onClose={closeDialog} />}
+      {dialog === 'getapp' && <GetAppModal onClose={closeDialog} />}
+      {dialog === 'leaving' && <SignOutModal onClose={closeDialog} />}
       {user.mustChangePassword && <ChangePassword forced onClose={() => {}} />}
       <SignInPrompts />
       <LocationGuard />

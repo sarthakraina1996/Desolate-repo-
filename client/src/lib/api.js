@@ -34,6 +34,8 @@ export async function api(path, { method = 'GET', body, form } = {}) {
     err.data = data;
     throw err;
   }
+  // Lets shared counts (what is waiting for approval) catch up after any change.
+  if (method !== 'GET') window.dispatchEvent(new Event('hrms:saved'));
   return data;
 }
 // Shorthands: api.get('/x'), api.post('/x', body), api.upload('/x', formData).

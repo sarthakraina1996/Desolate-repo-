@@ -296,7 +296,7 @@ export default function leaveRoutes(r, { db }) {
         db,
         mgr ? [mgr] : hrUserIds(db),
         `${name} applied for ${v.days} day(s) of ${v.type.name} (${when})`,
-        '/leave?tab=manage',
+        '/approvals',
       );
     } else {
       notifyUsers(

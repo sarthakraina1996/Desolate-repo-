@@ -10,6 +10,8 @@ import {
 import { useLocation } from 'react-router-dom';
 import { api } from './lib/api.js';
 import { setTimeZone } from './lib/format.js';
+import { canOfferAlerts, showUnread, turnOffAlerts } from './lib/alerts.js';
+import { clearApprovals } from './lib/approvals.js';
 import { clearWorkday } from './lib/workday.js';
 import Toasts from './components/Toasts.jsx';
 import { moduleFor } from './components/icons.jsx';
@@ -99,12 +101,22 @@ export function AppProvider({ children }) {
 
   // pause: stop the work clock; the next sign-in asks the reason for the gap.
   const logout = useCallback(async ({ pause = false } = {}) => {
+    // Alerts stop here until this person signs in again; never hold up the sign-out for it.
+    if (canOfferAlerts())
+      await Promise.race([
+        turnOffAlerts({ keep: true }).catch(() => {}),
+        new Promise((resolve) => {
+          setTimeout(resolve, 3000);
+        }),
+      ]);
+    showUnread(0);
     try {
       await api.post('/auth/logout', { pause });
     } catch {
       /* ignore */
     }
     clearWorkday();
+    clearApprovals();
     setUser(null);
     setMeta(null);
   }, []);

@@ -522,7 +522,7 @@ export default function attendanceRoutes(r, { db }) {
       db,
       approverUserIds(db, s.employee_id),
       `${req.user.name} explained short hours on ${dayLabel(s.date)} (${fmtMinutes(s.worked_minutes)} of ${fmtMinutes(s.required_minutes)})`,
-      '/attendance?tab=short',
+      '/approvals',
     );
     res.json({ ok: true });
   });

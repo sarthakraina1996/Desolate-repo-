@@ -555,7 +555,7 @@ export default function payrollRoutes(r, { db }) {
         db,
         db.all("SELECT id FROM users WHERE role IN ('admin','hr') AND active = 1").map((u) => u.id),
         `${req.user.name} submitted a reimbursement claim`,
-        `/payroll?month=${month}`,
+        '/approvals',
       );
     res.json({ id: aid });
   });
@@ -569,13 +569,14 @@ export default function payrollRoutes(r, { db }) {
       required: true,
       name: 'Status',
     });
+    const note = str(req.body.note, { max: 300 });
     db.update('payroll_adjustments', a.id, { status });
     const uid = db.value('SELECT id FROM users WHERE employee_id = ?', a.employee_id);
     if (status !== 'Pending')
       notifyUsers(
         db,
         [uid],
-        `Your ${a.kind.toLowerCase()} of ₹${a.amount.toLocaleString('en-IN')} was ${status.toLowerCase()}`,
+        `Your ${a.kind.toLowerCase()} of ₹${a.amount.toLocaleString('en-IN')} was ${status.toLowerCase()}${note ? `: ${note}` : ''}`,
         '/my?tab=payslips',
       );
     res.json({ ok: true });
