@@ -369,7 +369,7 @@ export function range() {
       m.receipt.mesh.scale.y = Math.max(0.001, paper);
       if (paper < 0.01 && !paperTo) m.receipt.mesh.visible = false;
     }
-    roll += Math.min(dt, 0.05);
+    roll += dt;
     if (roll > 2.8 || near || openTo > 0.05) lookDown = false;
     peek = lerp(peek, lookDown ? 1 : 0, damp(dt, 4));
     const fade = clamp(1 - Math.max(zoom * 2, open * 5, peek * 6));

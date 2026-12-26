@@ -231,10 +231,9 @@ function screws(pts, z, r = 0.0042, m = M.steel) {
   g.add(join(pts.map(([x, y]) => [new T.CircleGeometry(r * 0.46, 6), x, y, z + 0.00125]), M.hollow, false));
   return g;
 }
-/* Swivel wheel with a foot brake. Its top is at y = 0 and it stands CASTOR lower. The wheel trails towards +z,
-   where the pedal is. stem: fixed with one bolt into a tube, in place of the square plate. */
+/* Swivel wheel with a foot brake. Its top is at y = 0 and it stands CASTOR lower. The wheel trails towards +z, where the pedal is. */
 const CASTOR = 0.068;
-function castor(stem) {
+function castor() {
   const g = new T.Group();
   const turn = add(g, new T.Group()); // everything below the plate
   const [az, ay] = [0.018, -0.043]; // the axle
@@ -244,9 +243,7 @@ function castor(stem) {
   const cap = solid(rr(0.0312, 0.038, 0.004, 4), 0.0024, { b: 0.0006 });
   const list = [[cheek, 0.0145], [cheek, -0.0145], [cap, 0, -0.0127, 0.002, -Math.PI / 2], [hex, 0.0176, ay, az], [hex, -0.0176, ay, az]];
   turn.add(join(list, M.steel));
-  const top = stem ? [[solid(ring(0.0055, 24), 0.014, { b: 0.0005 }), 0, 0.001, 0, -Math.PI / 2], [solid(ring(0.0115, 6), 0.006, { b: 0.0008 }), 0, 0.0004, 0, -Math.PI / 2]]
-    : [[solid(rr(0.058, 0.058, 0.007, 4), 0.0026, { b: 0.0006 }), 0, -0.0013, 0, -Math.PI / 2]];
-  g.add(join(top, M.steel));
+  g.add(join([[solid(rr(0.058, 0.058, 0.007, 4), 0.0026, { b: 0.0006 }), 0, -0.0013, 0, -Math.PI / 2]], M.steel));
   g.add(lathe([[0, -0.0116], [0.0185, -0.0116], [0.0214, -0.009], [0.0216, -0.0048], [0.0206, -0.0026], [0, -0.0025]], M.silver));
   const wheel = add(turn, new T.Group(), 0, ay, az);
   const tyre = add(wheel, lathe([[0.0162, -0.0096], [0.0224, -0.0105], [0.0243, -0.0088], [0.025, -0.0045], [0.025, 0.0045], [0.0243, 0.0088], [0.0224, 0.0105], [0.0162, 0.0096]], M.rubber, 56));
@@ -740,7 +737,7 @@ B.floor = ({ inch = 43, touch = true, finish = 'silver', map }) => {
   return { root, parts, screen: s.screen, height: h + lift + 0.01, aspect: 'p', base: { sole, x: bw / 2 - 0.045, z: [-0.134, 0.134], under: 0.003, top: 0.01 } };
 };
 
-B.aframe = ({ inch = 43, finish = 'black', wheels, map }) => {
+B.aframe = ({ inch = 43, finish = 'black', map }) => {
   const [sw, sh] = screenSize(inch);
   const root = new T.Group();
   const parts = [];
@@ -758,7 +755,7 @@ B.aframe = ({ inch = 43, finish = 'black', wheels, map }) => {
   const gh = sh + 0.02 + ph; // one sheet of glass covers the picture and the panel
   const tilt = 0.15;
   const lean = 0.3;
-  const foot = wheels ? CASTOR + 0.005 : 0.006;
+  const foot = 0.006;
   const head = add(root, new T.Group(), 0, foot, 0.12);
   add(head, plate(w, H, D, R, tube, [iw, H - rim * 2], 0.0022), 0, H / 2, 0);
   const gTop = H - rim;
@@ -782,17 +779,12 @@ B.aframe = ({ inch = 43, finish = 'black', wheels, map }) => {
   const t2 = 0.0165;
   add(leg, plate(lw, L + 0.024, 0.017, white ? 0.026 : 0.006, tube, [lw - t2 * 2, L + 0.024 - t2 * 2], 0.0018), 0, -L / 2 + 0.012, 0);
   add(leg, rbox(lw - t2 * 2 + 0.002, t2, 0.0155, tube, 0.0014), 0, -L * 0.44, 0);
-  const castors = [];
   for (const x of [-1, 1]) {
     // hinge: folded bracket on the cover, pin through the tube
     add(head, plate(0.044, 0.07, 0.003, 0.004, M.steel), x * (lw / 2 - 0.012), Lp + 0.004, zb + 0.0005);
     for (const e of [-1, 1]) add(head, plate(0.024, 0.032, 0.0024, 0.006, M.steel), x * (lw / 2 - t2 / 2) + e * 0.0104, Lp, zp + 0.002).rotation.y = Math.PI / 2;
     const pin = add(head, cyl(0.0048, 0.03, M.silver, 20), x * (lw / 2 - t2 / 2), Lp, zp);
     pin.rotation.z = Math.PI / 2;
-    if (wheels) {
-      castors.push([add(head, castor(true), x * (w / 2 - Math.max(R, 0.02) - 0.014), -0.005, 0), 0], [add(leg, castor(true), x * (lw / 2 - 0.055), -L - 0.005, 0), 1]);
-      continue;
-    }
     // rubber feet
     add(head, box(0.04, 0.007, D * 0.8, M.rubber), x * (w / 2 - Math.max(R, 0.02) - 0.022), -0.0026, 0);
     add(leg, rbox(0.04, 0.007, 0.02, M.rubber, 0.002), x * (lw / 2 - 0.05), -L - 0.0025, 0);
@@ -807,9 +799,8 @@ B.aframe = ({ inch = 43, finish = 'black', wheels, map }) => {
     return { b, a, c };
   });
   const hold = 0.2; // how far below the hinge the stays are fixed
-  castors.forEach(([c], i) => (c.turn.rotation.y = PUSH + turnOf[i]));
   const flat = Math.max(foot, L - Lp + foot); // folded, it stands on whichever foot is lower
-  const model = { root, parts, screen: s.screen, height: H * Math.cos(tilt) + (wheels ? foot : 0), aspect: 'p', movers: [head, leg], castors: castors.map(([c]) => c) };
+  const model = { root, parts, screen: s.screen, height: H * Math.cos(tilt), aspect: 'p', movers: [head, leg] };
   // k: 0 standing, 1 folded flat to carry
   model.fold = (k) => {
     head.rotation.x = -tilt * (1 - k);
@@ -817,8 +808,6 @@ B.aframe = ({ inch = 43, finish = 'black', wheels, map }) => {
     head.position.z = 0.12 * (1 - k);
     const th = (lean + tilt) * (1 - k);
     leg.rotation.x = th;
-    // the wheels stay upright whatever the frame does
-    for (const [c, onLeg] of castors) c.rotation.x = tilt * (1 - k) - (onLeg ? th : 0);
     const p0 = [Lp - hold * 0.72, zb - 0.002];
     const p1 = [Lp - Math.cos(th) * hold, zp - Math.sin(th) * hold];
     const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
@@ -1487,9 +1476,8 @@ function onWheels(m, k) {
 }
 export function build(id, opts) {
   const wheels = opts.mount === 'wheels';
-  const m = B[id](wheels ? { ...opts, mount: 'floor', wheels } : opts);
-  const set = wheels && m.base ? onWheels(m, opts.inch >= 55 && id === 'floor' ? 1.18 : 1) : null;
-  if (wheels) m.parts.push({ key: 'wheels', name: 'Wheels with brakes', note: 'Four swivel wheels, so one person can move it. Press the pedals down and it stays where it is.', obj: set || m.castors[0], dir: [0, 0, 0] });
+  const m = B[id](wheels ? { ...opts, mount: 'floor' } : opts);
+  if (wheels) m.parts.push({ key: 'wheels', name: 'Wheels with brakes', note: 'Four swivel wheels, so one person can move it. Press the pedals down and it stays where it is.', obj: onWheels(m, opts.inch >= 55 && id === 'floor' ? 1.18 : 1), dir: [0, 0, 0] });
   if (REMOTE[id] && !opts.touch) {
     const [x, y, z, k] = REMOTE[id](m, opts);
     const r = add(m.root, remoteControl(k), x, y, z);
