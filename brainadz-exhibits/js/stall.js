@@ -1481,8 +1481,8 @@ let plyMat;
 const ply = () => (plyMat ??= new T.MeshStandardMaterial({ map: textures().ply, roughness: 0.8, side: T.DoubleSide }));
 const pass = [new T.Plane(), new T.Plane()];
 /* sweep: world plane; the finished stall shows on its positive side, the drawing or bare ply on the other.
-   behind: an optional scene for the surroundings */
-export function renderLooks(stage, { plane, other = 'draw', behind, floor = true, outline = 0 }) {
+   behind: an optional scene for the surroundings; alone: draw nothing else */
+export function renderLooks(stage, { plane, other = 'draw', behind, floor = true, outline = 0, alone = false }) {
   const r = stage.renderer;
   const c = stage.camera;
   r.autoClear = false;
@@ -1508,6 +1508,11 @@ export function renderLooks(stage, { plane, other = 'draw', behind, floor = true
     r.clippingPlanes = [pass[0]];
     c.layers.enableAll();
     r.render(behind, c);
+    if (alone) {
+      c.layers.set(0);
+      r.shadowMap.autoUpdate = true;
+      return;
+    }
   }
   r.clippingPlanes = [pass[1]];
   c.layers.set(0);

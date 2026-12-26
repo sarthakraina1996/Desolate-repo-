@@ -5,14 +5,14 @@ import { buildStall, renderLooks, lineUniforms } from './stall.js';
 import { plot, hall } from './scenery.js';
 import { truck } from './truck.js';
 import { router } from './router.js';
+import { TOTAL, toScroll, toStory, SCREENS, follower } from './pace.js';
 import { live, onLive } from './live.js';
 import { CAM, PIC } from './hero.js';
 import { $, el } from './ui.js';
 
 const ease = (x) => ((x = clamp(x)), 1 - Math.pow(1 - x, 3));
-// start and end of every step, in screen heights of scrolling
+// start and end of every step; how much scrolling that is, pace.js decides
 export const STEPS = { brief: [1.25, 2.2], plan: [2.2, 3.2], design: [3.2, 4.5], cost: [4.5, 5.6], cut: [5.6, 6.8], trial: [6.8, 8.1], move: [8.1, 9.3], install: [9.3, 10.9], show: [10.9, 12], after: [12, 13.2] };
-export const TOTAL = 13.2;
 
 // where each part goes when the stall is taken apart
 const APART = { deck: [0, -0.2, 0], strip: [0, -0.2, 0], frame: [0, 0.3, -3.4], walls: [0, 0.2, -1.5], room: [-3, 0.15, 0.2], ring: [0, 2.3, 0], halo: [0, 2.3, 0], posts: [2, 0.1, 1.2], tower: [-2.4, 0.1, 1.4], screen: [0, 0.8, 0.8], print: [0.5, 0.6, 0.3], letters: [0, 2.5, 1.9], counter: [0.4, 0, 2.6], lounge: [-0.4, 0.45, 1], plinths: [2.7, 0, 0.2], plants: [0.2, 0, 2.6], spots: [0, 3.5, 0], glow: [0, 0, 0] };
@@ -26,6 +26,10 @@ export function story(H) {
   const cv = $('c-story');
   const st = new Stage(cv, { fov: 26, floor: 0.26, dpr: 1.6 });
   st.shadowBox(9.5);
+  // the shadow is soft anyway: a small one is four times quicker while the parts move
+  st.key.shadow.mapSize.set(512, 512);
+  st.key.shadow.radius = 7;
+  st.key.shadow.blurSamples = 12;
   st.key.position.set(-6, 12, 9);
   st.key.shadow.camera.far = 40;
   st.key.shadow.camera.updateProjectionMatrix();
@@ -72,7 +76,9 @@ export function story(H) {
   /* ---- captions and the list of steps ---- */
   const caps = [...$('caps').children];
   const keys = caps.map((d) => d.dataset.step);
-  const scrollToP = (p) => scrollTo({ top: sec.offsetTop + p * innerHeight, behavior: calm ? 'auto' : 'smooth' });
+  // one screen of scrolling, taken from the section: on a phone the window's own height changes while you scroll
+  const screen = () => sec.offsetHeight / (SCREENS + 1);
+  const scrollToP = (p) => scrollTo({ top: sec.offsetTop + toScroll(p) * screen(), behavior: calm ? 'auto' : 'smooth' });
   const mid = (k) => STEPS[k][0] + (STEPS[k][1] - STEPS[k][0]) * 0.62;
   const ticks = caps.map((d) => {
     const b = el('button', { type: 'button', textContent: d.dataset.name, onclick: () => scrollToP(mid(d.dataset.step)) });
@@ -291,6 +297,7 @@ export function story(H) {
         a.group.position.y += Math.sin(t * Math.PI) * 1.6;
         a.group.scale.setScalar(Math.max(0.02, 1 - t * 0.93));
       }
+      S.root.visible = parts.some((a) => a.group.visible);
     } else if (p < show[0]) {
       look = null;
       const u = (p - install[0] - 0.02) / (install[1] - install[0] - 0.18);
@@ -311,16 +318,20 @@ export function story(H) {
 
     // surroundings
     P.fade(smooth((p - 1.15) / 0.35) * (1 - smooth((p - 3.05) / 0.3)));
-    R.fade(smooth((p - 5.5) / 0.25) * (1 - smooth((p - 6.84) / 0.2)));
+    const near = smooth((p - 5.5) / 0.25) * (1 - smooth((p - 6.84) / 0.2));
+    if (near) R.get();
+    R.fade(near * smooth(R.shown));
     if (R.visible) {
       const u = (p - cut[0]) / (cut[1] - cut[0]);
       R.cut(clamp((u - 0.2) / 0.5), smooth((u - 0.74) / 0.2));
     }
-    K.fade(smooth((p - 8.1) / 0.25) * (1 - smooth((p - 9.25) / 0.15)));
+    const here = smooth((p - 8.1) / 0.25) * (1 - smooth((p - 9.25) / 0.15));
+    if (here) K.get();
+    K.fade(here * smooth(K.shown));
     if (K.visible) {
       const u = (p - move[0]) / (move[1] - move[0]);
       K.load(clamp((u - 0.12) / 0.36), smooth((u - 0.5) / 0.15));
-      K.drive(Math.pow(clamp((u - 0.75) / 0.25), 1.8) * 26);
+      K.drive(Math.pow(clamp((u - 0.75) / 0.25), 1.8) * 18);
     }
     N.fade(smooth((p - 9.25) / 0.35));
 
@@ -406,11 +417,13 @@ export function story(H) {
 
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
   const turn = { v: 0, to: 0 };
-  let p = 0;
-  let speed = 0;
   let clock = 0;
-  const read = () => clamp(-sec.getBoundingClientRect().top / innerHeight, 0, TOTAL);
-  p = read();
+  const read = () => {
+    const r = sec.getBoundingClientRect();
+    return toStory((-r.top / r.height) * (SCREENS + 1));
+  };
+  let p = read();
+  const walk = follower(p);
   let warm = 0;
   st.frame = (dt, t) => {
     const target = read();
@@ -419,37 +432,89 @@ export function story(H) {
       return false;
     }
     warm++;
-    if (calm || Math.abs(p - target) > 3) p = target;
-    else {
-      // critically damped spring: starts and stops gently
-      const w = 10;
-      const e = Math.exp(-w * dt);
-      const d = p - target;
-      const v = (speed + w * d) * dt;
-      p = target + (d + v) * e;
-      speed = (speed - w * v) * e;
-      if (Math.abs(p - target) < 0.0004 && Math.abs(speed) < 0.001) (p = target), (speed = 0);
-    }
+    if (calm || Math.abs(p - target) > 3) walk.jump((p = target));
+    else p = walk.step(target, dt);
+    for (const g of [R, K]) if (g.ready && g.shown < 1) g.shown = calm ? 1 : Math.min(1, g.shown + dt / 0.4);
     page(p);
-    pose(warm < 3 ? 4.4 : p); // the first frames prepare every material
+    pose(warm === 1 ? 7.45 : warm < 3 ? 4.4 : p); // the first frames prepare every material
     aim(p, dt);
     labels(p);
     clock += dt;
-    const moving = !calm && clock > 0.09 && p > 3.6 && look !== 'draw';
+    const moving = !calm && clock > 0.09 && p > 3.6 && look !== 'draw' && S.root.visible && S.part('screen').group.visible;
     if (moving) (clock = 0), S.paint(t);
     // nothing moved: keep the last picture
     const c = st.camera.position;
-    const now = [p, c.x, c.y, c.z].map((v) => v.toFixed(4)).join();
-    const same = now === sig && !moving && warm > 6;
+    const now = [p, c.x, c.y, c.z, R.shown, K.shown].map((v) => v.toFixed(4)).join();
+    still = now === sig ? still + 1 : 0; // the shadow on the floor comes one picture late
+    const same = still > 1 && !moving && warm > 6;
     sig = now;
     return !same;
   };
   let sig = '';
-  onLive(() => (sig = ''));
+  let still = 0;
+  onLive(() => ((sig = ''), (lay = null)));
   R.onready = K.onready = () => (sig = '');
   st.onresize = () => (measure(), tags.forEach((t) => (t.w = 0)));
   measure();
-  st.render = () => renderLooks(st, { plane, other: look, behind: around });
+  // with the stall out of sight only the surroundings are drawn, once its shadow has gone
+  let away = 0;
+  let lay = null;
+  let rest = 0;
+  st.render = () => {
+    st.floor.visible = S.root.visible;
+    away = S.root.visible ? 0 : away + 1;
+    // the stall's soft shadow is worked out again only while its parts move
+    const spots = S.root.visible ? S.parts.map(({ group: g }) => (g.visible ? [g.position.x, g.position.y, g.position.z, g.scale.x].map((v) => v.toFixed(3)).join() : '')).join('|') : '';
+    rest = spots === lay ? rest + 1 : 0;
+    lay = spots;
+    st.steady = rest > 1;
+    renderLooks(st, { plane, other: look, behind: around, alone: away > 3 });
+  };
+
+  /* ---- the machine and the truck are made ready long before they are needed: nothing stutters when they appear ---- */
+  const pause = () => new Promise((r) => setTimeout(r, 30));
+  const high = new T.Plane(new T.Vector3(0, 1, 0), 1e4);
+  const prepare = async (g) => {
+    const r = st.renderer;
+    const meshes = [];
+    g.traverse((o) => o.material && meshes.push(o));
+    if (r.extensions.has('KHR_parallel_shader_compile')) await Promise.race([r.compileAsync(g, st.camera, around), new Promise((f) => setTimeout(f, 5000))]).catch(() => {});
+    // pictures, one at a time
+    const pics = new Set();
+    g.traverse((o) => o.material && [o.material].flat().forEach((m) => [m.map, m.alphaMap, m.lightMap, ...(m.userData.pics || [])].forEach((t) => t && pics.add(t))));
+    const sent = new Map();
+    const send = async () => {
+      for (const t of pics) if (t.version && sent.get(t) !== t.version) sent.set(t, t.version), r.initTexture(t), await pause();
+    };
+    for (let i = 0; i < 60 && [...pics].some((t) => !t.version); i++) await send(), await pause();
+    await send();
+    // shapes: a few at a time, drawn once into a single pixel
+    while (meshes.length) {
+      const few = new Set(meshes.splice(0, 6));
+      const was = [];
+      const show = (o, v) => (was.push([o, o.visible]), (o.visible = v));
+      around.children.forEach((o) => show(o, o === g || !!o.isLight));
+      g.traverse((o) => o !== g && show(o, !o.material || few.has(o)));
+      r.setScissorTest(true), r.setScissor(0, 0, 1, 1);
+      r.clippingPlanes = [high];
+      r.shadowMap.autoUpdate = false;
+      st.camera.layers.enableAll();
+      r.render(around, st.camera);
+      // once more as it is after fading in: solid, no longer see-through
+      const firm = [...few].flatMap((o) => o.material).filter((m) => m.transparent && m.userData.t === false);
+      firm.forEach((m) => (m.transparent = false));
+      r.render(around, st.camera);
+      firm.forEach((m) => (m.transparent = true));
+      st.camera.layers.set(0);
+      r.shadowMap.autoUpdate = true;
+      r.setScissorTest(false);
+      was.forEach(([o, v]) => (o.visible = v));
+      if (st.visible && p > 0.44) st.render();
+      await pause();
+    }
+    sig = '';
+  };
+  for (const g of [R, K]) (g.shown = 0), (g.onbuilt = () => prepare(g).catch(console.warn).then(() => ((g.ready = true), (sig = ''), g === K && prepare(N).catch(console.warn))));
 
   // look round the stall by dragging
   let drag = null;

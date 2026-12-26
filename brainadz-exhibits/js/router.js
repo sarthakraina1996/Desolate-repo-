@@ -126,6 +126,7 @@ export function router() {
   const tile = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping };
   const light = (n) => pic(n, { channel: 1, anisotropy: 4 });
   let last = null;
+  let told = -1;
 
   // the bridge moves along the bed, the head across it, the cutter up and down
   const bridge = new T.Group();
@@ -161,15 +162,36 @@ export function router() {
   };
   const shades = [shade('shade-bridge'), shade('shade-head')];
 
-  // the plywood: a drawn face, real edges
-  const face = canvas(CW, CH);
-  const map = Object.assign(new T.CanvasTexture(face), { colorSpace: T.SRGBColorSpace, anisotropy: 8 });
+  // the plywood: two pictures, uncut and with the whole cut; the order says when the cutter gets to each spot,
+  // so the groove follows the cutter without painting the board anew on every frame
   const wood = new Image();
-  wood.onload = () => ((last = null), g.onready?.());
+  const plain = new T.Texture(wood);
+  const face = canvas(CW, CH);
+  const map = new T.CanvasTexture(face);
+  for (const t of [plain, map]) Object.assign(t, { colorSpace: T.SRGBColorSpace, anisotropy: 8 });
+  const [OW, OH] = small ? [640, 320] : [1024, 512];
+  const order = new T.DataTexture(new Float32Array(OW * OH).fill(1e6), OW, OH, T.RedFormat, T.FloatType);
+  const reached = { value: 0 };
+  wood.onload = () => ((plain.needsUpdate = true), (painted = false), (last = null), g.onready?.());
   wood.src = 'img/cnc/ply.webp';
+  let painted = false;
+  const board = (p) => {
+    const m = lit({ map, roughness: 0.62, ...p });
+    const before = m.onBeforeCompile;
+    m.onBeforeCompile = (s) => {
+      before(s);
+      Object.assign(s.uniforms, { plain: { value: plain }, order: { value: order }, reached });
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D plain;\nuniform highp sampler2D order;\nuniform highp float reached;').replace('#include <map_fragment>', `
+        highp float turn = texture2D(order, vMapUv).r;
+        diffuseColor *= mix(texture2D(plain, vMapUv), texture2D(map, vMapUv), smoothstep(turn - 0.004, turn, reached));`);
+    };
+    m.customProgramCacheKey = () => 'cnc-board';
+    m.userData.pics = [plain, order];
+    return m;
+  };
   const edge = pic('edge', tile);
   const over = light('board');
-  const top = lit({ map, roughness: 0.62, lightMap: over });
+  const top = board({ lightMap: over });
   const side = lit({ map: edge, roughness: 0.8 });
   // flat pieces get their picture from where they lie on the sheet
   const cut = (shapes, bevel) => {
@@ -203,7 +225,7 @@ export function router() {
   const letters = new T.Group();
   g.add(letters);
   const paint = lit({ shine: 0.45, roughness: 0.42, transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  const bare = new T.Mesh(new T.BufferGeometry(), [lit({ map, roughness: 0.62 }), side]);
+  const bare = new T.Mesh(new T.BufferGeometry(), [board(), side]);
   const coat = new T.Mesh(bare.geometry, [paint, paint]);
   letters.add(bare, coat);
   const blur = canvas(512, 256);
@@ -222,10 +244,13 @@ export function router() {
   const black = lit({ color: '#1b1c1f', roughness: 0.5 });
   const hoses = [new Hose(0.049, grey), new Hose(0.064, grey, 220)];
   let chains = null;
-  const build = ({ parts, bytes }) => {
+  const build = async ({ parts, bytes }) => {
+    // in short steps, so that scrolling goes on meanwhile
+    const pause = () => new Promise((r) => setTimeout(r, 16));
     const raw = Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0)).buffer;
     const put = { base: g, bridge, head, tool };
     for (const [name, group] of Object.entries(put)) {
+      await pause();
       const N = parts[name];
       const lightMap = light(name);
       for (const [kind, e] of Object.entries(N.parts)) {
@@ -255,7 +280,7 @@ export function router() {
         else if (kind === 'decal') mat = lit({ map: (sheet ??= pic('decal')), roughness: 0.4, lightMap });
         else if (kind === 'brush') mat = lit({ map: pic('brush', tile), roughness: 0.8, alphaTest: 0.4, side: T.DoubleSide, lightMap });
         else if (kind === 'edge') mat = lit({ map: edge, roughness: 0.8, lightMap });
-        else if (kind === 'ply') mat = lit({ map: pic('ply'), roughness: 0.62, lightMap });
+        else if (kind === 'ply') mat = lit({ map: pic('ply'), roughness: 0.62, lightMap, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); // the top sheet lies in one plane with the stack
         else if (kind === 'clear') mat = lit({ color: '#dfeaf0', roughness: 0.06, transparent: true, opacity: 0.24, depthWrite: false, lightMap });
         else if (kind === 'screen') mat = new T.MeshBasicMaterial({ map: deskMap, toneMapped: false });
         else mat = lit({ color: { lampR: '#c4261c', lampY: '#e0a01c', lampG: '#1fd35c' }[kind], emissive: kind === 'lampG' ? '#18c850' : '#000000', emissiveIntensity: 0.9, roughness: 0.3, lightMap });
@@ -286,7 +311,9 @@ export function router() {
     const k = g.k;
     g.k = -1;
     g.fade(Math.max(0, k));
+    g.cut(0, 0); // chains, hoses and the board stand ready
     g.onready?.();
+    g.onbuilt?.();
   };
   // fetched once the page is quiet, or at once if the visitor is already here
   let asked = false;
@@ -299,8 +326,8 @@ export function router() {
   document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
   let sheet;
   const fade = g.fade.bind(g);
+  g.get = fetchParts;
   g.fade = (k) => {
-    if (k > 0) fetchParts();
     fade(k);
     for (const s of solids) s.visible = g.k < 0.99;
   };
@@ -371,6 +398,61 @@ export function router() {
     under.material.map.needsUpdate = true;
     paint.color.set(c);
     last = null;
+    painted = false;
+    clearTimeout(soon);
+    soon = setTimeout(carve, 500); // once the visitor stops typing
+  };
+  let soon = 0;
+  const carve = () => {
+    if (painted || !path.length) return;
+    clearTimeout(soon);
+    painted = true;
+    const x = face.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.fillStyle = '#d6b485';
+    x.fillRect(0, 0, CW, CH);
+    if (wood.complete && wood.naturalWidth) x.drawImage(wood, 0, 0, CW, CH);
+    x.setTransform(CW / SW, 0, 0, CH / SD, CW / 2, CH / 2);
+    x.lineJoin = x.lineCap = 'round';
+    // fine dust along the cut, then the groove: lit far wall, dark bottom
+    const cuts = path.filter((p) => !p.up);
+    for (const [c, w, dy] of [['rgba(240,216,178,.34)', 0.034, 0], ['#a9773f', 0.0115, 0], ['#2a1b0f', 0.0085, 0.0015]]) {
+      x.strokeStyle = c;
+      x.lineWidth = w;
+      for (const p of cuts) line(x, p.q, 0, dy);
+    }
+    for (const [, a, b, r, pale] of specks) {
+      x.fillStyle = pale ? 'rgba(246,226,190,.9)' : 'rgba(158,112,62,.75)';
+      x.fillRect(a, b, r, r * 0.8);
+    }
+    map.needsUpdate = true;
+    // every spot near the cut belongs to the nearest piece of it
+    const when = order.image.data.fill(1e6);
+    const dist = new Float32Array(OW * OH).fill(9);
+    const [dx, dy, R] = [SW / OW, SD / OH, 0.042];
+    const [nx, ny] = [Math.ceil(R / dx), Math.ceil(R / dy)];
+    for (const p of cuts) {
+      for (let i = 1; i < p.q.length; i++) {
+        const [a, b] = [p.q[i - 1], p.q[i]];
+        const n = Math.max(1, Math.ceil((p.at[i] - p.at[i - 1]) / 0.006));
+        for (let j = 0; j < n; j++) {
+          const u = j / n;
+          const [px, py] = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+          const t = p.from + p.at[i - 1] + (p.at[i] - p.at[i - 1]) * u;
+          const [cx, cy] = [Math.floor((px + SW / 2) / dx), Math.floor((SD / 2 - py) / dy)];
+          for (let v = Math.max(0, cy - ny); v <= Math.min(OH - 1, cy + ny); v++) {
+            const ey = SD / 2 - (v + 0.5) * dy - py;
+            for (let h = Math.max(0, cx - nx); h <= Math.min(OW - 1, cx + nx); h++) {
+              const ex = (h + 0.5) * dx - SW / 2 - px;
+              const d = ex * ex + ey * ey;
+              const o = v * OW + h;
+              if (d < dist[o] && d < R * R) (dist[o] = d), (when[o] = t);
+            }
+          }
+        }
+      }
+    }
+    order.needsUpdate = true;
   };
 
   /* ---- k: how far the cut is; up: how far the letters have been lifted out ---- */
@@ -396,47 +478,24 @@ export function router() {
   g.cut = (k, up) => {
     const key = `${Math.round(k * 1400)}|${up.toFixed(3)}`;
     if (key === last || !path.length) return;
-    const drawn = last?.split('|')[0] === key.split('|')[0];
+    if (last === null) told = -1;
     last = key;
     const s = k * total;
     let tip = path[0].q[0];
     let lift = 1;
-    const done = [];
     for (const p of path) {
       if (s < p.from) break;
       const q = s >= p.from + p.L ? p.q : upto(p, s - p.from);
       tip = q[q.length - 1];
-      if (!p.up) done.push(q), (lift = 0);
+      if (!p.up) lift = 0;
       else lift = smooth(Math.min(s - p.from, p.from + p.L - s) / 0.02);
     }
     if (k <= 0 || k >= 1) lift = 1;
 
-    if (!drawn) {
-      const x = face.getContext('2d');
-      x.setTransform(1, 0, 0, 1, 0, 0);
-      x.fillStyle = '#d6b485';
-      x.fillRect(0, 0, CW, CH);
-      if (wood.complete && wood.naturalWidth) x.drawImage(wood, 0, 0, CW, CH);
-      x.setTransform(CW / SW, 0, 0, CH / SD, CW / 2, CH / 2);
-      x.lineJoin = x.lineCap = 'round';
-      // fine dust along the cut, then the groove: lit far wall, dark bottom
-      x.strokeStyle = 'rgba(240,216,178,.34)';
-      x.lineWidth = 0.034;
-      for (const q of done) line(x, q);
-      x.strokeStyle = '#a9773f';
-      x.lineWidth = 0.0115;
-      for (const q of done) line(x, q);
-      x.strokeStyle = '#2a1b0f';
-      x.lineWidth = 0.0085;
-      for (const q of done) line(x, q, 0, 0.0015);
-      for (const [d, a, b, r, pale] of specks) {
-        if (d > s) break;
-        x.fillStyle = pale ? 'rgba(246,226,190,.9)' : 'rgba(158,112,62,.75)';
-        x.fillRect(a, b, r, r * 0.8);
-      }
-      map.needsUpdate = true;
-      screen(k, s, tip);
-    }
+    if (!painted) carve();
+    reached.value = k <= 0 ? -1 : k >= 1 ? 1e5 : s;
+    // the desk's small screen does not need every frame
+    if (Math.abs(k - told) > 0.007 || (k !== told && (k === 0 || k === 1)) || told < 0) (told = k), screen(k, s, tip);
 
     // bridge, head and cutter; when the cut is done they park at the end of the bed
     const park = smooth(up * 2.4);

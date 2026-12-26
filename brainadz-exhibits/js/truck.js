@@ -384,6 +384,7 @@ export function truck() {
     g.k = -1;
     g.fade(Math.max(0, k));
     fresh();
+    g.onbuilt?.();
   };
 
   // fetched once the page is quiet, or at once if the visitor is already here
@@ -396,8 +397,8 @@ export function truck() {
   const later = () => setTimeout(get, 2400);
   document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
   const fade = g.fade.bind(g);
+  g.get = get;
   g.fade = (k) => {
-    if (k > 0) get();
     fade(k);
     for (const s of solids) s.visible = g.k < 0.99;
   };

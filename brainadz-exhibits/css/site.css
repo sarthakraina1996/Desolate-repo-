@@ -51,7 +51,8 @@ figcaption{margin-top:12px;font-size:16px;color:var(--soft)}
 #burger[aria-expanded=true] i{top:24px;transform:rotate(45deg)}#burger[aria-expanded=true] i+i{transform:rotate(-45deg)}
 
 /* the story */
-.story{height:1420vh;position:relative}
+/* the screens of scrolling in js/pace.js, plus one */
+.story{height:1851.1vh;position:relative}
 .pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--paper)}
 #c-story{position:absolute;left:0;top:var(--bar);width:100%;height:calc(100% - var(--bar));touch-action:pan-y;visibility:hidden}
 #c-story.soft{-webkit-mask:linear-gradient(90deg,#0000 calc(var(--m,360px) - 60px),#000 calc(var(--m,360px) + 40px));mask:linear-gradient(90deg,#0000 calc(var(--m,360px) - 60px),#000 calc(var(--m,360px) + 40px))}
@@ -294,7 +295,7 @@ dialog{border:0;padding:0;margin:auto;width:min(1120px,calc(100vw - 32px));max-h
 @media(max-height:760px) and (min-aspect-ratio:19/20){#ticks button{padding:3px 0;font-size:15px}#hero h1{font-size:clamp(30px,3.4vw,46px)}#hero>p{margin-block:12px 14px}#hero .acts{margin-top:16px}#bill div{padding:4px 0}}
 /* a phone on its side */
 @media(max-height:560px) and (min-aspect-ratio:19/20){
-  .plan{grid-template-columns:minmax(0,1fr) minmax(0,46%);height:auto}.view{height:calc(100vh - var(--bar) - 16px)}.hint,#plight{display:none}.view .seg{padding:3px}.view .seg button{padding:4px 8px;font-size:14px;min-height:34px}.vrow.top{inset:8px 8px auto}.vlow{inset:auto 8px 8px}.ctl{display:block;overflow:visible}#ppanes{overflow:visible}.cend{position:static}
+  .plan{grid-template-columns:minmax(0,1fr) minmax(0,46%);height:auto}.ctop{padding-inline:12px;grid-template-columns:minmax(0,1fr)}.ctl #ptabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.ctl #ptabs button{padding-inline:1px;font-size:13px}.area b{font-size:24px;white-space:nowrap}.area span{font-size:14px}.cend .acts{display:flex;flex-wrap:wrap}.cend .btn{padding-inline:12px;white-space:normal}.view{height:calc(100vh - var(--bar) - 16px)}.hint,#plight{display:none}.view .seg{padding:3px}.view .seg button{padding:4px 8px;font-size:14px;min-height:34px}.vrow.top{inset:8px 8px auto}.vlow{inset:auto 8px 8px}.ctl{display:block;overflow:visible}#ppanes{overflow:visible}.cend{position:static}
   #ticks,#hero>p,#hero label,#caps [data-step=cost] p,#caps .mini,#caps form,#caps .you,#caps .you+*{display:none}#b.instory{opacity:0;pointer-events:none;visibility:hidden}
   #caps h2,#hero h1{font-size:26px}#caps p{font-size:15.5px;line-height:1.4;margin-top:8px}#bill div{font-size:14px;padding:1px 0}#caps blockquote{margin-top:10px;font-size:16px}#caps .btn{margin-top:12px;min-height:44px}
   #hero form{margin-top:12px}#hero .acts{margin-top:12px}#hero .acts .line{display:none}
