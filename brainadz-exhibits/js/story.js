@@ -2,7 +2,8 @@
 import * as T from '../vendor/three.module.min.js';
 import { Stage, lerp, clamp, smooth, damp, calm } from './stage.js';
 import { buildStall, renderLooks, lineUniforms } from './stall.js';
-import { plot, truck, hall } from './scenery.js';
+import { plot, hall } from './scenery.js';
+import { truck } from './truck.js';
 import { router } from './router.js';
 import { live, onLive } from './live.js';
 import { CAM, PIC } from './hero.js';
@@ -48,7 +49,7 @@ export function story(H) {
   const P = plot(9, 6);
   const R = router();
   R.position.set(-15, 0, 0.5);
-  const K = truck('img/logo-ex.webp');
+  const K = truck();
   K.start = 12.2;
   K.position.set(12.2, 0, -0.8);
   const N = hall(9, 6);
@@ -127,9 +128,9 @@ export function story(H) {
     [6.75, -0.2, 0.5, 9, -14.7, 0.95, 0.4, 0.12, 0.02],
     [7.3, 0.62, 0.16, 29, 0, 2.1, 0, 0.11, 0.02],
     [8.05, 0.3, 0.14, 29, 0, 2.1, 0, 0.11, 0.02],
-    [8.38, 0.2, 0.14, 40, 6.6, 2, 0, 0.12, 0.02],
-    [8.78, 0.2, 0.1, 25, 13, 1.9, 0, 0.12, 0.02],
-    [9.1, 0.14, 0.1, 26, 13.6, 1.9, 0, 0.12, 0.02],
+    [8.38, 0.3, 0.14, 40, 6.6, 2, 0, 0.12, 0.02],
+    [8.76, 0.48, 0.1, 23.5, 13.5, 1.8, 0, 0.12, 0.02],
+    [9.1, 0.52, 0.1, 25, 14, 1.8, 0, 0.12, 0.02],
     [9.75, -0.5, 0.3, 34, 0, 2, 0, 0.11, 0.03],
     [10.8, 0.5, 0.17, 30, 0, 2, 0, 0.11, 0.03],
     [11.4, 0.42, 0.035, 25, 0, 2.1, 0, 0.1, 0.0],
@@ -318,8 +319,8 @@ export function story(H) {
     K.fade(smooth((p - 8.1) / 0.25) * (1 - smooth((p - 9.25) / 0.15)));
     if (K.visible) {
       const u = (p - move[0]) / (move[1] - move[0]);
-      K.load(clamp((u - 0.12) / 0.38), smooth((u - 0.54) / 0.16));
-      K.drive(Math.pow(clamp((u - 0.72) / 0.28), 1.8) * 26);
+      K.load(clamp((u - 0.12) / 0.36), smooth((u - 0.5) / 0.15));
+      K.drive(Math.pow(clamp((u - 0.75) / 0.25), 1.8) * 26);
     }
     N.fade(smooth((p - 9.25) / 0.35));
 
@@ -445,7 +446,7 @@ export function story(H) {
   };
   let sig = '';
   onLive(() => (sig = ''));
-  R.onready = () => (sig = '');
+  R.onready = K.onready = () => (sig = '');
   st.onresize = () => (measure(), tags.forEach((t) => (t.w = 0)));
   measure();
   st.render = () => renderLooks(st, { plane, other: look, behind: around });
