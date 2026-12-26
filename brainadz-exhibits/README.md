@@ -34,6 +34,31 @@ python tools/hero/hall.py -- 2560 1440 90 real.png
 
 Add `mask` at the end for the picture that marks which parts take the brand colour. The camera is in `tools/hero/cam.json` and must match `CAM` in `js/hero.js`.
 
+## The planner
+
+| File | What is in it |
+| --- | --- |
+| `js/kit.js` | Everything a visitor can put on a stall. Add new things at the end of the list, because plan codes count from the top. |
+| `js/plans.js` | The ready-made stalls to start from. |
+| `js/layout.js` | The rules for what fits where. |
+| `js/planner.js` | The controls, the 3D view, undo, saving and plan codes. |
+
+A visitor's plan reaches you as text with a plan code (it starts with `BX1`). Paste that code under Start, then Open, to see the same stall. A logo the visitor adds stays in their browser and is not sent.
+
+The small pictures in `img/kit` and `img/plans` are photographed from the 3D pieces. After changing a piece or a plan, serve this folder and run these again:
+
+```bash
+mkdir -p /tmp/pics && node tools/planner/pics.cjs http://127.0.0.1:8000 /tmp/pics things
+```
+
+```bash
+node tools/planner/pics.cjs http://127.0.0.1:8000 /tmp/pics plans
+```
+
+```bash
+python3 tools/planner/pics.py /tmp/pics .
+```
+
 ## Check before going live
 
 - The old site gives different totals on different pages. This site uses the ones from its home page: 19+ years, 4,400+ projects, 1,950+ clients, 57+ venues, 100,000 m², 87% repeat clients.

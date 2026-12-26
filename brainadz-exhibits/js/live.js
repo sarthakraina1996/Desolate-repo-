@@ -13,5 +13,5 @@ export function setLive(o) {
 }
 try {
   const v = JSON.parse(sessionStorage.getItem('bx-live') || 'null');
-  if (v && COLOURS.some((c) => c[0] === v.colour)) Object.assign(live, { typed: String(v.typed || ''), colour: v.colour, brand: String(v.typed || '').trim().slice(0, 22) || 'Your Brand' });
+  if (v && /^#[0-9a-f]{6}$/i.test(v.colour)) Object.assign(live, { typed: String(v.typed || ''), colour: v.colour, brand: String(v.typed || '').trim().slice(0, 22) || 'Your Brand' });
 } catch {}

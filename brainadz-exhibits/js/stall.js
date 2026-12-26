@@ -4,9 +4,9 @@ import * as T from '../vendor/three.module.min.js';
 import { letterGeometry, trace, fit } from './letters.js';
 
 /* ---------- textures ---------- */
-const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
-function texture(c, repeat) {
+export const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+export const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+export function texture(c, repeat) {
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 8;
@@ -114,8 +114,13 @@ export function textures() {
 }
 
 /* ---------- pictures for the stall's own walls ---------- */
-const mix = (hex, k) => `#${new T.Color(hex).lerp(new T.Color(k > 0 ? '#ffffff' : '#000000'), Math.abs(k)).getHexString()}`;
-export function poster(c, w, h, { brand, colour }) {
+export const mix = (hex, k) => `#${new T.Color(hex).lerp(new T.Color(k > 0 ? '#ffffff' : '#000000'), Math.abs(k)).getHexString()}`;
+// a visitor's own logo, white or in its own colours, fitted into a box
+export function stamp(c, img, x, y, w, h, left) {
+  const k = Math.min(w / img.width, h / img.height);
+  c.drawImage(img, left ? x : x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k);
+}
+export function poster(c, w, h, { brand, colour, logo }) {
   const g = c.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, mix(colour, 0.2));
   g.addColorStop(1, mix(colour, -0.35));
@@ -128,8 +133,10 @@ export function poster(c, w, h, { brand, colour }) {
     c.lineWidth = w * (0.045 - i * 0.004);
     c.stroke();
   }
+  if (logo) return stamp(c, inkOn(colour) === '#ffffff' ? logo.white : logo.dark, w * 0.09, h * 0.08, w * 0.7, h * 0.2, true);
   if (!brand) return;
-  c.fillStyle = '#fff';
+  const ink = inkOn(colour);
+  c.fillStyle = ink;
   c.textBaseline = 'alphabetic';
   let s = w * 0.17;
   c.font = `600 ${s}px "Inter Variable",Arial,sans-serif`;
@@ -137,10 +144,11 @@ export function poster(c, w, h, { brand, colour }) {
   if (m > w * 0.8) c.font = `600 ${(s *= (w * 0.8) / m)}px "Inter Variable",Arial,sans-serif`;
   c.fillText(brand, w * 0.09, h * 0.2);
   c.font = `450 ${w * 0.062}px "Inter Variable",Arial,sans-serif`;
-  c.fillStyle = 'rgba(255,255,255,.86)';
+  c.globalAlpha = 0.86;
   c.fillText('Your picture prints here', w * 0.09, h * 0.2 + w * 0.12);
+  c.globalAlpha = 1;
 }
-export function film(c, w, h, t, { brand, colour }) {
+export function film(c, w, h, t, { brand, colour, logo }) {
   const g = c.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, mix(colour, -0.55));
   g.addColorStop(1, mix(colour, -0.1));
@@ -158,6 +166,7 @@ export function film(c, w, h, t, { brand, colour }) {
     c.fillStyle = `rgba(255,255,255,${0.07 + k * 0.025})`;
     c.fill();
   }
+  if (logo) return stamp(c, logo.white, w * 0.12, h * 0.2, w * 0.76, h * 0.34);
   if (!brand) return;
   c.fillStyle = '#fff';
   c.textAlign = 'center';
@@ -199,9 +208,74 @@ function materials(colour) {
   };
 }
 
+// finishes for the planner; made the first time they are needed
+let extra;
+function finishes() {
+  if (extra) return extra;
+  const r = rng(29);
+  const speck = (base, tones, n, size) => {
+    const c = canvas(512, 512);
+    const x = c.getContext('2d');
+    x.fillStyle = base;
+    x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < n; i++) {
+      x.fillStyle = tones[Math.floor(r() * tones.length)];
+      const [u, v, k] = [r() * 512, r() * 512, size * (0.4 + r())];
+      x.beginPath();
+      x.ellipse(u, v, k, k * (0.5 + r() * 0.5), r() * 3, 0, 7);
+      x.fill();
+    }
+    return c;
+  };
+  const stone = speck('#4a4d53', ['#51555b', '#44474d', '#4d5056'], 2600, 14);
+  const x = stone.getContext('2d');
+  x.strokeStyle = '#34363b';
+  x.lineWidth = 3;
+  x.strokeRect(0, 0, 512, 512);
+  extra = {
+    grey: texture(speck('#8c9198', ['#969ba2', '#82878e', '#9da2a9'], 9000, 2.2), [1, 1]),
+    grass: texture(speck('#5b8a3c', ['#6a9b46', '#4d7a31', '#77a750', '#446d2b'], 9000, 3.4), [1, 1]),
+    moss: texture(speck('#486f33', ['#5a8540', '#3a5d28', '#6d984c', '#2f4d20', '#80a95c'], 5200, 9), [1, 1]),
+    stone: texture(stone, [1, 1]),
+  };
+  return extra;
+}
+// very light brand colours are darkened a little for lettering on white
+export const legible = (hex) => {
+  const c = new T.Color(hex);
+  for (let i = 0; i < 12 && 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.42; i++) c.multiplyScalar(0.88);
+  return `#${c.getHexString()}`;
+};
+// readable lettering on a coloured ground
+const clampTo = (x, a, b) => Math.min(b, Math.max(a, x));
+export const inkOn = (hex) => {
+  const c = new T.Color(hex);
+  return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.42 ? '#16181d' : '#ffffff';
+};
+function planMaterials(colour) {
+  const t = finishes();
+  const m = (name, o) => Object.assign(new T.MeshStandardMaterial(o), { name });
+  const flatOn = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, roughness: 0.6 };
+  return {
+    dark: m('dark', { color: '#2b2d33', roughness: 0.6 }),
+    moss: m('moss', { map: t.moss, roughness: 1 }),
+    grey: m('grey', { map: t.grey, roughness: 1 }),
+    grass: m('grass', { map: t.grass, roughness: 1 }),
+    stone: m('stone', { map: t.stone, roughness: 0.35 }),
+    figure: m('figure', { color: '#b4bac6', roughness: 0.9 }),
+    plain: m('plain', { color: '#ffffff', roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.3 }),
+    onBrand: m('onBrand', { color: inkOn(colour), roughness: 0.4 }),
+    label: m('label', flatOn),
+    labelW: m('labelW', flatOn),
+    logo: m('logo', flatOn), // the visitor's logo: its own colours, on the brand colour, on dark
+    logoB: m('logoB', flatOn),
+    logoD: m('logoD', flatOn),
+  };
+}
+
 /* ---------- geometry ---------- */
-const box = (w, h, d) => new T.BoxGeometry(w, h, d);
-function rr(w, d, r) {
+export const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+export function rr(w, d, r) {
   const s = new T.Shape();
   const [a, b] = [w / 2, d / 2];
   r = Math.min(r, a - 0.001, b - 0.001);
@@ -217,17 +291,37 @@ function rr(w, d, r) {
   return s;
 }
 // a shape seen from above, pulled up from y = 0 to y = h
-function lift(shape, h, bevel = 0, seg = 10) {
+export function lift(shape, h, bevel = 0, seg = 10) {
   const g = new T.ExtrudeGeometry(shape, { depth: h - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: seg });
   g.rotateX(-Math.PI / 2);
   g.translate(0, bevel, 0);
   return g;
 }
-const slab = (w, h, d, r = 0.02, bevel = 0) => Object.assign(lift(rr(w, d, r), h, bevel), { posts: [w, h, d, r] });
-const cyl = (r, h, n = 24, r2 = r) => new T.CylinderGeometry(r2, r, h, n).translate(0, h / 2, 0);
+export const slab = (w, h, d, r = 0.02, bevel = 0) => Object.assign(lift(rr(w, d, r), h, bevel), { posts: [w, h, d, r] });
+export const cyl = (r, h, n = 24, r2 = r) => new T.CylinderGeometry(r2, r, h, n).translate(0, h / 2, 0);
 
+export function solid(name, G, mats, key) {
+  const mesh = new T.Mesh(G, mats[name]);
+  mesh.name = `${key}.${name}`;
+  const clear = ['glass', 'frost', 'glow'].includes(name);
+  const print = name.startsWith('label') || name.startsWith('logo');
+  mesh.castShadow = !clear && !print && name !== 'led';
+  mesh.receiveShadow = !clear;
+  if (clear || print) mesh.layers.set(2);
+  if (name === 'glow') mesh.renderOrder = 2;
+  return mesh;
+}
+// wraps lettering round a curve of radius R
+const bend = (a, R) => {
+  for (let i = 0; i < a.length; i += 3) {
+    const [k, z] = [a[i] / R, R + a[i + 2]];
+    a[i] = Math.sin(k) * z;
+    a[i + 2] = Math.cos(k) * z - R;
+  }
+  return a;
+};
 // collects shapes for one part and joins them by material
-class Part {
+export class Part {
   constructor(key, name, phase, extra = {}) {
     Object.assign(this, { key, name, phase, raw: true, ...extra });
     this.by = {};
@@ -273,8 +367,9 @@ class Part {
     (this.by[mat] ??= []).push(q);
     return this;
   }
-  done(mats) {
-    for (const [name, list] of Object.entries(this.by)) {
+  // joined shapes, one per material
+  joined() {
+    return Object.entries(this.by).map(([name, list]) => {
       const n = list.reduce((s, g) => s + g.attributes.position.count, 0);
       const G = new T.BufferGeometry();
       for (const [a, k] of [['position', 3], ['normal', 3], ['uv', 2]]) {
@@ -284,15 +379,11 @@ class Part {
         G.setAttribute(a, new T.BufferAttribute(out, k));
       }
       list.forEach((g) => g.dispose());
-      const mesh = new T.Mesh(G, mats[name]);
-      mesh.name = `${this.key}.${name}`;
-      const clear = ['glass', 'frost', 'glow'].includes(name);
-      mesh.castShadow = !clear && name !== 'led';
-      mesh.receiveShadow = !clear;
-      if (clear) mesh.layers.set(2);
-      if (name === 'glow') mesh.renderOrder = 2;
-      this.group.add(mesh);
-    }
+      return [name, G];
+    });
+  }
+  done(mats) {
+    for (const [name, G] of this.joined()) this.group.add(solid(name, G, mats, this.key));
     const box3 = new T.Box3().setFromObject(this.group);
     this.box = box3;
     this.mid = box3.getCenter(new T.Vector3());
@@ -361,7 +452,9 @@ export function drawn(arrays, seed = 1, mat = lineMat) {
 }
 
 /* ---------- furniture ---------- */
-function chair(P, x, z, ry, mat = 'fabric', y0 = 0) {
+// ry points from the table to the sitter's back
+export function chair(P, x, z, ry, mat = 'fabric', y0 = 0) {
+  ry += Math.PI;
   const arc = new T.Shape();
   arc.absarc(0, 0, 0.33, -0.35, Math.PI + 0.35, false);
   arc.absarc(0, 0, 0.27, Math.PI + 0.35, -0.35, true);
@@ -370,12 +463,12 @@ function chair(P, x, z, ry, mat = 'fabric', y0 = 0) {
   P.add(new T.CylinderGeometry(0.29, 0.27, 0.12, 28).translate(0, 0.42, 0), mat, at(0));
   for (const [a, b] of [[0.18, 0.18], [-0.18, 0.18], [0.18, -0.18], [-0.18, -0.18]]) P.add(cyl(0.012, 0.37, 8).translate(a, 0, b), 'timber', { ...at(0), edges: false });
 }
-function table(P, x, z, r = 0.38, h = 0.72, y = 0) {
+export function table(P, x, z, r = 0.38, h = 0.72, y = 0) {
   P.add(cyl(r, 0.028, 40), 'white', { at: [x, y + h, z] });
   P.add(cyl(0.028, h, 12), 'metal', { at: [x, y, z], edges: false });
   P.add(cyl(r * 0.62, 0.012, 32), 'metal', { at: [x, y, z] });
 }
-function plant(P, x, z, s = 1, y = 0, seed = 3) {
+export function plant(P, x, z, s = 1, y = 0, seed = 3) {
   P.add(slab(0.36 * s, 0.4 * s, 0.36 * s, 0.05), 'white', { at: [x, y, z] });
   P.add(slab(0.32 * s, 0.012, 0.32 * s, 0.04), 'soil', { at: [x, y + 0.4 * s, z], edges: false });
   const r = rng(seed * 131 + 7);
@@ -404,12 +497,12 @@ function plant(P, x, z, s = 1, y = 0, seed = 3) {
     P.add(g, 'leaf', { at: [x + (r() - 0.5) * 0.14 * s, y + 0.38 * s, z + (r() - 0.5) * 0.14 * s], ry: i * 2.4 + r(), edges: i % 3 ? false : undefined, angle: 60 });
   }
 }
-function spot(P, x, y, z, ry, mat = 'black') {
+export function spot(P, x, y, z, ry, mat = 'black') {
   P.add(box(0.03, 0.03, 0.34), mat, { at: [x + Math.sin(ry) * 0.17, y + 0.02, z + Math.cos(ry) * 0.17], ry, edges: false });
   P.add(new T.CylinderGeometry(0.05, 0.062, 0.14, 16), mat, { at: [x + Math.sin(ry) * 0.36, y - 0.02, z + Math.cos(ry) * 0.36], ry, rx: -0.5 });
   P.add(new T.CylinderGeometry(0.05, 0.05, 0.006, 16), 'lens', { at: [x + Math.sin(ry) * 0.325, y - 0.088, z + Math.cos(ry) * 0.325], ry, rx: -0.5, edges: false });
 }
-function product(P, i, x, y, z) {
+export function product(P, i, x, y, z) {
   if (i % 3 === 0) {
     const s = new T.Shape();
     const N = 18;
@@ -444,40 +537,96 @@ function product(P, i, x, y, z) {
 }
 
 /* ---------- the stall ----------
-   w × d metres; open: how many sides face an aisle (1 to 4); kind: custom | double | pavilion */
-export const DEFAULT = { w: 9, d: 6, open: 3, kind: 'custom', room: true, led: true, plinths: 3, tables: 2, brand: 'Your Brand', colour: '#c82026' };
+   w × d metres; open: how many sides face an aisle (1 to 4); kind: custom | double | pavilion
+   side: which side is open when two are; high: wall height; raised: platform or flat floor
+   top: band | slim | arch | ring | timber | open; head: its colour; hang: sign above the stall
+   wall, floor: finishes; kit: leave the inside empty, the planner furnishes it from kit.js */
+export const DEFAULT = { w: 9, d: 6, open: 3, side: 'right', kind: 'custom', high: 3.95, raised: true, top: 'band', head: 'white', wall: 'mix', floor: 'oak', tower: true, hang: 'none', kit: false, room: true, led: true, plinths: 3, tables: 2, brand: 'Your Brand', colour: '#c82026' };
+const INSET = 0.1;
+function measures(o) {
+  const { w, d } = o;
+  const [X, Z] = [w / 2, d / 2];
+  const two = o.kind === 'double';
+  const pav = o.kind === 'pavilion';
+  const island = o.open === 4;
+  const left = o.open >= 3 || (o.open === 2 && o.side === 'left');
+  const right = o.open >= 3 || (o.open === 2 && o.side !== 'left');
+  const top = two || pav ? 'band' : o.top;
+  const D = o.raised ? 0.1 : 0.02;
+  const wallH = two ? 5.7 : pav ? 3.1 : o.high;
+  const ringH = { slim: 0.1, timber: 0.22, arch: 0.36, ring: 0.5, open: 0 }[top] ?? Math.min(0.75, 0.34 + w * 0.05, two || pav ? 9 : Math.max(0.3, o.high - 2.2));
+  const ringY = two ? 2.75 : pav ? 3.9 : top === 'ring' ? o.high + 0.35 : o.high + 0.03 - ringH;
+  const totem = o.tower && !pav && w >= 4.5;
+  const tw = Math.min(1.35, w * 0.16);
+  const tower = { tw, th: two ? 6.3 : o.high + 0.8, tx: -X + INSET + tw / 2 + 0.1, tz: Z - 0.25 };
+  // columns that carry the header
+  const posts = [];
+  if (['band', 'slim', 'timber'].includes(top)) {
+    const k = { slim: 0.15, timber: 0.2 }[top] ?? INSET + 0.42;
+    const [px, pz] = [X - k, Z - k];
+    if (right) posts.push([px, pz]);
+    if (left && !totem) posts.push([-px, pz]);
+    if (island || pav) posts.push([px, -pz], [-px, -pz]);
+    if (pav) posts.push([-px, pz]), w > 14 && posts.push([0, pz], [0, -pz]);
+    if (w > 11 && !pav && right) posts.push([px, 0]);
+    if (!right && w > 7) posts.push([px - 0.1, pz]);
+  }
+  const arches = [];
+  if (top === 'arch') {
+    const n = Math.max(2, Math.round(d / 1.9) + 1);
+    for (let i = 0; i < n; i++) arches.push(Z - 0.24 - ((d - (island ? 0.48 : 0.6)) * i) / (n - 1));
+  }
+  // booths of a pavilion
+  const cols = Math.max(2, Math.floor((w - 1.4) / 3));
+  const rows = d >= 9 ? 2 : 1;
+  return { X, Z, two, pav, island, left, right, top, D, wallH, ringH, ringY, totem, tower, posts, arches, cols, rows };
+}
+// the free floor and what stands in the way, for placing things in the planner
+export function zones(opt) {
+  const o = { ...DEFAULT, ...opt };
+  const m = measures(o);
+  const { X, Z } = m;
+  const blocks = [];
+  if (m.totem) blocks.push({ x: m.tower.tx, z: m.tower.tz, w: m.tower.tw + 0.06, d: 0.54 });
+  for (const [x, z] of m.posts) blocks.push({ x, z, w: 0.36, d: 0.36 });
+  for (const z of m.arches) for (const s of [-1, 1]) blocks.push({ x: s * (X - 0.22), z, w: 0.4, d: 0.34 });
+  if (m.two) blocks.push({ x: X - 1.05, z: Z - 2.3, w: 1.15, d: 3.2 });
+  if (m.pav) blocks.push(m.rows > 1 ? { x: 0, z: 0, w: m.cols * 3 + 0.1, d: 5.3 } : { x: 0, z: -Z + 1.97, w: m.cols * 3 + 0.1, d: 2.6 });
+  return { x0: -X + (m.left ? 0.1 : 0.16), x1: X - (m.right ? 0.1 : 0.16), z0: -Z + (m.island ? 0.1 : 0.17), z1: Z - 0.1, blocks, ...m };
+}
 export function buildStall(opt = {}) {
   const o = { ...DEFAULT, ...opt };
-  const { w, d, kind } = o;
+  const { w, d, kit } = o;
   const mats = materials(o.colour);
+  if (kit) Object.assign(mats, planMaterials(o.colour));
+  const M = measures(o);
   const parts = [];
   const add = (...a) => (parts.push(new Part(...a)), parts[parts.length - 1]);
-  const [X, Z] = [w / 2, d / 2];
+  const { X, Z, two, pav, island, left, right, top, D, wallH, ringH, ringY, totem } = M;
   const tight = Math.min(w, d) < 3.6; // small stalls lose the loose furniture first
-  const island = o.open === 4;
-  const [left, right] = [o.open >= 3, o.open >= 2]; // which short sides are open; the front always is
-  const two = kind === 'double';
-  const pav = kind === 'pavilion';
-  const D = 0.1; // platform height
-  const wallH = two ? 5.7 : pav ? 3.1 : 3.95;
-  const ringH = Math.min(0.75, 0.34 + w * 0.05);
-  const ringY = two ? 2.75 : pav ? 3.9 : 3.98 - ringH;
+  const skin = { slat: 'slat', brand: 'accent', dark: 'dark', moss: 'moss' }[o.wall] || 'white'; // wall finish
+  const cap = o.wall === 'dark' ? 'dark' : 'white';
+  const head = { brand: 'accent', dark: 'dark', oak: 'oak' }[o.head] || 'white';
+  const onHead = { accent: 'onBrand', dark: 'plain' }[head] || 'letter';
   const zb = -Z + 0.12; // front face of the back wall
   const q = { deck: w * d, frame: 0, panels: 0, ring: 0, print: 0, lights: 0, screens: 0 };
 
   /* platform */
   let P = add('deck', 'Platform', 'floor');
-  P.add(slab(w, D - 0.012, d, 0.03, 0.006), 'white', { edges: slab(w, D, d, 0.03) });
-  P.add(slab(w - 0.06, 0.013, d - 0.06, 0.02), 'oak', { at: [0, D - 0.012, 0], edges: false });
+  if (o.raised) P.add(slab(w, D - 0.012, d, 0.03, 0.006), 'white', { edges: slab(w, D, d, 0.03) });
+  const mat = { oak: 'oak', brand: 'carpet', grey: 'grey', stone: 'stone', white: 'white', grass: 'grass' }[o.floor];
+  P.add(slab(w - (o.raised ? 0.06 : 0), 0.013, d - (o.raised ? 0.06 : 0), 0.02), mat, { at: [0, D - 0.012, 0], edges: o.raised ? false : slab(w, 0.013, d, 0.02) });
+  if (o.raised) {
   P = add('strip', 'Light strip round the platform', 'lights', { raw: false });
   P.add(box(w - 0.02, 0.018, 0.012), 'led', { at: [0, 0.03, Z + 0.004], edges: false });
   if (left) P.add(box(0.012, 0.018, d - 0.02), 'led', { at: [-X - 0.004, 0.03, 0], edges: false });
   if (right) P.add(box(0.012, 0.018, d - 0.02), 'led', { at: [X + 0.004, 0.03, 0], edges: false });
+  }
 
   /* where things stand */
   const rw = Math.min(3, w * 0.34);
   const rd = Math.min(2.4, d * 0.42);
-  const room = o.room && !pav && w >= 6 && d >= 4.5;
+  const room = !kit && o.room && !pav && w >= 6 && d >= 4.5;
   const roomX = island ? 0 : -X + rw / 2 + 0.12;
   const roomZ = island ? 0 : zb + rd / 2;
   const roomH = 2.75;
@@ -496,9 +645,9 @@ export function buildStall(opt = {}) {
   };
   const H = wallH - D;
   if (!island) studs(-X, X, zb - 0.07, 'x', H);
-  if (!left) studs(-Z + 0.12, Z, -X + 0.05, 'z', two ? 2.65 : H);
-  if (!right) studs(-Z + 0.12, Z, X - 0.05, 'z', two ? 2.65 : H);
-  if (!pav) {
+  if (!left) studs(-Z + 0.12, Z - 0.035, -X + 0.05, 'z', two ? 2.65 : H);
+  if (!right) studs(-Z + 0.12, Z - 0.035, X - 0.05, 'z', two ? 2.65 : H);
+  if (!pav && top === 'band') {
     const [a, b] = [w - 0.36, d - 0.36];
     for (const y of [ringY + 0.05, ringY + ringH - 0.05]) {
       for (const s of [-1, 1]) {
@@ -519,17 +668,17 @@ export function buildStall(opt = {}) {
     const n = Math.max(1, Math.round(L / 1.22));
     for (let i = 0; i < n; i++) {
       const u = x0 + (L * (i + 0.5)) / n;
-      along === 'x' ? panel(u, z, 0, L / n, ph, face?.(u) || 'white') : panel(z, u, Math.PI / 2, L / n, ph, 'white');
+      along === 'x' ? panel(u, z, 0, L / n, ph, face?.(u) || skin) : panel(z, u, Math.PI / 2, L / n, ph, skin);
     }
   };
   if (!island) {
-    row(-X, X, zb - 0.018, 'x', H, (u) => (!pav && u > X * 0.42 ? 'slat' : 'white'));
-    wall.add(box(w, H, 0.02), 'white', { at: [0, D + H / 2, -Z + 0.012], edges: false });
-    wall.add(box(w, 0.05, 0.14), 'white', { at: [0, wallH + 0.025, -Z + 0.072], edges: false });
+    row(-X, X, zb - 0.018, 'x', H, (u) => (o.wall === 'mix' && !pav && u > X * 0.42 ? 'slat' : skin));
+    wall.add(box(w, H, 0.02), cap, { at: [0, D + H / 2, -Z + 0.012], edges: false });
+    wall.add(box(w, 0.05, 0.14), cap, { at: [0, wallH + 0.025, -Z + 0.072], edges: false });
   }
   const sideH = two ? 2.65 : H;
-  if (!left) row(-Z + 0.12, Z, -X + 0.108, 'z', sideH), wall.add(box(0.014, sideH, d), 'white', { at: [-X + 0.008, D + sideH / 2, 0], edges: false }), wall.add(box(0.12, 0.05, d), 'white', { at: [-X + 0.06, D + sideH + 0.025, 0] }), wall.add(box(0.13, sideH, 0.03), 'white', { at: [-X + 0.065, D + sideH / 2, Z - 0.015] });
-  if (!right) row(-Z + 0.12, Z, X - 0.108, 'z', sideH), wall.add(box(0.014, sideH, d), 'white', { at: [X - 0.008, D + sideH / 2, 0], edges: false }), wall.add(box(0.12, 0.05, d), 'white', { at: [X - 0.06, D + sideH + 0.025, 0] }), wall.add(box(0.13, sideH, 0.03), 'white', { at: [X - 0.065, D + sideH / 2, Z - 0.015] });
+  if (!left) row(-Z + 0.12, Z, -X + 0.108, 'z', sideH), wall.add(box(0.014, sideH, d), cap, { at: [-X + 0.008, D + sideH / 2, 0], edges: false }), wall.add(box(0.12, 0.05, d), cap, { at: [-X + 0.06, D + sideH + 0.025, 0] }), wall.add(box(0.13, sideH, 0.03), cap, { at: [-X + 0.065, D + sideH / 2, Z - 0.015] });
+  if (!right) row(-Z + 0.12, Z, X - 0.108, 'z', sideH), wall.add(box(0.014, sideH, d), cap, { at: [X - 0.008, D + sideH / 2, 0], edges: false }), wall.add(box(0.12, 0.05, d), cap, { at: [X - 0.06, D + sideH + 0.025, 0] }), wall.add(box(0.13, sideH, 0.03), cap, { at: [X - 0.065, D + sideH / 2, Z - 0.015] });
 
   /* meeting room */
   if (room) {
@@ -556,46 +705,112 @@ export function buildStall(opt = {}) {
     s.holes.push(rr(a - t * 2, b - t * 2, Math.max(0.02, r - t)));
     return s;
   };
-  const inset = 0.1;
+  const inset = INSET;
   const [ra, rb] = [w - inset * 2, d - inset * 2];
   const rad = Math.min(0.7, Math.min(w, d) * 0.12);
-  P.add(lift(ring(ra, rb, rad, 0.2), ringH, 0.012, 16), 'white', { at: [0, ringY, 0], edges: lift(ring(ra, rb, rad, 0.2), ringH, 0, 16) });
-  P.add(lift(ring(ra - 0.002, rb - 0.002, rad, 0.204), 0.05, 0, 16), 'accent', { at: [0, ringY - 0.05, 0], edges: false });
-  q.ring = 2 * (ra + rb);
-  q.panels += q.ring * ringH * 2;
-  if (!pav) {
-    // oak battens across the open top
-    const from = two ? -Z + 0.4 : -Z + 0.5;
-    let nth = 0;
-    for (let z = Z - 0.75; z > (two ? Z * 0.12 : from); z -= 0.42) P.add(box(ra - 0.42, 0.13, 0.045), 'oak', { at: [0, ringY + ringH * 0.42, z], edges: nth++ % 3 ? false : undefined });
-  } else {
-    for (let x = -ra / 2 + 1.2; x < ra / 2 - 0.6; x += 1.2) P.add(box(0.05, 0.16, rb - 0.4), 'oak', { at: [x, ringY + ringH * 0.4, 0] });
-  }
-  P = add('halo', 'Light line under the header', 'lights', { raw: false });
-  P.add(lift(ring(ra - 0.42, rb - 0.42, Math.max(0.02, rad - 0.2), 0.03), 0.02, 0, 12), 'led', { at: [0, ringY + 0.06, 0], edges: false });
-  P.add(lift(ring(ra - 0.09, rb - 0.09, rad - 0.045, 0.03), 0.012, 0, 12), 'led', { at: [0, ringY - 0.06, 0], edges: false });
-
-  /* posts */
-  P = add('posts', 'Columns', 'header');
-  const post = (x, z, h = ringY) => {
-    P.add(slab(0.3, h - D, 0.3, 0.05), 'oak', { at: [x, D, z], tall: true });
-    P.add(slab(0.36, 0.05, 0.36, 0.06), 'black', { at: [x, D, z], edges: false });
+  const topY = ringY + ringH;
+  // the round header: a circle, or a long loop when the stall is much wider than it is deep
+  const oval = { b: Math.min(w, d) * 0.72, a: 0 };
+  oval.a = Math.abs(w - d) < Math.min(w, d) * 0.6 ? oval.b : Math.max(w, d) * 0.72;
+  const along = w >= d;
+  const loop = (g = 0) => (along ? rr(oval.a - g * 2, oval.b - g * 2, oval.b / 2 - g) : rr(oval.b - g * 2, oval.a - g * 2, oval.b / 2 - g));
+  const hoop = (g, t) => {
+    const s = loop(g);
+    s.holes.push(loop(g + t));
+    return s;
   };
+  const cable = (x, z, y, up = 1.5) => P.add(box(0.012, up, 0.012), 'metal', { at: [x, y + up / 2, z], edges: false });
+  if (top === 'band') {
+    P.add(lift(ring(ra, rb, rad, 0.2), ringH, 0.012, 16), head, { at: [0, ringY, 0], edges: lift(ring(ra, rb, rad, 0.2), ringH, 0, 16) });
+    P.add(lift(ring(ra - 0.002, rb - 0.002, rad, 0.204), 0.05, 0, 16), head === 'accent' ? 'white' : 'accent', { at: [0, ringY - 0.05, 0], edges: false });
+    q.ring = 2 * (ra + rb);
+    q.panels += q.ring * ringH * 2;
+    if (!pav) {
+      // oak battens across the open top
+      const from = two ? -Z + 0.4 : -Z + 0.5;
+      let nth = 0;
+      for (let z = Z - 0.75; z > (two ? Z * 0.12 : from); z -= 0.42) P.add(box(ra - 0.42, 0.13, 0.045), 'oak', { at: [0, ringY + ringH * 0.42, z], edges: nth++ % 3 ? false : undefined });
+    } else {
+      for (let x = -ra / 2 + 1.2; x < ra / 2 - 0.6; x += 1.2) P.add(box(0.05, 0.16, rb - 0.4), 'oak', { at: [x, ringY + ringH * 0.4, 0] });
+    }
+    P = add('halo', 'Light line under the header', 'lights', { raw: false });
+    P.add(lift(ring(ra - 0.42, rb - 0.42, Math.max(0.02, rad - 0.2), 0.03), 0.02, 0, 12), 'led', { at: [0, ringY + 0.06, 0], edges: false });
+    P.add(lift(ring(ra - 0.09, rb - 0.09, rad - 0.045, 0.03), 0.012, 0, 12), 'led', { at: [0, ringY - 0.06, 0], edges: false });
+  } else if (top === 'slim' || top === 'timber') {
+    const t = top === 'slim' ? 0.1 : 0.14;
+    P.add(lift(ring(ra, rb, 0.02, t), ringH, 0, 4), head, { at: [0, ringY, 0] });
+    if (top === 'slim') for (let k = 1, n = Math.max(2, Math.round(w / 1.8)); k < n; k++) P.add(box(0.06, 0.06, rb - 0.2), head, { at: [-ra / 2 + (ra * k) / n, ringY + 0.05, 0] });
+    else for (let k = 1, n = Math.max(3, Math.round(d / 0.55)); k < n; k++) P.add(box(ra - 0.28, 0.16, 0.07), head, { at: [0, ringY + 0.13, -rb / 2 + (rb * k) / n] });
+    q.ring = 2 * (ra + rb);
+    P = add('halo', 'Light line under the header', 'lights', { raw: false });
+    P.add(lift(ring(ra - t * 2 + 0.004, rb - t * 2 + 0.004, 0.02, 0.02), 0.03, 0, 4), 'led', { at: [0, ringY + 0.02, 0], edges: false });
+  } else if (top === 'arch') {
+    const [aw, ah] = [w - 0.24, topY - D];
+    const gate = (g) => {
+      const [x, y, k] = [aw / 2 - g, ah - g, Math.min(0.75, aw * 0.16) - g * 0.8];
+      const s = new T.Shape();
+      s.moveTo(-x, 0);
+      s.lineTo(-x, y - k);
+      s.absarc(-x + k, y - k, k, Math.PI, Math.PI / 2, true);
+      s.absarc(x - k, y - k, k, Math.PI / 2, 0, true);
+      s.lineTo(x, 0);
+      return { s, x, y, k };
+    };
+    const portal = (g, t) => {
+      const [a, b] = [gate(g), gate(g + t)];
+      a.s.lineTo(b.x, 0);
+      a.s.lineTo(b.x, b.y - b.k);
+      a.s.absarc(b.x - b.k, b.y - b.k, b.k, 0, Math.PI / 2, false);
+      a.s.absarc(-b.x + b.k, b.y - b.k, b.k, Math.PI / 2, Math.PI, false);
+      a.s.lineTo(-b.x, 0);
+      return a.s;
+    };
+    const solidArch = new T.ExtrudeGeometry(portal(0, 0.22), { depth: 0.16, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -0.08);
+    const lit = new T.ExtrudeGeometry(portal(0.215, 0.015), { depth: 0.03, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -0.015);
+    const H0 = parts[parts.length - 1];
+    const L0 = add('halo', 'Light line in the arches', 'lights', { raw: false });
+    for (const z of M.arches) {
+      H0.add(solidArch, head, { at: [0, D, z] });
+      L0.add(lit, 'led', { at: [0, D, z], edges: false });
+      q.ring += aw + ah * 2;
+    }
+  } else if (top === 'ring') {
+    P.add(lift(hoop(0, 0.09), ringH, 0, 40), head, { at: [0, ringY, 0] });
+    for (const [x, z] of [[0.28, 0.36], [-0.28, 0.36], [0.28, -0.36], [-0.28, -0.36]]) cable(x * (along ? oval.a : oval.b), z * (along ? oval.b : oval.a) * 0.98, topY - 0.05);
+    q.ring = 2 * (oval.a + oval.b);
+    P = add('halo', 'Light line under the header', 'lights', { raw: false });
+    P.add(lift(hoop(0.02, 0.05), 0.02, 0, 40), 'led', { at: [0, ringY - 0.02, 0], edges: false });
+  }
+  if (top === 'open') parts.pop();
+
+  /* sign hung from the roof of the hall */
+  const hangY = topY + (top === 'ring' ? 1 : 1.3);
+  const hang = pav || two ? 'none' : o.hang;
+  const hs = clampTo(Math.min(w, d) * 0.55, 1.4, 4);
+  const hh = clampTo(hs * 0.32, 0.6, 1.1);
+  if (hang !== 'none') {
+    P = add('hang', 'Hanging sign', 'graphics', { raw: false });
+    const s = hang === 'round' ? rr(hs, hs, hs / 2) : rr(hs, hs, 0.04);
+    s.holes.push(hang === 'round' ? rr(hs - 0.1, hs - 0.1, hs / 2 - 0.05) : rr(hs - 0.1, hs - 0.1, 0.02));
+    P.add(lift(s, hh, 0, 40), 'accent', { at: [0, hangY, 0] });
+    for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) cable(x * hs * 0.34, z * hs * 0.34, hangY + hh - 0.05, 1.3);
+    q.print += hs * 4 * hh;
+  }
+
+  /* columns */
+  P = add('posts', 'Columns', 'header');
+  const thin = { slim: 0.1, timber: 0.14 }[top];
+  for (const [x, z] of M.posts) {
+    if (thin) P.add(box(thin, ringY - D, thin), head, { at: [x, D + (ringY - D) / 2, z] });
+    else P.add(slab(0.3, ringY - D, 0.3, 0.05), 'oak', { at: [x, D, z], tall: true });
+    P.add(slab(thin ? thin + 0.1 : 0.36, thin ? 0.015 : 0.05, thin ? thin + 0.1 : 0.36, thin ? 0.02 : 0.06), 'black', { at: [x, D, z], edges: false });
+  }
+  if (kit && !Object.keys(P.by).length) parts.pop();
   const px = X - inset - 0.42;
   const pz = Z - inset - 0.42;
-  const totem = !pav && w >= 4.5;
-  if (right) post(px, pz);
-  if (left && !totem) post(-px, pz);
-  if (island || pav) post(px, -pz), post(-px, -pz);
-  if (pav) post(-px, pz), w > 14 && (post(0, pz), post(0, -pz));
-  if (w > 11 && !pav) post(px, 0);
-  if (!right && w > 7) post(px - 0.1, pz);
 
   /* tower in the brand colour */
-  const tw = Math.min(1.35, w * 0.16);
-  const th = two ? 6.3 : 4.75;
-  const tx = -X + inset + tw / 2 + 0.1;
-  const tz = Z - 0.25;
+  const { tw, th, tx, tz } = M.tower;
   if (totem) {
     P = add('tower', 'Tower', 'header');
     P.add(slab(tw, th - D, 0.46, 0.05, 0.008), 'accent', { at: [tx, D, tz], edges: slab(tw, th - D, 0.46, 0.05) });
@@ -637,7 +852,7 @@ export function buildStall(opt = {}) {
   const span = free1 - free0;
   const sw = Math.min(3.4, span * 0.86);
   const sh = Math.min((sw * 9) / 16, 1.95);
-  if (o.led && !pav && !island && sw > 1.1) {
+  if (!kit && o.led && !pav && !island && sw > 1.1) {
     P = add('screen', 'LED wall', 'graphics', { raw: false });
     P.add(box(sw + 0.08, sh + 0.08, 0.08), 'black', { at: [mid, D + 0.95 + sh / 2, zb + 0.04] });
     P.add(new T.PlaneGeometry(sw, sh), 'screen', { at: [mid, D + 0.95 + sh / 2, zb + 0.0835], uv: 'keep', edges: false });
@@ -647,7 +862,7 @@ export function buildStall(opt = {}) {
   }
   if (!pav) {
     P = add('print', 'Printed graphics', 'graphics', { raw: false });
-    const gw = Math.min(2, X * 0.5);
+    const gw = kit ? 0 : Math.min(2, X * 0.5);
     const gh = gw * 1.28;
     if (!island && gw > 0.7) {
       const gx = X * 0.42 + (X * 0.58) / 2 - 0.05;
@@ -674,11 +889,13 @@ export function buildStall(opt = {}) {
     if (!Object.keys(P.by).length) parts.pop();
   }
 
-  /* furniture */
+  /* furniture; the planner brings its own */
   const cw = Math.min(2.1, w * 0.3);
   const cx = tight ? X - cw / 2 - 0.4 : Math.min(X - cw / 2 - 1.35, w * 0.1);
   const cz = Z - 0.95;
-  if (!pav) {
+  if (kit && !pav) {
+    // nothing here: see kit.js
+  } else if (!pav) {
     P = add('counter', 'Reception counter', 'furniture');
     P.add(slab(cw - 0.08, 0.1, 0.5, 0.22), 'black', { at: [cx, D, cz], edges: false });
     P.add(slab(cw, 0.86, 0.58, 0.26, 0.006), 'white', { at: [cx, D + 0.1, cz], edges: slab(cw, 0.86, 0.58, 0.26) });
@@ -756,12 +973,12 @@ export function buildStall(opt = {}) {
   /* spotlights and the light they throw */
   P = add('spots', 'Spotlights', 'lights', { raw: false });
   const G = add('glow', 'Light', 'lights', { raw: false });
-  const topY = ringY + ringH;
+  const bars = M.posts.length > 0 || top === 'band'; // something at the front edge to fix them to
   const each = 1.5;
   const nx = Math.max(2, Math.round((w - 1.2) / each));
   for (let i = 0; i < nx; i++) {
     const x = -X + 0.8 + ((w - 1.6) * i) / (nx - 1);
-    if (!(totem && x < tx + tw / 2)) spot(P, x, topY, Z - inset - 0.12, 0), q.lights++;
+    if (bars && !(totem && x < tx + tw / 2)) spot(P, x, topY, Z - inset - 0.12, 0), q.lights++;
     if (!island && !pav) {
       if (!two && !(room && x < -X + rw)) {
         spot(P, x, wallH, zb, 0);
@@ -771,25 +988,57 @@ export function buildStall(opt = {}) {
     }
   }
   if (room && !island) G.add(new T.PlaneGeometry(rw, 2.4).translate(0, -1.2, 0), 'glow', { at: [roomX, D + roomH - 0.05, zb + 0.01], uv: 'keep', edges: false });
-  if (right) {
+  if (right && bars) {
     const nz = Math.max(1, Math.round((d - 1.4) / 1.6));
     for (let i = 0; i < nz; i++) spot(P, X - inset - 0.12, topY, Z - 1 - i * 1.6, Math.PI / 2), q.lights++;
   }
   if (!Object.keys(G.by).length) parts.pop();
+  if (!Object.keys(P.by).length) parts.splice(parts.indexOf(P), 1);
 
   /* the name */
   const nameAt = [];
   const front = (mat, s) => nameAt.push({ mat, ...s });
-  const lh = ringH * 0.56;
   const nameW = Math.min(w * 0.5, 5.2);
   const nameX = totem ? Math.min((tx + tw / 2 + X - rad) / 2, X) : 0;
-  front('letter', { at: [nameX, ringY + (ringH - lh) / 2, Z - inset], ry: 0, w: nameW, h: lh, deep: 0.045 });
-  if (right) front('letter', { at: [X - inset, ringY + (ringH - lh) / 2, 0], ry: Math.PI / 2, w: Math.min(d * 0.55, 4), h: lh, deep: 0.045 });
-  if (left) front('letter', { at: [-X + inset, ringY + (ringH - lh) / 2, 0], ry: -Math.PI / 2, w: Math.min(d * 0.55, 4), h: lh, deep: 0.045 });
-  if (island || pav) front('letter', { at: [0, ringY + (ringH - lh) / 2, -Z + inset], ry: Math.PI, w: nameW, h: lh, deep: 0.045 });
-  if (!pav) front('letter', { at: [cx, D + 0.45, cz + 0.29], ry: 0, w: cw * 0.6, h: 0.17, deep: 0.014 });
-  if (totem) front('letterW', { at: [tx, D + (two ? 3.6 : 3.05), tz + 0.23], ry: 0, w: tw * 0.6, h: 0.72, deep: 0.03, one: true });
-  
+  const sideW = Math.min(d * 0.55, 4);
+  if (top === 'band') {
+    const lh = ringH * 0.56;
+    const y = ringY + (ringH - lh) / 2;
+    front(onHead, { at: [nameX, y, Z - inset], ry: 0, w: nameW, h: lh, deep: 0.045 });
+    if (right) front(onHead, { at: [X - inset, y, 0], ry: Math.PI / 2, w: sideW, h: lh, deep: 0.045 });
+    if (left) front(onHead, { at: [-X + inset, y, 0], ry: -Math.PI / 2, w: sideW, h: lh, deep: 0.045 });
+    if (island || pav) front(onHead, { at: [0, y, -Z + inset], ry: Math.PI, w: nameW, h: lh, deep: 0.045 });
+  } else if (top === 'ring') {
+    const lh = ringH * 0.56;
+    const y = ringY + (ringH - lh) / 2;
+    const R = oval.b / 2;
+    const flatW = oval.a - oval.b;
+    const [hx, hz] = along ? [oval.a / 2, R] : [R, oval.a / 2];
+    // long loops carry flat lettering on the straight, round ones letters bent to the curve
+    const on = (ry, x, z, straight) => front(onHead, { at: [x, y, z], ry, w: straight ? flatW * 0.92 : Math.min(R * 1.5, 4.5), h: lh, deep: 0.04, bend: straight ? 0 : R });
+    on(0, 0, hz, along && flatW > 1.2), on(Math.PI / 2, hx, 0, !along && flatW > 1.2), on(-Math.PI / 2, -hx, 0, !along && flatW > 1.2);
+    if (island) on(Math.PI, 0, -hz, along && flatW > 1.2);
+  } else if (top === 'open') {
+    if (!island) front(skin === 'accent' ? 'onBrand' : skin === 'dark' || skin === 'moss' ? 'plain' : 'letter', { at: [0, wallH - 0.72, zb + 0.004], ry: 0, w: Math.min(w * 0.6, 5), h: Math.min(0.5, w * 0.08), deep: 0.05 });
+  } else {
+    // letters stand on the beam
+    const lh = Math.min(0.5, 0.22 + w * 0.035);
+    const stand = (x, z, ry, W) => front('letter', { at: [x, topY - 0.01, z], ry, w: W, h: lh, deep: 0.06, foot: true });
+    const zf = top === 'arch' ? M.arches[0] - 0.03 : Z - inset - 0.08;
+    stand(top === 'arch' ? 0 : nameX, zf, 0, nameW);
+    if (top !== 'arch' && right) stand(X - inset - 0.08, 0, Math.PI / 2, sideW);
+    // on the far sides the name has a board behind it, so nobody reads it backwards from the front
+    const board = (x, z, ry, W) => {
+      parts.find((p) => p.key === 'ring').add(box(W + 0.3, lh + 0.12, 0.04), head, { at: [x, topY + lh / 2 + 0.05, z], ry });
+      front(onHead, { at: [x + Math.sin(ry) * 0.02, topY + 0.05, z + Math.cos(ry) * 0.02], ry, w: W, h: lh, deep: 0.03 });
+    };
+    if (top !== 'arch' && left && !totem) board(-X + inset + 0.08, 0, -Math.PI / 2, Math.min(sideW, lh * 5));
+    if (island) board(0, top === 'arch' ? M.arches[M.arches.length - 1] : -Z + inset + 0.08, Math.PI, Math.min(nameW, lh * 6));
+  }
+  if (hang !== 'none') for (const ry of hang === 'round' ? [0.35, 2.45, -1.75] : [0, Math.PI / 2, Math.PI, -Math.PI / 2]) front('onBrand', { at: [Math.sin(ry) * hs * 0.5, hangY + hh * 0.26, Math.cos(ry) * hs * 0.5], ry, w: hs * (hang === 'round' ? 0.8 : 0.84), h: hh * 0.48, deep: 0.02, bend: hang === 'round' ? hs / 2 : 0 });
+  if (!pav && !kit) front('letter', { at: [cx, D + 0.45, cz + 0.29], ry: 0, w: cw * 0.6, h: 0.17, deep: 0.014 });
+  if (totem) front(kit ? 'onBrand' : 'letterW', { at: [tx, D + (two ? 3.6 : Math.max(1.9, th - 1.8 + 0.1)), tz + 0.23], ry: 0, w: tw * 0.6, h: 0.72, deep: 0.03, one: true });
+
   const root = new T.Group();
   const names = new Part('letters', 'Letters', 'graphics', { raw: false });
   parts.push(names);
@@ -815,6 +1064,7 @@ export function buildStall(opt = {}) {
   mats.screen.emissiveMap = ts;
   mats.screenP.emissiveMap = tv;
   mats.print.map = mats.print.emissiveMap = tp;
+  const plate = {};
   const api = {
     root, parts, mats, size: { w, d, ringY, ringH, wallH, th, D }, opt: o, names: nameAt, qty: q,
     part: (k) => parts.find((p) => p.key === k),
@@ -822,27 +1072,41 @@ export function buildStall(opt = {}) {
       o.brand = text || 'Your Brand';
       for (const c of [...names.group.children]) names.group.remove(c), c.geometry.dispose();
       const L = [];
+      const v = new T.Vector3();
       nameAt.forEach((s) => {
-        const t = s.one ? [...o.brand][0].toUpperCase() : o.brand;
-        const g = letterGeometry(t, s.w, s.h, s.deep);
-        const H2 = g.userData.size;
         const M = new T.Matrix4().makeRotationY(s.ry).setPosition(...s.at);
-        const up = (s.h - H2 * 0.74) / 2; // capitals are about three quarters of the font size
-        g.translate(0, up, 0);
-        g.applyMatrix4(M);
-        const m = new T.Mesh(g, mats[s.mat]);
-        m.castShadow = true;
+        const seg = [];
+        const line = (a, b) => { for (const c of [a, b]) seg.push(c[0], c[1], s.deep + 0.002); };
+        let m;
+        if (o.logo) {
+          const k = Math.min(s.w / o.logo.img.width, (s.h * 1.25) / o.logo.img.height);
+          const [W, H] = [o.logo.img.width * k, o.logo.img.height * k];
+          const y = s.foot ? 0.03 : (s.h - H) / 2;
+          const g = new T.PlaneGeometry(W, H, s.bend ? 24 : 1, 1).translate(0, y + H / 2, 0.012);
+          if (s.bend) bend(g.attributes.position.array, s.bend);
+          m = new T.Mesh(g.applyMatrix4(M), mats[{ letter: 'logo', plain: 'logoD' }[s.mat] || 'logoB']);
+          m.layers.set(2);
+          const c = [[-W / 2, y], [W / 2, y], [W / 2, y + H], [-W / 2, y + H]];
+          c.forEach((a, i) => line(a, c[(i + 1) % 4]));
+        } else {
+          const t = s.one ? [...o.brand][0].toUpperCase() : o.brand;
+          const g = letterGeometry(t, s.w, s.h, s.deep);
+          const H2 = g.userData.size;
+          const up = s.foot ? 0 : (s.h - H2 * 0.74) / 2; // capitals are about three quarters of the font size
+          g.translate(0, up, 0);
+          if (s.bend) bend(g.attributes.position.array, s.bend);
+          m = new T.Mesh(g.applyMatrix4(M), mats[s.mat]);
+          m.castShadow = true;
+          const e = trace(t).loops;
+          const k = fit(t, s.w, s.h);
+          const half = (trace(t).w * k) / 2;
+          const at = (a) => [a[0] * k - half, a[1] * k + up];
+          e.forEach((p) => p.forEach((a, i) => line(at(a), at(p[(i + 1) % p.length]))));
+        }
         m.name = 'letters.' + s.mat;
         names.group.add(m);
-        const e = trace(t).loops;
-        const k = fit(t, s.w, s.h);
-        const half = (trace(t).w * k) / 2;
-        const seg = [];
-        const v = new T.Vector3();
-        e.forEach((p) => p.forEach((a, i) => {
-          const b = p[(i + 1) % p.length];
-          for (const c of [a, b]) v.set(c[0] * k - half, c[1] * k + up, s.deep + 0.002).applyMatrix4(M), seg.push(v.x, v.y, v.z);
-        }));
+        if (s.bend) bend(seg, s.bend);
+        for (let i = 0; i < seg.length; i += 3) v.set(seg[i], seg[i + 1], seg[i + 2]).applyMatrix4(M).toArray(seg, i);
         L.push(new Float32Array(seg));
       });
       names.group.add(drawn(L, 77));
@@ -850,8 +1114,40 @@ export function buildStall(opt = {}) {
     },
     setColour(hex) {
       o.colour = hex;
-      for (const k of ['accent', 'carpet', 'letter']) mats[k].color.set(hex);
+      for (const k of ['accent', 'carpet']) mats[k].color.set(hex);
+      mats.letter.color.set(kit ? legible(hex) : hex);
+      mats.onBrand?.color.set(inkOn(hex));
       api.paint(0, true);
+    },
+    // { img, white, dark }: three canvases of the visitor's logo, or null for lettering
+    setLogo(l) {
+      o.logo = l;
+      for (const [k, c] of [['logo', l?.img], ['logoD', l?.white]]) mats[k].map?.dispose(), (mats[k].map = c ? texture(c) : null), (mats[k].needsUpdate = true);
+      api.setBrand(o.brand);
+    },
+    // name plates for counters: the logo if there is one, otherwise the name
+    plates() {
+      const light = inkOn(o.colour) === '#ffffff';
+      for (const [k, ink, img] of [['label', legible(o.colour), o.logo?.img], ['labelW', inkOn(o.colour), o.logo && (light ? o.logo.white : o.logo.dark)]]) {
+        const c = (plate[k] ??= canvas(512, 128));
+        const x = c.getContext('2d');
+        x.clearRect(0, 0, 512, 128);
+        if (img) stamp(x, img, 16, 8, 480, 112);
+        else {
+          let s = 104;
+          x.font = `700 ${s}px "Inter Variable",Arial,sans-serif`;
+          const m = x.measureText(o.brand).width;
+          if (m > 490) x.font = `700 ${(s *= 490 / m)}px "Inter Variable",Arial,sans-serif`;
+          x.fillStyle = ink;
+          x.textAlign = 'center';
+          x.textBaseline = 'middle';
+          x.fillText(o.brand, 256, 68);
+        }
+        mats[k].map ??= texture(c);
+        mats[k].map.needsUpdate = true;
+      }
+      const want = o.logo && (light ? o.logo.white : o.logo.dark);
+      if (mats.logoB.map?.image !== want) mats.logoB.map?.dispose(), (mats.logoB.map = want ? texture(want) : null), (mats.logoB.needsUpdate = true);
     },
     paint(t, all) {
       film(cs.getContext('2d'), 960, 540, t, o);
@@ -862,6 +1158,7 @@ export function buildStall(opt = {}) {
       v.restore();
       tv.needsUpdate = true;
       if (all) poster(cp.getContext('2d'), 400, 512, o), (tp.needsUpdate = true);
+      if (all && kit) api.plates();
     },
     // 0: dark, 1: everything switched on
     lights(k, screens = k) {
@@ -874,12 +1171,15 @@ export function buildStall(opt = {}) {
     },
     dispose() {
       root.traverse((m) => m.geometry && m.geometry.dispose());
+      for (const k of ['label', 'labelW', 'logo', 'logoB', 'logoD']) mats[k]?.map?.dispose();
       Object.values(mats).forEach((m) => m.dispose());
       [ts, tp, tv].forEach((t) => t.dispose());
       root.removeFromParent();
     },
   };
-  api.setBrand(o.brand);
+  if (kit) mats.letter.color.set(legible(o.colour));
+  if (kit && o.logo) api.setLogo(o.logo);
+  else api.setBrand(o.brand);
   api.lights(1);
   return api;
 }

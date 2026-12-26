@@ -67,8 +67,10 @@ function remote() {
   addEventListener('keydown', (e) => e.key === 'Escape' && !box.hidden && (show(false), b.focus()));
   document.addEventListener('pointerdown', (e) => !box.hidden && !box.contains(e.target) && !b.contains(e.target) && show(false));
   box.querySelector('nav').addEventListener('click', () => show(false));
-  // out of the way at the enquiry form
-  new IntersectionObserver((es) => b.classList.toggle('away', es[es.length - 1].isIntersecting), { rootMargin: '-45% 0px 0px' }).observe($('enquire'));
+  // out of the way at the enquiry form and the planner's buttons
+  const near = new Set();
+  const o = new IntersectionObserver((es) => (es.forEach((e) => near[e.isIntersecting ? 'add' : 'delete'](e.target)), b.classList.toggle('away', near.size > 0)), { rootMargin: '-45% 0px 0px' });
+  o.observe($('enquire')), o.observe($('pform'));
 }
 
 [lists, services, cases, menu, remote, enquiry, projects, planControls, match].forEach((f) => safe(f));

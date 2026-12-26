@@ -9,7 +9,7 @@ let item = null;
 const date = (v) => (v ? new Date(v + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 function message() {
   const v = (id) => (id === 'edate' ? date($(id).value) : $(id).value.trim());
-  return ['Hello BrainADZ Exhibits, I would like a quote for a stall.', `Region: ${PEOPLE[who][0]}`, item && `${item.title}: ${item.text}`, ...FIELDS.map(([id, n]) => v(id) && `${n}: ${v(id)}`)].filter(Boolean).join('\n');
+  return ['Hello BrainADZ Exhibits, I would like a quote for a stall.', `Region: ${PEOPLE[who][0]}`, item && `${item.title}: ${item.text}`, item?.more, ...FIELDS.map(([id, n]) => v(id) && `${n}: ${v(id)}`)].filter(Boolean).join('\n');
 }
 function links() {
   const m = encodeURIComponent(message());
