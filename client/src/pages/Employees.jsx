@@ -30,7 +30,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction, useDebounced } from '../lib/hooks.js';
+import { useApi, useAction, useDebounced, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
 import { fmtDate, inr, lpa, fmtMonth, addMonths, fmtTime } from '../lib/format.js';
 import {
@@ -57,6 +57,7 @@ import {
   FileDrop,
   EmployeeSelect,
   toneOf,
+  Kpi,
 } from '../components/ui.jsx';
 import { ApplyLeaveModal, RaiseRequestModal, TempPasswordModal } from '../components/forms.jsx';
 import { VerticalFilterNote } from './Dashboard.jsx';
@@ -67,26 +68,26 @@ export default function Employees() {
   const [sp, setSp] = useSearchParams();
   const { isHR } = useApp();
   const tab = sp.get('tab') || 'people';
-  return (
-    <div>
-      {/* Only HR gets the tabs; everyone else always sees the directory */}
-      {isHR && (
-        <Tabs
-          value={tab}
-          onChange={(t) => setSp(t === 'people' ? {} : { tab: t })}
-          tabs={[
-            { value: 'people', label: 'People' },
-            { value: 'requests', label: 'Helpdesk Requests' },
-          ]}
-        />
-      )}
-      {tab === 'requests' && isHR ? <Requests /> : <People selectedId={id ? Number(id) : null} />}
-    </div>
+  // Only HR gets the tabs, under the heading; everyone else always sees the directory
+  const tabs = isHR && (
+    <Tabs
+      value={tab}
+      onChange={(t) => setSp(t === 'people' ? {} : { tab: t })}
+      tabs={[
+        { value: 'people', label: 'People' },
+        { value: 'requests', label: 'Helpdesk Requests' },
+      ]}
+    />
+  );
+  return tab === 'requests' && isHR ? (
+    <Requests tabs={tabs} />
+  ) : (
+    <People selectedId={id ? Number(id) : null} tabs={tabs} />
   );
 }
 
 // Searchable, filterable employee list with the selected employee's profile beside it.
-function People({ selectedId }) {
+function People({ selectedId, tabs }) {
   const { meta, isHR, vertical, user } = useApp();
   const nav = useNavigate();
   const [q, setQ] = useState('');
@@ -102,6 +103,7 @@ function People({ selectedId }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [adding, setAdding] = useState(false);
+  useDo(isHR ? { add: () => setAdding(true) } : {});
   // Build the list query, dropping empty params
   const qs = new URLSearchParams({
     page,
@@ -128,34 +130,17 @@ function People({ selectedId }) {
             Our people make BrainADZ extraordinary. <VerticalFilterNote />
           </div>
         </div>
-        {/* Headcount stats */}
-        {k && (
-          <div className="row wrap mini-stats" style={{ gap: 12 }}>
-            <MiniStat icon={Users} tone="blue" label="Total Employees" value={k.total} />
-            <MiniStat
-              icon={UserCheck}
-              tone="green"
-              label="Active Employees"
-              value={k.active}
-              dot="var(--green)"
-            />
-            <MiniStat
-              icon={CalendarPlus}
-              tone="amber"
-              label="On Leave"
-              value={k.onLeave}
-              dot="var(--amber)"
-            />
-            <MiniStat
-              icon={UserPlus}
-              tone="green"
-              label="New Joiners (This Month)"
-              value={k.joiners}
-              dot="var(--green)"
-            />
-          </div>
-        )}
       </div>
+      {tabs}
+      {/* Headcount stats */}
+      {k && (
+        <div className="kpis">
+          <Kpi icon={Users} label="Total Employees" value={k.total} />
+          <Kpi icon={UserCheck} tone="green" label="Active Employees" value={k.active} />
+          <Kpi icon={CalendarPlus} tone="amber" label="On Leave" value={k.onLeave} />
+          <Kpi icon={UserPlus} tone="purple" label="New Joiners (This Month)" value={k.joiners} />
+        </div>
+      )}
       {/* Employee list, narrowed when a profile is open beside it */}
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className={`card ${shown ? 'span-5' : 'span-12'}`}>
@@ -246,15 +231,15 @@ function People({ selectedId }) {
                   </select>
                 </span>
               </div>
-              {/* Employee table; the role column hides while a profile is open */}
+              {/* Employee table; only names and status while a profile is open beside it */}
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
                       <th>Employee</th>
-                      <th>ID</th>
+                      {!shown && <th className="hide-sm">ID</th>}
                       {!shown && <th className="hide-sm">Role</th>}
-                      <th>Vertical</th>
+                      {!shown && <th className="hide-sm">Vertical</th>}
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -274,15 +259,17 @@ function People({ selectedId }) {
                             link={false}
                           />
                         </td>
-                        <td className="muted nowrap">{e.code}</td>
+                        {!shown && <td className="muted nowrap hide-sm">{e.code}</td>}
                         {!shown && <td className="hide-sm">{e.grade || '—'}</td>}
-                        <td>
-                          <VChip
-                            vertical={e.vertical_short}
-                            color={e.vertical_color}
-                            department={e.department}
-                          />
-                        </td>
+                        {!shown && (
+                          <td className="hide-sm">
+                            <VChip
+                              vertical={e.vertical_short}
+                              color={e.vertical_color}
+                              department={e.department}
+                            />
+                          </td>
+                        )}
                         <td>
                           <StatusDot status={e.status} />
                         </td>
@@ -329,36 +316,6 @@ function People({ selectedId }) {
           }}
         />
       )}
-    </div>
-  );
-}
-
-// Small stat card with an icon, label, value and optional status dot.
-function MiniStat({ icon: Icon, tone, label, value, dot }) {
-  return (
-    <div className="card tight row" style={{ gap: 12, minWidth: 170 }}>
-      <div
-        className={`tone-${tone}`}
-        style={{
-          width: 46,
-          height: 46,
-          borderRadius: 12,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Icon size={22} />
-      </div>
-      <div>
-        <div className="small" style={{ color: 'var(--text-2)' }}>
-          {label}
-        </div>
-        <div className="row gap-6" style={{ fontSize: 22, fontWeight: 700 }}>
-          {value}
-          {dot && <span className="dot" style={{ background: dot }} />}
-        </div>
-      </div>
     </div>
   );
 }
@@ -1953,7 +1910,7 @@ function ExitModal({ employee, onClose, onDone }) {
 
 // ---------------------------------------------------------------- helpdesk
 // HR view of employee helpdesk requests: list, filter and respond.
-function Requests() {
+function Requests({ tabs }) {
   const { toast } = useApp();
   const { data, reload } = useApi('/requests');
   const [edit, setEdit] = useState(null);
@@ -1981,6 +1938,7 @@ function Requests() {
           style={{ width: 180 }}
         />
       </div>
+      {tabs}
       {/* Requests table */}
       <Card flush>
         {!data ? (

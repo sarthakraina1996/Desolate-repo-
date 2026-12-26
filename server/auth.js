@@ -85,6 +85,12 @@ export function destroySession(db, req, res) {
   addCookie(res, `${COOKIE}=; ${cookieOptions(req)}; Max-Age=0`);
 }
 
+// Signs a person out everywhere, and stops alerts to their devices until they sign in there again.
+export function endSessions(db, userId) {
+  db.run('DELETE FROM sessions WHERE user_id = ?', userId);
+  db.run('DELETE FROM push_devices WHERE user_id = ?', userId);
+}
+
 // Builds the req.user object for an active login, joined with its employee record.
 export function loadUser(db, userId) {
   const row = db.get(

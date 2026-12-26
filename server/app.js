@@ -23,6 +23,8 @@ import passkeyRoutes from './routes/passkeys.js';
 import trainingRoutes from './routes/training.js';
 import appRoutes from './routes/apps.js';
 import approvalRoutes from './routes/approvals.js';
+import alertRoutes from './routes/alerts.js';
+import { createAlerts } from './services/alerts.js';
 import { projectsLinkProblem } from './services/sso.js';
 import { ensureTraining } from './services/training.js';
 import { deviceMiddleware } from './services/devices.js';
@@ -34,7 +36,14 @@ import settingsRoutes from './routes/settings.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 // Builds the Express app: opens the database, seeds it if empty and mounts all routes.
-export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, today } = {}) {
+export function createApp({
+  dbFile,
+  dataDir,
+  seed = 'demo',
+  serveClient = true,
+  today,
+  alertOptions,
+} = {}) {
   const db = openDb(dbFile);
   const uploads = path.join(dataDir, 'uploads');
   // Lets the demo seed store sample files (employee documents).
@@ -98,7 +107,10 @@ export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, 
       },
     });
   };
-  const ctx = { db, uploads, upload, here, saveFile };
+  // Sends notifications on to phones and email.
+  const alerts = createAlerts(db, alertOptions);
+  alerts.start();
+  const ctx = { db, uploads, upload, here, saveFile, alerts };
 
   const app = express();
   app.disable('x-powered-by');
@@ -157,6 +169,7 @@ export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, 
     trainingRoutes,
     appRoutes,
     approvalRoutes,
+    alertRoutes,
   ]) {
     register(api, ctx);
   }
@@ -235,7 +248,7 @@ export function createApp({ dbFile, dataDir, seed = 'demo', serveClient = true, 
     res.status(status).json({ error: message });
   });
 
-  return { app, db };
+  return { app, db, alerts };
 }
 
 export { fail };

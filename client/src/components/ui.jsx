@@ -26,7 +26,7 @@ export function Card({ title, sub, action, children, className = '', flush, tigh
       id={id}
     >
       {(title || action) && (
-        <div className="card-head" style={flush ? { padding: '16px 18px 0' } : undefined}>
+        <div className="card-head">
           <h3>
             {title}
             {sub != null && <span className="sub">{sub}</span>}
@@ -79,8 +79,21 @@ export function Kpi({
   onClick,
 }) {
   return (
-    <div className="card kpi" onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined}>
-      <div className={`ic tone-${tone}`}>{Icon && <Icon size={30} strokeWidth={2} />}</div>
+    <div
+      className="card kpi"
+      {...(onClick && {
+        onClick,
+        role: 'button',
+        tabIndex: 0,
+        // Enter and Space work as on a button
+        onKeyDown: (e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          onClick(e);
+        },
+      })}
+    >
+      <div className={`ic tone-${tone}`}>{Icon && <Icon size={21} strokeWidth={2} />}</div>
       <div className="grow">
         <div className="lbl">{label}</div>
         <div className="val">
@@ -207,7 +220,7 @@ export function Avatar({ name = '', id, hasPhoto, size = 36, online, square }) {
     width: size,
     height: size,
     fontSize: Math.max(11, size * 0.38),
-    background: colorFor(name),
+    '--who': colorFor(name),
     borderRadius: square ? 12 : '50%',
   };
   return (

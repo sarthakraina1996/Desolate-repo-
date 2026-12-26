@@ -273,6 +273,14 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id, read);
+-- Browsers and phones that get a person's alerts (web push)
+CREATE TABLE IF NOT EXISTS push_devices (
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, label TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Keys and passwords the server keeps to itself; never sent to a browser
+CREATE TABLE IF NOT EXISTS secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS jobs (
   id INTEGER PRIMARY KEY, title TEXT NOT NULL,
@@ -461,7 +469,13 @@ function normalize(params) {
 }
 
 // Columns added after a release; databases created earlier get them when the server starts.
-const ADDED_COLUMNS = [['location_log', 'device', 'TEXT']];
+const ADDED_COLUMNS = [
+  ['location_log', 'device', 'TEXT'],
+  ['users', 'email_alerts', 'INTEGER NOT NULL DEFAULT 1'],
+  // Sending each notification on: tries so far, or NULL when there is nothing (more) to send
+  ['notifications', 'push_tries', 'INTEGER'],
+  ['notifications', 'email_tries', 'INTEGER'],
+];
 
 // Brings an older database up to the current schema.
 function migrate(raw) {

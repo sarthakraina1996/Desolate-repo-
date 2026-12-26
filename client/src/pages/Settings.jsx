@@ -19,6 +19,7 @@ import { getPosition } from '../lib/location.js';
 import { useApp } from '../context.jsx';
 import { useApi, useAction } from '../lib/hooks.js';
 import { api, postDownload } from '../lib/api.js';
+import { canOfferAlerts } from '../lib/alerts.js';
 import { refreshWorkday } from '../lib/workday.js';
 import { fmtDateTime } from '../lib/format.js';
 import {
@@ -41,9 +42,11 @@ import {
 } from '../components/ui.jsx';
 import { TempPasswordModal } from '../components/forms.jsx';
 import { resetPasskey } from '../components/Passkey.jsx';
+import MailSettings from '../components/MailSettings.jsx';
 import { LEAVE_ICONS } from './Leave.jsx';
 
-// Settings page: one tab per area; the audit log and data tools are for administrators only.
+// Settings page: one tab per area; the mail account, audit log and data tools are for
+// administrators only.
 export default function SettingsPage() {
   const { isAdmin } = useApp();
   const [sp, setSp] = useSearchParams();
@@ -57,6 +60,7 @@ export default function SettingsPage() {
     { value: 'users', label: 'Users & Roles' },
     ...(isAdmin
       ? [
+          ...(canOfferAlerts() ? [{ value: 'mail', label: 'Email Alerts' }] : []),
           { value: 'audit', label: 'Audit Log' },
           { value: 'data', label: 'Data' },
         ]
@@ -78,6 +82,7 @@ export default function SettingsPage() {
       {tab === 'leave' && <LeaveTypes />}
       {tab === 'offices' && <Offices />}
       {tab === 'users' && <Users />}
+      {tab === 'mail' && isAdmin && canOfferAlerts() && <MailSettings />}
       {tab === 'audit' && isAdmin && <Audit />}
       {tab === 'data' && isAdmin && <DataTab />}
     </div>
@@ -1394,7 +1399,7 @@ function Offices() {
       >
         {/* Demo offices have made-up coordinates */}
         {data.demo && (
-          <div className="alert warn" style={{ margin: '0 18px 12px' }}>
+          <div className="alert warn" style={{ margin: '0 20px 12px' }}>
             These are sample coordinates. Set each office's real position before turning the rule
             on.
           </div>

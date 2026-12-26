@@ -27,6 +27,8 @@ It is a complete application: a Node.js server with a SQLite database, real logi
 | **POSH**                 | Internal Committee, confidential (optionally anonymous) complaints visible only to the ICC, case log with 90-day due dates, and POSH policy acknowledgement and training completion figures (the training itself is a course in Training).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **Resignation**          | Submit → manager approval → HR acceptance → offboarding checklist, clearance matrix, exit interview, full & final settlement, experience and relieving letters, rehire eligibility.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | **Reports**              | Headcount, attrition, payroll cost and leave trends, plus CSV downloads of every register.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Alerts**               | Everything in the bell menu can also reach people's phones and computers, even when the HRMS is closed, and their email. Each person turns alerts on per device; tapping one opens the right page. Emails go out only for what is still unread after 5 minutes, several updates in one message. POSH alerts never show details. Off until set up, see below.                                                                                                                                                                                                                                                                                                                       |
+| **Search**               | One box (Ctrl+K, or Cmd+K on a Mac) opens any page or everyday task by name, such as "apply leave", "payslip" or "add employee", forgives small typing mistakes, and finds people, jobs, candidates and policies. People only see what their role can open.                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | **Settings**             | Company rules (including working hours per day), weekly offs, payroll rules, verticals / departments / locations, leave types, users and roles, audit log, and data reset.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **Navigation**           | The sidebar collapses to an icon rail (the logo turns into the Br monogram; the "[" key does it too). "Floating menu" at the end of the sidebar hides it for the full screen width and brings up a Br button you can drag anywhere with mouse, touch or pen; it stays exactly where you drop it, and there again next time. It opens a floating menu or **Quick Access** (every page as a tile, with search, movable by its header). A click elsewhere, Esc or "[" closes it, and "Show the side menu" brings the sidebar back. Pop-up messages take the colour and icon of the section they come from.                                                                            |
 
@@ -206,6 +208,26 @@ Things to know:
 - Fingerprints never leave the phone; the HRMS stores only a public key. Passkeys belong to one web address: if you move to a new domain, everyone sets it up again.
 - No software can stop someone handing over their unlocked phone and its PIN. What this does is make that deliberate, and the Location log shows it.
 
+## Turn on phone and email alerts
+
+**On phones and computers** there is nothing to set up on the server, but people must use the online `https://` address.
+
+1. Open your name at the top right (on a phone: **More**) and choose **Alerts**.
+2. Turn on **Alerts on this device** and allow notifications when the browser asks. **Send a test alert** checks that it works.
+3. On an iPhone or iPad, add the app to the Home Screen first and open it from there; Apple allows alerts only in the installed app.
+
+Alerts stop on a device when its owner signs out, and return when they sign in there again. The server must be able to reach the browsers' alert services: `fcm.googleapis.com` (Chrome and Edge), `web.push.apple.com` (Safari), `updates.push.services.mozilla.com` (Firefox) and `*.notify.windows.com` (Edge on Windows).
+
+**By email**, an administrator adds the company's mail account once:
+
+1. Open **Settings → Email Alerts** and choose the provider.
+   - Google Workspace or Gmail: use an [app password](https://support.google.com/accounts/answer/185833), not the normal password.
+   - Microsoft 365: an administrator must allow [authenticated SMTP](https://learn.microsoft.com/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission) for the mailbox.
+2. Check the **HRMS address**: links in the emails open it.
+3. **Send a test email**, then **Save**. The page shows the reason whenever an email fails.
+
+No alert emails go out while the sample company is loaded, because its people have made-up addresses. Everyone can turn their own emails off under **Alerts**. Some hosting plans, free ones above all, block outgoing mail; if the test cannot reach the mail server, check that first.
+
 ## One sign-in for HRMS and Projects
 
 BrainADZ HRMS and [BrainADZ Projects](https://github.com/sarthakraina1996/Desolate-repo-/tree/claude/funny-pascal-rm5wvi) can share one sign-in. People sign in to the HRMS, then pick the app they want:
@@ -237,6 +259,8 @@ Good to know:
 - Access is enforced on the server for every endpoint: employees see only their own HR data, managers only their team's, and POSH complaints only the ICC and administrators.
 - Uploaded files are stored with random names outside the web root and are only served to people allowed to see them.
 - Optional fingerprint check-in (passkeys, the WebAuthn standard) proves it's the account owner starting the clock; see above.
+- The mail account's password and the alert keys are stored in the database (table `secrets`) and never sent to a browser; keep the data folder and its backups private. Mail is sent only over an encrypted connection when a password is used.
+- Phone alerts are encrypted for the one device they go to, and the server only contacts the known alert services of Chrome, Edge, Safari and Firefox.
 - Each browser gets a random device cookie (stored hashed) so new-device sign-ins and shared phones can be flagged.
 - Change the demo password or remove demo data before inviting real users; the login page lists the demo accounts while demo data is loaded.
 
@@ -254,12 +278,12 @@ What's where:
 - `server/`: Express 5 API on Node's built-in SQLite (`node:sqlite`, no native build step)
   - `index.js` starts the server; `app.js` wires up every route; `db.js` holds the tables; `core.js` has the shared helpers (errors, validation, access control, notifications, audit log); `auth.js` handles passwords and sign-in sessions; `seed.js` builds the demo company; `reset.js` backs `npm run reset-demo`
   - `routes/`: one file per module (employees, leave, payroll, training and so on)
-  - `services/`: work that reads and writes the database: attendance and the work clock, payroll runs, leave balances, trainings, passkeys and devices, the office geofence, Claude and resume text extraction
+  - `services/`: work that reads and writes the database: attendance and the work clock, payroll runs, leave balances, trainings, passkeys and devices, phone and email alerts, the office geofence, Claude and resume text extraction
   - `lib/`: pure rules with no database (payroll, leave, dates, resume scoring, PDFs, network addresses), covered by tests
 - `client/`: React 19 + Vite
   - `src/pages/`: one file per module
   - `src/components/`: the layout, phone navigation, UI kit, icons and hand-drawn SVG charts
-  - `src/lib/`: API calls, formatting, hooks, and the installable-app and passkey helpers
+  - `src/lib/`: API calls, formatting, hooks, search commands, and the installable-app, alert and passkey helpers
   - `public/`: app icons, phone screenshots, the app manifest and the service worker
 - `tests/`: payroll, leave and screener rules; end-to-end API flows across roles; the Claude request format against a local stand-in for the API.
 - `demo/`: the interactive claude.ai demo. `npm run build:demo` bundles the client and the server into one page (`demo/dist/brainadz-hrms.html`) that runs entirely in the browser: SQLite via sql.js, uploads kept in memory, and Claude screening through the viewer's own claude.ai access. Node built-ins and the Anthropic SDK are swapped for the browser versions in `demo/shims/`; the route modules, payroll and leave rules, and seed are the same code. Data resets when the page reloads. It also writes `demo/dist/BrainADZ-HRMS.html`: the same app as one file anyone can double-click to run in their browser, with nothing to install (downloads work normally there; Claude screening uses the built-in rules).

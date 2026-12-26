@@ -37,7 +37,6 @@ import {
   useConfirm,
 } from '../components/ui.jsx';
 import { Donut, Legend, Bars, LineChart, Steps, CAT } from '../components/charts.jsx';
-import { BrandBanner } from '../components/Layout.jsx';
 
 // Resignation page: HR and managers manage resignations; employees see their own.
 export default function Resignation() {
@@ -69,14 +68,13 @@ function Manage() {
           <h1>Resignation Management</h1>
           <div className="sub">Handle resignations and ensure a smooth offboarding experience.</div>
         </div>
-        <BrandBanner />
       </div>
       {/* KPI cards; Pending Approvals toggles the pending filter */}
       <div className="kpis">
         <Kpi
           icon={UserMinus}
           tone="red"
-          label="Total Resignation Requests"
+          label="Total Requests"
           value={k.total}
           delta={k.totalChange}
           invert
@@ -125,7 +123,6 @@ function Manage() {
                   <tr>
                     <th>Employee</th>
                     <th className="hide-sm">Submitted</th>
-                    <th>Notice</th>
                     <th>Last Working Day</th>
                     <th>Status</th>
                   </tr>
@@ -148,8 +145,10 @@ function Manage() {
                         />
                       </td>
                       <td className="hide-sm small nowrap">{fmtDate(r.submitted_on)}</td>
-                      <td className="small">{r.notice_days} days</td>
-                      <td className="small nowrap">{fmtDate(r.last_working_day)}</td>
+                      <td className="small nowrap">
+                        {fmtDate(r.last_working_day)}
+                        <div className="xs muted">{r.notice_days} days' notice</div>
+                      </td>
                       <td>
                         <Badge>{r.status}</Badge>
                       </td>
@@ -396,7 +395,7 @@ function Detail({ id, onChanged, labels, isHR }) {
                             ? 'green'
                             : item.status === 'In Progress'
                               ? 'blue'
-                              : 'red'
+                              : 'gray'
                         }
                       >
                         {item.status}

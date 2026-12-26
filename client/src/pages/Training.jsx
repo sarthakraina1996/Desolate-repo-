@@ -27,7 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction } from '../lib/hooks.js';
+import { useApi, useAction, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
 import { addDays, fmtDate, fmtDay, fmtShort, pct } from '../lib/format.js';
 import {
@@ -108,6 +108,7 @@ export default function Training() {
   const tab = tabs.some((t) => t.value === sp.get('tab')) ? sp.get('tab') : tabs[0].value;
   const openId = Number(sp.get('open')) || null;
   const [editing, setEditing] = useState(null); // {} for a new course, or the course to edit
+  useDo(isHR ? { new: () => setEditing({}) } : {});
   const [tick, setTick] = useState(0); // bumped after a change so the lists reload
   // Sets or clears one query parameter, keeping the others
   const setParam = (k, v) => {

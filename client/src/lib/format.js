@@ -83,7 +83,7 @@ export const initials = (name = '') =>
     .join('')
     .toUpperCase() || '?';
 
-// Avatar background colours, picked per name by colorFor; white initials read on all of them.
+// Avatar colours, picked per name by colorFor; the stylesheet makes the tint and the text from them.
 const PALETTE = [
   '#D11A35',
   '#1A62DB',

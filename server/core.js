@@ -208,11 +208,18 @@ export function scopeSql(scope, alias = 'e') {
 }
 
 // ---------- notifications & audit ----------
-// Sends an in-app notification to each user once, skipping empty ids.
+// Sends an in-app notification to each user once, skipping empty ids. The two zeros queue it for
+// their phone and email too (services/alerts.js), and onNotify starts sending.
 export function notifyUsers(db, userIds, text, link = null) {
   const unique = [...new Set(userIds.filter(Boolean))];
   for (const uid of unique)
-    db.run('INSERT INTO notifications (user_id, text, link) VALUES (?, ?, ?)', uid, text, link);
+    db.run(
+      'INSERT INTO notifications (user_id, text, link, push_tries, email_tries) VALUES (?, ?, ?, 0, 0)',
+      uid,
+      text,
+      link,
+    );
+  if (unique.length) db.onNotify?.();
 }
 // Active admin and HR login ids.
 export function hrUserIds(db) {

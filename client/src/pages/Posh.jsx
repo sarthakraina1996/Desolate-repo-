@@ -69,7 +69,7 @@ export default function Posh() {
         <Kpi
           icon={ShieldCheck}
           tone="green"
-          label="POSH Policy Acknowledged"
+          label="Policy Acknowledged"
           value={`${s.ackPct}%`}
           extra={
             <span className="delta">

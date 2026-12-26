@@ -24,7 +24,7 @@ import {
   DOC_CATEGORIES,
 } from '../core.js';
 import { json } from '../db.js';
-import { hashPassword, tempPassword } from '../auth.js';
+import { endSessions, hashPassword, tempPassword } from '../auth.js';
 import * as D from '../lib/dates.js';
 import { salaryStructure, estimateMonthlyTds } from '../lib/payroll.js';
 import { balances } from '../services/leave.js';
@@ -582,7 +582,7 @@ export default function employeeRoutes(r, { db, uploads, upload }) {
         active: 1,
         must_change_password: 1,
       });
-      db.run('DELETE FROM sessions WHERE user_id = ?', existing.id);
+      endSessions(db, existing.id);
     } else {
       if (db.value('SELECT 1 FROM users WHERE email = ?', e.email))
         fail(409, 'A login with this email already exists');

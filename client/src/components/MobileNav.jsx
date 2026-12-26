@@ -2,7 +2,7 @@
 // that slides up with every module, a search and the app install link.
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Smartphone, X } from 'lucide-react';
+import { BellRing, Search, Smartphone, X } from 'lucide-react';
 import { useApp } from '../context.jsx';
 import { Monogram, moduleFor } from './icons.jsx';
 import { CountDot } from './ui.jsx';
@@ -109,7 +109,7 @@ const matches = (n, q) => {
 };
 
 // Slide-up sheet with every module, a module search and the install link.
-export function MoreSheet({ items, onClose, onGetApp }) {
+export function MoreSheet({ items, onClose, has, onRun }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
@@ -159,6 +159,25 @@ export function MoreSheet({ items, onClose, onGetApp }) {
     },
   };
   const shown = items.filter((n) => matches(n, q));
+  // A wide row under the grid that closes the sheet and opens one of the shell's dialogs.
+  const row = (name, Icon, title, text) => (
+    <button
+      type="button"
+      className="sheet-row"
+      onClick={() => {
+        close();
+        onRun(name);
+      }}
+    >
+      <span className="sheet-row-ic">
+        <Icon size={18} />
+      </span>
+      <span>
+        <b>{title}</b>
+        <small>{text}</small>
+      </span>
+    </button>
+  );
   return (
     <>
       <div className={`sheet-scrim ${closing ? 'out' : ''}`} onClick={close} />
@@ -219,25 +238,16 @@ export function MoreSheet({ items, onClose, onGetApp }) {
           ) : (
             <div className="fq-none small muted">No module matches “{q}”.</div>
           )}
-          {/* Install the app */}
-          {onGetApp && (
-            <button
-              type="button"
-              className="sheet-row"
-              onClick={() => {
-                close();
-                onGetApp();
-              }}
-            >
-              <span className="sheet-row-ic">
-                <Smartphone size={18} />
-              </span>
-              <span>
-                <b>Install the app</b>
-                <small>Open BrainADZ HRMS from your home screen</small>
-              </span>
-            </button>
-          )}
+          {/* Alerts and installing the app */}
+          {has.alerts &&
+            row('alerts', BellRing, 'Alerts', 'Get notifications on this phone or by email')}
+          {has.app &&
+            row(
+              'getapp',
+              Smartphone,
+              'Install the app',
+              'Open BrainADZ HRMS from your home screen',
+            )}
         </div>
       </div>
     </>

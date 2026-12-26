@@ -24,7 +24,7 @@ import {
   CircleCheck,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction, useDebounced } from '../lib/hooks.js';
+import { useApi, useAction, useDebounced, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
 import { fmtDate, fmtShort, fmtTime, ago, lpa, plural } from '../lib/format.js';
 import {
@@ -88,6 +88,7 @@ export default function Hiring() {
   // The selected candidate lives in the URL so it can be linked and survives a reload
   const selected = Number(sp.get('candidate')) || null;
   const [modal, setModal] = useState(null);
+  useDo({ job: () => setModal({ type: 'job' }) });
   const [run] = useAction(toast);
   // Drag and drop on the pipeline: drag is the card being moved, over the column under it.
   const [drag, setDrag] = useState(null);
@@ -298,7 +299,7 @@ export default function Hiring() {
                 >
                   <h4 style={{ color: fg }}>
                     {col.stage}
-                    <span style={{ color: fg, fontWeight: 500 }}>({col.total})</span>
+                    <span className="n">{col.total}</span>
                   </h4>
                   {drag && col.stage === 'Hired' && drag.from !== 'Hired' && (
                     <div className="drop-hint">

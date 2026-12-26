@@ -200,7 +200,7 @@ function Today() {
           {/* KPI cards; clicking one filters the table, clicking again clears it */}
           <div
             className="kpis"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}
           >
             <Kpi
               icon={UserCheck}
@@ -212,7 +212,7 @@ function Today() {
             <Kpi
               icon={House}
               tone="amber"
-              label="Work From Home"
+              label="WFH"
               value={s.wfh}
               onClick={() => setFilter(filter === 'WFH' ? '' : 'WFH')}
             />
@@ -233,14 +233,14 @@ function Today() {
             <Kpi
               icon={CircleDashed}
               tone="gray"
-              label="Not Marked"
+              label="Unmarked"
               value={s.notMarked}
               onClick={() => setFilter(filter === 'NM' ? '' : 'NM')}
             />
             <Kpi
               icon={AlarmClock}
               tone="red"
-              label="Late Check-ins"
+              label="Late"
               value={s.late}
               onClick={() => setFilter(filter === 'late' ? '' : 'late')}
             />
@@ -1009,7 +1009,7 @@ function LocationLog({ team }) {
         }
       >
         {/* Date and problems-only filters */}
-        <div className="filters" style={{ padding: '0 18px 14px' }}>
+        <div className="filters" style={{ padding: '0 20px 14px' }}>
           <Input
             type="date"
             value={day}
@@ -1024,7 +1024,7 @@ function LocationLog({ team }) {
         </div>
         {/* One phone used to check in more than one person */}
         {data?.summary.shared > 0 && (
-          <div className="alert warn" style={{ margin: '0 18px 14px' }}>
+          <div className="alert warn" style={{ margin: '0 20px 14px' }}>
             <TriangleAlert size={16} />
             <span>
               {data.summary.shared} check-in{data.summary.shared === 1 ? ' was' : 's were'} made

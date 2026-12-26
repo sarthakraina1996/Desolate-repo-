@@ -136,6 +136,8 @@ export default function authRoutes(r, { db }) {
       hashPassword(next),
       req.user.id,
     );
+    // Alerts stop on every device; the ones still signed in turn them back on by themselves
+    db.run('DELETE FROM push_devices WHERE user_id = ?', req.user.id);
     audit(db, req.user, 'password.change', 'user', req.user.id);
     res.json({ ok: true });
   });

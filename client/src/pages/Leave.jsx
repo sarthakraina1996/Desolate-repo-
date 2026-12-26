@@ -22,9 +22,9 @@ import {
   Clock,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction } from '../lib/hooks.js';
+import { useApi, useAction, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
-import { fmtDate, fmtShort, addDays, dowOf, greeting } from '../lib/format.js';
+import { fmtDate, fmtShort, addDays, dowOf } from '../lib/format.js';
 import {
   Card,
   Kpi,
@@ -47,7 +47,6 @@ import {
 } from '../components/ui.jsx';
 import { Ring, HBars } from '../components/charts.jsx';
 import { ApplyLeaveModal } from '../components/forms.jsx';
-import { BrandBanner } from '../components/Layout.jsx';
 import { PolicyModal } from './MySpace.jsx';
 
 // Icon component for each leave type's icon key.
@@ -76,16 +75,14 @@ export default function Leave() {
   const [year, setYear] = useState(Number(meta.today.slice(0, 4)));
   const [apply, setApply] = useState(false);
   const [applied, setApplied] = useState(0); // bumped after applying, so the open tab reloads
+  useDo(user.employeeId ? { apply: () => setApply(true) } : {});
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1>
-            {greeting()}, {user.firstName}! <span aria-hidden="true">👋</span>
-          </h1>
+          <h1>Leave & Policies</h1>
           <div className="sub">Leave, approvals and company policies at BrainADZ.</div>
         </div>
-        <BrandBanner />
         {user.employeeId && (
           <Button variant="primary" icon={Plus} onClick={() => setApply(true)}>
             Apply leave
@@ -172,7 +169,7 @@ function Overview({ year }) {
         <Kpi
           icon={ShieldCheck}
           tone="green"
-          label="Policy Acknowledgement"
+          label="Policy Acknowledged"
           value={`${data.policyAckPct}%`}
         />
       </div>

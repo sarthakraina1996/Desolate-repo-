@@ -117,3 +117,49 @@ self.addEventListener('fetch', (event) => {
   else if (url.pathname.startsWith('/assets/')) event.respondWith(asset(request));
   else event.respondWith(staticFile(request));
 });
+
+// An alert from the server: show it, even when the app is closed, and tell open windows.
+self.addEventListener('push', (event) => {
+  let alert = {};
+  try {
+    alert = event.data.json();
+  } catch {
+    // no readable message: still show something, as browsers require
+  }
+  event.waitUntil(
+    (async () => {
+      await self.registration.showNotification('BrainADZ HRMS', {
+        body: alert.text || 'You have a new update.',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/badge-96.png',
+        tag: `hrms-${alert.id || 'test'}`,
+        data: { id: alert.id, link: alert.link || '/' },
+      });
+      if (alert.unread) await self.navigator.setAppBadge?.(alert.unread).catch(() => {});
+      for (const w of await self.clients.matchAll({ type: 'window' }))
+        w.postMessage({ type: 'hrms:alert' });
+    })(),
+  );
+});
+
+// Tapping an alert marks it read and opens its page, in the open window when there is one.
+self.addEventListener('notificationclick', (event) => {
+  const { id, link } = event.notification.data || {};
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const read =
+        id &&
+        fetch(`/api/notifications/${id}/read`, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'hrms' },
+        }).catch(() => {});
+      const [open] = await self.clients.matchAll({ type: 'window' });
+      if (open) {
+        await open.focus().catch(() => {});
+        open.postMessage({ type: 'hrms:open', link });
+      } else await self.clients.openWindow(link || '/');
+      await read;
+    })(),
+  );
+});

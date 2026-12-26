@@ -51,7 +51,6 @@ import {
   Menu,
   Input,
 } from '../components/ui.jsx';
-import { BrandBanner } from '../components/Layout.jsx';
 import { JobForm } from './Hiring.jsx';
 
 // Match score colour: green from 75, amber from 55, red below.
@@ -197,14 +196,11 @@ export default function Screener() {
     <div>
       <div className="page-head">
         <div>
-          <h1>
-            Resume Screener AI <Sparkles size={26} className="blue" />
-          </h1>
+          <h1>Resume Screener AI</h1>
           <div className="sub">
             AI-powered resume reading, matching and shortlisting to find the right talent faster.
           </div>
         </div>
-        <BrandBanner />
       </div>
 
       {/* Job requirements, with a picker to switch jobs */}

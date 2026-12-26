@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Target, Star, ClipboardCheck, Users, Plus, Trash2, Trophy, Download } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction } from '../lib/hooks.js';
+import { useApi, useAction, useDo } from '../lib/hooks.js';
 import { api, download } from '../lib/api.js';
 import { fmtDate } from '../lib/format.js';
 import {
@@ -42,6 +42,7 @@ export default function Performance() {
   const [cycle, setCycle] = useState('');
   const [dept, setDept] = useState('');
   const [newCycle, setNewCycle] = useState(false);
+  useDo(isHR ? { cycle: () => setNewCycle(true) } : {});
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
@@ -209,7 +210,7 @@ export default function Performance() {
                 <Card className="span-4" title="Review Status">
                   <div className="row donut-row" style={{ gap: 18 }}>
                     <Donut
-                      size={150}
+                      size={132}
                       thickness={22}
                       data={s.statusCounts.map((x) => ({ ...x, color: STATUS_COLORS[x.label] }))}
                       center={{ value: s.total, label: 'Reviews' }}
@@ -375,7 +376,7 @@ export default function Performance() {
                     </table>
                     {!team.length && <Empty text="No reviews match" />}
                   </div>
-                  <div style={{ padding: '0 18px 14px' }}>
+                  <div style={{ padding: '0 20px 14px' }}>
                     <Pagination page={page} pageSize={15} total={team.length} onPage={setPage} />
                   </div>
                 </Card>

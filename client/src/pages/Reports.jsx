@@ -65,12 +65,7 @@ export default function Reports() {
           label="Attrition (last 12 months)"
           value={`${data.annualAttrition}%`}
         />
-        <Kpi
-          icon={IndianRupee}
-          tone="green"
-          label="Annual CTC (current staff)"
-          value={inrShort(data.totalCtc)}
-        />
+        <Kpi icon={IndianRupee} tone="green" label="Annual CTC" value={inrShort(data.totalCtc)} />
         <Kpi
           icon={Wallet}
           tone="amber"

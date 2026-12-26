@@ -17,7 +17,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction } from '../lib/hooks.js';
+import { useApi, useAction, useDo } from '../lib/hooks.js';
 import { api } from '../lib/api.js';
 import { fmtShort, fmtTime, greeting, fmtMonth, fmtDate } from '../lib/format.js';
 import {
@@ -90,6 +90,7 @@ export function NoticeBoard({ notices, onChange, compact }) {
   const { isHR, toast } = useApp();
   const [all, setAll] = useState(false);
   const [adding, setAdding] = useState(false);
+  useDo(isHR ? { notice: () => setAdding(true) } : {});
   const [f, setF] = useState({ title: '', body: '', kind: 'general' });
   const [run, busy] = useAction(toast);
   const [confirm, confirmEl] = useConfirm();
@@ -249,7 +250,7 @@ export default function Dashboard() {
       <div className="page-head">
         <div>
           <h1>
-            {greeting()}, {user.firstName}! <span aria-hidden="true">👋</span>
+            {greeting()}, {user.firstName}
           </h1>
           <div className="sub">
             Here's what's happening across{' '}

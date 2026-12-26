@@ -11,7 +11,6 @@ import {
   Info,
   CircleCheck,
   Plus,
-  Wallet,
   Send,
   Undo2,
   Trash2,
@@ -36,7 +35,6 @@ import {
   Menu,
 } from '../components/ui.jsx';
 import { Steps, Donut, Legend, Bars, Ring, CAT, STATUS } from '../components/charts.jsx';
-import { BrandBanner } from '../components/Layout.jsx';
 import { ClaimModal } from '../components/forms.jsx';
 
 // Payroll page for a month: run status, salary lines, approvals, compliance and adjustments.
@@ -95,12 +93,10 @@ export default function Payroll() {
     <div>
       <div className="page-head">
         <div>
-          <h1>
-            Payroll <Wallet size={26} className="blue" />
-          </h1>
+          <h1>Payroll</h1>
           <div className="sub">Simplified. Accurate. Compliant.</div>
         </div>
-        {/* Month, department and location filters */}
+        {/* Month, department and location filters, and the run / re-run button */}
         <div className="filters">
           <input
             type="month"
@@ -122,11 +118,34 @@ export default function Payroll() {
             placeholder="All Locations"
             options={meta.locations.map((l) => ({ value: l.id, label: l.name }))}
           />
+          {/* Run or re-run while open (a re-run asks first: it clears finance approval) */}
+          {canRecompute && (
+            <Button
+              variant="primary"
+              icon={r ? RefreshCw : Play}
+              loading={busy}
+              onClick={async () => {
+                if (
+                  !r ||
+                  (await confirm({
+                    title: 'Re-run payroll?',
+                    text: 'Payslips are recalculated from the latest attendance, leave and adjustments. Finance approval, if given, is cleared.',
+                    confirmLabel: 'Re-run',
+                  }))
+                )
+                  act(
+                    () => api.post('/payroll/runs', { month }),
+                    r ? 'Payroll recalculated' : 'Payroll processed',
+                  );
+              }}
+            >
+              {r ? 'Re-run' : 'Run Payroll'}
+            </Button>
+          )}
         </div>
-        <BrandBanner />
       </div>
 
-      {/* KPI cards, with the run / re-run button */}
+      {/* KPI cards */}
       <div className="kpis">
         <Kpi
           icon={Banknote}
@@ -154,42 +173,14 @@ export default function Payroll() {
           }
         />
         <div className="card kpi wide">
-          <Ring size={76} thickness={8} value={data.kpis.completionPct} />
+          <Ring size={56} thickness={6} value={data.kpis.completionPct} />
           <div className="grow">
             <div className="lbl">Payroll Completion</div>
-            <div className="b7" style={{ fontSize: 20 }}>
+            <div className="val nowrap">
               {data.kpis.processed} / {data.kpis.eligible}
             </div>
-            <div className="small muted">Employees processed</div>
+            <div className="xs muted">Employees processed</div>
           </div>
-          {/* Run or re-run while open (a re-run asks first: it clears finance approval) */}
-          {canRecompute ? (
-            <Button
-              variant="primary"
-              icon={r ? RefreshCw : Play}
-              loading={busy}
-              onClick={async () => {
-                if (
-                  !r ||
-                  (await confirm({
-                    title: 'Re-run payroll?',
-                    text: 'Payslips are recalculated from the latest attendance, leave and adjustments. Finance approval, if given, is cleared.',
-                    confirmLabel: 'Re-run',
-                  }))
-                )
-                  act(
-                    () => api.post('/payroll/runs', { month }),
-                    r ? 'Payroll recalculated' : 'Payroll processed',
-                  );
-              }}
-            >
-              {r ? 'Re-run' : 'Run Payroll'}
-            </Button>
-          ) : (
-            <Badge tone="green" lg>
-              {status}
-            </Badge>
-          )}
         </div>
       </div>
 

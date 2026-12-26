@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, CalendarHeart, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../context.jsx';
-import { useApi, useAction } from '../lib/hooks.js';
+import { useApi, useAction, useDo } from '../lib/hooks.js';
 import { api } from '../lib/api.js';
 import { fmtDate } from '../lib/format.js';
 import {
@@ -166,6 +166,7 @@ export default function HolidayCalendar() {
   const [year, setYear] = useState(thisYear);
   const { data, error, reload } = useApi(`/holidays/calendar?year=${year}`);
   const [adding, setAdding] = useState(false);
+  useDo(isHR ? { add: () => setAdding(true) } : {});
   const [run] = useAction(toast);
   const [confirm, confirmEl] = useConfirm();
   // Deletes a holiday after the user confirms.
