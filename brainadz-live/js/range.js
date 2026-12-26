@@ -387,7 +387,7 @@ export function range() {
     st.camera.updateMatrixWorld();
     if (man.visible) {
       const q = st.project(v.set(man.position.x, m.height * 0.5, 0));
-      tall.style.transform = `translate(${Math.max(8, q.x - tall.offsetWidth - 10)}px,${q.y - 14}px)`;
+      tall.style.transform = `translate(${Math.max(8, q.x - tall.offsetWidth - 10)}px,${q.y - tall.offsetHeight / 2}px)`;
     }
     tall.style.opacity = man.visible ? 1 : 0;
     // part labels: names in steps above the parts, or just below, each with a line to its part
