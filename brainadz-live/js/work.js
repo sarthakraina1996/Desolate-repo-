@@ -49,4 +49,5 @@ export function work(pick) {
   const move = (d) => strip.scrollBy({ left: d * strip.clientWidth * 0.7, behavior: 'smooth' });
   $('aprev').onclick = () => move(-1);
   $('anext').onclick = () => move(1);
+  return { see: (f) => (fill('All'), open(ACTION.findIndex((a) => a[0] === f))) };
 }

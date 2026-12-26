@@ -1,4 +1,4 @@
-import { APPS, CLIENTS } from './data.js';
+import { APPS } from './data.js';
 import { $, el, remote, quote, enquire } from './ui.js';
 import { picsReady } from './content.js';
 import { rooms } from './rooms.js';
@@ -11,6 +11,7 @@ import { boards } from './boards.js';
 import { industries } from './industries.js';
 import { planner } from './plan.js';
 import { work } from './work.js';
+import { clients } from './clients.js';
 import { countUp } from './about.js';
 import { led } from './led.js';
 import { cms } from './cms.js';
@@ -36,10 +37,10 @@ $('apps').append(...APPS.map(([n, what, say, id, label]) => {
   }
   return el('div', { className: 'app' }, el('b', {}, n, el('span', { textContent: what })), right);
 }));
-$('clients').append(...CLIENTS.map(([f, alt]) => el('li', {}, el('img', { src: `img/clients/${f}.webp`, alt, loading: 'lazy' }))));
 const choose = (id) => site.range?.choose(id);
 const site = {};
-safe(() => work(choose));
+const photos = safe(() => work(choose));
+safe(() => clients({ see: (f) => photos?.see(f), room: (i) => site.industries?.show(i), choose }));
 safe(() => planner(choose));
 menu();
 document.querySelectorAll('[data-ask]').forEach((x) => (x.onclick = () => enquire(x.dataset.ask)));

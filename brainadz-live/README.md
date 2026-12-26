@@ -8,7 +8,7 @@ The interactive version of the brainadzlive.com home page: same menu, wording, c
 - `js/models.js`: the 3D displays and their inside parts.
 - `js/hero.js`: the opening picture and its four places. `js/software.js`: the software page demos (Bluetooth beacons, kitchen, office check-in). `js/services.js`: the custom software list. `js/menu.js`: the top bar, used by every page.
 - `js/story.js`, `touch.js`, `range.js`, `led.js`, `cms.js`, `systems.js`: one file per section.
-- `js/industries.js`: the industries section, with `js/signs.js` for what plays on its screens. `js/plan.js`: the four-question planner; its rules are at the top of the file. `js/work.js`: photos of installed displays, listed in `js/data.js`. `js/guides.js`: the interactive parts of the guides.
+- `js/industries.js`: the industries section, with `js/signs.js` for what plays on its screens. `js/plan.js`: the four-question planner; its rules are at the top of the file. `js/work.js`: photos of installed displays, listed in `js/data.js`. `js/clients.js`: the client wall; names, kinds and photos are in `CLIENTS` in `js/data.js`. To add a client's photo, add the picture to `ACTION` and put its name in that client's line. `js/guides.js`: the interactive parts of the guides.
 - `js/boards.js`: the digital board section, with its meeting room and classroom. `js/about.js`: About us, with the six project stages, the numbers and the offices.
 - `js/rooms.js`: the "Which standee fits your space" section. `js/photo.js`: puts live screens into the rendered rooms. `js/scenes.js`: where the screens sit in each picture.
 - `js/ui.js`: the B remote and the enquiry form, which opens WhatsApp or email with the list filled in.

@@ -152,7 +152,44 @@ export const APPS = [
   ['BrainADZ Projects', 'Project management', 'Boards, tasks, files, client payments and team chat for live projects.'],
 ];
 
-export const CLIENTS = [['max', 'Max Healthcare'], ['sodexo', 'Sodexo'], ['hyatt-centric', 'Hyatt Centric'], ['invesco', 'Invesco Mutual Fund'], ['apollo-athenaa', 'Apollo Athenaa'], ['classic-group', 'Classic Group of Hotels'], ['doner-shack', 'Doner Shack'], ['bonjour', 'Bonjour'], ['golden-palms', 'The Golden Palms Hotel & Spa'], ['kiaasa', 'Kiaasa'], ['southgate', 'Southgate Hotel'], ['sattva', 'Sattva Gastroliv & Hospital'], ['doctor-square', 'Doctor Square'], ['food-link', 'Food Link'], ['huhaho', 'HuHaHo'], ['yellow-bowl', 'Yellow Bowl'], ['yfood', 'Yfood'], ['bunnys-kitchen', 'Bunny’s Kitchen'], ['bean-boutique', 'Bean Boutique'], ['kurama', 'Kurama'], ['cake-palace', 'Cake Palace'], ['snowberry', 'Snowberry'], ['rabrees', 'Rabrees'], ['bastar-foods', 'Bastar Foods'], ['natures-balance', 'Nature’s Balance'], ['pudumjee', 'Pudumjee Hygiene'], ['welco', 'Welco Agencies'], ['speedo', 'Speedo'], ['aerocide', 'Aerocide Herbal'], ['pixelsnaps', 'Pixelsnaps Studio'], ['dps', 'D.P.S.'], ['school', 'KIS school'], ['armed-forces', 'Armed forces emblem']];
+// Clients: [logo, name, kind, what the logo itself says they do, photo of their screen (a picture in ACTION), industry whose screens we suggest, colour round the logo]
+// Only link a photo when the client's own name can be read in it.
+export const KINDS = { food: 'Restaurants and food', hotels: 'Hotels', health: 'Hospitals', schools: 'Schools', brands: 'Companies and brands' };
+export const CLIENTS = [
+  ['max', 'Max Healthcare', 'health', '', 'max-standee'],
+  ['sodexo', 'Sodexo', 'food'],
+  ['hyatt-centric', 'Hyatt Centric', 'hotels'],
+  ['invesco', 'Invesco Mutual Fund', 'brands', '', '', 'Banking and finance'],
+  ['kiaasa', 'Kiaasa', 'brands', 'Ethnic wear', '', 'Retail', '#9b1b1c'],
+  ['bonjour', 'Bonjour', 'brands', '', 'floor-standee-bonjour', 'Retail'],
+  ['apollo-athenaa', 'Apollo Athenaa', 'health', 'Women’s cancer centres'],
+  ['doner-shack', 'Doner Shack', 'food'],
+  ['classic-group', 'Classic Group of Hotels', 'hotels'],
+  ['kurama', 'Kurama', 'food', 'Rooftop café and restaurant', '', '', '#000'],
+  ['golden-palms', 'The Golden Palms Hotel & Spa', 'hotels'],
+  ['food-link', 'Food Link', 'food', '', 'food-court'],
+  ['southgate', 'Southgate Hotel', 'hotels', '', '', '', '#f08d2a'],
+  ['doctor-square', 'Doctor Square', 'health', 'Multispeciality hospital'],
+  ['yfood', 'Yfood', 'food'],
+  ['huhaho', 'HuHaHo', 'brands', '', 'hotel-lobby'],
+  ['yellow-bowl', 'Yellow Bowl', 'food', '', '', '', '#de7629'],
+  ['sattva', 'Sattva Gastroliv & Hospital', 'health'],
+  ['bastar-foods', 'Bastar Foods', 'food'],
+  ['snowberry', 'Snowberry', 'food', 'Artisanal desserts', '', '', '#d7d3ed'],
+  ['bean-boutique', 'Bean Boutique', 'food'],
+  ['pudumjee', 'Pudumjee Hygiene', 'brands'],
+  ['rabrees', 'Rabrees', 'food'],
+  ['school', 'Kothari International School', 'schools'],
+  ['bunnys-kitchen', 'Bunny’s Kitchen', 'food'],
+  ['pixelsnaps', 'Pixelsnaps Studio', 'brands', '', '', '', '#000'],
+  ['natures-balance', 'Nature’s Balance', 'brands'],
+  ['cake-palace', 'Cake Palace', 'food'],
+  ['welco', 'Welco Agencies', 'brands'],
+  ['dps', 'D.P.S.', 'schools'],
+  ['speedo', 'Speedo', 'brands'],
+  ['aerocide', 'Aerocide Herbal', 'brands', 'Scenting solutions'],
+  ['armed-forces', 'Armed forces', 'brands'],
+];
 
 // Real installations: [picture, what it shows, group, product id, where, what it does there]
 export const ACTION = [
