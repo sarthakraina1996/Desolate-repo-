@@ -27,13 +27,14 @@ function envScene() {
 }
 
 export class Stage {
-  constructor(canvas, { fov = 30, shadows = true, floor = 0.24, dpr = 1.75, near = 0.3 } = {}) {
+  constructor(canvas, { fov = 30, shadows = true, floor = 0.24, dpr = 1.75, fine = 1, near = 0.3 } = {}) {
     this.canvas = canvas;
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(0, 0);
     this.renderer.toneMapping = T.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.02;
     this.maxDpr = dpr;
+    this.fine = fine; // plain screens can draw finer than they show: thin lines stay calm
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(fov, 1, near, 220);
     const pm = new T.PMREMGenerator(this.renderer);
@@ -86,7 +87,7 @@ export class Stage {
     // layout size: a transform on the canvas must not change it
     this.w = Math.max(1, this.canvas.offsetWidth);
     this.h = Math.max(1, this.canvas.offsetHeight);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.maxDpr));
+    this.renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio || 1, this.fine), this.maxDpr));
     this.renderer.setSize(this.w, this.h, false);
     this.camera.aspect = this.w / this.h;
     this.camera.updateProjectionMatrix();
@@ -105,8 +106,9 @@ export class Stage {
       this.t += dt;
       // slow machines: drop resolution rather than stutter
       this.slow = (this.slow || 0) * 0.95 + (dt > 0.045 ? 0.05 : 0);
-      if (this.slow > 0.7 && this.maxDpr > 1) {
-        this.maxDpr = Math.max(1, this.maxDpr - 0.35);
+      if (this.slow > 0.7 && (this.onslow?.() || this.maxDpr > 1)) {
+        if (!this.eased) this.maxDpr = Math.max(1, this.maxDpr - 0.35);
+        this.eased = false;
         this.slow = 0;
         this.resize();
       }

@@ -100,7 +100,7 @@ try {
     const { story } = await import('./story.js');
     window.__story = story(H);
     const later = window.requestIdleCallback || ((f) => setTimeout(f, 400));
-    later(async () => safe((await import('./planner.js')).planner));
+    later(async () => (await (await import('./pieces.js')).ready(), safe((await import('./planner.js')).planner)));
   }
 } catch (e) {
   console.error(e);

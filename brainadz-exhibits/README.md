@@ -9,7 +9,7 @@ An interactive version of brainadzexhibits.com, the sister of `brainadz-live`: a
 - `js/hero.js`: the opening picture with the line you drag. The visitor's name and colour are drawn into the picture live. `js/names.js`: where the name stands.
 - `js/story.js`: the ten steps, their timing (`STEPS`) and the camera. `js/scenery.js`: plot, truck and hall. `js/router.js`: the machine that cuts the letters. `js/letters.js`: turns the name into outlines for cutting and for 3D letters.
 - `js/planner.js`, `js/projects.js`, `js/match.js`, `js/enquiry.js`: one file per section. The enquiry opens WhatsApp or email with everything filled in; nothing is stored on a server.
-- `js/stage.js`: camera, light and the drawing loop, which lowers the resolution on slow machines and rests when nothing moves.
+- `js/stage.js`: camera, light and the drawing loop, which lowers the resolution on slow machines and rests when nothing moves. `js/studio.js`: what makes the planner's picture look real: shade in corners and under furniture, floors that mirror, the glow of lamps. Slow devices give this up step by step.
 - Without WebGL the steps become a plain list and the rest of the page still works. With reduced motion switched on, scenes change without sliding.
 
 Run it locally from this folder, then open http://localhost:8000:
@@ -63,10 +63,29 @@ For a quick picture without baking: `python tools/cnc/look.py /tmp/cnc/look.png 
 | `js/layout.js` | The rules for what fits where, for lining things up while they are moved, and for Tidy up. |
 | `js/lights.js` | Warm, white and dim light: colours, strength, where the spotlights aim, and the words about what each light does. |
 | `js/planner.js` | The controls, the 3D view, undo, saving and plan codes. |
+| `js/pieces-mesh.js` | The shapes modelled in Blender: chairs, sofas, plants, lamps, products, the machine, the coffee maker. `js/pieces.js` puts them on the stall, `js/inflate.js` unpacks them. |
+
+Things come in two kinds. Large ones (counters, rooms, walls) line up with the stall and keep a way past them. Single items are marked `free` in `js/kit.js` and go anywhere there is room: on the floor, or on any top (`tops`) of a desk, table or plinth, and they move along with it. Single lights are items too. The ones that hang (`hang`) light whatever is below them. The picture shows the light of the first 8 lamps; the plan keeps them all.
 
 A visitor's plan reaches you as text with a plan code (it starts with `BX1`). Paste that code under Start, then Open, to see the same stall. A logo the visitor adds stays in their browser and is not sent.
 
-The small pictures in `img/kit` and `img/plans` are photographed from the 3D pieces. After changing a piece or a plan, serve this folder and run these again:
+To change a Blender shape, edit `tools/kit/things.py` (sizes in metres), then run these from this folder. They need the `bpy` Python package. The first two take the names of the shapes to make again; the last one packs everything in the work folder, so make every shape once first (leave the names out in the first command and list them all in the second).
+
+```bash
+mkdir -p /tmp/kit && python tools/kit/things.py /tmp/kit chair sofa
+```
+
+```bash
+python tools/kit/pack.py shade /tmp/kit chair sofa
+```
+
+```bash
+python tools/kit/pack.py pack /tmp/kit js/pieces-mesh.js
+```
+
+The surfaces in `img/look` (oak, slate, terrazzo, carpet, cloth, moss, concrete) are drawn by `tools/look/tex.py`.
+
+The small pictures in `img/kit` and `img/plans` are photographed from the 3D pieces. After changing a piece or a plan, serve this folder and run these again. To take only some, add the first number, how many, and for things a list of names: `things 0 9 sofa,cafe`.
 
 ```bash
 mkdir -p /tmp/pics && node tools/planner/pics.cjs http://127.0.0.1:8000 /tmp/pics things

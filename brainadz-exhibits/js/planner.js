@@ -2,11 +2,12 @@
 // and sends the result as a brief. The controls also work where there is no 3D.
 import * as T from '../vendor/three.module.min.js';
 import { Stage, lerp, damp, clamp, calm } from './stage.js';
-import { buildStall, renderLooks, lineUniforms, zones, drawn, inkOn, rng } from './stall.js';
-import { KIT, BY, SETS, piece, visitor } from './kit.js';
+import { buildStall, renderLooks, lineUniforms, zones, inkOn, rng, onSurface, hallFloor } from './stall.js';
+import { Studio, groundMaterial, before } from './studio.js';
+import { KIT, BY, SETS, piece, visitor, hangAt, lampAt } from './kit.js';
 import { PLANS } from './plans.js';
-import { fits, keepIn, nearest, place, refit, openFloor, standing, size, line, face, flush, tidy } from './layout.js';
-import { LIGHTS, LIGHT_KEYS, effects, Rig, Contact } from './lights.js';
+import { fits, keepIn, nearest, place, refit, openFloor, standing, size, line, face, flush, tidy, single, angle, local, world, onto, base, below, riders, carry, host } from './layout.js';
+import { LIGHTS, LIGHT_KEYS, LAMPS, effects, Rig, Contact } from './lights.js';
 import { live, setLive, onLive, COLOURS } from './live.js';
 import { $, el, press } from './ui.js';
 import { ask } from './enquiry.js';
@@ -17,7 +18,7 @@ const OPT = {
   top: { band: 'Straight band', slim: 'Slim frame', timber: 'Beams', arch: 'Arches', ring: 'Hanging loop', open: 'No header' },
   head: { white: 'White', brand: 'Your colour', dark: 'Dark', oak: 'Wood' },
   wall: { mix: 'White and wood', white: 'White', slat: 'Wood slats', brand: 'Your colour', dark: 'Dark', moss: 'Green wall' },
-  floor: { oak: 'Wood', brand: 'Carpet, your colour', grey: 'Grey carpet', stone: 'Dark tile', white: 'White', grass: 'Grass' },
+  floor: { oak: 'Wood', brand: 'Carpet, your colour', grey: 'Grey carpet', stone: 'Dark tile', white: 'White', grass: 'Grass', terrazzo: 'Terrazzo' },
   hang: { none: 'None', square: 'Square', round: 'Round' },
 };
 const SIZES = [[3, 3], [6, 3], [6, 6], [9, 6], [12, 6], [12, 9], [15, 12]];
@@ -46,7 +47,7 @@ function clean(p) {
   o.raised = !!p?.raised;
   o.tower = !!p?.tower;
   o.light = LIGHT_KEYS.includes(p?.light) ? p.light : 'white';
-  const list = (Array.isArray(p?.items) ? p.items : []).filter((t) => t && Object.hasOwn(BY, t.k) && Number.isFinite(t.x) && Number.isFinite(t.z)).slice(0, 80).map((t) => ({ k: t.k, x: Math.round(t.x * 100) / 100, z: Math.round(t.z * 100) / 100, r: ((Math.round(+t.r || 0) % 4) + 4) % 4 }));
+  const list = (Array.isArray(p?.items) ? p.items : []).filter((t) => t && Object.hasOwn(BY, t.k) && Number.isFinite(t.x) && Number.isFinite(t.z)).slice(0, 120).map((t) => ({ k: t.k, x: Math.round(t.x * 100) / 100, z: Math.round(t.z * 100) / 100, r: ((Math.round(+t.r || 0) % 4) + 4) % 4, ...(BY[t.k].free ? { q: +t.q === 1 ? 1 : 0 } : {}) }));
   const f = zones(o);
   o.items = flush(list.every((t) => fits(t, f, list)) ? list : refit(list, f, f).kept, f);
   return o;
@@ -62,7 +63,7 @@ plan = ready(PLANS[0].plan);
 // a plan as a short code, so that somebody else can open the same stall. New things go at the end of KIT.
 const LISTS = ['kind', 'top', 'head', 'wall', 'floor', 'hang'];
 const b36 = (n, k) => Math.round(n).toString(36).padStart(k, '0');
-const code = () => 'BX1' + (b36(plan.w * 2, 2) + b36(plan.d * 2, 2) + b36(plan.high * 100, 2) + b36(plan.open - 1 + 4 * (plan.side === 'left') + 8 * plan.raised + 16 * plan.tower, 1) + LISTS.map((k) => b36(Object.keys(OPT[k]).indexOf(plan[k]) + (k === 'hang' ? 3 * LIGHT_KEYS.indexOf(plan.light) : 0), 1)).join('') + live.colour.slice(1) + plan.items.map((t) => b36(KIT.indexOf(BY[t.k]) * 4 + t.r, 2) + b36((t.x + 12) * 100, 3) + b36((t.z + 12) * 100, 3)).join('')).toUpperCase();
+const code = () => 'BX1' + (b36(plan.w * 2, 2) + b36(plan.d * 2, 2) + b36(plan.high * 100, 2) + b36(plan.open - 1 + 4 * (plan.side === 'left') + 8 * plan.raised + 16 * plan.tower, 1) + LISTS.map((k) => b36(Object.keys(OPT[k]).indexOf(plan[k]) + (k === 'hang' ? 3 * LIGHT_KEYS.indexOf(plan.light) : 0), 1)).join('') + live.colour.slice(1) + plan.items.map((t) => b36(KIT.indexOf(BY[t.k]) * 4 + t.r, 2) + b36((t.x + 12) * 100 + (t.q ? 2500 : 0), 3) + b36((t.z + 12) * 100, 3)).join('')).toUpperCase();
 function open(text) {
   const c = text.replace(/\s+/g, '').toLowerCase();
   if (!/^bx1[0-9a-z]{13}[0-9a-f]{6}([0-9a-z]{8})*$/.test(c)) return null;
@@ -82,7 +83,8 @@ function open(text) {
   p.items = [];
   while (i < c.length) {
     const a = n(2);
-    p.items.push({ k: KIT[a >> 2]?.k, r: a & 3, x: n(3) / 100 - 12, z: n(3) / 100 - 12 });
+    const x = n(3); // half a quarter turn is written into the first number
+    p.items.push({ k: KIT[a >> 2]?.k, r: a & 3, q: x >= 2500 ? 1 : 0, x: (x % 2500) / 100 - 12, z: n(3) / 100 - 12 });
   }
   return { p: clean(p), colour };
 }
@@ -125,7 +127,7 @@ const say = (text) => {
   read();
 };
 const keep = () => {
-  try { sessionStorage.setItem('bx-plan', JSON.stringify({ plan, view })); } catch {}
+  try { sessionStorage.setItem('bx-plan', JSON.stringify({ plan, view: { look: view.look, people: view.people } })); } catch {}
 };
 function done() {
   const now = JSON.stringify(plan);
@@ -165,38 +167,65 @@ function load(p) {
   done();
   api?.shell();
 }
-function add(k) {
-  const t = place(k, zones(plan), plan.items);
+function add(k, near = plan.items[picked]) {
+  const f = zones(plan);
+  const t = place(k, f, plan.items, near);
   if (!t) return (note = `No free place for this one: ${small(BY[k])}. Move or remove something, or make the stall larger.`), read();
   note = '';
-  const n = line(t, zones(plan), plan.items, 0.3).t;
-  plan.items.push(fits(n, zones(plan), plan.items) ? n : t);
+  const n = single(t) ? t : line(t, f, plan.items, 0.3).t;
+  plan.items.push(fits(n, f, plan.items) ? n : t);
   picked = plan.items.length - 1;
   done();
   api?.things();
+  const i = BY[k];
+  if (i.lamp && plan.items.filter((o) => BY[o.k].lamp).length > LAMPS) say(`The picture shows the light of ${LAMPS} lamps. All of them are in your plan.`);
+  else if (i.hang) say('Drag it over what you want to light.');
+  else if (i.on) say('Drag it onto a table, a counter, a plinth or the floor.');
+  if (i.free) api?.close(); // small things cannot be seen from outside
+}
+// everything but this thing and what goes along with it
+const around = (t) => ((on) => plan.items.filter((o) => o !== t && !on.includes(o)))(riders(t, plan.items));
+// a thing goes somewhere else, and what stands on it or hangs over it goes along
+function shift(t, n, was = { ...t }, on = riders(t, plan.items)) {
+  const with_ = carry(was, n, on);
+  if (single(t)) plan.items = [...plan.items.filter((o) => o !== t && !on.includes(o)), t, ...on]; // things on others come later in the list
+  Object.assign(t, n);
+  on.forEach((o, i) => Object.assign(o, with_[i]));
+  picked = plan.items.indexOf(t);
+}
+// what came along and no longer has room looks for the closest place
+function seat(t) {
+  const f = zones(plan);
+  for (const o of riders(t, plan.items)) if (!fits(o, f, plan.items)) Object.assign(o, nearest(o, f, around(o)) || {});
 }
 function drop(i) {
-  plan.items.splice(i, 1);
+  const t = plan.items[i];
+  if (!t) return;
+  const on = riders(t, plan.items).filter((o) => !BY[o.k].hang);
+  plan.items = plan.items.filter((o) => o !== t && !on.includes(o));
   picked = -1;
-  note = '';
+  note = on.length ? `Taken out with it: ${[...new Set(on.map((o) => small(BY[o.k])))].join(', ')}. Undo brings everything back.` : '';
   done();
   api?.things();
 }
 function turn() {
   const t = plan.items[picked];
-  const others = plan.items.filter((o) => o !== t);
-  // the next quarter turn that fits close by
-  for (let k = 1; k < 4; k++) {
-    const n = nearest({ ...t, r: (t.r + k) % 4 }, zones(plan), others);
-    if (n && Math.hypot(n.x - t.x, n.z - t.z) < 1.6) return Object.assign(t, n), done(), api?.things();
+  const others = around(t);
+  const n = single(t) ? 8 : 4;
+  // the next turn that fits close by: a quarter, or half of that for single items
+  for (let k = 1; k < n; k++) {
+    const e = (t.r * 2 + (t.q || 0) + k) % 8;
+    const to = nearest(n === 8 ? { ...t, r: e >> 1, q: e & 1 } : { ...t, r: (t.r + k) % 4 }, zones(plan), others);
+    if (to && Math.hypot(to.x - t.x, to.z - t.z) < (n === 8 ? 0.4 : 1.6)) return shift(t, to), seat(t), done(), api?.things();
   }
   note = 'There is no room to turn it here.';
   read();
 }
 function twin() {
   const t = plan.items[picked];
-  const [w] = size(t);
-  const n = nearest({ ...t, x: t.x + w + 0.2 }, zones(plan), plan.items);
+  const step = BY[t.k].w + (single(t) ? 0.04 : 0.2);
+  const [x, z] = single(t) ? world(t, step, 0) : [t.x + size(t)[0] + 0.2, t.z];
+  const n = nearest({ ...t, x, z }, zones(plan), plan.items);
   if (!n) return (note = 'There is no room for another one.'), read();
   plan.items.push(n);
   picked = plan.items.length - 1;
@@ -220,13 +249,19 @@ function lamp(k) {
 }
 function nudge(x, z) {
   const t = plan.items[picked];
-  const n = keepIn({ ...t, x: t.x + x, z: t.z + z }, zones(plan));
-  if (fits(n, zones(plan), plan.items.filter((o) => o !== t))) Object.assign(t, n), done(), api?.things();
+  const by = single(t) ? 0.02 : 0.1;
+  const n = keepIn({ ...t, x: t.x + x * by, z: t.z + z * by }, zones(plan));
+  n.x = Math.round(n.x * 100) / 100, n.z = Math.round(n.z * 100) / 100;
+  if (fits(n, zones(plan), around(t))) shift(t, n), seat(t), done(), api?.things();
 }
+// a thing that no lamp points at yet
+const unlit = (t) => t && !BY[t.k].lamp && !BY[t.k].flat && !plan.items.some((o) => BY[o.k].hang && host(o, plan.items) === t);
 
 /* ---------- controls ---------- */
 const tiles = new Map();
 const pressAll = (id, on) => press($(id), (b) => on(b.dataset.v));
+// a row that scrolls sideways on phones shows the button that is pressed
+const intoView = (row) => ((b) => b && row.scrollWidth > row.clientWidth && (row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2))(row.querySelector('[aria-pressed=true]'));
 function read() {
   $('pw').min = LEAST[plan.kind][0], $('pd').min = LEAST[plan.kind][1];
   $('pw').value = plan.w, $('pd').value = plan.d, $('ph').value = plan.high;
@@ -261,7 +296,12 @@ function read() {
   $('pempty').hidden = !plan.items.length;
   const t = plan.items[picked];
   $('psel').hidden = !t;
-  if (t) $('pselname').textContent = BY[t.k].name;
+  if (t) {
+    const on = riders(t, plan.items).filter((o) => !BY[o.k].hang).length;
+    $('pselname').textContent = BY[t.k].name + (on ? `, with ${on} ${on > 1 ? 'things' : 'thing'} on it` : '');
+    $('pshine').hidden = !unlit(t);
+    $('pnear').hidden = view.from === 'near' && view.at === t;
+  }
   $('phint').hidden = !!t && !flash;
   $('phint').textContent = flash ? flash : view.from === 'near' ? 'Drag to turn. Press Outside to step back.' : view.from === 'in' ? 'Drag to look round. Press the floor to walk there.' : view.from === 'up' ? 'Press a thing, then drag it where you want it.' : 'Drag to turn. Press a thing to move it.';
   $('pnote').textContent = note;
@@ -404,12 +444,12 @@ export function planControls() {
   for (const i of KIT) {
     const n = el('output', { textContent: '0' });
     const less = () => drop(plan.items.findLastIndex((t) => t.k === i.k));
-    const t = el('div', { className: 'thing' }, el('button', { type: 'button', className: 'put', onclick: () => add(i.k) }, el('img', { src: `img/kit/${i.k}.webp`, alt: '', width: 240, height: 168, loading: 'lazy' }), el('b', { textContent: i.name }), el('span', { textContent: `${i.w} × ${i.d} m` })), el('div', { className: 'cnt' }, el('button', { type: 'button', ariaLabel: `Remove one: ${i.name}`, textContent: '−', onclick: less }), n, el('button', { type: 'button', ariaLabel: `Add one: ${i.name}`, textContent: '+', onclick: () => add(i.k) })));
+    const t = el('div', { className: 'thing' }, el('button', { type: 'button', className: 'put', onclick: () => add(i.k) }, el('img', { src: `img/kit/${i.k}.webp`, alt: '', width: 240, height: 168, loading: 'lazy' }), el('b', { textContent: i.name }), el('span', { textContent: i.hang ? 'Hangs from above' : i.free && i.w < 0.5 ? `${Math.round(i.w * 100)} × ${Math.round(i.d * 100)} cm` : `${i.w} × ${i.d} m` })), el('div', { className: 'cnt' }, el('button', { type: 'button', ariaLabel: `Remove one: ${i.name}`, textContent: '−', onclick: less }), n, el('button', { type: 'button', ariaLabel: `Add one: ${i.name}`, textContent: '+', onclick: () => add(i.k) })));
     t.dataset.set = i.set;
     tiles.set(i.k, t);
   }
   $('pthings').append(...tiles.values());
-  const show = (s) => (pressAll('psets', (v) => v === s), tiles.forEach((t) => (t.hidden = t.dataset.set !== s)));
+  const show = (s) => (pressAll('psets', (v) => v === s), tiles.forEach((t) => (t.hidden = t.dataset.set !== s)), intoView($('psets')));
   $('psets').append(...SETS.map(([k, n]) => button(k, n, show)));
   show('meet');
   $('pempty').onclick = () => ((plan.items = []), (picked = -1), (note = ''), done(), api?.things());
@@ -452,6 +492,8 @@ export function planControls() {
   $('pundo').onclick = undo;
   $('pturn').onclick = turn;
   $('ptwin').onclick = twin;
+  $('pshine').onclick = () => add('beam1');
+  $('pnear').onclick = () => api?.close(true);
   $('pdrop').onclick = () => drop(picked);
   $('pok').onclick = () => ((picked = -1), read(), api?.mark());
   /* tabs */
@@ -479,10 +521,19 @@ export function planControls() {
 
 /* ---------- 3D ---------- */
 export function planner() {
-  const st = new Stage($('c-plan'), { fov: 26, floor: 0.24, dpr: 1.6 });
+  const st = new Stage($('c-plan'), { fov: 26, floor: 0.24, dpr: 1.6, fine: 1.5 });
   st.key.position.set(-6, 12, 9);
   st.steady = st.moved = true;
   const cv = $('c-plan');
+  st.floor.material = groundMaterial(hallFloor());
+  if (Studio.ok(st.renderer)) st.studio = new Studio(st);
+  // a slow device gives up the mirror first, then the resolution, then the soft light
+  st.onslow = () => {
+    const s = st.studio;
+    if (!s?.level) return false;
+    if (s.level === 2 || st.maxDpr <= 1) return s.level--, (st.eased = true), (fresh = true);
+    return true;
+  };
   const rig = new Rig(st);
   const contact = new Contact(st);
   let S = null; // walls, floor, header
@@ -540,6 +591,70 @@ export function planner() {
   const shown = () => !st.raf && st.visible && st.render();
   const wake = () => (fresh = true);
 
+  // how high things stand, and what lamps hang from
+  const rails = new T.Group();
+  st.scene.add(rails);
+  const bar = new T.BoxGeometry(1, 1, 1);
+  // the run a rail can take from front to back at this place, under the beams of the header
+  function carrier(x) {
+    const { D, ringY, ringH } = S.size;
+    const Z = plan.d / 2;
+    const top = plan.kind === 'custom' ? plan.top : 'band';
+    if (top === 'arch') return { y: ringY + ringH - 0.235, z0: Math.min(...floor.arches), z1: Math.max(...floor.arches) };
+    if (top === 'open' || top === 'ring') return { y: ringY + (top === 'ring' ? 0.1 : -0.25), free: true };
+    const y = top === 'band' ? (plan.kind === 'double' ? 2.9 : ringY + ringH * 0.42 - 0.08) : top === 'slim' ? ringY - 0.012 : ringY + 0.035;
+    return { y, z0: -Z + 0.24, z1: Z - 0.24 };
+  }
+  // where a hanging lamp is and what it points at
+  function hung(t) {
+    const i = BY[t.k];
+    const m = 0.2;
+    let out = i.out;
+    // its head stays inside the stall
+    for (; out > 0; out -= 0.05) {
+      const [x, z] = world(t, 0, out);
+      if (Math.abs(x) < plan.w / 2 - m && Math.abs(z) < plan.d / 2 - m - 0.1) break;
+    }
+    const [x, z] = world(t, 0, Math.max(0, out));
+    const c = carrier(x);
+    return { x, z, c, y: base(t, plan.items), high: c.y - S.size.D, out: Math.max(0, out) };
+  }
+  function levels() {
+    const need = new Map();
+    for (const o of list) {
+      const i = BY[o.t.k];
+      if (!i.free) continue;
+      if (!i.hang) { o.y = base(o.t, plan.items); continue; }
+      const h = hung(o.t);
+      o.y = 0;
+      const now = [h.high, h.y, h.out].map((v) => v.toFixed(3)).join();
+      if (now !== o.hung) (o.hung = now), hangAt(o.g, o.t.k, h.high, h.y, h.out), (st.moved = true);
+      const key = Math.round(h.x / 0.04);
+      const r = need.get(key) || need.get(key - 1) || need.get(key + 1);
+      r ? r.z.push(h.z) : need.set(key, { x: h.x, z: [h.z], c: h.c });
+    }
+    // one rail for all lamps in a line; without a header it hangs from the roof of the hall
+    const parts = [];
+    for (const { x, z, c } of need.values()) {
+      const [a, b] = c.free ? [Math.min(...z) - 0.35, Math.max(...z) + 0.35] : [c.z0, c.z1];
+      parts.push([0.035, 0.03, b - a, x, c.y + 0.005, (a + b) / 2]);
+      if (c.free) for (const q of [a + 0.06, b - 0.06]) parts.push([0.008, 3, 0.008, x, c.y + 1.5, q]);
+    }
+    while (rails.children.length > parts.length) rails.remove(rails.children[rails.children.length - 1]);
+    parts.forEach(([w, h, d, x, y, z], n) => {
+      const m = rails.children[n] || rails.add(new T.Mesh(bar, S.mats.black)).children[n];
+      m.material = S.mats.black;
+      m.castShadow = true;
+      m.scale.set(w, h, d), m.position.set(x, y, z);
+    });
+  }
+  const lampsOf = () => plan.items.filter((t) => BY[t.k].lamp).map((t) => {
+    const i = BY[t.k];
+    const h = i.hang ? hung(t) : null;
+    const l = lampAt(t.k, h ? h.y : base(t, plan.items), h?.high, h?.out);
+    const at = ([x, y, z]) => ((p) => [p[0], S.size.D + y, p[1]])(world(t, x, z));
+    return { t, i, from: at(l.at), to: at(l.to) };
+  });
   // things on the floor: reuse what is there, build what is new
   function things() {
     for (const o of list) if (!plan.items.includes(o.t)) kit.remove(o.g);
@@ -548,13 +663,16 @@ export function planner() {
       n[t.k] = (n[t.k] ?? -1) + 1;
       const old = list.find((o) => o.t === t);
       if (old) return old;
+      const i = BY[t.k];
       const g = piece(t.k, S.mats, n[t.k]);
-      g.add(contact.under(t.k, () => piece(t.k, S.mats)));
-      g.position.set(t.x, S.size.D, t.z);
-      g.rotation.y = (t.r * Math.PI) / 2;
+      if (!i.hang && !i.flat && base(t, plan.items) < 0.05) g.add(contact.under(t.k, () => piece(t.k, S.mats)));
+      g.position.set(t.x, S.size.D + (i.free && !i.hang ? base(t, plan.items) : 0), t.z);
+      g.rotation.y = angle(t);
       kit.add(g);
-      return { t, g };
+      return { t, g, y: 0 };
     });
+    levels();
+    for (const o of list) o.g.traverse((m) => m.name === 'contact' && (m.visible = o.y < 0.05));
     folk.clear();
     if (view.people) standing(floor, plan.items, Math.max(3, Math.min(14, Math.round((plan.w * plan.d) / 9))), rng(23)).forEach(([x, z, ry], i) => {
       const p = visitor(S.mats, i);
@@ -563,7 +681,7 @@ export function planner() {
       folk.add(p);
     });
     st.moved = true;
-    rig.aim(plan, S), rig.set(plan.light, S);
+    rig.aim(plan, S, lampsOf()), rig.set(plan.light, S);
     mark();
     wake();
     if (calm) settle(1), shown();
@@ -588,13 +706,15 @@ export function planner() {
     ring.visible = !!t;
     blue.color.set(bad ? '#d11f27' : '#2458d6');
     if (t) {
-      const [w, d] = size(t).map((v) => v + 0.12);
-      const b = 0.045;
+      const i = BY[t.k];
+      const few = i.free && i.w < 0.5;
+      const [w, d] = [i.w, i.d].map((v) => v + (few ? 0.05 : 0.12));
+      const b = few ? 0.02 : 0.045;
       [[0, d / 2, w + b, b], [0, -d / 2, w + b, b], [w / 2, 0, b, d + b], [-w / 2, 0, b, d + b]].forEach(([x, z, a, c], i) => (bars[i].position.set(x, 0, z), bars[i].scale.set(a, 1, c)));
-      const [fx, fz] = [Math.sin((t.r * Math.PI) / 2), Math.cos((t.r * Math.PI) / 2)];
-      nose.position.set(fx * (w / 2 + 0.17), 0, fz * (d / 2 + 0.17));
-      nose.rotation.y = (t.r * Math.PI) / 2;
-      ring.position.set(t.x, S.size.D + 0.02, t.z);
+      nose.position.set(0, 0, d / 2 + (few ? 0.08 : 0.17));
+      nose.scale.setScalar(few ? 0.5 : 1);
+      ring.rotation.y = angle(t);
+      ring.position.set(t.x, S.size.D + 0.02 + (i.free ? base(t, plan.items) : 0), t.z);
     }
     wake();
     if (calm) shown();
@@ -636,6 +756,7 @@ export function planner() {
   function roof() {
     const off = want.pitch > 0.9;
     for (const p of S.parts) if (ROOF.includes(p.key) && p.group.visible === off) (p.group.visible = !off), (st.moved = true);
+    rails.visible = !off;
     guide.visible = view.from === 'up';
   }
   // soft: the old picture fades out over the new one
@@ -648,7 +769,7 @@ export function planner() {
       c.getAnimations().forEach((a) => a.cancel());
       c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out' });
     }
-    rig.aim(plan, S), rig.set(plan.light, S);
+    rig.aim(plan, S, lampsOf()), rig.set(plan.light, S);
     lines();
     roof();
     wake();
@@ -659,19 +780,24 @@ export function planner() {
     S = buildStall({ ...plan, kit: true, brand: live.brand, colour: live.colour, logo });
     floor = zones(plan);
     contact.edge.value.set(plan.w / 2, plan.d / 2);
-    if (view.from === 'near') (view.from = 'out'), (want.pitch = 0.24), (want.yaw = home()), read();
+    const area = `${plan.w}×${plan.d}`;
+    if (view.from === 'near' && area !== was) (view.from = 'out'), (want.pitch = 0.24), (want.yaw = home()), read();
     st.scene.add(S.root);
     const top = S.size.ringY + S.size.ringH;
     size3 = { w: plan.w, d: plan.d, h: Math.max(S.size.wallH, floor.totem ? S.size.th : 0, top + (S.part('hang') ? 2.2 : plan.top === 'ring' ? 0.4 : 0)) };
     st.shadowBox(Math.max(plan.w, plan.d) * 0.85 + 2);
     st.key.shadow.camera.far = 60;
     st.key.shadow.camera.updateProjectionMatrix();
+    st.studio?.sky.fit(plan, floor, S.size.D, S.size.wallH);
+    if (st.studio) st.studio.mirrorY = S.size.D;
+    st.floor.material.userData.u.stall.value.set(plan.w / 2, plan.d / 2);
+    st.floor.material.userData.u.reach.value = Math.max(plan.w, plan.d) * 0.62 + 9;
     list = [];
     kit.clear();
+    rails.clear();
     things();
     light();
     frame();
-    const area = `${plan.w}×${plan.d}`;
     if (view.from === 'in' && area !== was) door();
     was = area;
     const f = plan.open + plan.side;
@@ -683,7 +809,7 @@ export function planner() {
   function step(x, z) {
     const [a, b] = [plan.w / 2 + 1.5, plan.d / 2 + 2.5];
     x = Math.min(a, Math.max(-a, x)), z = Math.min(b, Math.max(-b, z));
-    if (plan.items.some((t) => ((s) => Math.abs(x - t.x) < s[0] / 2 + 0.15 && Math.abs(z - t.z) < s[1] / 2 + 0.15)(size(t))) || floor.blocks.some((q) => Math.abs(x - q.x) < q.w / 2 + 0.15 && Math.abs(z - q.z) < q.d / 2 + 0.15)) return;
+    if (plan.items.some((t) => !BY[t.k].hang && !BY[t.k].flat && !host(t, plan.items) && ((s) => Math.abs(x - t.x) < s[0] / 2 + 0.15 && Math.abs(z - t.z) < s[1] / 2 + 0.15)(size(t))) || floor.blocks.some((q) => Math.abs(x - q.x) < q.w / 2 + 0.15 && Math.abs(z - q.z) < q.d / 2 + 0.15)) return;
     eye.x = x, eye.z = z;
   }
   const door = () => ((eye.x = plan.w * 0.2), (eye.z = plan.d / 2 + 2.4));
@@ -705,10 +831,11 @@ export function planner() {
     const near = (t) => {
       const i = BY[t.k];
       const big = Math.max(Math.hypot(i.w, i.d) * 0.72, i.h * 0.82, 0.95);
-      const aim = { x: t.x, y: S.size.D + Math.min(i.h * 0.52, 1.25), z: t.z, r: big * 3.1 };
-      const front = (t.r * Math.PI) / 2;
+      const y = i.free ? base(t, plan.items) : 0;
+      const aim = { x: t.x, y: S.size.D + y + Math.min(i.h * 0.52, 1.25), z: t.z, r: big * 3.1 };
+      const front = angle(t);
       const from = new T.Vector3(aim.x, aim.y, aim.z);
-      const blocks = [...plan.items.filter((o) => o !== t).map((o) => [o.x, o.z, ...size(o), BY[o.k].h]), ...floor.blocks.map((b) => [b.x, b.z, b.w, b.d, 4])].map(([x, z, w, d, h]) => new T.Box3(new T.Vector3(x - w / 2, 0, z - d / 2), new T.Vector3(x + w / 2, S.size.D + h, z + d / 2)));
+      const blocks = [...around(t).filter((o) => !BY[o.k].hang && !BY[o.k].flat && host(t, plan.items) !== o).map((o) => [o.x, o.z, ...size(o), BY[o.k].h + (BY[o.k].free ? base(o, plan.items) : 0)]), ...floor.blocks.map((b) => [b.x, b.z, b.w, b.d, 4])].map(([x, z, w, d, h]) => new T.Box3(new T.Vector3(x - w / 2, 0, z - d / 2), new T.Vector3(x + w / 2, S.size.D + h, z + d / 2)));
       let best = null;
       for (const pitch of [0.2, 0.42]) for (const a of [0.55, -0.55, 0.2, -0.2, 0.95, -0.95]) {
         const yaw = front + a;
@@ -721,6 +848,7 @@ export function planner() {
       }
       return best;
     };
+    if (what.k) return near(what);
     const of = (f) => plan.items.find((t) => f(BY[t.k], t));
     if (what === 'show') return ((t) => t && near(t))(of((i) => i.set === 'show' && ['podium', 'machine'].includes(i.k)) || of((i) => i.set === 'show'));
     if (what === 'screen') return ((t) => t && near(t))(of((i) => i.set === 'screen'));
@@ -728,6 +856,49 @@ export function planner() {
     // walls and floor: the corner of the stall that shows both
     const s = floor.left && !floor.right ? 1 : -1;
     return { x: s * plan.w * 0.3, y: 1.1, z: -plan.d * 0.3, r: Math.min(9, plan.w * 0.5 + 3.4), yaw: -s * 0.5, pitch: 0.2 };
+  }
+  function walkUp({ x, y, z, r, yaw, pitch }) {
+    view.from = 'near';
+    const st2 = Math.max(1, 1.25 / Math.max(0.6, st.w / st.h)); // narrow screens stand back a little
+    // in a low picture the buttons below cover more than those above: a little higher and further off
+    const low = st.w < 560 ? 0.03 : st.h < 440 ? 0.06 : 0;
+    if (low > 0.03) r *= 1.2;
+    y -= r * st2 * low;
+    Object.assign(want, { x, y, z, r: r * st2, pitch, yaw: yaw + Math.round((want.yaw - yaw) / (Math.PI * 2)) * Math.PI * 2 });
+    read(), roof(), mark();
+    if (calm) settle(1), shown();
+  }
+  // go up to the thing in hand; from above only when asked to
+  function closer(asked) {
+    const t = plan.items[picked];
+    if (!t || (!asked && !['out', 'near'].includes(view.from))) return;
+    const up = BY[t.k].hang;
+    const p = pose((up && below(t, plan.items).on) || t);
+    if (up) (p.y = S.size.D + 1.45), (p.r = 5.8), (p.pitch = 0.16); // the lamp and what it shines on
+    if (!asked && view.from === 'near' && Math.hypot(p.x - want.x, p.z - want.z) < want.r * 0.22) return; // it can be seen from here
+    view.at = t;
+    walkUp(p);
+  }
+  // two fingers, or the wheel with Ctrl: k below 1 comes closer, towards the point e
+  function zoom(k, e) {
+    if (view.from === 'in' || view.from === 'up') return;
+    const far = { ...want };
+    const from = view.from;
+    view.from = 'out', frame();
+    const most = want.r;
+    Object.assign(want, far);
+    const r = Math.min(most, Math.max(2, far.r * k));
+    if (r > most * 0.97) return void (from === 'near' && (frame(), read()));
+    view.from = 'near', view.at = null;
+    const p = k < 1 && e && ground(e, S.size.D + 0.8);
+    if (p) {
+      const s = 1 - r / far.r;
+      want.x = clamp(lerp(far.x, p.x, s), -plan.w / 2, plan.w / 2), want.z = clamp(lerp(far.z, p.z, s), -plan.d / 2, plan.d / 2);
+      want.y = lerp(far.y, S.size.D + 1, s);
+    }
+    want.r = r;
+    if (from !== 'near') read();
+    if (calm) settle(1), shown();
   }
   const LOOK = { show: 'Products', screen: 'Screens', seat: 'Seating', wall: 'Walls and floor' };
   let close = 'show';
@@ -750,8 +921,11 @@ export function planner() {
     for (const q of S.parts) if (ROOF.includes(q.key)) q.group.visible = true;
     rig.set(light, S);
     st.camera = quick;
+    air(light, 1);
+    if (st.studio) st.studio.size = [W, H];
     R.setViewport(0, 0, W / px, H / px);
     renderLooks(st, { plane: new T.Plane(new T.Vector3(1, 0, 0), 99), other: null });
+    if (st.studio) st.studio.size = null;
     const x = canvas.getContext('2d');
     x.fillStyle = LIGHTS[light].paper;
     x.fillRect(0, 0, canvas.width, canvas.height);
@@ -796,12 +970,8 @@ export function planner() {
   $('pclose').append(...['warm', 'white', 'dim'].map((k) => {
     const b = el('button', { type: 'button', onclick: () => {
       lamp(k);
-      const { x, y, z, r, yaw, pitch } = pose(close);
-      view.from = 'near', picked = -1;
-      const st2 = Math.max(1, 1.25 / Math.max(0.6, st.w / st.h)); // narrow screens stand back a little
-      Object.assign(want, { x, y, z, r: r * st2, pitch, yaw: yaw + Math.round((want.yaw - yaw) / (Math.PI * 2)) * Math.PI * 2 });
-      read(), roof(), mark();
-      if (calm) settle(1), shown();
+      picked = -1, view.at = null;
+      walkUp(pose(close));
     } }, el('canvas', { width: 300, height: 240, hidden: true }), LIGHTS[k].name);
     b.dataset.v = k;
     b.ariaLabel = `See this closely in ${LIGHTS[k].name.toLowerCase()} light`;
@@ -809,6 +979,7 @@ export function planner() {
   }));
   let wait;
   api = {
+    close: closer,
     shell: () => (clearTimeout(wait), (wait = setTimeout(shell, 40))),
     things, mark, light, from, shots,
     logo: () => S.setLogo(logo) || (wake(), calm && shown()),
@@ -821,12 +992,13 @@ export function planner() {
     for (const o of list) {
       const { t, g } = o;
       g.position.x = lerp(g.position.x, t.x, k), g.position.z = lerp(g.position.z, t.z, k);
-      let a = (t.r * Math.PI) / 2 - g.rotation.y;
+      if (BY[t.k].free) g.position.y = lerp(g.position.y, S.size.D + o.y, k);
+      let a = angle(t) - g.rotation.y;
       a = Math.atan2(Math.sin(a), Math.cos(a));
       g.rotation.y += a * k;
     }
     const t = plan.items[picked];
-    if (t && !drag?.t) ring.position.set(lerp(ring.position.x, t.x, k), S.size.D + 0.02, lerp(ring.position.z, t.z, k));
+    if (t && !drag?.t) ring.position.x = lerp(ring.position.x, t.x, k), ring.position.z = lerp(ring.position.z, t.z, k);
     for (const i of ['yaw', 'pitch', 'r', 'x', 'y', 'z']) cam[i] = lerp(cam[i], want[i], k);
     mixIn = lerp(mixIn, view.from === 'in' ? 1 : 0, k);
     if (Math.abs(mixIn - (view.from === 'in')) < 0.002) mixIn = +(view.from === 'in');
@@ -861,29 +1033,38 @@ export function planner() {
     settle(calm ? 1 : damp(dt, 8));
     clock += dt;
     if (clock > 0.12 && cut > 0.05 && !calm) (clock = 0), S.paint(t), (fresh = true);
-    const now = [st.camera.position.x, st.camera.position.y, st.camera.position.z, st.camera.rotation.x, st.camera.rotation.y, st.camera.fov, cut, ring.position.x, ring.position.z].map((v) => v.toFixed(4)).join() + list.map((o) => o.g.position.x.toFixed(3) + o.g.position.z.toFixed(3) + o.g.rotation.y.toFixed(3)).join();
+    if (st.studio && !st.moved && !st.studio.sky.step(st.scene, calm ? 28 : 5)) fresh = fresh || calm;
+    else if (st.studio && skyOld !== st.studio.sky.live) (skyOld = st.studio.sky.live), (fresh = true);
+    const now = [st.camera.position.x, st.camera.position.y, st.camera.position.z, st.camera.rotation.x, st.camera.rotation.y, st.camera.fov, cut, ring.position.x, ring.position.z].map((v) => v.toFixed(4)).join() + list.map((o) => o.g.position.x.toFixed(3) + o.g.position.y.toFixed(3) + o.g.position.z.toFixed(3) + o.g.rotation.y.toFixed(3) + (o.hung || '')).join();
     if (!fresh && now === sig) return false;
     fresh = false;
     sig = now;
   };
+  onSurface(() => (wake(), calm && shown()));
+  // the hall round the stall, and paper round a drawing
+  const paper = new T.Color('#fbfbf9');
+  function air(light = plan.light, k = cut) {
+    const L = LIGHTS[light];
+    const u = st.floor.material.userData.u;
+    const [top, low] = [new T.Color(L.hall[0]), new T.Color(L.hall[1])];
+    u.paper.value.copy(before(L.hall[2], L.exposure));
+    u.spill.value.set(L.lamp).multiplyScalar(L.spill);
+    if (!st.studio) return;
+    const o = st.studio.look;
+    k = clamp(k * 1.6);
+    o.top.copy(paper).lerp(top, k), o.low.copy(paper).lerp(low, k);
+    Object.assign(o, { exposure: L.exposure, bloom: L.bloom, punch: 0.14 * k });
+  }
+  let skyOld = null;
   let stood = '';
   st.render = () => {
-    const now = list.map((o) => o.g.position.x.toFixed(3) + o.g.position.z.toFixed(3) + o.g.rotation.y.toFixed(3)).join();
+    const now = list.map((o) => o.g.position.x.toFixed(3) + o.g.position.y.toFixed(3) + o.g.position.z.toFixed(3) + o.g.rotation.y.toFixed(3)).join();
     if (now !== stood) (stood = now), (st.moved = true);
     lineUniforms.reveal.value = 1;
     lineUniforms.width.value = 1.5;
     lineUniforms.alpha.value = 1;
-    renderLooks(st, { plane, other: cut > 0.997 ? null : 'draw' });
-    if (view.from === 'up' && cut > 0.997) {
-      // outlines on top, so that wood on wood stays readable from above
-      lineUniforms.plane.value.set(0, 0, 0, -1);
-      lineUniforms.res.value.set(st.w, st.h);
-      lineUniforms.alpha.value = plan.light === 'dim' ? 0.2 : 0.5;
-      lineUniforms.width.value = 1;
-      st.camera.layers.set(1);
-      st.renderer.render(st.scene, st.camera);
-      st.camera.layers.set(0);
-    }
+    air();
+    renderLooks(st, { plane, other: cut > 0.997 ? null : 'draw', outline: view.from === 'up' && cut > 0.997 ? (plan.light === 'dim' ? 0.2 : 0.4) : 0 });
   };
 
   /* hands: turn the stall, pick things up, walk */
@@ -896,33 +1077,101 @@ export function planner() {
   const v3 = new T.Vector3();
   function under(e) {
     const ray = aimAt(e);
-    let best = -1;
-    let far = Infinity;
-    let at = null;
+    const hits = [];
     plan.items.forEach((t, i) => {
-      const [w, d] = size(t);
-      b3.min.set(t.x - w / 2, S.size.D, t.z - d / 2), b3.max.set(t.x + w / 2, S.size.D + BY[t.k].h, t.z + d / 2);
+      const it = BY[t.k];
+      let [x, z, y0, y1] = [t.x, t.z, 0, it.h];
+      let [w, d] = size(t);
+      if (it.hang) {
+        const h = hung(t);
+        const y = lampAt(t.k, h.y, h.high, h.out).at[1];
+        (x = h.x), (z = h.z), (y0 = y - 0.14), (y1 = y + 0.26), (w = d = Math.max(0.3, it.w));
+      } else if (it.free) {
+        y0 = base(t, plan.items), y1 = y0 + it.h;
+        w = Math.max(w, 0.24), d = Math.max(d, 0.24); // small things are easier to take hold of
+      }
+      b3.min.set(x - w / 2, S.size.D + y0, z - d / 2), b3.max.set(x + w / 2, S.size.D + y1, z + d / 2);
       const p = ray.intersectBox(b3, v3);
-      if (p && p.distanceTo(ray.origin) < far) (far = p.distanceTo(ray.origin)), (best = i), (at = p.clone());
+      if (p) hits.push({ i, t, at: p.clone(), far: p.distanceTo(ray.origin) });
     });
-    return best < 0 ? null : { i: best, at };
+    hits.sort((a, b) => a.far - b.far);
+    let [best] = hits;
+    // what stands on a thing comes before the thing itself
+    for (let on = best; on; ) (on = hits.find((h) => BY[h.t.k].free && !BY[h.t.k].hang && host(h.t, plan.items) === best.t)), on && (best = on);
+    return best || null;
+  }
+  // where a single item goes while it is being dragged: onto the first surface under the pointer, else the floor
+  function loose(e, t, others) {
+    const i = BY[t.k];
+    const cm = (v) => Math.round(v * 100) / 100;
+    const at = (y) => ((p) => p && [p.x + drag.off[0], p.z + drag.off[1], p.distanceTo(st.camera.position)])(ground(e, y));
+    if (i.on) {
+      let best = null;
+      for (const o of others) for (const s of BY[o.k].tops || []) {
+        const p = at(S.size.D + (BY[o.k].free ? base(o, plan.items) : 0) + s.y);
+        if (!p || (best && p[2] > best.far)) continue;
+        const [x, z] = local(o, p[0], p[1]);
+        const [a, b] = onto(s, x, z);
+        if (Math.hypot(a - x, b - z) > 0.05) continue;
+        const m = i.lamp && i.bodies ? 0.02 : Math.max(0, Math.min(i.w, i.d) / 2 - 0.02);
+        let [u, v] = onto(s, x, z, m);
+        // the middle of a plinth or a round table holds on to it a little
+        if (!s.arc && Math.hypot(u - s.x, v - s.z) < 0.035) (u = s.x), (v = s.z);
+        const [wx, wz] = world(o, u, v);
+        best = { far: p[2], n: { ...t, x: cm(wx), z: cm(wz) } };
+      }
+      if (best) return best.n;
+    }
+    const p = at(i.on ? S.size.D : drag.high);
+    if (!p) return null;
+    let n = keepIn({ ...t, x: cm(p[0]), z: cm(p[1]) }, floor);
+    if (i.hang) {
+      // a lamp finds the middle of what is below it
+      const o = below(n, others).on;
+      const [x, z] = o ? local(o, n.x, n.z) : [9, 9];
+      if (Math.hypot(x, z) < 0.12) n = { ...n, x: o.x, z: o.z };
+    }
+    return n;
   }
   const ground = (e, y) => aimAt(e).intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), new T.Vector3());
   // a finger scrolls the page, unless it is on the thing already in hand
+  let grip = 0; // how far two fingers are apart
+  const span = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  cv.addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 2 || !grip) return;
+    e.preventDefault();
+    const [a, b] = e.touches;
+    const now = span(e.touches);
+    zoom(grip / now, { clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 });
+    grip = now;
+  }, { passive: false });
+  cv.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return; // the wheel alone scrolls the page
+    e.preventDefault();
+    zoom(Math.exp(clamp(e.deltaY, -60, 60) * 0.008), e);
+  }, { passive: false });
   cv.addEventListener('touchstart', (e) => {
+    grip = e.touches.length === 2 ? span(e.touches) : 0;
+    if (grip) return e.preventDefault(), up({ type: 'pointercancel' });
     const h = view.from !== 'in' && picked >= 0 && e.touches.length === 1 && under(e.touches[0]);
     if (h && h.i === picked) e.preventDefault();
   }, { passive: false });
   cv.addEventListener('pointerdown', (e) => {
-    if (e.button) return;
+    if (e.button || (e.pointerType === 'touch' && !e.isPrimary)) return;
     const h = view.from === 'in' ? null : under(e);
     drag = { x: e.clientX, y: e.clientY, yaw: view.from === 'in' ? eye.yaw : want.yaw, pitch: view.from === 'in' ? eye.pitch : want.pitch, hit: h, far: false, mouse: e.pointerType === 'mouse' };
     if (h && (drag.mouse || h.i === picked)) {
       const t = plan.items[h.i];
       drag.t = t;
       drag.start = { ...t };
-      drag.high = h.at.y;
-      drag.off = [t.x - h.at.x, t.z - h.at.z];
+      drag.on = riders(t, plan.items);
+      drag.was = drag.on.map((o) => ({ ...o }));
+      drag.others = around(t);
+      const i = BY[t.k];
+      // single items follow the surface they are over; everything else keeps the height it was taken at
+      drag.high = i.on ? S.size.D + base(t, plan.items) : h.at.y;
+      const p = i.on ? ground(e, drag.high) || h.at : h.at;
+      drag.off = [t.x - p.x, t.z - p.z];
       if (h.i !== picked) (picked = h.i), (note = ''), mark(), read();
     }
     try { cv.setPointerCapture(e.pointerId); } catch {}
@@ -937,18 +1186,25 @@ export function planner() {
     drag.far = true;
     idle = 0;
     if (drag.t) {
-      const p = ground(e, drag.high);
-      if (!p) return;
       const t = drag.t;
-      // it turns its back to a wall, and lines up with walls and neighbours
-      const others = plan.items.filter((o) => o !== t);
-      const free = keepIn(face({ ...t, x: Math.round((p.x + drag.off[0]) * 20) / 20, z: Math.round((p.z + drag.off[1]) * 20) / 20 }, floor), floor);
-      const s = line(free, floor, others);
-      const n = fits(s.t, floor, others) || !fits(free, floor, others) ? s.t : free;
-      threads(n, n === free ? [] : s.marks);
+      const others = drag.others;
+      let n = null;
+      if (single(t)) n = loose(e, t, others);
+      else {
+        const p = ground(e, drag.high);
+        if (!p) return;
+        // it turns its back to a wall, and lines up with walls and neighbours
+        const free = keepIn(face({ ...t, x: Math.round((p.x + drag.off[0]) * 20) / 20, z: Math.round((p.z + drag.off[1]) * 20) / 20 }, floor), floor);
+        const s = line(free, floor, others);
+        n = fits(s.t, floor, others) || !fits(free, floor, others) ? s.t : free;
+        threads(n, n === free ? [] : s.marks);
+      }
+      if (!n) return;
       flash = '';
+      drag.on.forEach((o, i) => Object.assign(o, carry(drag.start, n, [drag.was[i]])[0]));
       t.x = n.x, t.z = n.z, t.r = n.r;
-      mark(!fits(t, floor, plan.items));
+      levels();
+      mark(!fits(t, floor, others));
       if (calm) settle(1);
     } else if (view.from === 'in') {
       eye.yaw = drag.yaw + dx * 0.005;
@@ -965,10 +1221,11 @@ export function planner() {
     if (!g) return;
     if (g.t && g.far) {
       threads();
-      const n = e.type === 'pointerup' && nearest(g.t, floor, plan.items.filter((o) => o !== g.t));
-      Object.assign(g.t, n || g.start);
-      mark(), done();
-      if (calm) settle(1), shown();
+      const n = (e.type === 'pointerup' && nearest(g.t, floor, g.others)) || g.start;
+      g.on.forEach((o, i) => Object.assign(o, g.was[i]));
+      shift(g.t, n, g.start, g.on);
+      if (n !== g.start) seat(g.t);
+      done(), things();
     } else if (!g.far && e.type === 'pointerup') {
       if (view.from === 'in') {
         const p = ground(e, S.size.D);
@@ -980,10 +1237,12 @@ export function planner() {
   cv.addEventListener('keydown', (e) => {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (picked < 0) {
+      if (e.key === '+' || e.key === '=' || e.key === '-') zoom(e.key === '-' ? 1.2 : 1 / 1.2), e.preventDefault();
       if (way && way[0]) (want.yaw += way[0] * 0.2), (eye.yaw -= way[0] * 0.2), wake(), e.preventDefault(), calm && (settle(1), shown());
       return;
     }
-    if (way) nudge(way[0] * 0.1, way[1] * 0.1);
+    if (e.key === '+' || e.key === '=' || e.key === '-') zoom(e.key === '-' ? 1.2 : 1 / 1.2);
+    else if (way) nudge(...way);
     else if (e.key === 'r' || e.key === 'R') turn();
     else if (e.key === 'Delete' || e.key === 'Backspace') drop(picked);
     else if (e.key === 'Escape') (picked = -1), mark(), read();

@@ -2,6 +2,8 @@
 // the 3D design and the finished stall, so all of them always match.
 import * as T from '../vendor/three.module.min.js';
 import { letterGeometry, trace, fit } from './letters.js';
+import { dress } from './studio.js';
+import { put } from './pieces.js';
 
 /* ---------- textures ---------- */
 export const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -99,8 +101,9 @@ export function textures() {
     for (let i = 0; i < d.data.length; i += 4) {
       const x = ((i / 4) % 128) / 127;
       const y = Math.floor(i / 512) / 255;
-      const spread = 0.16 + y * 0.42;
-      d.data[i + 3] *= Math.max(0, 1 - Math.pow(Math.abs(x - 0.5) / spread, 2)) * Math.min(1, y * 14);
+      const spread = 0.13 + y * 0.42;
+      const across = Math.max(0, 1 - Math.pow(Math.abs(x - 0.5) / spread, 2));
+      d.data[i + 3] *= across * across * Math.min(1, y * 9);
     }
     c.putImageData(d, 0, 0);
   }
@@ -208,31 +211,25 @@ function materials(colour) {
   };
 }
 
-// finishes for the planner; made the first time they are needed
+// surfaces for the planner, made by tools/look/tex.py: a colour picture and a slope picture each
 let extra;
+const waiting = new Set(); // called when another picture has arrived
+export const onSurface = (f) => waiting.add(f);
 function finishes() {
   if (extra) return extra;
-  const r = rng(29);
-  const speck = (base, tones, n, size) => {
-    const c = canvas(512, 512);
-    const x = c.getContext('2d');
-    x.fillStyle = base;
-    x.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < n; i++) {
-      x.fillStyle = tones[Math.floor(r() * tones.length)];
-      const [u, v, k] = [r() * 512, r() * 512, size * (0.4 + r())];
-      x.beginPath();
-      x.ellipse(u, v, k, k * (0.5 + r() * 0.5), r() * 3, 0, 7);
-      x.fill();
-    }
-    return c;
+  const load = (n, size, colour) => {
+    const t = new T.TextureLoader().load(`img/look/${n}.webp`, () => waiting.forEach((f) => f()));
+    if (colour) t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = 8;
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(1 / size, 1 / size);
+    return t;
   };
-  const stone = speck('#4a4d53', ['#51555b', '#44474d', '#4d5056'], 2600, 14);
-  const x = stone.getContext('2d');
-  x.strokeStyle = '#34363b';
-  x.lineWidth = 3;
-  x.strokeRect(0, 0, 512, 512);
-  // darkness that falls off from an edge: soft corners where walls and floor meet
+  // name: metres one picture covers, how strong its relief is
+  const list = { planks: [2.4, 1], veneer: [1.2, 0.7], slate: [2.4, 0.8], terrazzo: [1.6, 0], carpet: [0.42, 0.8], cloth: [0.16, 0.55], moss: [1, 1.3], concrete: [4, 0] };
+  extra = {};
+  for (const [k, [size, deep]] of Object.entries(list)) extra[k] = { map: load(k, size, true), ...(deep && { normalMap: load(k + '-n', size), normalScale: new T.Vector2(deep, deep) }) };
+  // darkness that falls off from an edge, for devices without the studio light
   const fall = canvas(8, 128);
   const f = fall.getContext('2d');
   for (let y = 0; y < 128; y++) {
@@ -240,16 +237,10 @@ function finishes() {
     f.fillStyle = `rgb(${k},${k},${k})`;
     f.fillRect(0, y, 8, 1);
   }
-  const fallMap = new T.CanvasTexture(fall);
-  extra = {
-    fall: fallMap,
-    grey: texture(speck('#8c9198', ['#969ba2', '#82878e', '#9da2a9'], 9000, 2.2), [1, 1]),
-    grass: texture(speck('#5b8a3c', ['#6a9b46', '#4d7a31', '#77a750', '#446d2b'], 9000, 3.4), [1, 1]),
-    moss: texture(speck('#486f33', ['#5a8540', '#3a5d28', '#6d984c', '#2f4d20', '#80a95c'], 5200, 9), [1, 1]),
-    stone: texture(stone, [1, 1]),
-  };
+  extra.fall = new T.CanvasTexture(fall);
   return extra;
 }
+export const hallFloor = () => finishes().concrete.map;
 // very light brand colours are darkened a little for lettering on white
 export const legible = (hex) => {
   const c = new T.Color(hex);
@@ -262,20 +253,72 @@ export const inkOn = (hex) => {
   const c = new T.Color(hex);
   return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.42 ? '#16181d' : '#ffffff';
 };
+// glass is clear seen straight on; towards its edges, and where it mirrors a lamp, it shows itself
+const clearer = (m) => {
+  const was = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    was?.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+      float rim = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.6);
+      vec3 shine = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+      diffuseColor.a = clamp(diffuseColor.a + rim * .42 + max(shine.r, max(shine.g, shine.b)) * .55, 0., .92);
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'glass';
+  return m;
+};
 function planMaterials(colour) {
   const t = finishes();
-  const m = (name, o) => Object.assign(new T.MeshStandardMaterial(o), { name });
+  const m = (name, o, polish = 0) => Object.assign(dress(new T.MeshStandardMaterial(o), polish), { name });
   const flatOn = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, roughness: 0.6 };
   return {
-    dark: m('dark', { color: '#2b2d33', roughness: 0.6 }),
-    moss: m('moss', { map: t.moss, roughness: 1 }),
-    grey: m('grey', { map: t.grey, roughness: 1 }),
-    grass: m('grass', { map: t.grass, roughness: 1 }),
-    stone: m('stone', { map: t.stone, roughness: 0.35 }),
-    figure: m('figure', { color: '#b4bac6', roughness: 0.9 }),
-    plain: m('plain', { color: '#ffffff', roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.3 }),
-    shade: Object.assign(new T.MeshBasicMaterial({ color: '#000000', alphaMap: t.fall, transparent: true, opacity: 0.6, side: T.DoubleSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1 }), { name: 'shade' }),
+    // what is built
+    white: m('white', { color: '#efeeea', roughness: 0.38 }),
+    accent: m('accent', { color: colour, roughness: 0.34 }),
+    dark: m('dark', { color: '#2a2b2f', roughness: 0.42 }),
+    black: m('black', { color: '#141518', roughness: 0.42, metalness: 0.1 }),
+    oak: m('oak', { ...t.veneer, roughness: 0.46 }),
+    slat: m('slat', { ...t.veneer, roughness: 0.55 }),
+    timber: m('timber', { ...t.veneer, color: '#e8cfae', roughness: 0.5 }),
+    metal: m('metal', { color: '#b4b8be', roughness: 0.32, metalness: 0.9 }),
+    steel: m('steel', { color: '#cdd1d6', roughness: 0.19, metalness: 1 }),
+    brass: m('brass', { color: '#c9a261', roughness: 0.26, metalness: 1 }),
+    moss: m('moss', { ...t.moss, roughness: 1 }),
+    glass: clearer(m('glass', { color: '#cfe3e8', roughness: 0.04, transparent: true, opacity: 0.13, depthWrite: false })),
+    // floors
+    planks: m('planks', { ...t.planks, roughness: 0.4 }, 0.42),
+    stone: m('stone', { ...t.slate, roughness: 0.34 }, 0.85),
+    gloss: m('gloss', { color: '#e9e8e4', roughness: 0.17 }, 0.8),
+    terrazzo: m('terrazzo', { ...t.terrazzo, roughness: 0.2 }, 0.8),
+    grey: m('grey', { ...t.carpet, color: '#8a8f97', roughness: 1 }),
+    grass: m('grass', { ...t.moss, color: '#c9e6a4', roughness: 1 }),
+    carpet: m('carpet', { ...t.carpet, color: colour, roughness: 1 }),
+    // soft things
+    fabric: m('fabric', { ...t.cloth, color: '#dcd6ca', roughness: 0.95 }),
+    felt: m('felt', { ...t.cloth, color: colour, roughness: 0.95 }),
+    smoke: m('smoke', { ...t.cloth, color: '#6d727b', roughness: 0.95 }),
+    leaf: m('leaf', { color: '#3f6d38', roughness: 0.46, side: T.DoubleSide }),
+    leaf2: m('leaf2', { color: '#7f9268', roughness: 0.6, side: T.DoubleSide }),
+    dry: m('dry', { color: '#d8c19a', roughness: 0.95, side: T.DoubleSide }),
+    soil: m('soil', { color: '#2e251e', roughness: 1 }),
+    clay: m('clay', { color: '#b9b1a5', roughness: 0.85 }),
+    paper: m('paper', { color: '#f6f4ef', roughness: 0.8 }),
+    ink: m('ink', { color: '#0b0c0f', roughness: 0.12 }),
+    figure: m('figure', { color: '#cfd2d8', roughness: 0.62 }),
+    letter: m('letter', { color: colour, roughness: 0.3 }),
     onBrand: m('onBrand', { color: inkOn(colour), roughness: 0.4 }),
+    plain: m('plain', { color: '#ffffff', roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.3 }),
+    bulb: Object.assign(new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 1 }), { name: 'bulb' }),
+    linen: m('linen', { color: '#f3ead9', roughness: 0.9, emissive: '#ffffff', emissiveIntensity: 0.4, side: T.DoubleSide }),
+    print: m('print', { color: '#ffffff', roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 }),
+    cone: Object.assign(new T.ShaderMaterial({
+      uniforms: { tint: { value: new T.Color('#ffffff') }, k: { value: 0.1 } },
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+      vertexShader: 'varying float h; varying float f; void main(){ h = -position.y; vec4 p = modelViewMatrix * vec4(position, 1.); vec3 n = normalize(normalMatrix * normal); f = abs(dot(n, normalize(p.xyz))); gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'uniform vec3 tint; uniform float k; varying float h; varying float f; void main(){ float a = pow(1. - h, 1.7) * f * f * k * smoothstep(0., .03, h); gl_FragColor = vec4(tint * a, 0.); }',
+    }), { name: 'cone' }),
+    halo: Object.assign(new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false }), { name: 'halo' }),
+    shade: Object.assign(new T.MeshBasicMaterial({ color: '#000000', alphaMap: t.fall, transparent: true, opacity: 0.6, side: T.DoubleSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1 }), { name: 'shade' }),
     label: m('label', flatOn),
     labelW: m('labelW', flatOn),
     logo: m('logo', flatOn), // the visitor's logo: its own colours, on the brand colour, on dark
@@ -286,6 +329,44 @@ function planMaterials(colour) {
 
 /* ---------- geometry ---------- */
 export const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+// a box with its edges broken by a few millimetres, as every made thing has them: they catch the light
+export function softBox(w, h, d, e = 0.004) {
+  const k = Math.min(e, Math.min(w, h, d) * 0.24);
+  const [X, Y, Z] = [w / 2, h / 2, d / 2];
+  const [x, y, z] = [X - k, Y - k, Z - k];
+  const [pos, nor] = [[], []];
+  const q = (list, normals) => {
+    // keep every face turned outwards
+    const [a, b, c] = list;
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const m = normals[0].map((_, i) => normals.reduce((s, t) => s + t[i], 0));
+    const flip = n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0;
+    const order = list.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+    for (const i of flip ? order.reverse() : order) pos.push(...list[i]), nor.push(...normals[i]);
+  };
+  for (const s of [-1, 1]) {
+    q([[s * X, -y, -z], [s * X, y, -z], [s * X, y, z], [s * X, -y, z]], Array(4).fill([s, 0, 0]));
+    q([[-x, s * Y, -z], [x, s * Y, -z], [x, s * Y, z], [-x, s * Y, z]], Array(4).fill([0, s, 0]));
+    q([[-x, -y, s * Z], [x, -y, s * Z], [x, y, s * Z], [-x, y, s * Z]], Array(4).fill([0, 0, s]));
+    for (const t of [-1, 1]) {
+      q([[s * X, t * y, -z], [s * X, t * y, z], [s * x, t * Y, z], [s * x, t * Y, -z]], [[s, 0, 0], [s, 0, 0], [0, t, 0], [0, t, 0]]);
+      q([[s * X, -y, t * z], [s * X, y, t * z], [s * x, y, t * Z], [s * x, -y, t * Z]], [[s, 0, 0], [s, 0, 0], [0, 0, t], [0, 0, t]]);
+      q([[-x, s * Y, t * z], [x, s * Y, t * z], [x, s * y, t * Z], [-x, s * y, t * Z]], [[0, s, 0], [0, s, 0], [0, 0, t], [0, 0, t]]);
+      for (const o of [-1, 1]) q([[s * X, t * y, o * z], [s * x, t * Y, o * z], [s * x, t * y, o * Z]], [[s, 0, 0], [0, t, 0], [0, 0, o]]);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  return g;
+}
+// a round thing with softly turned rims
+export function softCyl(r, r2, h, n = 32, e = 0.004) {
+  const k = Math.min(e, h * 0.3, Math.min(r, r2) * 0.3);
+  const c = 0.3 * k;
+  return new T.LatheGeometry([[0, 0], [r - k * 1.6, 0], [r - k, 0], [r - c, c], [r, k], [r, k * 1.6], [r2, h - k * 1.6], [r2, h - k], [r2 - c, h - c], [r2 - k, h], [r2 - k * 1.6, h], [0, h]].map(([a, b]) => new T.Vector2(a, b)), n);
+}
 export function rr(w, d, r) {
   const s = new T.Shape();
   const [a, b] = [w / 2, d / 2];
@@ -306,17 +387,22 @@ export function lift(shape, h, bevel = 0, seg = 10) {
   const g = new T.ExtrudeGeometry(shape, { depth: h - bevel * 2, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: seg });
   g.rotateX(-Math.PI / 2);
   g.translate(0, bevel, 0);
+  if (fine && !bevel && h > 0.012) g.userData.soft = () => ((fine = false), (g.soft = lift(shape, h, Math.min(0.004, h * 0.22), seg)), (fine = true), g.soft);
   return g;
 }
 export const slab = (w, h, d, r = 0.02, bevel = 0) => Object.assign(lift(rr(w, d, r), h, bevel), { posts: [w, h, d, r] });
-export const cyl = (r, h, n = 24, r2 = r) => new T.CylinderGeometry(r2, r, h, n).translate(0, h / 2, 0);
+export const cyl = (r, h, n = 24, r2 = r) => {
+  const g = new T.CylinderGeometry(r2, r, h, n).translate(0, h / 2, 0);
+  if (fine) g.userData.soft = () => softCyl(r, r2, h, Math.max(12, n));
+  return g;
+};
 
 export function solid(name, G, mats, key) {
   const mesh = new T.Mesh(G, mats[name]);
   mesh.name = `${key}.${name}`;
-  const clear = ['glass', 'frost', 'glow', 'shade'].includes(name);
+  const clear = ['glass', 'frost', 'glow', 'shade', 'halo'].includes(name);
   const print = name.startsWith('label') || name.startsWith('logo');
-  mesh.castShadow = !clear && !print && name !== 'led';
+  mesh.castShadow = !clear && !print && !['led', 'bulb', 'linen'].includes(name);
   mesh.receiveShadow = !clear;
   if (clear || print) mesh.layers.set(2);
   if (name === 'glow') mesh.renderOrder = 2;
@@ -368,6 +454,25 @@ function smoothed(g, limit = Math.cos(0.62)) {
   g.setAttribute('normal', new T.BufferAttribute(out, 3));
   return g;
 }
+// lays a texture on from the side each triangle faces, in metres
+function project(q, tall, [su, sv] = [0, 0]) {
+  const p = q.attributes.position.array;
+  const u = new Float32Array((p.length / 3) * 2);
+  for (let i = 0; i < p.length; i += 9) {
+    const [ax, ay, az] = [p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]];
+    const [bx, by, bz] = [p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]];
+    const [a, b, c] = [Math.abs(ay * bz - az * by), Math.abs(az * bx - ax * bz), Math.abs(ax * by - ay * bx)];
+    const top = b >= a && b >= c;
+    for (let j = 0; j < 9; j += 3) {
+      const [x, y, z] = [p[i + j], p[i + j + 1], p[i + j + 2]];
+      const across = top || a <= c ? x : z;
+      const o = ((i + j) / 3) * 2;
+      u[o] = (tall && !top ? y : across) + su;
+      u[o + 1] = (top ? z : tall ? across : y) + sv;
+    }
+  }
+  q.setAttribute('uv', new T.BufferAttribute(u, 2));
+}
 // collects shapes for one part and joins them by material
 export class Part {
   constructor(key, name, phase, extra = {}) {
@@ -377,7 +482,7 @@ export class Part {
     this.group = new T.Group();
     this.group.name = key;
   }
-  add(g, mat, { at = [0, 0, 0], ry = 0, rx = 0, rz = 0, edges, uv = 'box', angle = 28, tall = false, only = false } = {}) {
+  add(g, mat, { at = [0, 0, 0], ry = 0, rx = 0, rz = 0, edges, uv = 'box', angle = 28, tall = false, only = false, from } = {}) {
     const M = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(1, 1, 1));
     if (edges !== false) {
       const e = new T.EdgesGeometry(edges || g, angle);
@@ -395,27 +500,20 @@ export class Part {
       }
     }
     if (only) return g.dispose(), this; // lines for the drawing, nothing for the finished stall
-    let q = g.index ? g.toNonIndexed() : g.clone();
-    if (fine && g.type === 'ExtrudeGeometry') q = smoothed(q);
+    const own = fine && (g.userData.soft?.() || (g.type === 'BoxGeometry' && Math.min(...Object.values(g.parameters).slice(0, 3)) > 0.009 && softBox(g.parameters.width, g.parameters.height, g.parameters.depth)));
+    let q = own || g;
+    q = q.index ? q.toNonIndexed() : q.clone();
+    if (fine && q.type === 'ExtrudeGeometry') q = smoothed(q);
     q.applyMatrix4(M);
-    if (uv === 'box') {
-      const p = q.attributes.position;
-      const n = q.attributes.normal;
-      const u = new Float32Array(p.count * 2);
-      for (let i = 0; i < p.count; i++) {
-        const [a, b, c] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
-        if (tall && b < Math.max(a, c)) {
-          u[i * 2] = p.getY(i);
-          u[i * 2 + 1] = a > c ? p.getZ(i) : p.getX(i);
-          continue;
-        }
-        u[i * 2] = b > a && b > c ? p.getX(i) : a > c ? p.getZ(i) : p.getX(i);
-        u[i * 2 + 1] = b > a && b > c ? p.getZ(i) : p.getY(i);
-      }
-      q.setAttribute('uv', new T.BufferAttribute(u, 2));
-    }
+    if (uv === 'box') project(q, tall, from);
     (this.by[mat] ??= []).push(q);
     return this;
+  }
+  // a finished shape, already shaded: see pieces.js
+  raws(g, mat, M) {
+    const q = g.clone().applyMatrix4(M);
+    project(q);
+    (this.by[mat] ??= []).push(q);
   }
   // joined shapes, one per material
   joined() {
@@ -427,6 +525,12 @@ export class Part {
         let o = 0;
         for (const g of list) out.set(g.attributes[a].array, o), (o += g.attributes[a].array.length);
         G.setAttribute(a, new T.BufferAttribute(out, k));
+      }
+      if (list.some((g) => g.attributes.dark)) {
+        const out = new Float32Array(n);
+        let o = 0;
+        for (const g of list) g.attributes.dark && out.set(g.attributes.dark.array, o), (o += g.attributes.position.count);
+        G.setAttribute('dark', new T.BufferAttribute(out, 1));
       }
       list.forEach((g) => g.dispose());
       return [name, G];
@@ -499,6 +603,41 @@ export function drawn(arrays, seed = 1, mat = lineMat) {
   m.layers.set(1);
   m.renderOrder = 5;
   return m;
+}
+
+/* ---------- made for the planner ---------- */
+const ringLine = (r, y, x = 0, z = 0) => new Float32Array(Array.from({ length: 32 }, (_, i) => [i, i + 1].flatMap((k) => [x + Math.sin((k / 16) * Math.PI) * r, y, z + Math.cos((k / 16) * Math.PI) * r])).flat());
+// a turned shape: [radius, height] from the bottom up
+export const turned = (P, list, mat, { at = [0, 0, 0], rings = [], n = 44 } = {}) => {
+  P.add(new T.LatheGeometry(list.map(([a, b]) => new T.Vector2(a, b)), n), mat, { at, edges: false });
+  for (const [r, y] of rings) P.lines.push(ringLine(r, at[1] + y, at[0], at[2]));
+};
+// upright battens on a dark board
+export function battens(P, w, h, x, y, z, { ry = 0, step = 0.052, deep = 0.022, mat = 'slat', back = 'dark', lines = 5 } = {}) {
+  const n = Math.max(2, Math.round(w / step));
+  const [c, s] = [Math.cos(ry), Math.sin(ry)];
+  P.add(box(w, h, 0.012), back, { at: [x, y + h / 2, z], ry, edges: lines ? undefined : false });
+  for (let i = 0; i < n; i++) {
+    const u = -w / 2 + (w * (i + 0.5)) / n;
+    const o = 0.006 + deep / 2;
+    P.add(box((w / n) * 0.58, h, deep), mat, { at: [x + u * c + o * s, y + h / 2, z - u * s + o * c], ry, tall: true, from: [(i * 0.618) % 1.2, (i * 0.437) % 1.2], edges: !lines || i % lines ? false : undefined }); // every batten is cut from another place in the wood
+  }
+}
+// round tables on a trumpet foot
+export function roundTable(P, x, z, r, h = 0.72, y = 0, top = 'white') {
+  P.add(cyl(r, 0.022, 56), top, { at: [x, y + h, z] });
+  const f = Math.min(0.62 * r, 0.27);
+  turned(P, [[0, 0], [f, 0], [f + 0.002, 0.004], [f, 0.009], [f * 0.55, 0.02], [0.05, 0.05], [0.029, 0.12], [0.025, h * 0.5], [0.03, h - 0.09], [0.07, h - 0.012], [0.11, h], [0, h]], 'metal', { at: [x, y, z], rings: [[f, 0]] });
+}
+// ry points from the table to the sitter's back
+export const seat = (P, x, z, ry, mat = 'fabric', y = 0) => put(P, 'chair', { at: [x, y, z], ry: ry + Math.PI, as: { fabric: mat === 'carpet' ? 'felt' : mat } });
+// a spotlight on a thin arm: it stands on an edge and shines back onto the face below
+function armSpot(P, x, y, z, ry) {
+  const at = (u, v) => [x + Math.sin(ry) * u, y + v, z + Math.cos(ry) * u];
+  P.add(box(0.05, 0.012, 0.09), 'black', { at: at(-0.01, 0.006), ry, edges: false });
+  P.add(cyl(0.007, 0.44, 10), 'black', { at: at(0, 0.03), ry, rx: Math.PI / 2, edges: false });
+  P.lines.push(new Float32Array([...at(0, 0.03), ...at(0.44, 0.03)]));
+  put(P, 'track', { at: at(0.44, 0.0), ry: ry + Math.PI, rx: 0.62, s: 0.82, as: { bulb: 'lens' } });
 }
 
 /* ---------- furniture ---------- */
@@ -665,7 +804,7 @@ export function buildStall(opt = {}) {
   /* platform */
   let P = add('deck', 'Platform', 'floor');
   if (o.raised) P.add(slab(w, D - 0.012, d, 0.03, 0.006), 'white', { edges: slab(w, D, d, 0.03) });
-  const mat = { oak: 'oak', brand: 'carpet', grey: 'grey', stone: 'stone', white: 'white', grass: 'grass' }[o.floor];
+  const mat = { oak: kit ? 'planks' : 'oak', brand: 'carpet', grey: 'grey', stone: 'stone', white: kit ? 'gloss' : 'white', grass: 'grass', terrazzo: 'terrazzo' }[o.floor];
   P.add(slab(w - (o.raised ? 0.06 : 0), 0.013, d - (o.raised ? 0.06 : 0), 0.02), mat, { at: [0, D - 0.012, 0], edges: o.raised ? false : slab(w, 0.013, d, 0.02) });
   if (kit) {
     // an aluminium edge all round, so that no raw board shows
@@ -733,7 +872,10 @@ export function buildStall(opt = {}) {
       const mat = (k) => (along === 'x' && face?.(x0 + (L * (k + 0.5)) / n)) || skin;
       if (i + 1 < n && mat(i + 1) === mat(i)) continue;
       const [a, b] = [x0 + (L * from) / n, x0 + (L * (i + 1)) / n];
-      wall.add(box(b - a, ph, 0.036), mat(i), { at: along === 'x' ? [(a + b) / 2, D + ph / 2, z] : [z, D + ph / 2, (a + b) / 2], ry: along === 'x' ? 0 : Math.PI / 2, edges: false });
+      if (mat(i) === 'slat') {
+        const side = z < 0 ? 1 : -1; // side walls face inwards
+        along === 'x' ? battens(wall, b - a, ph, (a + b) / 2, D, z - 0.022, { step: 0.09, deep: 0.034, lines: 0 }) : battens(wall, b - a, ph, z - side * 0.022, D, (a + b) / 2, { ry: (side * Math.PI) / 2, step: 0.09, deep: 0.034, lines: 0 });
+      } else wall.add(box(b - a, ph, 0.036), mat(i), { at: along === 'x' ? [(a + b) / 2, D + ph / 2, z] : [z, D + ph / 2, (a + b) / 2], ry: along === 'x' ? 0 : Math.PI / 2, edges: false });
       from = i + 1;
     }
   };
@@ -954,8 +1096,8 @@ export function buildStall(opt = {}) {
     const count = Math.max(1, Math.floor((w - 3) / 2.4));
     for (let i = 0; i < count; i++) {
       const x = -X + 1.7 + i * 2.4;
-      table(P, x, uz, 0.36, 0.72, 3.1);
-      chair(P, x - 0.7, uz, -Math.PI / 2, 'fabric', 3.1), chair(P, x + 0.7, uz, Math.PI / 2, 'carpet', 3.1);
+      (kit ? roundTable : table)(P, x, uz, 0.36, 0.72, 3.1);
+      (kit ? seat : chair)(P, x - 0.7, uz, -Math.PI / 2, 'fabric', 3.1), (kit ? seat : chair)(P, x + 0.7, uz, Math.PI / 2, 'carpet', 3.1);
     }
   }
 
@@ -1075,13 +1217,14 @@ export function buildStall(opt = {}) {
         names.add(new T.PlaneGeometry(1.5, 1.1), 'print', { at: [x, D + 1.55, z - dir * 1.2 + dir * 0.13], ry: dir > 0 ? 0 : Math.PI, uv: 'keep', edges: new T.PlaneGeometry(1.5, 1.1) });
         bits.add(slab(1, 0.9, 0.45, 0.12), 'white', { at: [x - 0.6, D, z + dir * 0.85] });
         bits.add(slab(1.04, 0.035, 0.5, 0.14), 'oak', { at: [x - 0.6, D + 0.9, z + dir * 0.85], edges: false });
-        chair(bits, x + 0.75, z + dir * 0.2, dir > 0 ? Math.PI * 0.75 : Math.PI * 0.25);
+        (kit ? seat : chair)(bits, x + 0.75, z + dir * 0.2, dir > 0 ? Math.PI * 0.75 : Math.PI * 0.25);
         q.panels += 14;
         q.print += 1.65;
       }
     }
     P = add('plants', 'Plants', 'furniture', { raw: false });
-    plant(P, px, pz + 0.05 - 0.45, 1, D, 5), plant(P, -px, pz - 0.4, 1, D, 7);
+    if (kit) for (const q of [-1, 1]) put(P, 'ficus', { at: [q * px, D, pz - 0.42], ry: q });
+    else plant(P, px, pz + 0.05 - 0.45, 1, D, 5), plant(P, -px, pz - 0.4, 1, D, 7);
   }
 
   /* spotlights and the light they throw */
@@ -1089,13 +1232,14 @@ export function buildStall(opt = {}) {
   const G = add('glow', 'Light', 'lights', { raw: false });
   const bars = M.posts.length > 0 || top === 'band'; // something at the front edge to fix them to
   const each = 1.5;
+  const lampOn = kit ? armSpot : spot;
   const nx = Math.max(2, Math.round((w - 1.2) / each));
   for (let i = 0; i < nx; i++) {
     const x = -X + 0.8 + ((w - 1.6) * i) / (nx - 1);
-    if (bars && !(totem && x < tx + tw / 2)) spot(P, x, topY, Z - inset - 0.12, 0), q.lights++;
+    if (bars && !(totem && x < tx + tw / 2)) lampOn(P, x, topY, Z - inset - 0.12, 0), q.lights++;
     if (!island && !pav) {
       if (!two && !(room && x < -X + rw)) {
-        spot(P, x, wallH, zb, 0);
+        lampOn(P, x, wallH, zb, 0);
         q.lights++;
         G.add(new T.PlaneGeometry(1.5, 3).translate(0, -1.5, 0), 'glow', { at: [x, wallH - 0.05, zb + 0.012], uv: 'keep', edges: false });
       }
@@ -1104,7 +1248,7 @@ export function buildStall(opt = {}) {
   if (room && !island) G.add(new T.PlaneGeometry(rw, 2.4).translate(0, -1.2, 0), 'glow', { at: [roomX, D + roomH - 0.05, zb + 0.01], uv: 'keep', edges: false });
   if (right && bars) {
     const nz = Math.max(1, Math.round((d - 1.4) / 1.6));
-    for (let i = 0; i < nz; i++) spot(P, X - inset - 0.12, topY, Z - 1 - i * 1.6, Math.PI / 2), q.lights++;
+    for (let i = 0; i < nz; i++) lampOn(P, X - inset - 0.12, topY, Z - 1 - i * 1.6, Math.PI / 2), q.lights++;
   }
   if (!Object.keys(G.by).length) parts.pop();
   if (!Object.keys(P.by).length) parts.splice(parts.indexOf(P), 1);
@@ -1141,10 +1285,10 @@ export function buildStall(opt = {}) {
     const zf = top === 'arch' ? M.arches[0] - 0.03 : Z - inset - 0.08;
     stand(top === 'arch' ? 0 : nameX, zf, 0, nameW);
     if (top !== 'arch' && right) stand(X - inset - 0.08, 0, Math.PI / 2, sideW);
-    // on the far sides the name has a board behind it, so nobody reads it backwards from the front
+    // on the far sides stands a sign with the name on both faces, so nobody reads it backwards
     const board = (x, z, ry, W) => {
       parts.find((p) => p.key === 'ring').add(box(W + 0.3, lh + 0.12, 0.04), head, { at: [x, topY + lh / 2 + 0.05, z], ry });
-      front(onHead, { at: [x + Math.sin(ry) * 0.02, topY + 0.05, z + Math.cos(ry) * 0.02], ry, w: W, h: lh, deep: 0.03 });
+      for (const s of kit ? [1, -1] : [1]) front(onHead, { at: [x + Math.sin(ry) * 0.02 * s, topY + 0.05, z + Math.cos(ry) * 0.02 * s], ry: s > 0 ? ry : ry + Math.PI, w: W, h: lh, deep: 0.03 });
     };
     if (top !== 'arch' && left && !totem) board(-X + inset + 0.08, 0, -Math.PI / 2, Math.min(sideW, lh * 5));
     if (island) board(0, top === 'arch' ? M.arches[M.arches.length - 1] : -Z + inset + 0.08, Math.PI, Math.min(nameW, lh * 6));
@@ -1179,11 +1323,37 @@ export function buildStall(opt = {}) {
   mats.screenP.emissiveMap = tv;
   mats.print.map = mats.print.emissiveMap = tp;
   const plate = {};
+  // the letters stand off their board and light it from behind
+  const glows = [];
+  function glowBehind(s, M) {
+    const t = s.one ? [...o.brand][0].toUpperCase() : o.brand;
+    const k = fit(t, s.w, s.h);
+    const e = trace(t);
+    const [W, H] = [e.w * k + s.h * 1.5, s.h * 2];
+    const px = Math.min(1024 / W, 220 / H);
+    const c = canvas(Math.max(8, Math.round(W * px)), Math.max(8, Math.round(H * px)));
+    const x = c.getContext('2d');
+    const up = (s.h - k * 0.74) / 2;
+    x.shadowColor = '#fff', (x.shadowOffsetX = 4000), (x.fillStyle = '#fff');
+    x.beginPath();
+    for (const p of e.loops) p.forEach((a, i) => x[i ? 'lineTo' : 'moveTo']((a[0] * k - (e.w * k) / 2 + W / 2) * px - 4000, (H - (a[1] * k + up + s.h * 0.5)) * px)), x.closePath();
+    for (const blur of [0.34, 0.12]) (x.shadowBlur = s.h * blur * px), x.fill('evenodd');
+    const m = mats.halo.clone();
+    (m.map = texture(c)), (m.color = mats.halo.color), (m.opacity = mats.halo.opacity);
+    glows.push(m);
+    const g = new T.PlaneGeometry(W, H, s.bend ? 24 : 1, 1).translate(0, s.h / 2, 0.003);
+    if (s.bend) bend(g.attributes.position.array, s.bend);
+    const q = new T.Mesh(g.applyMatrix4(M), m);
+    q.layers.set(2);
+    q.name = 'halo';
+    return q;
+  }
   const api = {
     root, parts, mats, size: { w, d, ringY, ringH, wallH, th, D }, opt: o, names: nameAt, qty: q,
     part: (k) => parts.find((p) => p.key === k),
     setBrand(text) {
       o.brand = text || 'Your Brand';
+      for (const m of glows.splice(0)) m.map.dispose(), m.dispose();
       for (const c of [...names.group.children]) names.group.remove(c), c.geometry.dispose();
       const L = [];
       const v = new T.Vector3();
@@ -1219,6 +1389,7 @@ export function buildStall(opt = {}) {
         }
         m.name = 'letters.' + s.mat;
         names.group.add(m);
+        if (kit && !s.foot && !o.logo) names.group.add(glowBehind(s, M));
         if (s.bend) bend(seg, s.bend);
         for (let i = 0; i < seg.length; i += 3) v.set(seg[i], seg[i + 1], seg[i + 2]).applyMatrix4(M).toArray(seg, i);
         L.push(new Float32Array(seg));
@@ -1228,7 +1399,7 @@ export function buildStall(opt = {}) {
     },
     setColour(hex) {
       o.colour = hex;
-      for (const k of ['accent', 'carpet']) mats[k].color.set(hex);
+      for (const k of ['accent', 'carpet', 'felt']) mats[k]?.color.set(hex);
       mats.letter.color.set(kit ? legible(hex) : hex);
       mats.onBrand?.color.set(inkOn(hex));
       api.paint(0, true);
@@ -1274,6 +1445,10 @@ export function buildStall(opt = {}) {
       if (all) poster(cp.getContext('2d'), 400, 512, o), (tp.needsUpdate = true);
       if (all && kit) api.plates();
     },
+    // the light behind the letters
+    glow(colour, k) {
+      mats.halo?.color.set(colour).multiplyScalar(k);
+    },
     // 0: dark, 1: everything switched on
     lights(k, screens = k) {
       mats.led.emissiveIntensity = 3.4 * k;
@@ -1287,6 +1462,7 @@ export function buildStall(opt = {}) {
       root.traverse((m) => m.geometry && m.geometry.dispose());
       for (const k of ['label', 'labelW', 'logo', 'logoB', 'logoD']) mats[k]?.map?.dispose();
       Object.values(mats).forEach((m) => m.dispose());
+      for (const m of glows) m.map.dispose(), m.dispose();
       [ts, tp, tv].forEach((t) => t.dispose());
       root.removeFromParent();
     },
@@ -1306,7 +1482,7 @@ const ply = () => (plyMat ??= new T.MeshStandardMaterial({ map: textures().ply, 
 const pass = [new T.Plane(), new T.Plane()];
 /* sweep: world plane; the finished stall shows on its positive side, the drawing or bare ply on the other.
    behind: an optional scene for the surroundings */
-export function renderLooks(stage, { plane, other = 'draw', behind, floor = true }) {
+export function renderLooks(stage, { plane, other = 'draw', behind, floor = true, outline = 0 }) {
   const r = stage.renderer;
   const c = stage.camera;
   r.autoClear = false;
@@ -1319,8 +1495,12 @@ export function renderLooks(stage, { plane, other = 'draw', behind, floor = true
     r.render(stage.scene, c);
     r.setScissorTest(false);
     stage.moved = false;
+    stage.studio?.sky.change();
   }
-  r.clear();
+  const studio = stage.studio?.level > 0 ? stage.studio : null;
+  const built = plane.constant > -50; // false: only the drawing is on show
+  if (studio) studio.prepare(c, other === 'draw' ? [plane.clone()] : [], floor, !built);
+  else r.clear();
   pass[1].copy(plane);
   pass[0].normal.set(0, 1, 0), (pass[0].constant = 1e4);
   if (behind) {
@@ -1333,7 +1513,6 @@ export function renderLooks(stage, { plane, other = 'draw', behind, floor = true
   c.layers.set(0);
   c.layers.enable(2);
   r.shadowMap.autoUpdate = false;
-  const built = plane.constant > -50; // false: only the drawing is on show
   if (floor && (built || other !== 'draw')) {
     // the ground shadow has a layer of its own; under a drawing it is cut at the same line
     stage.floor.layers.set(3);
@@ -1361,6 +1540,17 @@ export function renderLooks(stage, { plane, other = 'draw', behind, floor = true
       r.render(stage.scene, c);
     }
   }
+  if (outline) {
+    // outlines on top, so that wood on wood stays readable from above
+    r.clippingPlanes = [];
+    lineUniforms.plane.value.set(0, 0, 0, -1);
+    lineUniforms.res.value.set(stage.w, stage.h);
+    lineUniforms.alpha.value = outline;
+    lineUniforms.width.value = 1;
+    c.layers.set(1);
+    r.render(stage.scene, c);
+  }
+  studio?.develop();
   c.layers.set(0);
   r.shadowMap.autoUpdate = true;
 }

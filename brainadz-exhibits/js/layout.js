@@ -1,11 +1,26 @@
-// Where things fit on the floor of a planned stall. Plain rectangles, no 3D.
-// A thing is { k, x, z, r }: what it is, its centre in metres, and how many quarter turns it has made.
+// Where things fit on a planned stall. Plain rectangles and heights, no 3D.
+// A thing is { k, x, z, r, q }: what it is, its centre in metres, how many quarter turns it has made and,
+// for single items, half a quarter more (q: 1). Large things keep to the floor and never overlap. Single
+// items go anywhere there is room, also on top of a table; lamps hang over whatever is below them.
 import { BY } from './kit.js';
 
 const TURN = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // which way the front faces after r quarter turns
+export const single = (t) => !!BY[t.k].free;
+export const large = (t) => !BY[t.k].free;
+export const angle = (t) => ((t.r + (t.q ? 0.5 : 0)) * Math.PI) / 2;
 export const size = (t) => {
   const i = BY[t.k];
+  if (t.q) return Array(2).fill((i.w + i.d) * Math.SQRT1_2);
   return t.r % 2 ? [i.d, i.w] : [i.w, i.d];
+};
+// between the stall's metres and a thing's own
+export const local = (t, x, z) => {
+  const [c, s] = [Math.cos(angle(t)), Math.sin(angle(t))];
+  return [(x - t.x) * c - (z - t.z) * s, (x - t.x) * s + (z - t.z) * c];
+};
+export const world = (t, x, z) => {
+  const [c, s] = [Math.cos(angle(t)), Math.sin(angle(t))];
+  return [t.x + x * c + z * s, t.z - x * s + z * c];
 };
 // the floor a thing takes; clear adds the room to stand in front of it and behind it
 function rect(t, clear) {
@@ -27,8 +42,208 @@ const solid = (b) => ({ a: b.x - b.w / 2, b: b.x + b.w / 2, c: b.z - b.d / 2, d:
 const within = (q, f) => q.a > f.x0 - E && q.b < f.x1 + E && q.c > f.z0 - E && q.d < f.z1 + E;
 
 export function fits(t, floor, others) {
+  if (single(t)) return room(t, floor, others);
   const q = rect(t);
-  return within(q, floor) && !floor.blocks.some((b) => hit(q, solid(b))) && !others.some((o) => o !== t && hit(q, rect(o)));
+  if (!within(q, floor) || floor.blocks.some((b) => hit(q, solid(b)))) return false;
+  return !others.some((o) => {
+    if (o === t) return false;
+    if (large(o)) return hit(q, rect(o));
+    // a single item on the floor may stand between the chairs, but not inside one
+    return !BY[o.k].hang && !BY[o.k].flat && !rest(o, others).on && meet(t, 0, o, rest(o, others).y);
+  });
+}
+/* ---------- single items: what they stand on, and what is in their way ---------- */
+// the parts of a thing that really fill space, as upright boxes above the floor it stands on
+export function bodies(t) {
+  const i = BY[t.k];
+  return (i.bodies || [[0, 0, i.w, i.d, 0, i.tops ? Math.max(...i.tops.map((s) => s.y)) - 0.002 : i.h]]).map(([x, z, w, d, y0, y1]) => {
+    const [cx, cz] = world(t, x, z);
+    const [a, b] = t.q ? Array(2).fill((w + d) * Math.SQRT1_2) : t.r % 2 ? [d, w] : [w, d];
+    return { a: cx - a / 2, b: cx + a / 2, c: cz - b / 2, d: cz + b / 2, y0, y1, x: cx, z: cz, w, l: d, turn: angle(t), q: t.q };
+  });
+}
+// do two bodies overlap on the floor plan? Boxes at 45° are compared along the sides of both
+function clash(m, n) {
+  if (!hit(m, n, -0.004)) return false;
+  if (!m.q && !n.q) return true;
+  const span = (b, x, z) => ((c, s) => (Math.abs(c * x - s * z) * b.w + Math.abs(s * x + c * z) * b.l) / 2)(Math.cos(b.turn), Math.sin(b.turn));
+  for (const { turn } of [m, n]) for (const a of [turn, turn + Math.PI / 2]) {
+    const [x, z] = [Math.cos(a), -Math.sin(a)];
+    if (Math.abs((m.x - n.x) * x + (m.z - n.z) * z) >= span(m, x, z) + span(n, x, z) - 0.004) return false;
+  }
+  return true;
+}
+// is this point on a table top (or the like)? m: how far inside its edge
+function over(s, x, z, m = 0) {
+  if (s.arc) {
+    const [r, a] = [Math.hypot(x - s.x, z - s.z), Math.atan2(x - s.x, z - s.z)];
+    return r > s.arc[0] + m && r < s.arc[1] - m && Math.abs(a) < s.arc[2] - m / r;
+  }
+  if (s.r) return Math.hypot(x - s.x, z - s.z) < s.r - m;
+  return Math.abs(x - s.x) < s.w / 2 - m && Math.abs(z - s.z) < s.d / 2 - m;
+}
+// the closest point of a top, m inside its edge
+export function onto(s, x, z, m = 0) {
+  if (s.arc) {
+    const a = Math.max(-s.arc[2] + 0.08, Math.min(s.arc[2] - 0.08, Math.atan2(x - s.x, z - s.z)));
+    const [lo, hi] = [s.arc[0] + m, s.arc[1] - m];
+    const q = lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, Math.hypot(x - s.x, z - s.z)));
+    return [s.x + Math.sin(a) * q, s.z + Math.cos(a) * q];
+  }
+  if (s.r) {
+    const d = Math.hypot(x - s.x, z - s.z);
+    const k = d > s.r - m ? Math.max(0, s.r - m) / d : 1;
+    return [s.x + (x - s.x) * k, s.z + (z - s.z) * k];
+  }
+  const into = (v, c, h) => (h <= 0 ? c : Math.min(c + h, Math.max(c - h, v)));
+  return [into(x, s.x, s.w / 2 - m), into(z, s.z, s.d / 2 - m)];
+}
+// what a thing stands on: the highest top under its middle. A single item only stands on one that is
+// earlier in the list, so nothing ever carries itself
+export function rest(t, items) {
+  const me = BY[t.k];
+  if (!me.free || me.hang || me.flat) return { y: 0, on: null };
+  // a rug lifts what stands on it by its own thickness
+  const rug = items.some((o) => BY[o.k].flat && ((q) => t.x > q.a && t.x < q.b && t.z > q.c && t.z < q.d)(rect(o)));
+  let best = { y: rug ? 0.0125 : 0, on: null };
+  if (!me.on) return best;
+  const n = items.indexOf(t);
+  items.forEach((o, j) => {
+    const i = BY[o.k];
+    if (o === t || !i.tops || (i.free && n >= 0 && j > n)) return;
+    const [x, z] = local(o, t.x, t.z);
+    for (const s of i.tops) {
+      if (!over(s, x, z)) continue;
+      const y = (i.free ? rest(o, items).y : 0) + s.y;
+      if (y > best.y) best = { y, on: o, s };
+    }
+  });
+  return best;
+}
+// the thing a lamp hangs over: the smallest one below it. aim: the height it lights
+export function below(t, items) {
+  let best = { on: null, y: 0 };
+  let area = Infinity;
+  items.forEach((o) => {
+    const i = BY[o.k];
+    if (o === t || i.hang || i.flat) return;
+    const q = rect(o);
+    if (t.x < q.a || t.x > q.b || t.z < q.c || t.z > q.d || i.w * i.d >= area) return;
+    area = i.w * i.d;
+    const [x, z] = local(o, t.x, t.z);
+    const y0 = rest(o, items).y;
+    const tops = i.roof ? [i.h] : (i.tops || []).filter((s) => over(s, x, z)).map((s) => s.y);
+    best = { on: o, y: y0 + (tops.length ? Math.max(...tops) : i.set === 'show' ? Math.min(1.1, i.h * 0.62) : i.on ? i.h * 0.3 : Math.min(0.8, i.h * 0.5)) };
+  });
+  return best;
+}
+export const host = (t, items) => (BY[t.k].hang ? below(t, items).on : rest(t, items).on);
+export const base = (t, items) => (BY[t.k].hang ? below(t, items).y : rest(t, items).y);
+// everything that stands on a thing, on something on it, or hangs over it
+export function riders(t, items) {
+  const out = [];
+  const up = new Map(items.map((o) => [o, single(o) ? host(o, items) : null]));
+  for (let more = true; more; ) {
+    more = false;
+    for (const [o, h] of up) if (h && o !== t && !out.includes(o) && (h === t || out.includes(h))) out.push(o), (more = true);
+  }
+  return out;
+}
+// a thing went from one place to another: what was on it comes along, turned the same way
+export function carry(was, now, list) {
+  const by = (now.r + (now.q || 0) / 2 - was.r - (was.q || 0) / 2 + 8) % 4;
+  return list.map((o) => {
+    const [x, z] = world(now, ...local(was, o.x, o.z));
+    const e = Math.round((o.r + (o.q || 0) / 2 + by) * 2) % 8;
+    return { ...o, x: round(x), z: round(z), r: e >> 1, q: e & 1 };
+  });
+}
+function room(t, floor, others) {
+  const i = BY[t.k];
+  const q = rect(t);
+  if (!within(q, floor)) return false;
+  // a lamp hangs from the stall's own ceiling, so not over a room that has its own roof
+  if (i.hang) return !others.some((o) => o !== t && (BY[o.k].hang ? Math.hypot(o.x - t.x, o.z - t.z) < 0.28 : BY[o.k].roof && hit(q, rect(o))));
+  if (i.flat) return !others.some((o) => o !== t && BY[o.k].flat && hit(q, rect(o)));
+  const { y, on, s } = rest(t, others);
+  if (on) {
+    // the foot stays on the top; a little may hang over
+    const [a, b] = [i.w / 2, i.d / 2].map((v) => Math.max(0, v - 0.05));
+    const feet = BY[t.k].lamp && i.bodies ? [[0, i.bodies[0][1]]] : [[-a, -b], [a, -b], [a, b], [-a, b]].map(([x, z]) => [x * 0.8, z * 0.8]);
+    if (!s.seat && feet.some(([x, z]) => !over(s, ...local(on, ...world(t, x, z)), -0.012))) return false;
+  } else if (floor.blocks.some((b) => hit(q, solid(b)))) return false;
+  return !others.some((o) => o !== t && !BY[o.k].hang && !BY[o.k].flat && meet(t, y, o, single(o) ? rest(o, others).y : 0));
+}
+// two things at their heights: are they inside each other? Touching is fine
+function meet(t, y, o, h) {
+  const list = bodies(o);
+  return bodies(t).some((m) => list.some((b) => Math.min(y + m.y1, h + b.y1) - Math.max(y + m.y0, h + b.y0) > 0.008 && clash(m, b)));
+}
+// the free place closest to where a single item was let go
+function closest(t, floor, others, reach) {
+  if (fits(t, floor, others)) return t;
+  for (let g = 0.04; g < reach; g += g < 0.4 ? 0.04 : 0.1) {
+    const n = Math.max(8, Math.round((g * 6.3) / 0.08));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const c = keepIn({ ...t, x: t.x + Math.sin(a) * g, z: t.z + Math.cos(a) * g }, floor);
+      c.x = round(c.x), c.z = round(c.z);
+      if (fits(c, floor, others)) return c;
+    }
+  }
+  return null;
+}
+// a good place for a new single item. near: the thing in hand, if there is one
+function put(k, floor, others, near) {
+  const i = BY[k];
+  const free = (t) => fits(t, floor, others);
+  const turn = (o) => ({ r: o ? o.r : 0, q: (o && o.q) || 0 });
+  if (i.hang) {
+    // over the thing in hand, else over a product or a counter that has no lamp yet
+    const lit = others.filter((o) => BY[o.k].hang);
+    const list = near && !BY[near.k].hang && !BY[near.k].flat ? [near] : [...others].filter((o) => !BY[o.k].hang && !BY[o.k].flat && ['show', 'desk', 'meet', 'one'].includes(BY[o.k].set)).sort((a, b) => ['show', 'desk'].includes(BY[b.k].set) - ['show', 'desk'].includes(BY[a.k].set));
+    for (const o of list) {
+      const spots = k === 'pend1' && BY[o.k].tops ? BY[o.k].tops.filter((s) => !s.seat).map((s) => (s.arc ? world(o, s.x, s.z + (s.arc[0] + s.arc[1]) / 2) : world(o, s.x, s.z))) : [[o.x, o.z]];
+      for (const [x, z] of spots) {
+        const t = { k, x: round(x), z: round(z), ...turn(o) };
+        if (free(t) && (near || !lit.some((l) => Math.hypot(l.x - x, l.z - z) < 0.5))) return t;
+      }
+    }
+  } else if (i.on) {
+    const good = (o) => (near === o ? 0 : 1) + (i.likes ? 0 : ['counter', 'curve', 'desk1', 'stand1', 'table1', 'coffee'].includes(o.k) ? 1 : ['room', 'roomS', 'stage', 'podium', 'riser1', 'case1'].includes(o.k) ? 9 : ['led', 'ledL'].includes(o.k) ? 5 : 3);
+    const list = others.filter((o) => BY[o.k].tops && !BY[o.k].hang && (!near || near === o || !BY[near.k].tops)).sort((a, b) => good(a) - good(b));
+    for (const o of list) {
+      if (near && near !== o && host(near, others) !== o) continue;
+      const tries = [];
+      for (const s of BY[o.k].tops) {
+        if (!!s.seat !== (i.likes === 'seat')) continue;
+        const m = Math.min(i.w, i.d) / 2 - 0.03;
+        const [mx, mz] = s.arc ? [s.x, s.z + (s.arc[0] + s.arc[1]) / 2] : [s.x, s.z];
+        const half = s.arc ? [s.arc[1], 0.3] : s.r ? [s.r, s.r] : [s.w / 2, s.d / 2];
+        for (let a = -Math.ceil(half[0] / 0.06); a <= half[0] / 0.06; a++) for (let b = -Math.ceil(half[1] / 0.06); b <= half[1] / 0.06; b++) {
+          const p = [mx + a * 0.06, mz + b * 0.06];
+          if (over(s, ...p, m)) tries.push([Math.hypot(p[0] - mx, (p[1] - mz) * 1.6), p]);
+        }
+      }
+      tries.sort((a, b) => a[0] - b[0]);
+      for (const [, [x, z]] of tries) {
+        const [wx, wz] = world(o, x, z);
+        const t = { k, x: round(wx), z: round(wz), ...turn(o) };
+        if (free(t) && rest(t, others).on === o) return t;
+      }
+    }
+  }
+  // on the floor: beside the thing in hand, else near the front
+  const at = near || { x: 0, z: floor.z1 - 1.2, r: 0 };
+  const [w, d] = near ? size(near) : [0, 0];
+  const mine = Math.max(i.w, i.d) / 2;
+  const f = [[w / 2 + mine + 0.12, 0], [-w / 2 - mine - 0.12, 0], [0, d / 2 + mine + 0.12], [0, -d / 2 - mine - 0.12]];
+  for (const [x, z] of near ? f : [[0, 0]]) {
+    const t = keepIn({ k, x: round(at.x + x), z: round(at.z + z), r: 0, q: 0 }, floor);
+    if (free(t) && !rest(t, others).on) return t;
+  }
+  const seek = { k, x: round(at.x), z: round(at.z), r: 0, q: 0 };
+  return closest(keepIn(seek, floor), floor, others, Math.hypot(floor.x1 - floor.x0, floor.z1 - floor.z0));
 }
 export const keepIn = (t, f) => {
   const [w, d] = size(t);
@@ -53,6 +268,7 @@ function* spots(t, f, step) {
 export function nearest(t, floor, others) {
   t = keepIn(t, floor);
   t = { ...t, x: round(t.x), z: round(t.z) };
+  if (single(t)) return closest(t, floor, others, 4);
   if (fits(t, floor, others)) return t;
   let best = null;
   let far = Infinity;
@@ -74,6 +290,7 @@ export function face(t, f, reach = 0.45) {
 }
 // lines a thing up with walls, neighbours and the middle of the stall; says which lines it follows
 export function line(t, f, others, reach = 0.14) {
+  others = others.filter(large);
   const n = { ...t };
   const marks = [];
   for (const [k, q] of [['x', 0], ['z', 1]]) {
@@ -109,6 +326,7 @@ export function line(t, f, others, reach = 0.14) {
 export function flush(list, f, reach = 0.08) {
   const out = list.map((t) => ({ ...t }));
   out.forEach((t, i) => {
+    if (single(t)) return;
     for (const [k, q] of [['x', 0], ['z', 1]]) {
       const half = size(t)[q] / 2;
       for (const v of [f[k + 0] + half, f[k + 1] - half]) {
@@ -121,7 +339,48 @@ export function flush(list, f, reach = 0.08) {
   return out;
 }
 // the whole stall: backs to the wall, straight rows, even gaps, pairs either side of the middle
-export function tidy(list, f) {
+export function tidy(all, f) {
+  const big = all.filter(large);
+  const { list: out, moved } = rows(big, f);
+  const now = follow(all, big, out);
+  // lamps right over what they light, single items back in line with what they stand on
+  now.forEach((t, i) => {
+    if (large(t)) return;
+    const on = riders(t, now);
+    const others = now.filter((o) => o !== t && !on.includes(o));
+    const o = host(t, now);
+    let n = t;
+    if (o) {
+      let [x, z] = local(o, t.x, t.z);
+      const reach = BY[t.k].hang ? 0.3 : 0.07;
+      const mid = BY[t.k].hang || BY[o.k].tops?.some((s) => !s.arc && !s.x && !s.z);
+      if (mid && Math.abs(x) < reach) x = 0;
+      if (mid && Math.abs(z) < reach) z = 0;
+      const [a, b] = world(o, x, z);
+      n = { ...t, x: round(a), z: round(b) };
+    }
+    if (!(fits(n, f, others) && host(n, others) === o)) n = nearest(t, f, others) || t;
+    if (n.x === t.x && n.z === t.z) return;
+    // what stands on it comes along
+    carry(t, n, on).forEach((q, j) => Object.assign(on[j], q));
+    Object.assign(t, n);
+  });
+  // anything a moved table now stands in the way of steps aside
+  now.forEach((t) => single(t) && !fits(t, f, now) && Object.assign(t, nearest(t, f, now.filter((o) => o !== t)) || {}));
+  const list = now;
+  return { list, moved: Math.max(moved, list.filter((t, i) => Math.hypot(t.x - all[i].x, t.z - all[i].z) > 0.015 || t.r !== all[i].r).length) };
+}
+// large things went from before to after; what stands on them goes with them
+function follow(all, before, after) {
+  const out = all.map((t) => ({ ...t }));
+  before.forEach((t, i) => {
+    const on = riders(t, all);
+    Object.assign(out[all.indexOf(t)], after[i]);
+    if (on.length) carry(t, after[i], on).forEach((n, j) => Object.assign(out[all.indexOf(on[j])], n));
+  });
+  return out;
+}
+function rows(list, f) {
   const out = flush(list, f, 0.3);
   const put = (i, n) => {
     n = keepIn({ ...out[i], ...n }, f);
@@ -185,8 +444,11 @@ export function tidy(list, f) {
 }
 
 // a sensible place for something new
-export function place(k, floor, others) {
+export function place(k, floor, others, near) {
   const i = BY[k];
+  if (i.free) return put(k, floor, others, near);
+  const all = others;
+  others = others.filter(large);
   const f = floor;
   const back = !f.island;
   const turns = { wall: [back && 0, !f.left && 1, !f.right && 3], corner: [0], front: [0], middle: [0], edge: [f.right ? 1 : 0, f.left ? 3 : 0, 0] }[i.where].filter((r) => r !== false);
@@ -212,7 +474,7 @@ export function place(k, floor, others) {
       const d = size(t)[1];
       for ([t.x, t.z] of spots(t, f, 0.25)) {
         const c = cost(t.x, t.z, r, d);
-        if (c >= low || !fits(t, f, others)) continue;
+        if (c >= low || !fits(t, f, all)) continue;
         const q = rect(t, clear);
         if (gap && (f.blocks.some((b) => hit(q, solid(b), gap * 0.4)) || others.some((o) => hit(q, rect(o, clear), gap * (i.where === 'wall' || i.where === 'corner' ? 0.3 : 1))))) continue;
         (low = c), (best = { ...t });
@@ -225,10 +487,20 @@ export function place(k, floor, others) {
 // the floor changed: things near an edge stay with that edge, the rest spread out in proportion
 export function refit(list, from, to) {
   const along = (v, a0, a1, b0, b1) => (v - a0 < 1.6 && v - a0 <= a1 - v ? b0 + (v - a0) : a1 - v < 1.6 ? b1 - (a1 - v) : b0 + ((v - a0) / (a1 - a0)) * (b1 - b0));
+  const move = (t) => ({ ...t, x: along(t.x, from.x0, from.x1, to.x0, to.x1), z: along(t.z, from.z0, from.z1, to.z0, to.z1) });
   const kept = [];
   const lost = [];
-  for (const t of [...list].sort((a, b) => BY[b.k].w * BY[b.k].d - BY[a.k].w * BY[a.k].d)) {
-    const p = nearest({ ...t, x: along(t.x, from.x0, from.x1, to.x0, to.x1), z: along(t.z, from.z0, from.z1, to.z0, to.z1) }, to, kept);
+  const gone = new Map(); // where each large thing went
+  for (const t of list.filter(large).sort((a, b) => BY[b.k].w * BY[b.k].d - BY[a.k].w * BY[a.k].d)) {
+    const p = nearest(move(t), to, kept);
+    gone.set(t, p);
+    p ? kept.push(p) : lost.push(t);
+  }
+  for (const t of list.filter(single)) {
+    // what stands on a table goes where the table goes, or goes with it
+    let o = host(t, list);
+    while (o && single(o)) o = host(o, list);
+    const p = o ? gone.get(o) && nearest(carry(o, gone.get(o), [t])[0], to, kept) : nearest(move(t), to, kept);
     p ? kept.push(p) : lost.push(t);
   }
   return { kept, lost };
@@ -236,7 +508,7 @@ export function refit(list, from, to) {
 // square metres nothing stands on
 export function openFloor(floor, list) {
   const n = 0.1;
-  const all = [...floor.blocks.map(solid), ...list.map((t) => rect(t))];
+  const all = [...floor.blocks.map(solid), ...list.filter((t) => large(t) || (!BY[t.k].hang && !BY[t.k].flat && !rest(t, list).on)).map((t) => rect(t))];
   let free = 0;
   let sum = 0;
   for (let x = -floor.X + n / 2; x < floor.X; x += n) for (let z = -floor.Z + n / 2; z < floor.Z; z += n) (sum++, all.some((q) => x > q.a && x < q.b && z > q.c && z < q.d) || free++);
@@ -248,7 +520,7 @@ export function standing(floor, list, count, r) {
   for (let i = 0; i < 400 && out.length < count; i++) {
     const [x, z] = [floor.x0 + 0.3 + r() * (floor.x1 - floor.x0 - 0.6), floor.z0 + 0.3 + r() * (floor.z1 - floor.z0 - 0.6)];
     const q = { a: x - 0.3, b: x + 0.3, c: z - 0.3, d: z + 0.3 };
-    if (floor.blocks.some((b) => hit(q, solid(b))) || list.some((o) => hit(q, rect(o))) || out.some((p) => Math.hypot(p[0] - x, p[1] - z) < 0.8)) continue;
+    if (floor.blocks.some((b) => hit(q, solid(b))) || list.some((o) => !BY[o.k].hang && !BY[o.k].flat && hit(q, rect(o))) || out.some((p) => Math.hypot(p[0] - x, p[1] - z) < 0.8)) continue;
     // face the nearest thing
     const near = [...list].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
     out.push([x, z, near ? Math.atan2(near.x - x, near.z - z) : 0]);

@@ -1,87 +1,110 @@
-<!doctype html><meta charset="utf-8"><title>Planner pictures</title>
-<style>@font-face{font-family:"Inter Variable";src:url(../../fonts/inter-latin-wght-normal.woff2);font-weight:100 900}body{margin:0;background:#eef0f5}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
+<!doctype html><meta charset="utf-8"><title>Planner pictures</title><base href="../../">
+<style>@font-face{font-family:"Inter Variable";src:url(fonts/inter-latin-wght-normal.woff2);font-weight:100 900}body{margin:0;background:#eef0f5}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
 <script type="module">
-// Draws the small pictures the planner uses: one per thing in js/kit.js and one per plan in js/plans.js.
+// Draws the small pictures of the things in js/kit.js. The ready-made plans are photographed in the planner itself: see pics.cjs.
 import * as T from '../../vendor/three.module.min.js';
 import { Stage } from '../../js/stage.js';
-import { buildStall, renderLooks } from '../../js/stall.js';
-import { KIT, piece } from '../../js/kit.js';
-import { PLANS } from '../../js/plans.js';
-import { LIGHTS, Rig, Contact } from '../../js/lights.js';
-import { tidy } from '../../js/layout.js';
-import { zones } from '../../js/stall.js';
+import { buildStall, renderLooks, onSurface, hallFloor } from '../../js/stall.js';
+import { KIT, BY, piece, hangAt, lampAt } from '../../js/kit.js';
+import { LIGHTS, Rig } from '../../js/lights.js';
+import { base, angle, world } from '../../js/layout.js';
+import { Studio, groundMaterial, before } from '../../js/studio.js';
+import { ready } from '../../js/pieces.js';
+await ready();
 await Promise.all([700, 600, 450].map((w) => document.fonts.load(`${w} 40px "Inter Variable"`)));
 const st = new Stage(document.getElementById('c'), { fov: 24, floor: 0.26, dpr: 2 });
 st.key.position.set(-5, 11, 8);
 st.key.shadow.camera.far = 60;
+st.floor.material = groundMaterial(hallFloor());
+st.studio = new Studio(st);
+st.studio.level = 1;
+st.steady = true;
 const all = new T.Plane(new T.Vector3(1, 0, 0), 99);
 st.render = () => renderLooks(st, { plane: all, other: null });
-const brand = { brand: 'Your Brand', colour: '#c82026' };
-const base = buildStall({ kit: true, w: 3, d: 3, ...brand });
+const room = buildStall({ kit: true, w: 3, d: 3, brand: 'Your Brand', colour: '#c82026' });
+Object.assign(room.size, { D: 0 });
+const corner = buildStall({ kit: true, w: 4, d: 4, open: 2, high: 3, top: 'open', wall: 'mix', tower: false, brand: ' ', colour: '#c82026' }); // where the lamps are shown
 const at = new T.Group();
 const rig = new Rig(st);
-const contact = new Contact(st);
 st.scene.add(at);
-let S = null;
 const look = (yaw, pitch, r, y) => {
   const c = Math.cos(pitch);
-  st.camera.position.set(Math.sin(yaw) * c * r, y + Math.sin(pitch) * r, Math.cos(yaw) * c * r);
-  st.camera.lookAt(0, y, 0);
+  st.camera.position.set(Math.sin(yaw) * c * r, y + Math.sin(pitch) * r, Math.cos(yaw) * c * r).add(at.position);
+  st.camera.lookAt(at.position.x, at.position.y + y, at.position.z);
 };
-const show = () => (st.visible = true, st.render(), st.render());
+// lamps are shown at work: what stands with them, how high they hang, and how much of it is in the picture
+const SCENES = {
+  beam1: { with: [['stand1'], ['gear1']], roof: 2.35, box: [0.8, 2.2, 1.2] },
+  pend1: { with: [['table1'], ['cups1']], roof: 2, box: [0.9, 1.95, 0.9] },
+  arm2: { with: [['low1'], ['bottles1']], box: [0.62, 0.95, 0.62] },
+  table2: { with: [['side1']], box: [0.5, 0.9, 0.5] },
+  floor2: { with: [['arm1', 0, 0.5]], box: [0.9, 1.95, 1.6] },
+  up2: { with: [['ficus1', -0.42, -0.1]], z: -1.35, x: 0.9, box: [0.9, 1.7, 0.4] },
+};
 window.things = KIT.map((i) => i.k);
-window.plans = PLANS.map((p) => p.id);
-window.paper = (id) => LIGHTS[PLANS.find((p) => p.id === id).plan.light].paper;
-window.thing = (k) => {
-  S?.root.removeFromParent();
-  S = null;
+const textures = new Promise((ok) => { let t; const f = () => (clearTimeout(t), (t = setTimeout(ok, 700))); onSurface(f), f(); });
+window.thing = async (k) => {
+  await textures;
   at.clear();
-  const i = KIT.find((t) => t.k === k);
-  at.add(piece(k, base.mats));
-  rig.aim({ w: 3, d: 3, open: 4, items: [{ k, x: 0, z: 0, r: 0 }] }, base);
-  rig.set('white', base);
-  for (const l of rig.spots.slice(1)) l.intensity = 0;
+  corner.root.removeFromParent();
+  const i = BY[k];
+  const s = SCENES[k];
+  const S = s ? corner : room;
+  if (s) st.scene.add(corner.root);
+  const [X, Z] = [s?.x ?? 0.3, s?.z ?? -0.5];
+  at.position.set(s ? X : 0, S.size.D, s ? Z : 0);
+  const name = s ? 'dim' : 'white';
+  const L = LIGHTS[name];
+  const items = [...(s?.with || []).map(([k, x = 0, z = 0]) => ({ k, x, z, r: 0, q: 0 })), { k, x: 0, z: 0, r: 0, q: 0 }];
+  const lamps = [];
+  for (const t of items) {
+    const g = piece(t.k, S.mats);
+    const y = base(t, items);
+    if (BY[t.k].hang) hangAt(g, t.k, s.roof, y);
+    g.position.set(t.x, BY[t.k].hang ? 0 : y, t.z), (g.rotation.y = angle(t));
+    at.add(g);
+    if (!BY[t.k].lamp) continue;
+    const l = lampAt(t.k, y, s.roof);
+    const p = ([x, h, z]) => ((q) => [q[0] + at.position.x, h + at.position.y, q[1] + at.position.z])(world(t, x, z));
+    lamps.push({ t, i: BY[t.k], from: p(l.at), to: p(l.to) });
+  }
+  st.scene.add(at);
+  rig.aim({ w: 3, d: 3, open: 4, items: s ? [] : items }, S, lamps);
+  rig.set(name, S);
+  for (const l of rig.spots) if (!l.userData.own && (s || l !== rig.spots[0])) l.intensity = 0;
   rig.glow.intensity = 0;
+  if (s) st.key.intensity = 0.45, st.scene.environmentIntensity = 0.5;
+  const paper = new T.Color(s ? '#2a3040' : '#eef0f5');
+  const o = st.studio.look;
+  o.top.copy(paper), o.low.copy(paper);
+  Object.assign(o, { exposure: L.exposure, bloom: L.bloom * 0.8, punch: 0.1 });
+  const u = st.floor.material.userData.u;
+  u.paper.value.copy(before('#' + paper.getHexString(), L.exposure)).multiplyScalar(1.1);
+  u.spill.value.set(0, 0, 0), u.stall.value.set(i.w / 2, i.d / 2), (u.reach.value = 5);
   st.shadowBox(4);
+  s ? st.studio.sky.fit({ w: 4, d: 4 }, { island: false, left: false, right: true }, S.size.D, S.size.wallH) : st.studio.sky.fit({ w: 3, d: 3 }, { island: true, left: true, right: true }, 0, 2.6);
+  const [cx, cy, cz] = at.position.toArray();
   // as large as it goes: measure the corners, then set the distance
-  const f = Math.tan((12 * Math.PI) / 180);
+  const [w, h, d] = s ? s.box : [i.w, i.h, i.d];
   let r = 4;
-  for (let n = 0; n < 8; n++) {
-    look(0.5, 0.3, r, i.h * 0.48);
+  for (let n = 0; n < 9; n++) {
+    look(s ? 0.32 : 0.5, s ? 0.2 : 0.3, r, h * 0.48);
+    st.camera.near = Math.max(0.02, r * 0.1), st.camera.updateProjectionMatrix();
     st.camera.updateMatrixWorld();
     let m = 0;
     for (const x of [-1, 1]) for (const y of [0, 1]) for (const z of [-1, 1]) {
-      const v = new T.Vector3((x * i.w) / 2, y * i.h, (z * i.d) / 2).project(st.camera);
+      const v = new T.Vector3((x * w) / 2 + cx, y * h + cy, (z * d) / 2 + cz).project(st.camera);
       m = Math.max(m, Math.abs(v.x), Math.abs(v.y));
     }
-    r *= m / 0.86;
+    r *= m / (s ? 0.92 : 0.86);
   }
-  show();
-};
-window.plan = (id) => {
-  at.clear();
-  S?.dispose();
-  const p = PLANS.find((q) => q.id === id).plan;
-  S = buildStall({ ...p, kit: true, ...brand });
-  st.scene.add(S.root);
-  contact.edge.value.set(p.w / 2, p.d / 2);
-  document.body.style.background = LIGHTS[p.light].paper;
-  const n = {};
-  const items = tidy(p.items, zones(p)).list;
-  for (const t of items) {
-    const g = piece(t.k, S.mats, (n[t.k] = (n[t.k] ?? -1) + 1));
-    g.position.set(t.x, S.size.D, t.z);
-    g.rotation.y = (t.r * Math.PI) / 2;
-    g.add(contact.under(t.k, () => piece(t.k, S.mats)));
-    at.add(g);
-  }
-  rig.aim({ ...p, items }, S);
-  rig.set(p.light, S);
-  st.shadowBox(Math.max(p.w, p.d) * 0.85 + 2);
-  const h = Math.max(S.size.wallH, S.size.ringY + S.size.ringH) + (p.hang === 'none' ? 0 : 2);
-  const f = Math.tan((12 * Math.PI) / 180) * 2;
-  look(0.5, 0.26, Math.max((Math.hypot(p.w, p.d) + 0.6) / (f * st.camera.aspect), (h + p.d * 0.35 + 0.6) / f) + p.d * 0.3, h * 0.42);
-  show();
+  st.visible = true;
+  st.moved = true;
+  st.render();
+  st.studio.sky.n = 0;
+  while (!st.studio.sky.step(st.scene, 14));
+  st.render();
+  return st.canvas.toDataURL('image/png');
 };
 document.title = 'ready';
 </script>
