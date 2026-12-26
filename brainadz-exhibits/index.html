@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>BrainADZ Exhibits | Exhibition stalls, from design to reality</title>
-<meta name="claude:search" content="Website for BrainADZ Exhibits, an exhibition stall design and fabrication company with offices in New Delhi and Mumbai. Scroll through a 3D stall being planned, designed, cut, trial-built, transported and installed, plan your own stall in 3D, and compare a real design with the finished stand. Search 512 real stalls by size, show and city, then send an enquiry.">
+<meta name="claude:search" content="Website for BrainADZ Exhibits, an exhibition stall design and fabrication company with offices in New Delhi and Mumbai. Scroll through a 3D stall being planned, designed, cut, trial-built, transported and installed, plan your own stall in 3D in warm, white or dim light, and compare a real design with the finished stand. Search 512 real stalls by size, show and city, then send an enquiry.">
 <meta name="description" content="Exhibition stall design and fabrication. See how a stall goes from a drawing to the show floor, plan your own in 3D, and browse 512 real stalls by size.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
@@ -84,23 +84,25 @@
     <div class="plan">
       <div class="view" id="pview">
         <canvas id="c-plan" tabindex="0" aria-label="3D view of your stall. With nothing picked, the left and right arrow keys turn it. With a thing picked, the arrow keys move it, R turns it and Delete removes it."></canvas>
+        <canvas id="pfade" aria-hidden="true"></canvas>
         <div class="vrow top">
           <div class="seg" id="plook" role="group" aria-label="Drawing or built"><button type="button" data-v="0">Drawing</button><button type="button" data-v="1">Half</button><button type="button" data-v="2">Built</button></div>
-          <div class="seg" role="group" aria-label="Show"><button type="button" id="ppeople">People</button><button type="button" id="pdusk">Evening</button></div>
+          <div class="seg" id="plight" role="group" aria-label="Light"><button type="button" data-v="warm">Warm</button><button type="button" data-v="white">White</button><button type="button" data-v="dim">Dim</button></div>
+          <div class="seg" role="group" aria-label="Show"><button type="button" id="ppeople">People</button></div>
         </div>
         <div class="vlow">
           <div id="psel" class="psel" hidden><b id="pselname"></b><button type="button" id="pturn">Turn</button><button type="button" id="ptwin">Copy</button><button type="button" id="pdrop">Remove</button><button type="button" id="pok">Done</button></div>
           <p class="hint" id="phint">Drag to turn. Press a thing to move it.</p>
           <div class="vrow">
             <div class="seg" id="pfrom" role="group" aria-label="Look from"><button type="button" data-v="out">Outside</button><button type="button" data-v="up">Above</button><button type="button" data-v="in">Eye level</button></div>
-            <div class="seg"><button type="button" id="pundo">Undo</button></div>
+            <div class="seg"><button type="button" id="ptidy">Tidy up</button><button type="button" id="pundo">Undo</button></div>
           </div>
         </div>
       </div>
       <form class="ctl" id="pform">
         <div class="ctop">
           <div class="area"><b id="parea">54 m²</b><span id="psides"></span></div>
-          <div class="seg" id="ptabs" role="tablist" aria-label="What to change"><button type="button" role="tab" data-v="start">Start</button><button type="button" role="tab" data-v="size">Size</button><button type="button" role="tab" data-v="style">Style</button><button type="button" role="tab" data-v="inside">Inside</button><button type="button" role="tab" data-v="brand">Brand</button></div>
+          <div class="seg" id="ptabs" role="tablist" aria-label="What to change"><button type="button" role="tab" data-v="start">Start</button><button type="button" role="tab" data-v="size">Size</button><button type="button" role="tab" data-v="style">Style</button><button type="button" role="tab" data-v="inside">Inside</button><button type="button" role="tab" data-v="light">Light</button><button type="button" role="tab" data-v="brand">Brand</button></div>
         </div>
         <div id="ppanes">
           <div class="pane" data-tab="start" role="tabpanel" aria-label="Start">
@@ -131,6 +133,15 @@
             <div class="opts" id="psets" role="group" aria-label="Kind of thing"></div>
             <div id="pthings"></div>
             <button type="button" class="link" id="pempty">Take everything out</button>
+          </div>
+          <div class="pane" data-tab="light" role="tabpanel" aria-label="Light" hidden>
+            <div id="plights" role="group" aria-label="Choose the light"></div>
+            <div id="pclosebox" hidden>
+              <h3>See it up close</h3>
+              <div class="opts" id="plook2" role="group" aria-label="What to look at"></div>
+              <div id="pclose"></div>
+            </div>
+            <div><h3 id="peffecth"></h3><dl id="peffect"></dl></div>
           </div>
           <div class="pane" data-tab="brand" role="tabpanel" aria-label="Brand" hidden>
             <label class="fld">Name on the stall<input id="pbrand" type="text" maxlength="22" placeholder="Your brand name"></label>

@@ -1,7 +1,7 @@
 // Everything that can stand on a planned stall. Each piece is built round its own centre, facing +z,
 // w × d metres on the floor. where: how it likes to stand. pre, back: room to leave in front and behind.
 import * as T from '../vendor/three.module.min.js';
-import { Part, solid, drawn, box, rr, lift, slab, cyl, chair, table, plant, product, rng } from './stall.js';
+import { Part, closeUp, solid, drawn, box, rr, lift, slab, cyl, chair, table, plant, product, rng } from './stall.js';
 
 export const SETS = [['meet', 'Meet and talk'], ['show', 'Show products'], ['screen', 'Screens'], ['green', 'Prints and plants'], ['use', 'Service and stage']];
 
@@ -332,7 +332,9 @@ const made = new Map();
 function geometry(key, build) {
   if (!made.has(key)) {
     const P = new Part(key, key, 'furniture');
+    closeUp(true);
     build(P);
+    closeUp(false);
     made.set(key, { solids: P.joined(), lines: P.lines.length ? drawn(P.lines, made.size + 40) : null });
   }
   return made.get(key);

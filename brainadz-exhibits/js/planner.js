@@ -5,7 +5,8 @@ import { Stage, lerp, damp, clamp, calm } from './stage.js';
 import { buildStall, renderLooks, lineUniforms, zones, drawn, inkOn, rng } from './stall.js';
 import { KIT, BY, SETS, piece, visitor } from './kit.js';
 import { PLANS } from './plans.js';
-import { fits, keepIn, nearest, place, refit, openFloor, standing, size } from './layout.js';
+import { fits, keepIn, nearest, place, refit, openFloor, standing, size, line, face, flush, tidy } from './layout.js';
+import { LIGHTS, LIGHT_KEYS, effects, Rig, Contact } from './lights.js';
 import { live, setLive, onLive, COLOURS } from './live.js';
 import { $, el, press } from './ui.js';
 import { ask } from './enquiry.js';
@@ -25,9 +26,9 @@ const MOST = [20, 15];
 
 /* ---------- the plan ---------- */
 const copy = (o) => JSON.parse(JSON.stringify(o));
-let plan = copy(PLANS[0].plan);
+let plan = null; // set below, once clean() can be used
 let logo = null; // { img, white, dark, url }
-const view = { look: 2, from: 'out', people: false, dusk: false };
+const view = { look: 2, from: 'out', people: false };
 let picked = -1; // the thing in hand
 let api = null;
 
@@ -44,16 +45,24 @@ function clean(p) {
   o.side = p?.side === 'left' ? 'left' : 'right';
   o.raised = !!p?.raised;
   o.tower = !!p?.tower;
+  o.light = LIGHT_KEYS.includes(p?.light) ? p.light : 'white';
   const list = (Array.isArray(p?.items) ? p.items : []).filter((t) => t && Object.hasOwn(BY, t.k) && Number.isFinite(t.x) && Number.isFinite(t.z)).slice(0, 80).map((t) => ({ k: t.k, x: Math.round(t.x * 100) / 100, z: Math.round(t.z * 100) / 100, r: ((Math.round(+t.r || 0) % 4) + 4) % 4 }));
   const f = zones(o);
-  o.items = list.every((t) => fits(t, f, list)) ? list : refit(list, f, f).kept;
+  o.items = flush(list.every((t) => fits(t, f, list)) ? list : refit(list, f, f).kept, f);
   return o;
 }
+// ready-made stalls start with everything in line
+const ready = (p) => {
+  const o = clean(p);
+  o.items = tidy(o.items, zones(o)).list;
+  return o;
+};
+plan = ready(PLANS[0].plan);
 
 // a plan as a short code, so that somebody else can open the same stall. New things go at the end of KIT.
 const LISTS = ['kind', 'top', 'head', 'wall', 'floor', 'hang'];
 const b36 = (n, k) => Math.round(n).toString(36).padStart(k, '0');
-const code = () => 'BX1' + (b36(plan.w * 2, 2) + b36(plan.d * 2, 2) + b36(plan.high * 100, 2) + b36(plan.open - 1 + 4 * (plan.side === 'left') + 8 * plan.raised + 16 * plan.tower, 1) + LISTS.map((k) => b36(Object.keys(OPT[k]).indexOf(plan[k]), 1)).join('') + live.colour.slice(1) + plan.items.map((t) => b36(KIT.indexOf(BY[t.k]) * 4 + t.r, 2) + b36((t.x + 12) * 100, 3) + b36((t.z + 12) * 100, 3)).join('')).toUpperCase();
+const code = () => 'BX1' + (b36(plan.w * 2, 2) + b36(plan.d * 2, 2) + b36(plan.high * 100, 2) + b36(plan.open - 1 + 4 * (plan.side === 'left') + 8 * plan.raised + 16 * plan.tower, 1) + LISTS.map((k) => b36(Object.keys(OPT[k]).indexOf(plan[k]) + (k === 'hang' ? 3 * LIGHT_KEYS.indexOf(plan.light) : 0), 1)).join('') + live.colour.slice(1) + plan.items.map((t) => b36(KIT.indexOf(BY[t.k]) * 4 + t.r, 2) + b36((t.x + 12) * 100, 3) + b36((t.z + 12) * 100, 3)).join('')).toUpperCase();
 function open(text) {
   const c = text.replace(/\s+/g, '').toLowerCase();
   if (!/^bx1[0-9a-z]{13}[0-9a-f]{6}([0-9a-z]{8})*$/.test(c)) return null;
@@ -63,7 +72,12 @@ function open(text) {
   const bits = n(1);
   Object.assign(p, { open: (bits & 3) + 1, raised: !!(bits & 8), tower: !!(bits & 16) });
   p.side = bits & 4 ? 'left' : 'right';
-  for (const k of LISTS) p[k] = Object.keys(OPT[k])[n(1)];
+  for (const k of LISTS) {
+    const v = n(1);
+    // the last one carries the light as well; older codes have none and stay white
+    p[k] = Object.keys(OPT[k])[k === 'hang' ? v % 3 : v];
+    if (k === 'hang') p.light = LIGHT_KEYS[Math.floor(v / 3)];
+  }
   const colour = '#' + c.slice(i, (i += 6));
   p.items = [];
   while (i < c.length) {
@@ -89,6 +103,7 @@ function words() {
   s.push(`Walls: ${OPT.wall[plan.wall].toLowerCase()}`, `Floor: ${OPT.floor[plan.floor].toLowerCase()}${plan.raised ? ', raised' : ', level'}`);
   if (plan.tower && plan.kind !== 'pavilion' && plan.w >= 4.5) s.push('Tower at the corner');
   if (plan.hang !== 'none' && plan.kind === 'custom') s.push(`${OPT.hang[plan.hang]} hanging sign`);
+  s.push(`Light: ${LIGHTS[plan.light].words}`);
   const in_ = tally();
   if (in_.length) s.push('Inside: ' + in_.map(([i, n]) => (n > 1 ? `${n} × ` : '') + small(i)).join(', '));
   s.push(`Colour: ${COLOURS.find((c) => c[0] === live.colour)?.[1].toLowerCase() ?? live.colour}`);
@@ -101,6 +116,14 @@ function words() {
 const past = [];
 let last = '';
 let note = '';
+let flash = ''; // a short message over the 3D view
+let flashing;
+const say = (text) => {
+  flash = text;
+  clearTimeout(flashing);
+  flashing = setTimeout(() => ((flash = ''), read()), 4500);
+  read();
+};
 const keep = () => {
   try { sessionStorage.setItem('bx-plan', JSON.stringify({ plan, view })); } catch {}
 };
@@ -111,6 +134,7 @@ function done() {
   keep();
   read();
   nearby();
+  api?.shots();
 }
 function undo() {
   if (!past.length) return;
@@ -118,6 +142,7 @@ function undo() {
   picked = -1;
   note = '';
   keep(), read(), nearby(), api?.shell();
+  api?.shots();
 }
 // the shape of the stall changed: everything on it finds its place again
 function reshape(change, from = plan, items = plan.items) {
@@ -144,7 +169,8 @@ function add(k) {
   const t = place(k, zones(plan), plan.items);
   if (!t) return (note = `No free place for this one: ${small(BY[k])}. Move or remove something, or make the stall larger.`), read();
   note = '';
-  plan.items.push(t);
+  const n = line(t, zones(plan), plan.items, 0.3).t;
+  plan.items.push(fits(n, zones(plan), plan.items) ? n : t);
   picked = plan.items.length - 1;
   done();
   api?.things();
@@ -177,6 +203,21 @@ function twin() {
   done();
   api?.things();
 }
+function straighten() {
+  const { list, moved } = tidy(plan.items, zones(plan));
+  if (!moved) return say('Everything already lines up.');
+  plan.items.forEach((t, i) => Object.assign(t, list[i]));
+  note = '';
+  done();
+  api?.things();
+  say(`Lined up ${moved} ${moved > 1 ? 'things' : 'thing'}. Undo puts ${moved > 1 ? 'them' : 'it'} back.`);
+}
+function lamp(k) {
+  if (plan.light === k) return;
+  plan.light = k;
+  done();
+  api?.light(true);
+}
 function nudge(x, z) {
   const t = plan.items[picked];
   const n = keepIn({ ...t, x: t.x + x, z: t.z + z }, zones(plan));
@@ -204,8 +245,12 @@ function read() {
   $('ptower').checked = plan.tower, $('praised').checked = plan.raised;
   pressAll('plook', (v) => +v === view.look);
   pressAll('pfrom', (v) => v === view.from);
-  $('ppeople').setAttribute('aria-pressed', view.people), $('pdusk').setAttribute('aria-pressed', view.dusk);
-  $('pview').classList.toggle('dusk', view.dusk);
+  $('ppeople').setAttribute('aria-pressed', view.people);
+  pressAll('plight', (v) => v === plan.light), pressAll('plights', (v) => v === plan.light);
+  $('pview').style.background = LIGHTS[plan.light].paper;
+  $('peffect').replaceChildren(...effects(plan.light, plan, live.colour).flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
+  $('peffecth').textContent = `What ${LIGHTS[plan.light].name.toLowerCase()} light does here`;
+  $('ptidy').disabled = plan.items.length < 1;
   $('pundo').disabled = !past.length;
   const n = Object.fromEntries(tally().map(([i, c]) => [i.k, c]));
   for (const [k, t] of tiles) {
@@ -217,8 +262,8 @@ function read() {
   const t = plan.items[picked];
   $('psel').hidden = !t;
   if (t) $('pselname').textContent = BY[t.k].name;
-  $('phint').hidden = !!t;
-  $('phint').textContent = view.from === 'in' ? 'Drag to look round. Press the floor to walk there.' : view.from === 'up' ? 'Press a thing, then drag it where you want it.' : 'Drag to turn. Press a thing to move it.';
+  $('phint').hidden = !!t && !flash;
+  $('phint').textContent = flash ? flash : view.from === 'near' ? 'Drag to turn. Press Outside to step back.' : view.from === 'in' ? 'Drag to look round. Press the floor to walk there.' : view.from === 'up' ? 'Press a thing, then drag it where you want it.' : 'Drag to turn. Press a thing to move it.';
   $('pnote').textContent = note;
   $('pform').style.setProperty('--k', live.colour), $('pform').style.setProperty('--ink', inkOn(live.colour));
 }
@@ -314,16 +359,17 @@ function tab(k) {
   for (const b of $('ptabs').children) b.setAttribute('aria-selected', String(b.dataset.v === k));
   for (const p of document.querySelectorAll('#pform .pane')) p.hidden = p.dataset.tab !== k;
   $('ppanes').scrollTop = 0;
+  if (k === 'light') api?.shots();
 }
 
 export function planControls() {
   try {
     const v = JSON.parse(sessionStorage.getItem('bx-plan') || 'null');
     if (v?.plan) plan = clean(v.plan);
-    if (v?.view) Object.assign(view, { look: [0, 1, 2].includes(v.view.look) ? v.view.look : 2, people: !!v.view.people, dusk: !!v.view.dusk });
+    if (v?.view) Object.assign(view, { look: [0, 1, 2].includes(v.view.look) ? v.view.look : 2, people: !!v.view.people });
   } catch {}
   /* start */
-  $('pstarts').append(...PLANS.map((p) => el('button', { type: 'button', className: 'start', onclick: () => load(p.plan) }, el('img', { src: `img/plans/${p.id}.webp`, alt: '', width: 320, height: 200, loading: 'lazy' }), el('b', { textContent: p.name }), el('span', { textContent: p.note }), el('i', { textContent: `${p.plan.w} × ${p.plan.d} m` }))));
+  $('pstarts').append(...PLANS.map((p) => el('button', { type: 'button', className: 'start', onclick: () => load(ready(p.plan)) }, el('img', { src: `img/plans/${p.id}.webp`, alt: '', width: 320, height: 200, loading: 'lazy' }), el('b', { textContent: p.name }), el('span', { textContent: p.note }), el('i', { textContent: `${p.plan.w} × ${p.plan.d} m` }))));
   $('popencode').onclick = () => {
     const o = open($('pcode').value);
     note = o ? '' : 'That is not a plan code. It starts with BX1.';
@@ -367,6 +413,13 @@ export function planControls() {
   $('psets').append(...SETS.map(([k, n]) => button(k, n, show)));
   show('meet');
   $('pempty').onclick = () => ((plan.items = []), (picked = -1), (note = ''), done(), api?.things());
+  /* light */
+  $('plights').append(...['warm', 'white', 'dim'].map((k) => {
+    const b = el('button', { type: 'button', onclick: () => lamp(k) }, el('canvas', { width: 480, height: 300, hidden: true }), el('b', { textContent: LIGHTS[k].name }), el('span', { textContent: LIGHTS[k].note }));
+    b.dataset.v = k;
+    b.firstChild.setAttribute('aria-hidden', 'true');
+    return b;
+  }));
   /* brand */
   $('pcolour').value = live.colour;
   $('pcolour').addEventListener('input', () => setLive({ colour: $('pcolour').value }));
@@ -394,7 +447,8 @@ export function planControls() {
   $('plook').onclick = (e) => e.target.dataset.v && ((view.look = +e.target.dataset.v), keep(), read());
   $('pfrom').onclick = (e) => e.target.dataset.v && ((view.from = e.target.dataset.v), (picked = view.from === 'in' ? -1 : picked), read(), api?.from());
   $('ppeople').onclick = () => ((view.people = !view.people), keep(), read(), api?.things());
-  $('pdusk').onclick = () => ((view.dusk = !view.dusk), keep(), read(), api?.light());
+  $('plight').onclick = (e) => e.target.dataset.v && lamp(e.target.dataset.v);
+  $('ptidy').onclick = straighten;
   $('pundo').onclick = undo;
   $('pturn').onclick = turn;
   $('ptwin').onclick = twin;
@@ -427,18 +481,17 @@ export function planControls() {
 export function planner() {
   const st = new Stage($('c-plan'), { fov: 26, floor: 0.24, dpr: 1.6 });
   st.key.position.set(-6, 12, 9);
+  st.steady = st.moved = true;
   const cv = $('c-plan');
-  const lamps = [0, 1].map(() => {
-    const l = new T.PointLight('#ffe9cc', 0, 0, 1.6);
-    st.scene.add(l);
-    return l;
-  });
+  const rig = new Rig(st);
+  const contact = new Contact(st);
   let S = null; // walls, floor, header
   let floor = null;
   let list = []; // { t, g }: one per thing
   const kit = new T.Group();
   const folk = new T.Group();
   const guide = new T.Group(); // metre lines, only from above
+  const follow = new T.Group(); // the lines a thing in hand lines up with
   // the frame round the thing in hand
   const ring = new T.Group();
   const blue = new T.MeshBasicMaterial({ color: '#2458d6', depthTest: false, transparent: true, opacity: 0.95 });
@@ -448,10 +501,11 @@ export function planner() {
   ring.traverse((m) => m.layers.set(2));
   ring.renderOrder = 9;
   for (const m of [...bars, nose]) m.renderOrder = 9;
-  st.scene.add(kit, folk, guide, ring);
+  const thread = new T.MeshBasicMaterial({ color: '#d11f27', depthTest: false, transparent: true, opacity: 0.9, toneMapped: false });
+  st.scene.add(kit, folk, guide, follow, ring);
 
   let size3 = { w: 9, d: 6, h: 5 };
-  const cam = { yaw: 0.55, pitch: 0.24, r: 26, y: 2 };
+  const cam = { yaw: 0.55, pitch: 0.24, r: 26, x: 0, y: 2, z: 0 };
   const want = { ...cam };
   const eye = { x: 0, z: 0, yaw: Math.PI, pitch: 0 };
   let cut = view.look / 2;
@@ -469,6 +523,8 @@ export function planner() {
   let faced = '';
   let was = '';
   const frame = () => {
+    if (view.from === 'near') return;
+    want.x = want.z = 0;
     const across = Math.hypot(size3.w, size3.d) * 0.96 + 1.4;
     const f = Math.tan((13 * Math.PI) / 180) * 2;
     const ratio = st.w / st.h;
@@ -493,6 +549,7 @@ export function planner() {
       const old = list.find((o) => o.t === t);
       if (old) return old;
       const g = piece(t.k, S.mats, n[t.k]);
+      g.add(contact.under(t.k, () => piece(t.k, S.mats)));
       g.position.set(t.x, S.size.D, t.z);
       g.rotation.y = (t.r * Math.PI) / 2;
       kit.add(g);
@@ -505,9 +562,26 @@ export function planner() {
       p.rotation.y = ry;
       folk.add(p);
     });
+    st.moved = true;
+    rig.aim(plan, S), rig.set(plan.light, S);
     mark();
     wake();
     if (calm) settle(1), shown();
+  }
+  // thin lines on the floor from the thing in hand to what it lines up with
+  function threads(t, marks = []) {
+    follow.traverse((m) => m.geometry?.dispose());
+    follow.clear();
+    for (const { k, at, o } of marks) {
+      const q = k === 'x' ? 1 : 0;
+      const far = q ? 'z' : 'x';
+      const [lo, hi] = o ? [Math.min(t[far] - size(t)[q] / 2, o[far] - size(o)[q] / 2), Math.max(t[far] + size(t)[q] / 2, o[far] + size(o)[q] / 2)] : [-plan[q ? 'd' : 'w'] / 2, plan[q ? 'd' : 'w'] / 2];
+      const m = new T.Mesh(new T.PlaneGeometry(q ? 0.025 : hi - lo, q ? hi - lo : 0.025).rotateX(-Math.PI / 2), thread);
+      m.position.set(q ? at : (lo + hi) / 2, S.size.D + 0.022, q ? (lo + hi) / 2 : at);
+      m.layers.set(2);
+      m.renderOrder = 8;
+      follow.add(m);
+    }
   }
   function mark(bad) {
     const t = plan.items[picked];
@@ -543,7 +617,7 @@ export function planner() {
       q.font = '550 62px "Inter Variable",Arial,sans-serif';
       q.textAlign = 'center';
       q.textBaseline = 'middle';
-      q.fillStyle = view.dusk ? '#dfe5f5' : '#193175';
+      q.fillStyle = plan.light === 'dim' ? '#dfe5f5' : '#193175';
       q.fillText(text, 128, 50);
       const t = new T.CanvasTexture(c);
       t.colorSpace = T.SRGBColorSpace;
@@ -561,29 +635,31 @@ export function planner() {
   const ROOF = ['frame', 'ring', 'halo', 'spots', 'hang', 'letters', 'upper', 'loungeUp', 'glow'];
   function roof() {
     const off = want.pitch > 0.9;
-    for (const p of S.parts) if (ROOF.includes(p.key)) p.group.visible = !off;
+    for (const p of S.parts) if (ROOF.includes(p.key) && p.group.visible === off) (p.group.visible = !off), (st.moved = true);
     guide.visible = view.from === 'up';
   }
-  function light() {
-    const k = view.dusk;
-    st.scene.environmentIntensity = k ? 0.34 : 0.95;
-    st.key.intensity = k ? 0.3 : 1.5;
-    S.lights(k ? 1 : 0.5, k ? 1 : 0.9);
-    S.mats.print.emissiveIntensity = k ? 0.8 : 0.4;
-    S.mats.screen.roughness = S.mats.screenP.roughness = 0.9; // no lamps mirrored in the screens
-    for (const n of ['letter', 'onBrand']) S.mats[n].emissive.copy(S.mats[n].color), (S.mats[n].emissiveIntensity = k ? 0.55 : 0);
-    const y = Math.max(2.2, S.size.wallH - 0.7);
-    const p = k ? plan.w * plan.d * 0.3 + 7 : 0;
-    lamps.forEach((l, i) => (l.position.set((i - 0.5) * plan.w * 0.5, y, plan.d * 0.12), (l.intensity = p)));
+  // soft: the old picture fades out over the new one
+  function light(soft) {
+    if (soft && !calm && S && st.visible) {
+      const c = $('pfade');
+      st.render();
+      c.width = cv.width, c.height = cv.height;
+      c.getContext('2d').drawImage(cv, 0, 0);
+      c.getAnimations().forEach((a) => a.cancel());
+      c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out' });
+    }
+    rig.aim(plan, S), rig.set(plan.light, S);
     lines();
     roof();
     wake();
-    if (calm) shown();
+    if (calm || soft) shown();
   }
   function shell() {
     S?.dispose();
     S = buildStall({ ...plan, kit: true, brand: live.brand, colour: live.colour, logo });
     floor = zones(plan);
+    contact.edge.value.set(plan.w / 2, plan.d / 2);
+    if (view.from === 'near') (view.from = 'out'), (want.pitch = 0.24), (want.yaw = home()), read();
     st.scene.add(S.root);
     const top = S.size.ringY + S.size.ringH;
     size3 = { w: plan.w, d: plan.d, h: Math.max(S.size.wallH, floor.totem ? S.size.th : 0, top + (S.part('hang') ? 2.2 : plan.top === 'ring' ? 0.4 : 0)) };
@@ -623,15 +699,123 @@ export function planner() {
     frame(), roof(), mark(), read();
     if (calm) settle(1), shown();
   }
+  /* the same stall in each light, small, and one thing seen close */
+  // a place to stand from which nothing is in the way
+  function pose(what) {
+    const near = (t) => {
+      const i = BY[t.k];
+      const big = Math.max(Math.hypot(i.w, i.d) * 0.72, i.h * 0.82, 0.95);
+      const aim = { x: t.x, y: S.size.D + Math.min(i.h * 0.52, 1.25), z: t.z, r: big * 3.1 };
+      const front = (t.r * Math.PI) / 2;
+      const from = new T.Vector3(aim.x, aim.y, aim.z);
+      const blocks = [...plan.items.filter((o) => o !== t).map((o) => [o.x, o.z, ...size(o), BY[o.k].h]), ...floor.blocks.map((b) => [b.x, b.z, b.w, b.d, 4])].map(([x, z, w, d, h]) => new T.Box3(new T.Vector3(x - w / 2, 0, z - d / 2), new T.Vector3(x + w / 2, S.size.D + h, z + d / 2)));
+      let best = null;
+      for (const pitch of [0.2, 0.42]) for (const a of [0.55, -0.55, 0.2, -0.2, 0.95, -0.95]) {
+        const yaw = front + a;
+        const way = new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+        const at = from.clone().addScaledVector(way, aim.r);
+        const behind = (!floor.island && at.z < -plan.d / 2 + 0.2) || (!floor.left && at.x < -plan.w / 2 + 0.2) || (!floor.right && at.x > plan.w / 2 - 0.2);
+        const ray = new T.Ray(from, way);
+        const bad = blocks.filter((b) => ray.intersectBox(b, v3) && v3.distanceTo(from) < aim.r).length + behind * 5;
+        if (!best || bad < best.bad) best = { ...aim, yaw, pitch, bad };
+      }
+      return best;
+    };
+    const of = (f) => plan.items.find((t) => f(BY[t.k], t));
+    if (what === 'show') return ((t) => t && near(t))(of((i) => i.set === 'show' && ['podium', 'machine'].includes(i.k)) || of((i) => i.set === 'show'));
+    if (what === 'screen') return ((t) => t && near(t))(of((i) => i.set === 'screen'));
+    if (what === 'seat') return ((t) => t && near(t))(of((i) => ['sofa', 'cafe', 'duo', 'bar', 'counter', 'curve'].includes(i.k)));
+    // walls and floor: the corner of the stall that shows both
+    const s = floor.left && !floor.right ? 1 : -1;
+    return { x: s * plan.w * 0.3, y: 1.1, z: -plan.d * 0.3, r: Math.min(9, plan.w * 0.5 + 3.4), yaw: -s * 0.5, pitch: 0.2 };
+  }
+  const LOOK = { show: 'Products', screen: 'Screens', seat: 'Seating', wall: 'Walls and floor' };
+  let close = 'show';
+  const quick = new T.PerspectiveCamera(26, 1.6, 0.4, 220);
+  function photo(canvas, light, p) {
+    const R = st.renderer;
+    const px = R.getPixelRatio();
+    const W = Math.min(canvas.width, cv.width);
+    const H = Math.round((W * canvas.height) / canvas.width);
+    const main = st.camera;
+    const C = Math.cos(p.pitch);
+    quick.aspect = canvas.width / canvas.height;
+    quick.near = p.r < 16 ? 0.4 : 3;
+    quick.position.set(p.x + Math.sin(p.yaw) * C * p.r, p.y + Math.sin(p.pitch) * p.r, p.z + Math.cos(p.yaw) * C * p.r);
+    quick.lookAt(p.x, p.y, p.z);
+    quick.updateProjectionMatrix();
+    const hide = [guide.visible, ring.visible];
+    guide.visible = ring.visible = false;
+    if (want.pitch > 0.9) st.moved = true;
+    for (const q of S.parts) if (ROOF.includes(q.key)) q.group.visible = true;
+    rig.set(light, S);
+    st.camera = quick;
+    R.setViewport(0, 0, W / px, H / px);
+    renderLooks(st, { plane: new T.Plane(new T.Vector3(1, 0, 0), 99), other: null });
+    const x = canvas.getContext('2d');
+    x.fillStyle = LIGHTS[light].paper;
+    x.fillRect(0, 0, canvas.width, canvas.height);
+    x.drawImage(cv, 0, cv.height - H, W, H, 0, 0, canvas.width, canvas.height);
+    canvas.hidden = false;
+    // and everything back as it was
+    R.setViewport(0, 0, st.w, st.h);
+    st.camera = main;
+    [guide.visible, ring.visible] = hide;
+    rig.set(plan.light, S);
+    roof();
+    st.render();
+  }
+  let turnOf = 0;
+  function shots() {
+    if (!$('ptabs').querySelector('[data-v=light][aria-selected=true]')) return;
+    const id = ++turnOf;
+    setTimeout(() => {
+      if (id !== turnOf) return;
+      const can = Object.keys(LOOK).filter((k) => pose(k));
+      if (!can.includes(close)) close = can[0];
+      $('pclosebox').hidden = false;
+      $('plook2').replaceChildren(...can.map((k) => {
+        const b = el('button', { type: 'button', textContent: LOOK[k], onclick: () => ((close = k), shots()) });
+        b.dataset.v = k;
+        b.setAttribute('aria-pressed', String(k === close));
+        return b;
+      }));
+      const f = Math.tan((13 * Math.PI) / 180) * 2;
+      const whole = { x: 0, y: size3.h * 0.42, z: 0, yaw: home(), pitch: 0.24, r: Math.max((Math.hypot(size3.w, size3.d) * 0.98 + 0.8) / (f * 1.6), (size3.h + size3.d * 0.35 + 0.8) / f) + size3.d * 0.3 };
+      const near = pose(close);
+      const jobs = [...[...$('plights').children].map((b) => [b.firstChild, b.dataset.v, whole]), ...[...$('pclose').children].map((b) => [b.firstChild, b.dataset.v, near])];
+      // one a frame, so that nothing stutters
+      const go = () => {
+        if (id !== turnOf || !jobs.length) return;
+        photo(...jobs.shift());
+        setTimeout(go, 30);
+      };
+      go();
+    }, 160);
+  }
+  $('pclose').append(...['warm', 'white', 'dim'].map((k) => {
+    const b = el('button', { type: 'button', onclick: () => {
+      lamp(k);
+      const { x, y, z, r, yaw, pitch } = pose(close);
+      view.from = 'near', picked = -1;
+      const st2 = Math.max(1, 1.25 / Math.max(0.6, st.w / st.h)); // narrow screens stand back a little
+      Object.assign(want, { x, y, z, r: r * st2, pitch, yaw: yaw + Math.round((want.yaw - yaw) / (Math.PI * 2)) * Math.PI * 2 });
+      read(), roof(), mark();
+      if (calm) settle(1), shown();
+    } }, el('canvas', { width: 300, height: 240, hidden: true }), LIGHTS[k].name);
+    b.dataset.v = k;
+    b.ariaLabel = `See this closely in ${LIGHTS[k].name.toLowerCase()} light`;
+    return b;
+  }));
   let wait;
   api = {
     shell: () => (clearTimeout(wait), (wait = setTimeout(shell, 40))),
-    things, mark, light, from,
+    things, mark, light, from, shots,
     logo: () => S.setLogo(logo) || (wake(), calm && shown()),
   };
   shell();
   Object.assign(cam, want);
-  onLive((v) => (S.setBrand(v.brand), S.setColour(v.colour), light()));
+  onLive((v) => (S.setBrand(v.brand), S.setColour(v.colour), light(), shots()));
 
   function settle(k) {
     for (const o of list) {
@@ -643,13 +827,13 @@ export function planner() {
     }
     const t = plan.items[picked];
     if (t && !drag?.t) ring.position.set(lerp(ring.position.x, t.x, k), S.size.D + 0.02, lerp(ring.position.z, t.z, k));
-    for (const i of ['yaw', 'pitch', 'r', 'y']) cam[i] = lerp(cam[i], want[i], k);
+    for (const i of ['yaw', 'pitch', 'r', 'x', 'y', 'z']) cam[i] = lerp(cam[i], want[i], k);
     mixIn = lerp(mixIn, view.from === 'in' ? 1 : 0, k);
     if (Math.abs(mixIn - (view.from === 'in')) < 0.002) mixIn = +(view.from === 'in');
     cut = lerp(cut, view.look / 2, k);
     const C = Math.cos(cam.pitch);
-    const out = new T.Vector3(Math.sin(cam.yaw) * C * cam.r, cam.y + Math.sin(cam.pitch) * cam.r, Math.cos(cam.yaw) * C * cam.r);
-    const aim = new T.Vector3(0, cam.y, 0);
+    const out = new T.Vector3(cam.x + Math.sin(cam.yaw) * C * cam.r, cam.y + Math.sin(cam.pitch) * cam.r, cam.z + Math.cos(cam.yaw) * C * cam.r);
+    const aim = new T.Vector3(cam.x, cam.y, cam.z);
     if (cam.pitch > 1.1) (out.z += size3.d * 0.07 * clamp((cam.pitch - 1.1) * 3)), (aim.z = size3.d * 0.07 * clamp((cam.pitch - 1.1) * 3)); // room for the buttons below
     if (mixIn) {
       const e = new T.Vector3(eye.x, S.size.D + 1.62, eye.z);
@@ -664,7 +848,7 @@ export function planner() {
     st.camera.lookAt(aim);
     const fov = lerp(26, st.w < st.h ? 74 : 56, mixIn);
     // far away the near plane moves out, which keeps thin walls crisp
-    const near = mixIn > 0.01 ? 0.15 : 3;
+    const near = mixIn > 0.01 ? 0.15 : cam.r < 16 ? 0.4 : 3;
     if (Math.abs(st.camera.fov - fov) > 0.01 || st.camera.near !== near) (st.camera.fov = fov), (st.camera.near = near), st.camera.updateProjectionMatrix();
     // the line between drawing and stall runs away from the viewer
     const reach = Math.hypot(size3.w, size3.d) / 2 + 0.6;
@@ -682,7 +866,10 @@ export function planner() {
     fresh = false;
     sig = now;
   };
+  let stood = '';
   st.render = () => {
+    const now = list.map((o) => o.g.position.x.toFixed(3) + o.g.position.z.toFixed(3) + o.g.rotation.y.toFixed(3)).join();
+    if (now !== stood) (stood = now), (st.moved = true);
     lineUniforms.reveal.value = 1;
     lineUniforms.width.value = 1.5;
     lineUniforms.alpha.value = 1;
@@ -691,7 +878,7 @@ export function planner() {
       // outlines on top, so that wood on wood stays readable from above
       lineUniforms.plane.value.set(0, 0, 0, -1);
       lineUniforms.res.value.set(st.w, st.h);
-      lineUniforms.alpha.value = view.dusk ? 0.2 : 0.5;
+      lineUniforms.alpha.value = plan.light === 'dim' ? 0.2 : 0.5;
       lineUniforms.width.value = 1;
       st.camera.layers.set(1);
       st.renderer.render(st.scene, st.camera);
@@ -753,18 +940,21 @@ export function planner() {
       const p = ground(e, drag.high);
       if (!p) return;
       const t = drag.t;
-      let n = keepIn({ ...t, x: Math.round((p.x + drag.off[0]) * 20) / 20, z: Math.round((p.z + drag.off[1]) * 20) / 20 }, floor);
-      // close to an edge it goes right up to it
-      const [w, d] = size(t);
-      for (const [k, lo, hi] of [['x', floor.x0 + w / 2, floor.x1 - w / 2], ['z', floor.z0 + d / 2, floor.z1 - d / 2]]) (n[k] - lo < 0.15 && (n[k] = lo), hi - n[k] < 0.15 && (n[k] = hi));
-      t.x = n.x, t.z = n.z;
+      // it turns its back to a wall, and lines up with walls and neighbours
+      const others = plan.items.filter((o) => o !== t);
+      const free = keepIn(face({ ...t, x: Math.round((p.x + drag.off[0]) * 20) / 20, z: Math.round((p.z + drag.off[1]) * 20) / 20 }, floor), floor);
+      const s = line(free, floor, others);
+      const n = fits(s.t, floor, others) || !fits(free, floor, others) ? s.t : free;
+      threads(n, n === free ? [] : s.marks);
+      flash = '';
+      t.x = n.x, t.z = n.z, t.r = n.r;
       mark(!fits(t, floor, plan.items));
       if (calm) settle(1);
     } else if (view.from === 'in') {
       eye.yaw = drag.yaw + dx * 0.005;
       if (drag.mouse) eye.pitch = clamp(drag.pitch + dy * 0.003, -0.7, 0.7);
       wake();
-    } else if (view.from === 'out') {
+    } else if (view.from !== 'up') {
       want.yaw = drag.yaw - dx * 0.008;
       if (drag.mouse) want.pitch = clamp(drag.pitch + dy * 0.005, 0.03, 1.1), roof();
     }
@@ -774,6 +964,7 @@ export function planner() {
     drag = null;
     if (!g) return;
     if (g.t && g.far) {
+      threads();
       const n = e.type === 'pointerup' && nearest(g.t, floor, plan.items.filter((o) => o !== g.t));
       Object.assign(g.t, n || g.start);
       mark(), done();

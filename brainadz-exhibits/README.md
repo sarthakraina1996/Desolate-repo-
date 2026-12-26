@@ -58,9 +58,10 @@ For a quick picture without baking: `python tools/cnc/look.py /tmp/cnc/look.png 
 
 | File | What is in it |
 | --- | --- |
-| `js/kit.js` | Everything a visitor can put on a stall. Add new things at the end of the list, because plan codes count from the top. |
+| `js/kit.js` | Everything a visitor can put on a stall. Add new things at the end of the list, because plan codes count from the top. The same goes for `LIGHT_KEYS` in `js/lights.js`. |
 | `js/plans.js` | The ready-made stalls to start from. |
-| `js/layout.js` | The rules for what fits where. |
+| `js/layout.js` | The rules for what fits where, for lining things up while they are moved, and for Tidy up. |
+| `js/lights.js` | Warm, white and dim light: colours, strength, where the spotlights aim, and the words about what each light does. |
 | `js/planner.js` | The controls, the 3D view, undo, saving and plan codes. |
 
 A visitor's plan reaches you as text with a plan code (it starts with `BX1`). Paste that code under Start, then Open, to see the same stall. A logo the visitor adds stays in their browser and is not sent.

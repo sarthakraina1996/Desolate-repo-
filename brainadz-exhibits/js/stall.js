@@ -232,7 +232,17 @@ function finishes() {
   x.strokeStyle = '#34363b';
   x.lineWidth = 3;
   x.strokeRect(0, 0, 512, 512);
+  // darkness that falls off from an edge: soft corners where walls and floor meet
+  const fall = canvas(8, 128);
+  const f = fall.getContext('2d');
+  for (let y = 0; y < 128; y++) {
+    const k = Math.round(255 * 0.62 * ((y + 0.5) / 128) ** 2.6);
+    f.fillStyle = `rgb(${k},${k},${k})`;
+    f.fillRect(0, y, 8, 1);
+  }
+  const fallMap = new T.CanvasTexture(fall);
   extra = {
+    fall: fallMap,
     grey: texture(speck('#8c9198', ['#969ba2', '#82878e', '#9da2a9'], 9000, 2.2), [1, 1]),
     grass: texture(speck('#5b8a3c', ['#6a9b46', '#4d7a31', '#77a750', '#446d2b'], 9000, 3.4), [1, 1]),
     moss: texture(speck('#486f33', ['#5a8540', '#3a5d28', '#6d984c', '#2f4d20', '#80a95c'], 5200, 9), [1, 1]),
@@ -264,6 +274,7 @@ function planMaterials(colour) {
     stone: m('stone', { map: t.stone, roughness: 0.35 }),
     figure: m('figure', { color: '#b4bac6', roughness: 0.9 }),
     plain: m('plain', { color: '#ffffff', roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.3 }),
+    shade: Object.assign(new T.MeshBasicMaterial({ color: '#000000', alphaMap: t.fall, transparent: true, opacity: 0.6, side: T.DoubleSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1 }), { name: 'shade' }),
     onBrand: m('onBrand', { color: inkOn(colour), roughness: 0.4 }),
     label: m('label', flatOn),
     labelW: m('labelW', flatOn),
@@ -303,12 +314,13 @@ export const cyl = (r, h, n = 24, r2 = r) => new T.CylinderGeometry(r2, r, h, n)
 export function solid(name, G, mats, key) {
   const mesh = new T.Mesh(G, mats[name]);
   mesh.name = `${key}.${name}`;
-  const clear = ['glass', 'frost', 'glow'].includes(name);
+  const clear = ['glass', 'frost', 'glow', 'shade'].includes(name);
   const print = name.startsWith('label') || name.startsWith('logo');
   mesh.castShadow = !clear && !print && name !== 'led';
   mesh.receiveShadow = !clear;
   if (clear || print) mesh.layers.set(2);
   if (name === 'glow') mesh.renderOrder = 2;
+  if (name === 'shade') mesh.renderOrder = 1;
   return mesh;
 }
 // wraps lettering round a curve of radius R
@@ -320,6 +332,42 @@ const bend = (a, R) => {
   }
   return a;
 };
+// planner pieces are seen from close by: curves get smooth normals, edges stay sharp
+let fine = false;
+export const closeUp = (on) => (fine = on);
+function smoothed(g, limit = Math.cos(0.62)) {
+  const p = g.attributes.position;
+  const n = p.count;
+  const face = new Float32Array(n);
+  const [a, b, c] = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+  const N = [];
+  const at = new Map();
+  const key = (i) => `${Math.round(p.getX(i) * 1e4)},${Math.round(p.getY(i) * 1e4)},${Math.round(p.getZ(i) * 1e4)}`;
+  for (let i = 0; i < n; i += 3) {
+    a.fromBufferAttribute(p, i), b.fromBufferAttribute(p, i + 1), c.fromBufferAttribute(p, i + 2);
+    const m = c.sub(b).cross(a.clone().sub(b));
+    const area = m.length();
+    N.push([m.x / (area || 1), m.y / (area || 1), m.z / (area || 1), area]);
+    for (let j = i; j < i + 3; j++) {
+      const k = key(j);
+      face[j] = i / 3;
+      at.has(k) ? at.get(k).push(i / 3) : at.set(k, [i / 3]);
+    }
+  }
+  const out = new Float32Array(n * 3);
+  for (let j = 0; j < n; j++) {
+    const f = N[face[j]];
+    let [x, y, z] = [0, 0, 0];
+    for (const q of at.get(key(j))) {
+      const o = N[q];
+      if (f[0] * o[0] + f[1] * o[1] + f[2] * o[2] >= limit) (x += o[0] * o[3]), (y += o[1] * o[3]), (z += o[2] * o[3]);
+    }
+    const L = Math.hypot(x, y, z) || 1;
+    out.set([x / L, y / L, z / L], j * 3);
+  }
+  g.setAttribute('normal', new T.BufferAttribute(out, 3));
+  return g;
+}
 // collects shapes for one part and joins them by material
 export class Part {
   constructor(key, name, phase, extra = {}) {
@@ -329,7 +377,7 @@ export class Part {
     this.group = new T.Group();
     this.group.name = key;
   }
-  add(g, mat, { at = [0, 0, 0], ry = 0, rx = 0, rz = 0, edges, uv = 'box', angle = 28, tall = false } = {}) {
+  add(g, mat, { at = [0, 0, 0], ry = 0, rx = 0, rz = 0, edges, uv = 'box', angle = 28, tall = false, only = false } = {}) {
     const M = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(1, 1, 1));
     if (edges !== false) {
       const e = new T.EdgesGeometry(edges || g, angle);
@@ -346,7 +394,9 @@ export class Part {
         this.lines.push(up.attributes.position.array);
       }
     }
+    if (only) return g.dispose(), this; // lines for the drawing, nothing for the finished stall
     let q = g.index ? g.toNonIndexed() : g.clone();
+    if (fine && g.type === 'ExtrudeGeometry') q = smoothed(q);
     q.applyMatrix4(M);
     if (uv === 'box') {
       const p = q.attributes.position;
@@ -592,11 +642,12 @@ export function zones(opt) {
   for (const z of m.arches) for (const s of [-1, 1]) blocks.push({ x: s * (X - 0.22), z, w: 0.4, d: 0.34 });
   if (m.two) blocks.push({ x: X - 1.05, z: Z - 2.3, w: 1.15, d: 3.2 });
   if (m.pav) blocks.push(m.rows > 1 ? { x: 0, z: 0, w: m.cols * 3 + 0.1, d: 5.3 } : { x: 0, z: -Z + 1.97, w: m.cols * 3 + 0.1, d: 2.6 });
-  return { x0: -X + (m.left ? 0.1 : 0.16), x1: X - (m.right ? 0.1 : 0.16), z0: -Z + (m.island ? 0.1 : 0.17), z1: Z - 0.1, blocks, ...m };
+  return { x0: -X + (m.left ? 0.1 : 0.14), x1: X - (m.right ? 0.1 : 0.14), z0: -Z + (m.island ? 0.1 : 0.13), z1: Z - 0.1, blocks, ...m };
 }
 export function buildStall(opt = {}) {
   const o = { ...DEFAULT, ...opt };
   const { w, d, kit } = o;
+  closeUp(!!kit);
   const mats = materials(o.colour);
   if (kit) Object.assign(mats, planMaterials(o.colour));
   const M = measures(o);
@@ -616,6 +667,12 @@ export function buildStall(opt = {}) {
   if (o.raised) P.add(slab(w, D - 0.012, d, 0.03, 0.006), 'white', { edges: slab(w, D, d, 0.03) });
   const mat = { oak: 'oak', brand: 'carpet', grey: 'grey', stone: 'stone', white: 'white', grass: 'grass' }[o.floor];
   P.add(slab(w - (o.raised ? 0.06 : 0), 0.013, d - (o.raised ? 0.06 : 0), 0.02), mat, { at: [0, D - 0.012, 0], edges: o.raised ? false : slab(w, 0.013, d, 0.02) });
+  if (kit) {
+    // an aluminium edge all round, so that no raw board shows
+    const rim = rr(w + 0.004, d + 0.004, 0.032);
+    rim.holes.push(rr(w - 0.056, d - 0.056, 0.02));
+    P.add(lift(rim, o.raised ? 0.022 : D + 0.002), 'metal', { at: [0, o.raised ? D - 0.02 : 0, 0], edges: false });
+  }
   if (o.raised) {
   P = add('strip', 'Light strip round the platform', 'lights', { raw: false });
   P.add(box(w - 0.02, 0.018, 0.012), 'led', { at: [0, 0.03, Z + 0.004], edges: false });
@@ -660,7 +717,7 @@ export function buildStall(opt = {}) {
   /* wall panels, one metre each */
   const wall = add('walls', 'Wall panels', 'walls');
   const panel = (x, z, ry, pw, ph, mat = 'white', y = D) => {
-    wall.add(box(pw - 0.004, ph, 0.036), mat, { at: [x, y + ph / 2, z], ry });
+    wall.add(box(pw - 0.004, ph, 0.036), mat, { at: [x, y + ph / 2, z], ry, only: kit });
     q.panels += pw * ph;
   };
   const row = (x0, x1, z, along, ph, face) => {
@@ -669,6 +726,15 @@ export function buildStall(opt = {}) {
     for (let i = 0; i < n; i++) {
       const u = x0 + (L * (i + 0.5)) / n;
       along === 'x' ? panel(u, z, 0, L / n, ph, face?.(u) || skin) : panel(z, u, Math.PI / 2, L / n, ph, skin);
+    }
+    if (!kit) return;
+    // the joints are filled and painted over: one smooth board for each finish
+    for (let i = 0, from = 0; i < n; i++) {
+      const mat = (k) => (along === 'x' && face?.(x0 + (L * (k + 0.5)) / n)) || skin;
+      if (i + 1 < n && mat(i + 1) === mat(i)) continue;
+      const [a, b] = [x0 + (L * from) / n, x0 + (L * (i + 1)) / n];
+      wall.add(box(b - a, ph, 0.036), mat(i), { at: along === 'x' ? [(a + b) / 2, D + ph / 2, z] : [z, D + ph / 2, (a + b) / 2], ry: along === 'x' ? 0 : Math.PI / 2, edges: false });
+      from = i + 1;
     }
   };
   if (!island) {
@@ -679,6 +745,54 @@ export function buildStall(opt = {}) {
   const sideH = two ? 2.65 : H;
   if (!left) row(-Z + 0.12, Z, -X + 0.108, 'z', sideH), wall.add(box(0.014, sideH, d), cap, { at: [-X + 0.008, D + sideH / 2, 0], edges: false }), wall.add(box(0.12, 0.05, d), cap, { at: [-X + 0.06, D + sideH + 0.025, 0] }), wall.add(box(0.13, sideH, 0.03), cap, { at: [-X + 0.065, D + sideH / 2, Z - 0.015] });
   if (!right) row(-Z + 0.12, Z, X - 0.108, 'z', sideH), wall.add(box(0.014, sideH, d), cap, { at: [X - 0.008, D + sideH / 2, 0], edges: false }), wall.add(box(0.12, 0.05, d), cap, { at: [X - 0.06, D + sideH + 0.025, 0] }), wall.add(box(0.13, sideH, 0.03), cap, { at: [X - 0.065, D + sideH / 2, Z - 0.015] });
+
+  if (kit) finish();
+  function finish() {
+    const foot = ['dark', 'moss'].includes(skin) ? 'black' : 'metal';
+    const h = 0.07;
+    // closed ends where the back wall meets an aisle
+    if (!island) for (const [s, open] of [[-1, left], [1, right]]) if (open) wall.add(box(0.03, H + 0.05, 0.146), cap, { at: [s * (X - 0.011), D + (H + 0.05) / 2, -Z + 0.071], edges: false });
+    const a = -X + (left ? 0.03 : 0.126);
+    const b = X - (right ? 0.03 : 0.126);
+    const c = -Z + (island ? 0.03 : 0.12);
+    const e = Z - 0.03;
+    // skirting
+    if (!island) wall.add(box(b - a, h, 0.01), foot, { at: [(a + b) / 2, D + h / 2, zb + 0.005], edges: false });
+    if (!left) wall.add(box(0.01, h, e - c), foot, { at: [a + 0.005, D + h / 2, (c + e) / 2], edges: false });
+    if (!right) wall.add(box(0.01, h, e - c), foot, { at: [b - 0.005, D + h / 2, (c + e) / 2], edges: false });
+    // soft darkness where surfaces meet
+    const dark = add('shade', 'Soft shadows', 'lights', { raw: false });
+    const strip = (p, q, u, v) => {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute([...p, ...q, ...u, ...p, ...u, ...v], 3));
+      g.setAttribute('normal', new T.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+      dark.add(g, 'shade', { uv: 'keep', edges: false });
+    };
+    const y = D + 0.003;
+    const [W, U] = [0.6, 0.55]; // how far it reaches over the floor and up the wall
+    const g = 0.003;
+    if (!island) {
+      strip([a, y, zb], [b, y, zb], [b, y, zb + W], [a, y, zb + W]);
+      strip([a, y, zb + g], [b, y, zb + g], [b, y + U, zb + g], [a, y + U, zb + g]);
+    }
+    for (const [open, x, s] of [[left, a, 1], [right, b, -1]]) {
+      if (open) continue;
+      strip([x, y, c], [x, y, e], [x + s * W, y, e], [x + s * W, y, c]);
+      strip([x + s * g, y, c], [x + s * g, y, e], [x + s * g, y + U, e], [x + s * g, y + U, c]);
+      if (island) continue;
+      strip([x, D, zb + g], [x, D + sideH, zb + g], [x + s * W, D + sideH, zb + g], [x + s * W, D, zb + g]);
+      strip([x + s * g, D, zb], [x + s * g, D + sideH, zb], [x + s * g, D + sideH, zb + W], [x + s * g, D, zb + W]);
+    }
+    // round the feet of tower and columns
+    const round = (cx, cz, w2, d2, k) => {
+      const inner = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [cx + (i * w2) / 2, y, cz + (j * d2) / 2]);
+      const outer = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [clampTo(cx + i * (w2 / 2 + k), -X, X), y, clampTo(cz + j * (d2 / 2 + k), -Z, Z)]);
+      for (let i = 0; i < 4; i++) strip(inner[i], inner[(i + 1) % 4], outer[(i + 1) % 4], outer[i]);
+    };
+    if (totem) round(M.tower.tx, M.tower.tz, M.tower.tw, 0.46, 0.4);
+    for (const [x, z] of M.posts) round(x, z, ['slim', 'timber'].includes(top) ? 0.2 : 0.36, ['slim', 'timber'].includes(top) ? 0.2 : 0.36, 0.22);
+  }
 
   /* meeting room */
   if (room) {
@@ -1181,6 +1295,7 @@ export function buildStall(opt = {}) {
   if (kit && o.logo) api.setLogo(o.logo);
   else api.setBrand(o.brand);
   api.lights(1);
+  closeUp(false);
   return api;
 }
 
@@ -1195,6 +1310,16 @@ export function renderLooks(stage, { plane, other = 'draw', behind, floor = true
   const r = stage.renderer;
   const c = stage.camera;
   r.autoClear = false;
+  // a steady stage draws its shadows only when something moved, not on every frame
+  if (stage.steady && stage.moved) {
+    r.clippingPlanes = [];
+    r.shadowMap.autoUpdate = true;
+    c.layers.set(0);
+    r.setScissorTest(true), r.setScissor(0, 0, 1, 1);
+    r.render(stage.scene, c);
+    r.setScissorTest(false);
+    stage.moved = false;
+  }
   r.clear();
   pass[1].copy(plane);
   pass[0].normal.set(0, 1, 0), (pass[0].constant = 1e4);
@@ -1220,7 +1345,7 @@ export function renderLooks(stage, { plane, other = 'draw', behind, floor = true
     c.layers.enable(2);
     r.clippingPlanes = [pass[1]];
   }
-  r.shadowMap.autoUpdate = true;
+  r.shadowMap.autoUpdate = !stage.steady;
   if (built) r.render(stage.scene, c);
   r.shadowMap.autoUpdate = false;
   pass[1].negate();

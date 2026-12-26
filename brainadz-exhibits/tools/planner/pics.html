@@ -7,6 +7,9 @@ import { Stage } from '../../js/stage.js';
 import { buildStall, renderLooks } from '../../js/stall.js';
 import { KIT, piece } from '../../js/kit.js';
 import { PLANS } from '../../js/plans.js';
+import { LIGHTS, Rig, Contact } from '../../js/lights.js';
+import { tidy } from '../../js/layout.js';
+import { zones } from '../../js/stall.js';
 await Promise.all([700, 600, 450].map((w) => document.fonts.load(`${w} 40px "Inter Variable"`)));
 const st = new Stage(document.getElementById('c'), { fov: 24, floor: 0.26, dpr: 2 });
 st.key.position.set(-5, 11, 8);
@@ -16,6 +19,8 @@ st.render = () => renderLooks(st, { plane: all, other: null });
 const brand = { brand: 'Your Brand', colour: '#c82026' };
 const base = buildStall({ kit: true, w: 3, d: 3, ...brand });
 const at = new T.Group();
+const rig = new Rig(st);
+const contact = new Contact(st);
 st.scene.add(at);
 let S = null;
 const look = (yaw, pitch, r, y) => {
@@ -26,12 +31,17 @@ const look = (yaw, pitch, r, y) => {
 const show = () => (st.visible = true, st.render(), st.render());
 window.things = KIT.map((i) => i.k);
 window.plans = PLANS.map((p) => p.id);
+window.paper = (id) => LIGHTS[PLANS.find((p) => p.id === id).plan.light].paper;
 window.thing = (k) => {
   S?.root.removeFromParent();
   S = null;
   at.clear();
   const i = KIT.find((t) => t.k === k);
   at.add(piece(k, base.mats));
+  rig.aim({ w: 3, d: 3, open: 4, items: [{ k, x: 0, z: 0, r: 0 }] }, base);
+  rig.set('white', base);
+  for (const l of rig.spots.slice(1)) l.intensity = 0;
+  rig.glow.intensity = 0;
   st.shadowBox(4);
   // as large as it goes: measure the corners, then set the distance
   const f = Math.tan((12 * Math.PI) / 180);
@@ -54,15 +64,19 @@ window.plan = (id) => {
   const p = PLANS.find((q) => q.id === id).plan;
   S = buildStall({ ...p, kit: true, ...brand });
   st.scene.add(S.root);
-  S.lights(0.5, 0.9);
-  S.mats.print.emissiveIntensity = 0.4;
+  contact.edge.value.set(p.w / 2, p.d / 2);
+  document.body.style.background = LIGHTS[p.light].paper;
   const n = {};
-  for (const t of p.items) {
+  const items = tidy(p.items, zones(p)).list;
+  for (const t of items) {
     const g = piece(t.k, S.mats, (n[t.k] = (n[t.k] ?? -1) + 1));
     g.position.set(t.x, S.size.D, t.z);
     g.rotation.y = (t.r * Math.PI) / 2;
+    g.add(contact.under(t.k, () => piece(t.k, S.mats)));
     at.add(g);
   }
+  rig.aim({ ...p, items }, S);
+  rig.set(p.light, S);
   st.shadowBox(Math.max(p.w, p.d) * 0.85 + 2);
   const h = Math.max(S.size.wallH, S.size.ringY + S.size.ringH) + (p.hang === 'none' ? 0 : 2);
   const f = Math.tan((12 * Math.PI) / 180) * 2;

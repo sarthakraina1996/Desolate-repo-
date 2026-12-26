@@ -310,7 +310,7 @@ export function story(H) {
 
     // surroundings
     P.fade(smooth((p - 1.15) / 0.35) * (1 - smooth((p - 3.05) / 0.3)));
-    R.fade(smooth((p - 5.5) / 0.25) * (1 - smooth((p - 6.95) / 0.3)));
+    R.fade(smooth((p - 5.5) / 0.25) * (1 - smooth((p - 6.84) / 0.2)));
     if (R.visible) {
       const u = (p - cut[0]) / (cut[1] - cut[0]);
       R.cut(clamp((u - 0.2) / 0.5), smooth((u - 0.74) / 0.2));

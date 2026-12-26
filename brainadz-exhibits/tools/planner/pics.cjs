@@ -11,6 +11,7 @@ const [url, out, what = 'things', first = 0, count = 99] = process.argv.slice(2)
   await p.goto(`${url}/tools/planner/pics.html`);
   await p.waitForFunction('document.title === "ready"');
   for (const k of (await p.evaluate(`window.${what}`)).slice(+first, +first + +count)) {
+    if (what === 'plans') require('fs').writeFileSync(`${out}/plans-${k}.txt`, await p.evaluate((id) => window.paper(id), k)); // the ground colour that goes with its light
     const png = await p.evaluate(([w, id]) => (window[w === 'things' ? 'thing' : 'plan'](id), document.getElementById('c').toDataURL('image/png')), [what, k]);
     require('fs').writeFileSync(`${out}/${what}-${k}.png`, Buffer.from(png.split(',')[1], 'base64'));
   }
