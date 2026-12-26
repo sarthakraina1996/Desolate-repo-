@@ -7,7 +7,7 @@ An interactive version of brainadzexhibits.com, the sister of `brainadz-live`: a
 - `js/projects-data.js`: 512 stalls with client, show, city, size and year, taken from the photo gallery on brainadzexhibits.com (649 there, 512 with a size). A photo name at the end of a row points to `img/p/`.
 - `js/stall.js`: the 3D stall. One set of rules builds every size and type, as a line drawing, in bare plywood and finished. The opening picture, the scroll story and the planner all use it.
 - `js/hero.js`: the opening picture with the line you drag. The visitor's name and colour are drawn into the picture live. `js/names.js`: where the name stands.
-- `js/story.js`: the ten steps, their timing (`STEPS`) and the camera. `js/scenery.js`: plot, cutting machine, truck and hall. `js/letters.js`: turns the name into outlines for cutting and for 3D letters.
+- `js/story.js`: the ten steps, their timing (`STEPS`) and the camera. `js/scenery.js`: plot, truck and hall. `js/router.js`: the machine that cuts the letters. `js/letters.js`: turns the name into outlines for cutting and for 3D letters.
 - `js/planner.js`, `js/projects.js`, `js/match.js`, `js/enquiry.js`: one file per section. The enquiry opens WhatsApp or email with everything filled in; nothing is stored on a server.
 - `js/stage.js`: camera, light and the drawing loop, which lowers the resolution on slow machines and rests when nothing moves.
 - Without WebGL the steps become a plain list and the rest of the page still works. With reduced motion switched on, scenes change without sliding.
@@ -33,6 +33,26 @@ python tools/hero/hall.py -- 2560 1440 90 real.png
 ```
 
 Add `mask` at the end for the picture that marks which parts take the brand colour. The camera is in `tools/hero/cam.json` and must match `CAM` in `js/hero.js`.
+
+## The cutting machine
+
+The CNC router in the story is modelled in Blender, with Blender's light baked onto it, and moves live so that it cuts the visitor's own name. `js/router.js` moves it. `js/cnc-mesh.js` (shapes) and `img/cnc/` (light and materials) are made by the scripts in `tools/cnc`: `model.py` holds every part with its size in metres.
+
+To make them again after a change, run these from this folder. They need the `bpy` Python package and take about ten minutes; working files go to `/tmp/cnc`.
+
+```bash
+python3 tools/cnc/tex.py
+```
+
+```bash
+for j in "board 200" "floor 64" "sh0 64" "shA 64" "shB 64" "bridge 80" "head 100" "tool 80" "base 40"; do python tools/cnc/bake.py $j; done
+```
+
+```bash
+python3 tools/cnc/pack.py .
+```
+
+For a quick picture without baking: `python tools/cnc/look.py /tmp/cnc/look.png -.5 .4 9.5 .35 .9 .1 -.1 .1 24`.
 
 ## The planner
 

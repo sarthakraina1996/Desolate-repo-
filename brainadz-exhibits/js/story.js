@@ -2,7 +2,8 @@
 import * as T from '../vendor/three.module.min.js';
 import { Stage, lerp, clamp, smooth, damp, calm } from './stage.js';
 import { buildStall, renderLooks, lineUniforms } from './stall.js';
-import { plot, router, truck, hall } from './scenery.js';
+import { plot, truck, hall } from './scenery.js';
+import { router } from './router.js';
 import { live, onLive } from './live.js';
 import { CAM, PIC } from './hero.js';
 import { $, el } from './ui.js';
@@ -122,8 +123,8 @@ export function story(H) {
     [4.4, 0.66, 0.13, 27, 0, 2, 0, 0.11, 0.02],
     [5.15, 0.52, 0.34, 40, 0, 2.6, 0, 0.12, 0.03],
     [5.55, 0.4, 0.34, 38, 0, 2.4, 0, 0.12, 0.03],
-    [6.05, -0.42, 0.62, 10.5, -15, 1, 0.5, 0.12, 0.02],
-    [6.75, -0.12, 0.7, 8.6, -15, 1.05, 0.5, 0.12, 0.02],
+    [5.95, -0.5, 0.36, 10.2, -14.6, 0.95, 0.4, 0.12, 0.02],
+    [6.75, -0.2, 0.5, 9, -14.7, 0.95, 0.4, 0.12, 0.02],
     [7.3, 0.62, 0.16, 29, 0, 2.1, 0, 0.11, 0.02],
     [8.05, 0.3, 0.14, 29, 0, 2.1, 0, 0.11, 0.02],
     [8.38, 0.2, 0.14, 40, 6.6, 2, 0, 0.12, 0.02],
@@ -138,7 +139,7 @@ export function story(H) {
   ];
   const tall = wide.map((k) => {
     const t = [...k];
-    t[3] *= k[4] === -15 ? 1.75 : k[0] > 10.8 && k[0] < 12.2 ? 2.12 : 1.86;
+    t[3] *= k[4] < -14 ? 1.75 : k[0] > 10.8 && k[0] < 12.2 ? 2.12 : 1.86;
     t[7] = 0;
     t[8] = -0.17;
     return t;
@@ -444,6 +445,7 @@ export function story(H) {
   };
   let sig = '';
   onLive(() => (sig = ''));
+  R.onready = () => (sig = '');
   st.onresize = () => (measure(), tags.forEach((t) => (t.w = 0)));
   measure();
   st.render = () => renderLooks(st, { plane, other: look, behind: around });

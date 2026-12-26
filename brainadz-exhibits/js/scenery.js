@@ -1,6 +1,5 @@
-// Everything around the stall in the scroll story: the empty plot, the router table, the truck and the hall.
+// Everything around the stall in the scroll story: the empty plot, the truck and the hall (the CNC router is in router.js).
 import * as T from '../vendor/three.module.min.js';
-import { trace } from './letters.js';
 import { drawn, lineUniforms, textures } from './stall.js';
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -23,7 +22,7 @@ const rect = (x0, z0, x1, z1, y = 0.01) => new Float32Array([x0, y, z0, x1, y, z
 const seg = (...p) => new Float32Array(p);
 
 // a group whose surfaces and lines can fade together
-class Fade extends T.Group {
+export class Fade extends T.Group {
   constructor() {
     super();
     this.k = -1;
@@ -36,6 +35,7 @@ class Fade extends T.Group {
     this.traverse((o) => {
       if (!o.material) return;
       for (const m of [o.material].flat()) {
+        if (m.userData.keep) continue;
         if (m.uniforms) m.uniforms.alpha.value = k;
         else {
           m.userData.o ??= m.opacity;
@@ -92,145 +92,6 @@ export function plot(w, d) {
   out(X - 5, Z + 3, X + 12, Z + 9);
   g.add(drawn(N, 6, grey));
   g.marks = { w: [0, 0, zz + 0.55], d: [xx + 0.7, 0, 0], a1: [0, 0, Z + 2.2], a2: [-X - 1.5, 0, 0], a3: [X + 1.9, 0, -Z + 0.6], back: [0, 0, -Z - 1.6] };
-  return g;
-}
-
-/* ---------- 2. the router that cuts the letters ---------- */
-export function router() {
-  const g = new Fade();
-  const frame = std('#e8eaee', 0.4, 0.1);
-  const dark = std('#2a2d35', 0.5, 0.3);
-  const steel = std('#b9bfc8', 0.3, 0.85);
-  const navy = std('#193175', 0.4);
-  const add = (geo, mat, x, y, z, parent = g) => {
-    const m = new T.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
-  };
-  const B = (w, h, d) => new T.BoxGeometry(w, h, d);
-  const [W, D, H] = [3.1, 1.7, 0.82];
-  add(B(W, 0.12, D), frame, 0, H - 0.06, 0);
-  for (const x of [-1.35, 0, 1.35]) for (const z of [-0.7, 0.7]) add(B(0.12, H - 0.12, 0.12), frame, x, (H - 0.12) / 2, z);
-  add(B(W - 0.2, 0.08, 0.08), frame, 0, 0.16, 0.7), add(B(W - 0.2, 0.08, 0.08), frame, 0, 0.16, -0.7);
-  for (const z of [-0.92, 0.92]) add(B(W + 0.1, 0.09, 0.1), steel, 0, H + 0.0, z);
-  add(B(0.5, 1.1, 0.4), dark, W / 2 + 0.6, 0.55, -0.5);
-  add(B(0.42, 0.28, 0.04), navy, W / 2 + 0.6, 1.3, -0.42).rotation.x = -0.35;
-  // the sheet, with the cut drawn on it
-  const face = canvas(1536, 768);
-  const map = tex(face);
-  const under = std('#cfa871', 0.8);
-  const sheet = add(B(2.44, 0.018, 1.22), [under, under, new T.MeshStandardMaterial({ map, roughness: 0.75 }), under, under, under], 0, H + 0.009, 0);
-  const gantry = new T.Group();
-  g.add(gantry);
-  add(B(0.16, 0.62, 0.12), navy, 0, H + 0.3, -0.94, gantry);
-  add(B(0.16, 0.62, 0.12), navy, 0, H + 0.3, 0.94, gantry);
-  add(B(0.2, 0.2, 2), frame, 0, H + 0.62, 0, gantry);
-  add(B(0.02, 0.06, 1.9), steel, 0.11, H + 0.62, 0, gantry);
-  const head = new T.Group();
-  gantry.add(head);
-  add(B(0.14, 0.34, 0.2), dark, 0.17, H + 0.52, 0, head);
-  add(new T.CylinderGeometry(0.055, 0.055, 0.3, 24), steel, 0.17, H + 0.29, 0, head);
-  add(new T.CylinderGeometry(0.012, 0.007, 0.13, 12), dark, 0.17, H + 0.085, 0, head);
-  g.add(ground(3.4, 2.1, 0.42));
-  // sheets waiting to be cut
-  const pile = std('#d8b684', 0.8);
-  for (let i = 0; i < 12; i++) add(B(2.44, 0.018, 1.22), pile, -3.6 + (i % 3) * 0.012, 0.12 + i * 0.0215, -0.3 + (i % 2) * 0.014);
-  add(B(2.3, 0.1, 1.1), dark, -3.6, 0.05, -0.3);
-  g.add(Object.assign(ground(2.6, 1.4, 0.4), {}));
-  g.children[g.children.length - 1].position.x = -3.6;
-  const raw = std('#d3ad78', 0.7);
-  const done = std('#c82026', 0.35);
-  const cutLetters = new T.Group();
-  g.add(cutLetters);
-  let path = [];
-  let total = 0;
-  let place = null;
-  let last = -1;
-  g.setBrand = (text, colour) => {
-    const t = trace(text);
-    const s = Math.min(2.1 / t.w, 0.72);
-    place = { s, x: (-t.w * s) / 2, z: s * 0.37 };
-    path = [];
-    total = 0;
-    t.loops.forEach((p) => {
-      const q = [...p, p[0]].map(([a, b]) => [place.x + a * s, place.z - b * s]);
-      let L = 0;
-      const at = q.map((v, i) => (i ? (L += Math.hypot(v[0] - q[i - 1][0], v[1] - q[i - 1][1])) : 0));
-      path.push({ q, at, from: total, L });
-      total += L;
-    });
-    cutLetters.children.forEach((m) => m.geometry.dispose());
-    cutLetters.clear();
-    const geo = new T.ExtrudeGeometry(t.shapes, { depth: 0.03 / s, bevelEnabled: false, curveSegments: 1 });
-    geo.scale(s, s, s);
-    geo.rotateX(-Math.PI / 2);
-    geo.translate(place.x, 0, place.z);
-    cutLetters.add(new T.Mesh(geo, [raw, raw]));
-    done.color.set(colour);
-    last = -1;
-  };
-  // k: how far the cut is, up: how far the letters have been lifted out
-  g.cut = (k, up) => {
-    const key = Math.round(k * 900) + up * 1000;
-    if (key === last || !place) return;
-    last = key;
-    const c = face.getContext('2d');
-    const px = 1536 / 2.44;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.save();
-    c.translate(0, 768);
-    c.rotate(-Math.PI / 2);
-    c.drawImage(textures().ply.image, 0, 0, 768, 1536);
-    c.restore();
-    c.setTransform(px, 0, 0, px, 768, 384);
-    const s = k * total;
-    c.lineJoin = c.lineCap = 'round';
-    let tip = [path[0]?.q[0][0] ?? 0, path[0]?.q[0][1] ?? 0];
-    const trail = (p, upto) => {
-      c.beginPath();
-      c.moveTo(...p.q[0]);
-      for (let i = 1; i < p.q.length; i++) {
-        if (p.at[i] <= upto) c.lineTo(...p.q[i]);
-        else {
-          const u = (upto - p.at[i - 1]) / (p.at[i] - p.at[i - 1] || 1);
-          tip = [p.q[i - 1][0] + (p.q[i][0] - p.q[i - 1][0]) * u, p.q[i - 1][1] + (p.q[i][1] - p.q[i - 1][1]) * u];
-          c.lineTo(...tip);
-          break;
-        }
-        tip = p.q[i];
-      }
-    };
-    c.strokeStyle = 'rgba(25,49,117,.55)';
-    c.lineWidth = 0.004;
-    path.forEach((p) => (trail(p, 1e9), c.stroke()));
-    path.forEach((p) => {
-      if (s <= p.from) return;
-      trail(p, s - p.from);
-      c.strokeStyle = 'rgba(255,240,214,.8)';
-      c.lineWidth = 0.022;
-      c.stroke();
-      c.strokeStyle = '#3a2412';
-      c.lineWidth = 0.009;
-      c.stroke();
-    });
-    if (up > 0.001) {
-      // holes left in the sheet
-      c.fillStyle = '#2b2420';
-      c.beginPath();
-      path.forEach((p) => p.q.forEach((v, i) => (i ? c.lineTo(...v) : c.moveTo(...v))));
-      c.fill('evenodd');
-    }
-    map.needsUpdate = true;
-    gantry.position.x = tip[0] - 0.17 + (up ? -(tip[0] + 1.15) * Math.min(1, up * 2) : 0);
-    head.position.z = tip[1];
-    head.position.y = k >= 1 || k <= 0 ? 0.09 : 0;
-    cutLetters.visible = up > 0.001;
-    cutLetters.position.y = H + 0.0 + 0.42 * up;
-    cutLetters.rotation.x = 0.62 * up;
-    raw.color.set('#d3ad78').lerp(done.color, Math.min(1, Math.max(0, up * 1.6 - 0.6)));
-  };
-  g.sheet = sheet;
   return g;
 }
 
